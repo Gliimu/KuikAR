@@ -1,7 +1,7 @@
 {
-  "name": "ramsypos-backend",
+  "name": "kuikar-backend",
   "version": "1.0.0",
-  "description": "Backend for RamsyPOS to handle secure auth emails",
+  "description": "Backend for KuikAR to handle secure auth emails",
   "main": "server.js",
   "type": "module",
   "scripts": {

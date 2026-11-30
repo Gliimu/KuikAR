@@ -26,10 +26,10 @@ export function renderTerms(container) {
                     <p style="color: var(--text-muted); margin-bottom: 20px;">Last updated: ${new Date().toLocaleDateString()}</p>
                     
                     <h3 style="color: var(--text); margin-top: 25px;">1. Acceptance of Terms</h3>
-                    <p style="color: var(--text);">By accessing and using RamsyPOS, you accept and agree to be bound by these Terms of Usage. If you do not agree, please do not use our services.</p>
+                    <p style="color: var(--text);">By accessing and using KuikAR, you accept and agree to be bound by these Terms of Usage. If you do not agree, please do not use our services.</p>
                     
                     <h3 style="color: var(--text); margin-top: 25px;">2. Subscription Plans</h3>
-                    <p style="color: var(--text);">RamsyPOS offers three subscription plans:</p>
+                    <p style="color: var(--text);">KuikAR offers three subscription plans:</p>
                     <ul style="color: var(--text); margin-left: 20px; margin-top: 10px;">
                         <li>Monthly: ₦35,600 (30 days)</li>
                         <li>Biannual: ₦203,700 (182 days)</li>

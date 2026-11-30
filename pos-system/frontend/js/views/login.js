@@ -8,8 +8,8 @@ export function renderLogin(container) {
         <div class="login-container">
             <div class="login-card">
                 <div class="login-header">
-                    <img src="assets/logo.png" alt="RamsyPOS">
-                    <h1>Ramsy POS</h1>
+                    <img src="assets/logo.png" alt="KuikAR">
+                    <h1>KuikAR</h1>
                     <p>sign in to continue</p>
                 </div>
                 

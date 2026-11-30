@@ -16,7 +16,7 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-const DEFAULT_PASSWORD = 'Ramsy4u&me';
+const DEFAULT_PASSWORD = 'Kuikar4u&me';
 
 // Pricing Constants
 const PRICING = {
@@ -28,10 +28,10 @@ const PRICING = {
 // Paystack Configuration
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
-const FRONTEND_URL = process.env.FRONTEND_URL || 'https://ramsy-pos.vercel.app';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'https://kuikar.pages.dev';
 
 app.get('/', (req, res) => {
-  res.send('RamsyPOS Backend is running!');
+  res.send('KuikAR Backend is running!');
 });
 
 // =========================================

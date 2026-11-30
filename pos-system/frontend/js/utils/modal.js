@@ -1,6 +1,6 @@
 // modal.js
 
-export function showModal(message, title = "RamsyPOS") {
+export function showModal(message, title = "KuikAR") {
     return new Promise((resolve) => {
         // Remove any existing modal first
         const existing = document.getElementById('custom-modal-overlay');
@@ -43,7 +43,7 @@ export function showModal(message, title = "RamsyPOS") {
     });
 }
 
-export async function showConfirm(message, title = "RamsyPOS") {
+export async function showConfirm(message, title = "KuikAR") {
     return new Promise((resolve) => {
         const existing = document.getElementById('custom-modal-overlay');
         if (existing) existing.remove();

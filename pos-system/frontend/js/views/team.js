@@ -191,7 +191,7 @@ export async function renderTeam(container) {
         document.querySelectorAll('.reset-btn').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 const id = e.currentTarget.dataset.id;
-                if(await showConfirm('Reset this user\'s password to Ramsy4u&me?')) {
+                if(await showConfirm('Reset this user\'s password to Kuikar4u&me?')) {
                     try {
                         const response = await fetch(`${BACKEND_URL}/api/reset-password`, {
                             method: 'POST',

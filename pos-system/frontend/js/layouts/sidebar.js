@@ -4,7 +4,7 @@ export function getSidebar(activePage, userRole, subscriptionActive = true) {
     
     return `
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; padding-left: 5px;">
-            <img src="assets/logo.png" alt="RamsyPOS" style="height: 40px;">
+            <img src="assets/logo.png" alt="KuikAR" style="height: 40px;">
             <span style="font-family: 'Arial', sans-serif; font-weight: bold; font-size: 24px; color: #b8860b;">P.O.S.</span>
         </div>
         
