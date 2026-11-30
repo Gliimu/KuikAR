@@ -48,8 +48,8 @@ export async function renderDashboard(container) {
                         </select>
                         <input type="date" id="date-filter" class="filter-btn" style="cursor: pointer;" />
                     </div>
-                    <select id="attendant-filter" class="filter-btn" style="cursor: pointer;">
-                        <option value="all">All Attendants</option>
+                    <select id="attendant-filter" class="filter-btn" style="cursor: pointer; min-width: 160px;">
+                        <option value="all">All Members</option>
                         ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
                     </select>
                     <button id="export-csv" class="filter-btn" style="cursor: pointer; display: ${state.isPlatformAdmin || brandingOf(state.organization).features.includes('reports') ? 'inline-block' : 'none'};">Export CSV</button>
