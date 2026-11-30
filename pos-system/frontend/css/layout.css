@@ -76,3 +76,9 @@
 .layout-compact .sidebar {
     padding: 0.75rem;
 }
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}

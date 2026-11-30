@@ -193,7 +193,14 @@ export async function renderTeam(container) {
         
         tbody.innerHTML = teamArray.map(m => `
             <tr style="border-bottom: 1px solid var(--border);">
-                <td style="padding: 10px; color: var(--text);">${m.full_name || 'N/A'}</td>
+                <td style="padding: 10px; color: var(--text);">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        ${m.avatar_url
+                            ? `<img src="${m.avatar_url}" alt="" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover;">`
+                            : `<span style="width: 30px; height: 30px; border-radius: 50%; background: var(--bg); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-muted);">${(m.full_name || '?').charAt(0).toUpperCase()}</span>`}
+                        ${m.full_name || 'N/A'}
+                    </div>
+                </td>
                 <td style="padding: 10px; color: var(--text);">${displayUsername(m.email)}</td>
                 <td style="padding: 10px; color: var(--text); text-transform: capitalize;">${m.role.replace('_', ' ')}</td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">

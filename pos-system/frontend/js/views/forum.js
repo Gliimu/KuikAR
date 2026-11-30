@@ -6,7 +6,10 @@ import { showModal } from '../utils/modal.js';
 
 let messageSubscription = null;
 let allTeamMembers = [];
+let avatarById = {};
 let unreadCount = 0;
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export async function renderForum(container) {
     const user = state.user || { name: 'Guest', role: 'pos_attendant' };
@@ -15,9 +18,10 @@ export async function renderForum(container) {
     
     const { data: profiles } = await supabase
         .from('profiles')
-        .select('id, full_name')
+        .select('id, full_name, avatar_url')
         .order('full_name', { ascending: true });
     allTeamMembers = profiles || [];
+    avatarById = Object.fromEntries(allTeamMembers.map(p => [p.id, p.avatar_url || null]));
     
     const { data: messages, error } = await supabase
         .from('messages')
@@ -180,6 +184,32 @@ export async function renderForum(container) {
     updateNotificationBadge();
 }
 
+function highlightMentions(content) {
+    return esc(content).replace(/@(\w+)/g, '<span class="mention-highlight">@$1</span>');
+}
+
+function avatarHtml(senderId, senderName, size = '32px') {
+    const url = avatarById[senderId];
+    if (url) {
+        return `<img src="${esc(url)}" alt="" style="width: ${size}; height: ${size}; border-radius: 50%; object-fit: cover; flex-shrink: 0;">`;
+    }
+    return `<span style="width: ${size}; height: ${size}; border-radius: 50%; background: var(--bg); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text-muted); flex-shrink: 0;">${esc((senderName || '?').charAt(0).toUpperCase())}</span>`;
+}
+
+function messageHtml(msg, isMine) {
+    const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `
+        <div style="display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; ${isMine ? 'flex-direction: row-reverse;' : ''}">
+            ${avatarHtml(msg.sender_id, msg.sender_name)}
+            <div class="message-bubble ${isMine ? 'message-mine' : 'message-other'}" style="margin-bottom: 0;">
+                ${!isMine ? `<div class="message-sender">${esc(msg.sender_name)}</div>` : ''}
+                <div>${highlightMentions(msg.content)}</div>
+                <div class="message-time">${time}</div>
+            </div>
+        </div>
+    `;
+}
+
 function renderMessages(messages, currentUserId, currentUserName) {
     const container = document.getElementById('chat-messages');
     if (!container) return;
@@ -189,27 +219,7 @@ function renderMessages(messages, currentUserId, currentUserName) {
         return;
     }
     
-    container.innerHTML = messages.map(msg => {
-        const isMine = msg.sender_id === currentUserId;
-        const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        
-        let displayContent = msg.content;
-        const mentionRegex = /@(\w+)/g;
-        let match;
-        while ((match = mentionRegex.exec(msg.content)) !== null) {
-            const mentionName = match[1];
-            const replacement = `<span class="mention-highlight">@${mentionName}</span>`;
-            displayContent = displayContent.replace(match[0], replacement);
-        }
-        
-        return `
-            <div class="message-bubble ${isMine ? 'message-mine' : 'message-other'}">
-                ${!isMine ? `<div class="message-sender">${msg.sender_name}</div>` : ''}
-                <div>${displayContent}</div>
-                <div class="message-time">${time}</div>
-            </div>
-        `;
-    }).join('');
+    container.innerHTML = messages.map(msg => messageHtml(msg, msg.sender_id === currentUserId)).join('');
 }
 
 function scrollToBottom() {
@@ -230,26 +240,7 @@ function setupRealtimeSubscription(currentUserId, currentUserName) {
                 
                 const container = document.getElementById('chat-messages');
                 if (container) {
-                    const time = new Date(newMessage.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    
-                    let displayContent = newMessage.content;
-                    const mentionRegex = /@(\w+)/g;
-                    let match;
-                    while ((match = mentionRegex.exec(newMessage.content)) !== null) {
-                        const mentionName = match[1];
-                        const replacement = `<span class="mention-highlight">@${mentionName}</span>`;
-                        displayContent = displayContent.replace(match[0], replacement);
-                    }
-                    
-                    const messageHTML = `
-                        <div class="message-bubble ${isMine ? 'message-mine' : 'message-other'}">
-                            ${!isMine ? `<div class="message-sender">${newMessage.sender_name}</div>` : ''}
-                            <div>${displayContent}</div>
-                            <div class="message-time">${time}</div>
-                        </div>
-                    `;
-                    
-                    container.insertAdjacentHTML('beforeend', messageHTML);
+                    container.insertAdjacentHTML('beforeend', messageHtml(newMessage, isMine));
                     scrollToBottom();
                     
                     if (!isMine && newMessage.mentions) {
@@ -300,8 +291,8 @@ function setupMessageInput(currentUserId, currentUserName) {
                 if (matchingMembers.length > 0) {
                     currentMentionStart = atSymbolIndex;
                     mentionDropdown.innerHTML = matchingMembers.map(m => `
-                        <div class="mention-item" data-name="${m.full_name}" data-id="${m.id}">
-                            ${m.full_name}
+                        <div class="mention-item" data-name="${esc(m.full_name)}" data-id="${esc(m.id)}">
+                            ${esc(m.full_name)}
                         </div>
                     `).join('');
                     mentionDropdown.style.display = 'block';
@@ -384,7 +375,7 @@ async function sendMessage(input, currentUserId, currentUserName) {
 
 async function showMentionModal(senderName, content) {
     await showModal(
-        `<strong>${senderName}</strong> mentioned you:<br><br>"${content}"`,
+        `<strong>${esc(senderName)}</strong> mentioned you:<br><br>"${esc(content)}"`,
         'You were mentioned!'
     );
 }

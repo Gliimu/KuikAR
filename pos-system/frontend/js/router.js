@@ -6,13 +6,12 @@ import { renderInventory } from './views/inventory.js';
 import { renderTeam } from './views/team.js';
 import { renderSettings } from './views/settings.js';
 import { renderPayments } from './views/payments.js';
-import { renderTerms } from './views/terms.js';
-import { renderSupport } from './views/support.js';
+import { renderInfoPage } from './views/pages.js';
 import { renderForum, resetUnreadCount } from './views/forum.js';
 import { renderSignup } from './views/signup.js';
 import { renderAdmin } from './views/admin.js';
 import { state, setUser, setOrganization, clearUser, setSubscription } from './state.js';
-import { applyBranding } from './utils/theme.js';
+import { applyBranding, brandingOf } from './utils/theme.js';
 import { supabase } from './config/supabaseClient.js';
 import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilExpiry } from './utils/subscription.js';
 
@@ -25,12 +24,25 @@ const routes = {
     '#team': renderTeam,
     '#settings': renderSettings,
     '#payments': renderPayments,
-    '#terms': renderTerms,
-    '#support': renderSupport,
+    '#terms': (app) => renderInfoPage(app, { slug: 'terms', navKey: 'terms', heading: 'Terms of Usage' }),
+    '#privacy': (app) => renderInfoPage(app, { slug: 'privacy', navKey: 'privacy', heading: 'Privacy Policy' }),
+    '#support': (app) => renderInfoPage(app, { slug: 'support', navKey: 'support', heading: 'Contact Support' }),
+    '#blog': (app) => renderInfoPage(app, { slug: 'blog', navKey: 'blog', heading: 'Blog' }),
+    '#training': (app) => renderInfoPage(app, { slug: 'training', navKey: 'training', heading: 'Training' }),
     '#forum': renderForum,
     '#signup': renderSignup,
     '#admin': renderAdmin
 };
+
+const FEATURE_ROUTES = {
+    '#dashboard': 'analytics',
+    '#pos': 'pos',
+    '#inventory': 'inventory',
+    '#team': 'management',
+    '#forum': 'forum'
+};
+
+let warningShown = false;
 
 async function router() {
     const app = document.getElementById('app');
@@ -61,12 +73,22 @@ async function router() {
             if (!state.organization) {
                 const { data: org } = await supabase
                     .from('organizations')
-                    .select('name, app_name, code, logo_url, primary_color, layout, receipt_design, address, phone')
+                    .select('name, app_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .eq('id', state.organizationId)
                     .single();
                 setOrganization(org);
             }
             applyBranding(state.organization);
+        }
+
+        // Hide pages whose feature is not enabled for this business
+        const requiredFeature = FEATURE_ROUTES[path];
+        if (requiredFeature) {
+            const features = brandingOf(state.organization).features;
+            if (!features.includes(requiredFeature)) {
+                window.location.hash = features.includes('pos') ? '#pos' : '#settings';
+                return;
+            }
         }
 
         // Block POS if subscription expired
@@ -91,8 +113,8 @@ async function router() {
         }
 
         // Show warning modal if within 25 days of expiry
-        if (isWithinWarningPeriod(subscription) && !session._warningShown) {
-            session._warningShown = true;
+        if (isWithinWarningPeriod(subscription) && !warningShown) {
+            warningShown = true;
             setTimeout(() => showExpiryWarningModal(subscription), 1500);
         }
     } else {

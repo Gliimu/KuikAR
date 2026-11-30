@@ -8,13 +8,16 @@ business name or 4-digit business code plus a username and maps it to a namespac
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `organizations` | id, name, slug, code, app_name, logo_url, primary_color, layout, receipt_design, address, phone, plan, status | Tenant record + branding. `code` is a unique 4-digit business ID. Every org defaults to KuikAR branding. |
-| `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), category, organization_id | One row per user. |
+| `organizations` | id, name, slug, code, app_name, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. Every org defaults to KuikAR branding and the default feature set. |
+| `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), category, avatar_url, organization_id | One row per user. |
 | `items` | id, name, price, category, image_url, organization_id | Inventory. |
 | `sales` | id, attendant_name, total_amount, items (jsonb), organization_id, created_at | Insert-only from the app; dashboard reads. |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 | `platform_admins` | user_id | Platform-level operators (you); manages orgs via `#admin`. |
+| `platform_settings` | id (always 1), price_per_feature_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
+| `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
+| `platform_messages` | id, organization_id, body, created_at, read_at | Operator → manager notices, shown on the Usage page. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
 and storage RLS enforces it (migration 003). Older objects at the bucket root remain
@@ -34,10 +37,44 @@ displayed business name until the owner enters a real one.
 ## Branding
 
 Settings → Business Branding (managers/admins) edits name, app name, logo, brand color,
-layout preset (classic/compact), receipt design (classic/minimal), and receipt
-address/phone. The logo is uploaded to `item_images` under `org/{id}/brand_*`. The app
-applies the app name, logo, and `--primary` color on load; receipts are rendered per
-tenant instead of using KuikAR's hardcoded details.
+button color, layout preset (classic/compact), receipt design (classic/minimal), and
+receipt address/phone. The logo is uploaded to `item_images` under `org/{id}/brand_*`.
+The app applies the app name, logo, `--primary` (brand) and `--button-bg` (buttons) on
+load; receipts are rendered per tenant instead of using KuikAR's hardcoded details.
+
+## Features and tabs
+
+`organizations.enabled_features` decides which tabs appear. Basic group: Analytics,
+Point of Sale, Inventory. Add-ons: Management (team page), Forum, and the suggested
+new add-on Reports (CSV export). Scan is listed at signup as "coming soon" and is not
+selectable. The sidebar groups tabs as Basic features / Add-ons / Platform (Usage,
+Settings); the router also redirects away from tabs whose feature is disabled.
+Settings and Usage are platform tabs, not billable features. Managers pick features at
+signup and can change them in Settings; the bill updates accordingly.
+
+## Billing
+
+Monthly bill = number of enabled features × number of members ×
+`price_per_feature_member`, floored at `min_monthly` (defaults ₦1,000/feature/member
+and ₦5,000 minimum; both editable in `#admin` → Pricing Settings). Plan amounts for
+30/182/365 days are computed server-side (`GET /api/usage`); the frontend never
+hardcodes prices. Default free trial length is `trial_days` (3), overridable per
+company from the admin console.
+
+## Platform admin console (`#admin`)
+
+Visible to rows in `platform_admins`. Can: pause/activate a company, set a company's
+trial length, message its managers (shown on their Usage page, marked read), delete a
+company with all members/items/sales/messages (the `kuikar` tenant is protected), edit
+pricing settings, and edit the terms, privacy, support, blog, and training pages.
+Footer (terms/privacy/support/blog/training + copyright) appears on the Usage page,
+Settings, and each info page.
+
+## Profile pictures
+
+Anyone can upload a picture in Settings → My Profile (`org/{id}/avatars/{user}_*` in
+`item_images`, stored as `profiles.avatar_url`). Avatars show beside forum messages and
+in the Management team list so actions are attributable at a glance.
 
 ## Tenant isolation
 
@@ -68,11 +105,17 @@ that is why backend writes must set `organization_id` in code.
 6. `migrations/005_org_branding_and_code.sql` — 4-digit business codes, layout/receipt
    presets, receipt address/phone; business name becomes nullable (code is the fallback
    display name). Safe to run before deploy; existing orgs get random codes.
+7. `migrations/006_platform_control_and_features.sql` — feature selection, button color,
+   avatar column, platform settings/pages/messages tables. Safe to run before deploy;
+   existing orgs keep all five original features. The new backend routes and pages
+   require it, so run it before redeploying the backend.
 
 ## Known gaps
 
 - One shared default password for all new users; replace with per-user invitations.
 - Paystack webhook signature check is still disabled.
 - Run migration 003 to org-scope `item_images`; until then uploads are not tenant-isolated.
-- Brand color reaches CSS via `--primary`, but some JS still hardcodes the old gold
-  `#b8860b` (finish with the KuikAR logo/font branding pass).
+- The suggested sixth feature, Reports (CSV export), is sold at signup but the CSV
+  export screen itself is not built yet.
+- Some JS still hardcodes the old gold `#b8860b` (the toast/confirm buttons and older
+  inline styles). The shared button styles use `--button-bg`.

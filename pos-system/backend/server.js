@@ -97,12 +97,63 @@ function resolveRateLimited(ip) {
 
 const DEFAULT_PASSWORD = 'Kuikar4u&me';
 
-// Pricing Constants
-const PRICING = {
-  monthly: { amount: 35600, duration_days: 30, label: 'Monthly' },
-  biannual: { amount: 203700, duration_days: 182, label: 'Biannual (6 months)' },
-  annual: { amount: 407300, duration_days: 365, label: 'Annual (1 year)' }
+// Feature catalog. Pricing = enabled features x members x unit price, with a
+// platform-configurable monthly minimum.
+const FEATURES = {
+  analytics: { label: 'Analytics', group: 'basic' },
+  pos: { label: 'Point of Sale', group: 'basic' },
+  inventory: { label: 'Inventory', group: 'basic' },
+  management: { label: 'Management', group: 'addon' },
+  forum: { label: 'Forum', group: 'addon' },
+  reports: { label: 'Reports (CSV export)', group: 'addon' }
 };
+const DEFAULT_FEATURES = ['analytics', 'pos', 'inventory'];
+
+// Durations only; amounts are computed from the tenant's monthly bill.
+const PLANS = {
+  monthly: { months: 1, duration_days: 30, label: 'Monthly' },
+  biannual: { months: 6, duration_days: 182, label: 'Biannual (6 months)' },
+  annual: { months: 12, duration_days: 365, label: 'Annual (1 year)' }
+};
+
+function sanitizeFeatures(list) {
+  if (!Array.isArray(list)) return [...DEFAULT_FEATURES];
+  const picked = [...new Set(list)].filter(f => FEATURES[f]);
+  return picked.length ? picked : [...DEFAULT_FEATURES];
+}
+
+async function getPlatformSettings() {
+  const { data } = await supabaseAdmin
+    .from('platform_settings')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
+  return data || { price_per_feature_member: 1000, min_monthly: 5000, trial_days: 3 };
+}
+
+async function getMonthlyBill(organizationId) {
+  const settings = await getPlatformSettings();
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('enabled_features')
+    .eq('id', organizationId)
+    .single();
+  const features = sanitizeFeatures(org?.enabled_features);
+  const { count } = await supabaseAdmin
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .eq('organization_id', organizationId);
+  const memberCount = Math.max(count ?? 1, 1);
+  const raw = features.length * memberCount * settings.price_per_feature_member;
+  return {
+    features,
+    member_count: memberCount,
+    feature_count: features.length,
+    price_per_feature_member: settings.price_per_feature_member,
+    min_monthly: settings.min_monthly,
+    monthly_total: Math.max(raw, settings.min_monthly)
+  };
+}
 
 // Paystack Configuration
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
@@ -181,9 +232,10 @@ app.post('/api/create-user', async (req, res) => {
     if (profileError) throw profileError;
 
     // Create trial subscription for new users
+    const settings = await getPlatformSettings();
     const trialStart = new Date();
     const trialEnd = new Date();
-    trialEnd.setDate(trialEnd.getDate() + 3); // 3 days trial
+    trialEnd.setDate(trialEnd.getDate() + (settings.trial_days || 3));
 
     const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
       user_id: data.user.id,
@@ -284,9 +336,10 @@ app.get('/api/subscription/:userId', async (req, res) => {
 
     if (!data) {
       // Auto-create a trial subscription for existing users who don't have one
+      const settings = await getPlatformSettings();
       const trialStart = new Date();
       const trialEnd = new Date();
-      trialEnd.setDate(trialEnd.getDate() + 3);
+      trialEnd.setDate(trialEnd.getDate() + (settings.trial_days || 3));
 
       const { data: newSub, error: insertError } = await supabaseAdmin
         .from('subscriptions')
@@ -365,7 +418,7 @@ app.post('/api/paystack/initialize', async (req, res) => {
 
   const { userId, plan, email } = req.body;
 
-  if (!userId || !plan || !PRICING[plan]) {
+  if (!userId || !plan || !PLANS[plan]) {
     return res.status(400).json({ error: 'Invalid user ID or plan' });
   }
   if (userId !== caller.user.id) {
@@ -373,9 +426,12 @@ app.post('/api/paystack/initialize', async (req, res) => {
   }
 
   const organizationId = caller.profile.organization_id;
-  const pricing = PRICING[plan];
+  const planInfo = PLANS[plan];
 
   try {
+    const bill = await getMonthlyBill(organizationId);
+    const amount = bill.monthly_total * planInfo.months;
+
     // Initialize Paystack transaction
     const paystackResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/initialize`, {
       method: 'POST',
@@ -385,18 +441,18 @@ app.post('/api/paystack/initialize', async (req, res) => {
       },
       body: JSON.stringify({
         email: email || 'manager@ramsypos.app',
-        amount: pricing.amount * 100, // Paystack expects amount in kobo
+        amount: amount * 100, // Paystack expects amount in kobo
         callback_url: `${FRONTEND_URL}/#payments`,
         metadata: {
           user_id: userId,
           organization_id: organizationId,
           plan: plan,
-          amount: pricing.amount,
-          duration_days: pricing.duration_days,
+          amount: amount,
+          duration_days: planInfo.duration_days,
           custom_fields: [
             { display_name: 'User ID', variable_name: 'user_id', value: userId },
             { display_name: 'Plan', variable_name: 'plan', value: plan },
-            { display_name: 'Duration', variable_name: 'duration_days', value: pricing.duration_days.toString() }
+            { display_name: 'Duration', variable_name: 'duration_days', value: planInfo.duration_days.toString() }
           ]
         }
       })
@@ -687,8 +743,9 @@ app.post('/api/signup', async (req, res) => {
     return res.status(429).json({ error: 'Too many signup attempts. Try again later.' });
   }
 
-  const { business_name, full_name, username, password, category } = req.body;
+  const { business_name, full_name, username, password, category, features } = req.body;
   const uname = (username || '').toLowerCase().replace(/\s+/g, '');
+  const selectedFeatures = sanitizeFeatures(features);
 
   if (!business_name || !full_name || !uname || !password) {
     return res.status(400).json({ error: 'Missing required fields' });
@@ -720,7 +777,7 @@ app.post('/api/signup', async (req, res) => {
 
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .insert({ name: business_name, slug, code: await generateOrgCode(), plan: 'trial', status: 'active' })
+      .insert({ name: business_name, slug, code: await generateOrgCode(), plan: 'trial', status: 'active', enabled_features: selectedFeatures })
       .select()
       .single();
     if (orgError) throw orgError;
@@ -749,8 +806,9 @@ app.post('/api/signup', async (req, res) => {
     }, { onConflict: 'id' });
     if (profileError) throw profileError;
 
+    const settings = await getPlatformSettings();
     const trialEnd = new Date();
-    trialEnd.setDate(trialEnd.getDate() + 3);
+    trialEnd.setDate(trialEnd.getDate() + (settings.trial_days || 3));
     const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
       user_id: createdUserId,
       organization_id: orgId,
@@ -804,7 +862,16 @@ app.get('/api/admin/orgs', async (req, res) => {
       .from('profiles')
       .select('id', { count: 'exact', head: true })
       .eq('organization_id', org.id);
-    result.push({ ...org, member_count: count ?? 0 });
+
+    const { data: sub } = await supabaseAdmin
+      .from('subscriptions')
+      .select('plan, status, trial_end_date, subscription_end_date')
+      .eq('organization_id', org.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    result.push({ ...org, member_count: count ?? 0, subscription: sub || null });
   }
 
   res.status(200).json(result);
@@ -829,6 +896,239 @@ app.post('/api/admin/orgs/:id/status', async (req, res) => {
 
   if (error) return res.status(500).json({ error: error.message });
   res.status(200).json({ message: `Organization ${status}` });
+});
+
+// =========================================
+// PLATFORM PRICING, PAGES, AND TENANT BILLING
+// =========================================
+
+app.get('/api/pricing', async (req, res) => {
+  try {
+    const settings = await getPlatformSettings();
+    res.json({
+      features: FEATURES,
+      default_features: DEFAULT_FEATURES,
+      price_per_feature_member: settings.price_per_feature_member,
+      min_monthly: settings.min_monthly,
+      trial_days: settings.trial_days
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// The caller's current monthly bill, broken down for the Usage page.
+app.get('/api/usage', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+
+  try {
+    const bill = await getMonthlyBill(caller.profile.organization_id);
+    const plans = {};
+    for (const [key, p] of Object.entries(PLANS)) {
+      plans[key] = {
+        label: p.label,
+        months: p.months,
+        duration_days: p.duration_days,
+        amount: bill.monthly_total * p.months
+      };
+    }
+    res.json({ ...bill, plans });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/api/admin/settings', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+  res.json(await getPlatformSettings());
+});
+
+app.post('/api/admin/settings', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { price_per_feature_member, min_monthly, trial_days } = req.body;
+  const values = { price_per_feature_member, min_monthly, trial_days };
+  for (const [key, value] of Object.entries(values)) {
+    if (!Number.isInteger(value) || value < 1) {
+      return res.status(400).json({ error: `${key} must be a positive whole number` });
+    }
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('platform_settings')
+    .update({ ...values, updated_at: new Date().toISOString() })
+    .eq('id', 1)
+    .select()
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+app.get('/api/admin/pages', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+  const { data, error } = await supabaseAdmin
+    .from('platform_pages')
+    .select('slug, title, content, updated_at')
+    .order('slug');
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+app.post('/api/admin/pages/:slug', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const allowed = ['terms', 'privacy', 'support', 'blog', 'training'];
+  if (!allowed.includes(req.params.slug)) {
+    return res.status(400).json({ error: 'Unknown page' });
+  }
+  const { title, content } = req.body;
+  if (!title || typeof content !== 'string') {
+    return res.status(400).json({ error: 'Title and content are required' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('platform_pages')
+    .update({ title, content, updated_at: new Date().toISOString() })
+    .eq('slug', req.params.slug)
+    .select()
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+// Set a company's free trial length (from today)
+app.post('/api/admin/orgs/:id/trial', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const days = Number(req.body.days);
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    return res.status(400).json({ error: 'Trial days must be 1-365' });
+  }
+
+  const orgId = req.params.id;
+  const trialEnd = new Date();
+  trialEnd.setDate(trialEnd.getDate() + days);
+
+  const { data: sub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('id, status')
+    .eq('organization_id', orgId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (sub) {
+    const { error } = await supabaseAdmin
+      .from('subscriptions')
+      .update({
+        trial_end_date: trialEnd.toISOString(),
+        ...(sub.status === 'trial' ? {} : { status: 'trial' })
+      })
+      .eq('id', sub.id);
+    if (error) return res.status(500).json({ error: error.message });
+  } else {
+    const { data: manager } = await supabaseAdmin
+      .from('profiles')
+      .select('id')
+      .eq('organization_id', orgId)
+      .eq('role', 'manager')
+      .limit(1)
+      .maybeSingle();
+    if (!manager) return res.status(400).json({ error: 'Organization has no manager' });
+
+    const { error } = await supabaseAdmin.from('subscriptions').insert({
+      user_id: manager.id,
+      organization_id: orgId,
+      plan: 'trial',
+      status: 'trial',
+      trial_start_date: new Date().toISOString(),
+      trial_end_date: trialEnd.toISOString()
+    });
+    if (error) return res.status(500).json({ error: error.message });
+  }
+
+  res.json({ message: `Trial set to end ${trialEnd.toLocaleDateString()}`, trial_end_date: trialEnd.toISOString() });
+});
+
+// Message the company's managers (shown in the app on next load)
+app.post('/api/admin/orgs/:id/message', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const body = String(req.body.body || '').trim();
+  if (!body) return res.status(400).json({ error: 'Message is required' });
+  if (body.length > 2000) return res.status(400).json({ error: 'Message is too long' });
+
+  const { error } = await supabaseAdmin
+    .from('platform_messages')
+    .insert({ organization_id: req.params.id, body });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: 'Message sent' });
+});
+
+// Permanently delete a company and its logins (the KuikAR tenant is protected)
+app.post('/api/admin/orgs/:id/delete', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const orgId = req.params.id;
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('slug, name')
+    .eq('id', orgId)
+    .single();
+  if (!org) return res.status(404).json({ error: 'Organization not found' });
+  if (org.slug === DEFAULT_ORG_SLUG) {
+    return res.status(400).json({ error: 'The KuikAR organization cannot be deleted' });
+  }
+
+  const { data: members } = await supabaseAdmin
+    .from('profiles')
+    .select('id')
+    .eq('organization_id', orgId);
+
+  for (const member of members || []) {
+    try {
+      await supabaseAdmin.auth.admin.deleteUser(member.id);
+    } catch (e) {
+      console.error('Could not delete auth user', member.id, e.message);
+    }
+  }
+
+  const { error } = await supabaseAdmin
+    .from('organizations')
+    .delete()
+    .eq('id', orgId);
+  if (error) return res.status(500).json({ error: error.message });
+
+  res.json({ message: `Deleted ${org.name || org.slug}` });
 });
 
 const PORT = process.env.PORT || 3000;
