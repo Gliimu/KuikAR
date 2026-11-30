@@ -35,14 +35,16 @@ that is why backend writes must set `organization_id` in code.
 1. `migrations/001_multi_tenant_orgs.sql` — orgs table, `organization_id` columns with a
    temporary default of org #1, RLS policies. Safe to run on the live database; the
    existing app keeps writing because inserts fall back to the default org.
-2. App code pass — frontend and backend start sending `organization_id` explicitly.
-3. `migrations/002_*` — drop the temporary defaults, tighten to `NOT NULL` without
-   default, and re-run verification queries.
+2. App code pass (done 2026-11-30) — frontend sends `organization_id` on inserts and
+   stores it at login; backend verifies the caller's Supabase JWT and derives the org.
+3. `migrations/002_org_defaults_removed.sql` — **run only after the new frontend and
+   backend are deployed**; drops the temporary defaults (profiles stays nullable because
+   the auth trigger runs before the backend can attach the org).
 
 ## Known gaps
 
-- `POST /api/create-user`, `/api/reset-password`, `/api/delete-user` are unauthenticated;
-  the backend must verify the caller's Supabase JWT and derive the org from it.
+- User-admin endpoints now require a manager/admin JWT and operate only inside the
+  caller's organization (done 2026-11-30).
 - One shared default password for all new users; replace with per-user invitations.
-- Paystack callback URL comes from `FRONTEND_URL`; update the Render env var when the
-  frontend moves to Cloudflare Pages.
+- Paystack webhook signature check is still disabled.
+- Storage bucket `item_images` is not org-scoped yet.

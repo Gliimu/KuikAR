@@ -3,6 +3,11 @@ import { supabase } from '../config/supabaseClient.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
+async function authHeader() {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+}
+
 const PRICING = {
   monthly: { amount: 35600, duration_days: 30, label: 'Monthly' },
   biannual: { amount: 203700, duration_days: 182, label: 'Biannual (6 months)' },
@@ -11,7 +16,9 @@ const PRICING = {
 
 export async function getSubscriptionStatus(userId) {
   try {
-    const response = await fetch(`${BACKEND_URL}/api/subscription/${userId}`);
+    const response = await fetch(`${BACKEND_URL}/api/subscription/${userId}`, {
+    headers: await authHeader()
+  });
     const data = await response.json();
     return data;
   } catch (error) {
@@ -24,7 +31,7 @@ export async function initializePayment(userId, plan, email) {
   try {
     const response = await fetch(`${BACKEND_URL}/api/paystack/initialize`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
       body: JSON.stringify({ userId, plan, email })
     });
     const data = await response.json();
@@ -38,7 +45,9 @@ export async function initializePayment(userId, plan, email) {
 
 export async function verifyPayment(reference) {
   try {
-    const response = await fetch(`${BACKEND_URL}/api/paystack/verify/${reference}`);
+    const response = await fetch(`${BACKEND_URL}/api/paystack/verify/${reference}`, {
+      headers: await authHeader()
+    });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     return data;

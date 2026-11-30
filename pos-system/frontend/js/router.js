@@ -38,12 +38,12 @@ async function router() {
         if (!state.user) {
             const { data: profile } = await supabase
                 .from('profiles')
-                .select('full_name, role, category')
+                .select('full_name, role, category, organization_id')
                 .eq('id', session.user.id)
                 .single();
             
             if (profile) {
-                setUser(profile.full_name, profile.role, profile.category);
+                setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
             }
         }
 

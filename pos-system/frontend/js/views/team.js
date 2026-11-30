@@ -6,6 +6,14 @@ import { showModal, showConfirm } from '../utils/modal.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com'; 
 
+async function backendHeaders() {
+    const { data: { session } } = await supabase.auth.getSession();
+    return {
+        'Content-Type': 'application/json',
+        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
+    };
+} 
+
 export async function renderTeam(container) {
     const user = state.user || { name: 'Guest', role: 'manager' };
     let team = await getTeam();
@@ -116,7 +124,7 @@ export async function renderTeam(container) {
         try {
             const response = await fetch(`${BACKEND_URL}/api/create-user`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: await backendHeaders(),
                 body: JSON.stringify({ username, full_name: name, role, category })
             });
 
@@ -195,7 +203,7 @@ export async function renderTeam(container) {
                     try {
                         const response = await fetch(`${BACKEND_URL}/api/reset-password`, {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: await backendHeaders(),
                             body: JSON.stringify({ user_id: id })
                         });
                         const result = await response.json();
@@ -295,7 +303,7 @@ export async function renderTeam(container) {
                 // Password correct, now delete the user via backend
                 const response = await fetch(`${BACKEND_URL}/api/delete-user`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: await backendHeaders(),
                     body: JSON.stringify({ 
                         user_id: userId, 
                         manager_password: password 

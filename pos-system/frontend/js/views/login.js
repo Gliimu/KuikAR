@@ -49,13 +49,13 @@ export function renderLogin(container) {
 
             const { data: profile, error: profileError } = await supabase
                 .from('profiles')
-                .select('full_name, role, category')
+                .select('full_name, role, category, organization_id')
                 .eq('id', data.user.id)
                 .single();
 
             if (profileError) throw profileError;
 
-            setUser(profile.full_name, profile.role, profile.category);
+            setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
             
             if (profile.role === 'manager' || profile.role === 'admin') {
                 window.location.hash = '#dashboard';

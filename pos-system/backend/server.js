@@ -16,6 +16,32 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
+function getBearerToken(req) {
+  const header = req.headers.authorization || '';
+  return header.startsWith('Bearer ') ? header.slice(7) : null;
+}
+
+async function getCaller(req) {
+  const token = getBearerToken(req);
+  if (!token) return null;
+
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !user) return null;
+
+  const { data: profile } = await supabaseAdmin
+    .from('profiles')
+    .select('id, role, organization_id')
+    .eq('id', user.id)
+    .single();
+
+  if (!profile || !profile.organization_id) return null;
+  return { user, profile };
+}
+
+function isManager(profile) {
+  return profile?.role === 'manager' || profile?.role === 'admin';
+}
+
 const DEFAULT_PASSWORD = 'Kuikar4u&me';
 
 // Pricing Constants
@@ -40,11 +66,22 @@ app.get('/', (req, res) => {
 
 // Create user with Username
 app.post('/api/create-user', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only managers can add users' });
+  }
+
   const { username, full_name, role, category } = req.body;
 
   if (!username || !full_name || !role || !category) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
+  if (!['pos_attendant', 'admin', 'manager'].includes(role)) {
+    return res.status(400).json({ error: 'Invalid role' });
+  }
+
+  const organizationId = caller.profile.organization_id;
 
   try {
     const fakeEmail = `${username.toLowerCase().replace(/\s+/g, '')}@ramsypos.app`;
@@ -56,24 +93,42 @@ app.post('/api/create-user', async (req, res) => {
       user_metadata: {
         full_name: full_name,
         role: role,
-        category: category
+        category: category,
+        organization_id: organizationId
       }
     });
 
     if (error) throw error;
+
+    // The auth trigger may create the profile row without an org; make sure
+    // the new user belongs to the manager's organization.
+    const { error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .upsert({
+        id: data.user.id,
+        full_name: full_name,
+        role: role,
+        category: category,
+        organization_id: organizationId
+      }, { onConflict: 'id' });
+
+    if (profileError) throw profileError;
 
     // Create trial subscription for new users
     const trialStart = new Date();
     const trialEnd = new Date();
     trialEnd.setDate(trialEnd.getDate() + 3); // 3 days trial
 
-    await supabaseAdmin.from('subscriptions').insert({
+    const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
       user_id: data.user.id,
+      organization_id: organizationId,
       plan: 'trial',
       status: 'trial',
       trial_start_date: trialStart.toISOString(),
       trial_end_date: trialEnd.toISOString()
     });
+
+    if (subError) throw subError;
 
     res.status(200).json({ 
       message: `User created! They can log in with username: ${username} and password: ${DEFAULT_PASSWORD}` 
@@ -86,10 +141,27 @@ app.post('/api/create-user', async (req, res) => {
 
 // Manager Reset Password
 app.post('/api/reset-password', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only managers can reset passwords' });
+  }
+
   const { user_id } = req.body;
+  if (!user_id) return res.status(400).json({ error: 'Missing user_id' });
 
   try {
-    const { data, error } = await supabaseAdmin.auth.admin.updateUserById(
+    const { data: target } = await supabaseAdmin
+      .from('profiles')
+      .select('id, organization_id')
+      .eq('id', user_id)
+      .single();
+
+    if (!target || target.organization_id !== caller.profile.organization_id) {
+      return res.status(404).json({ error: 'User not found in your organization' });
+    }
+
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(
       user_id,
       { password: DEFAULT_PASSWORD }
     );
@@ -109,13 +181,32 @@ app.post('/api/reset-password', async (req, res) => {
 
 // Get subscription status
 app.get('/api/subscription/:userId', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+
   const { userId } = req.params;
+  const organizationId = caller.profile.organization_id;
+
+  if (userId !== caller.user.id) {
+    if (!isManager(caller.profile)) {
+      return res.status(403).json({ error: 'Not allowed' });
+    }
+    const { data: target } = await supabaseAdmin
+      .from('profiles')
+      .select('organization_id')
+      .eq('id', userId)
+      .single();
+    if (!target || target.organization_id !== organizationId) {
+      return res.status(403).json({ error: 'Not allowed' });
+    }
+  }
 
   try {
     const { data, error } = await supabaseAdmin
       .from('subscriptions')
       .select('*')
       .eq('user_id', userId)
+      .eq('organization_id', organizationId)
       .order('created_at', { ascending: false })
       .limit(1)
       .single();
@@ -132,6 +223,7 @@ app.get('/api/subscription/:userId', async (req, res) => {
         .from('subscriptions')
         .insert({
           user_id: userId,
+          organization_id: organizationId,
           plan: 'trial',
           status: 'trial',
           trial_start_date: trialStart.toISOString(),
@@ -184,12 +276,19 @@ app.get('/api/subscription/:userId', async (req, res) => {
 
 // Initialize Paystack Payment
 app.post('/api/paystack/initialize', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+
   const { userId, plan, email } = req.body;
 
   if (!userId || !plan || !PRICING[plan]) {
     return res.status(400).json({ error: 'Invalid user ID or plan' });
   }
+  if (userId !== caller.user.id) {
+    return res.status(403).json({ error: 'You can only pay for your own account' });
+  }
 
+  const organizationId = caller.profile.organization_id;
   const pricing = PRICING[plan];
 
   try {
@@ -206,6 +305,7 @@ app.post('/api/paystack/initialize', async (req, res) => {
         callback_url: `${FRONTEND_URL}/#payments`,
         metadata: {
           user_id: userId,
+          organization_id: organizationId,
           plan: plan,
           amount: pricing.amount,
           duration_days: pricing.duration_days,
@@ -236,6 +336,9 @@ app.post('/api/paystack/initialize', async (req, res) => {
 
 // Verify Paystack Payment
 app.get('/api/paystack/verify/:reference', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+
   const { reference } = req.params;
 
   try {
@@ -263,6 +366,20 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
     const durationDays = metadata.duration_days;
     const amountPaid = metadata.amount;
 
+    const { data: buyer } = await supabaseAdmin
+      .from('profiles')
+      .select('organization_id')
+      .eq('id', userId)
+      .single();
+
+    if (!buyer?.organization_id) {
+      return res.status(400).json({ error: 'No organization found for this user' });
+    }
+    if (userId !== caller.user.id &&
+        !(isManager(caller.profile) && buyer.organization_id === caller.profile.organization_id)) {
+      return res.status(403).json({ error: 'Not allowed' });
+    }
+
     // Calculate subscription dates
     const startDate = new Date();
     const endDate = new Date();
@@ -273,6 +390,7 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
       .from('subscriptions')
       .insert({
         user_id: userId,
+        organization_id: buyer.organization_id,
         plan: plan,
         status: 'active',
         trial_start_date: new Date().toISOString(),
@@ -318,8 +436,19 @@ app.post('/api/paystack/webhook', async (req, res) => {
     endDate.setDate(endDate.getDate() + parseInt(durationDays));
 
     try {
+      const { data: buyer } = await supabaseAdmin
+        .from('profiles')
+        .select('organization_id')
+        .eq('id', userId)
+        .single();
+
+      if (!buyer?.organization_id) {
+        throw new Error(`No organization found for user ${userId}`);
+      }
+
       await supabaseAdmin.from('subscriptions').insert({
         user_id: userId,
+        organization_id: buyer.organization_id,
         plan: plan,
         status: 'active',
         trial_start_date: new Date().toISOString(),
@@ -342,20 +471,51 @@ app.post('/api/paystack/webhook', async (req, res) => {
 
 // Delete user with password verification
 app.post('/api/delete-user', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only managers can delete users' });
+  }
+
   const { user_id, manager_password } = req.body;
 
   if (!user_id || !manager_password) {
     return res.status(400).json({ error: 'Missing user_id or manager_password' });
   }
+  if (user_id === caller.user.id) {
+    return res.status(400).json({ error: 'You cannot delete your own account' });
+  }
 
   try {
+    const organizationId = caller.profile.organization_id;
+
+    const { data: target } = await supabaseAdmin
+      .from('profiles')
+      .select('id, organization_id')
+      .eq('id', user_id)
+      .single();
+
+    if (!target || target.organization_id !== organizationId) {
+      return res.status(404).json({ error: 'User not found in your organization' });
+    }
+
+    const { error: pwError } = await supabaseAdmin.auth.signInWithPassword({
+      email: caller.user.email,
+      password: manager_password
+    });
+
+    if (pwError) {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+
     // 1. Delete related records first (to avoid foreign key constraint errors)
     
     // Delete subscriptions
     const { error: subError } = await supabaseAdmin
       .from('subscriptions')
       .delete()
-      .eq('user_id', user_id);
+      .eq('user_id', user_id)
+      .eq('organization_id', organizationId);
     
     if (subError) console.log('Note: Could not delete subscriptions:', subError.message);
     
@@ -363,7 +523,8 @@ app.post('/api/delete-user', async (req, res) => {
     const { error: msgError } = await supabaseAdmin
       .from('messages')
       .delete()
-      .eq('sender_id', user_id);
+      .eq('sender_id', user_id)
+      .eq('organization_id', organizationId);
     
     if (msgError) console.log('Note: Could not delete messages:', msgError.message);
     
@@ -371,7 +532,8 @@ app.post('/api/delete-user', async (req, res) => {
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
       .delete()
-      .eq('id', user_id);
+      .eq('id', user_id)
+      .eq('organization_id', organizationId);
     
     if (profileError) console.log('Note: Could not delete profile:', profileError.message);
     

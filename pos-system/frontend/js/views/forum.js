@@ -369,7 +369,8 @@ async function sendMessage(input, currentUserId, currentUserName) {
                 sender_id: currentUserId,
                 sender_name: currentUserName,
                 content: content,
-                mentions: mentions
+                mentions: mentions,
+                organization_id: state.organizationId
             });
         
         if (error) throw error;

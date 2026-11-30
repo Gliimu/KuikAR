@@ -1,5 +1,6 @@
 // api.js
 import { supabase } from './config/supabaseClient.js';
+import { state } from './state.js';
 
 // --- Items / Inventory API ---
 export async function getItems() {
@@ -11,7 +12,7 @@ export async function getItems() {
 export async function addItem(name, price, category, imageUrl) {
     const { data, error } = await supabase
         .from('items')
-        .insert([{ name, price: parseFloat(price), category, image_url: imageUrl }])
+        .insert([{ name, price: parseFloat(price), category, image_url: imageUrl, organization_id: state.organizationId }])
         .select();
     if (error) throw error;
     return data[0];
@@ -45,7 +46,8 @@ export async function saveSale(cart, total, attendantName) {
             { 
                 attendant_name: attendantName, 
                 total_amount: total, 
-                items: cart 
+                items: cart,
+                organization_id: state.organizationId
             }
         ]);
     if (error) throw error;
