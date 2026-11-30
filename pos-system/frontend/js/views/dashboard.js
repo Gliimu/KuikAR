@@ -1,6 +1,7 @@
 // dashboard.js
-import { state, clearUser } from '../state.js';
+import { state } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
+import { getTopbar } from '../layouts/topbar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { getFooter } from '../layouts/footer.js';
 import { cached } from '../utils/cache.js';
@@ -27,16 +28,7 @@ export async function renderDashboard(container) {
     container.innerHTML = `
         <div class="app-layout">
             <aside class="sidebar">${getSidebar('dashboard', user.role, state.subscriptionActive)}</aside>
-            <header class="topbar">
-                <h2>Analytics</h2>
-                <div class="topbar-user">
-                    <span>${user.name}</span>
-                    <a id="platform-admin-link" href="#admin" style="display: none; font-size: 13px; color: var(--primary); text-decoration: none;">Platform admin</a>
-                    <button id="logout-btn" class="icon-btn" title="Logout">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                    </button>
-                </div>
-            </header>
+            ${getTopbar('Analytics', { adminLink: true })}
             <main class="main-content">
                 
                 <div id="stats-container" class="card stat-strip">                    
@@ -52,7 +44,7 @@ export async function renderDashboard(container) {
                 </div>
 
                 <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div style="display: flex; gap: 10px; align-items: center;">
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <select id="time-filter" class="filter-btn" style="cursor: pointer;">
                             <option value="today">Today</option>
                             <option value="week">This Week</option>
@@ -60,12 +52,12 @@ export async function renderDashboard(container) {
                             <option value="year">This Year</option>
                         </select>
                         <input type="date" id="date-filter" class="filter-btn" style="cursor: pointer;" />
+                        <select id="attendant-filter" class="filter-btn" style="cursor: pointer; width: 190px; max-width: 100%;">
+                            <option value="all">All Members</option>
+                            ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
+                        </select>
                     </div>
-                    <select id="attendant-filter" class="filter-btn" style="cursor: pointer; width: 190px; max-width: 100%;">
-                        <option value="all">All Members</option>
-                        ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
-                    </select>
-                    <button id="export-csv" class="filter-btn" style="cursor: pointer;">Export CSV</button>
+                    <button id="export-csv" class="btn primary">Export CSV</button>
                 </div>
                 
                 <div class="card">
@@ -91,11 +83,6 @@ export async function renderDashboard(container) {
         </div>
     `;
 
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        clearUser();
-        window.location.hash = '#login';
-    });
 
     if (state.isPlatformAdmin) {
         document.getElementById('platform-admin-link').style.display = 'inline';

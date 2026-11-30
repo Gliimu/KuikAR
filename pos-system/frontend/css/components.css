@@ -670,3 +670,88 @@ body.dark-mode .query { background: rgba(255, 255, 255, 0.03); }
     .cart-list { max-height: none; }
     .cart-pane { min-height: 0; }
 }
+
+/* Profile page: identity header and training lessons */
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.profile-avatar {
+    width: 76px;
+    height: 76px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--bg);
+    border: 1px solid var(--border);
+}
+
+.profile-avatar.fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--button-bg);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.training-bar {
+    height: 8px;
+    margin-top: 12px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.training-bar span {
+    display: block;
+    height: 100%;
+    background: var(--button-bg);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.lesson {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    background: var(--card-bg);
+}
+
+.lesson summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+}
+
+.lesson summary::-webkit-details-marker { display: none; }
+
+.lesson[open] summary { border-bottom: 1px solid var(--border); }
+
+.lesson-body { padding: 14px 16px 16px; }
+
+.lesson-body ol {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    line-height: 1.6;
+}
+
+.lesson-points {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.lesson.done .lesson-points { color: var(--success); }

@@ -1,8 +1,9 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state, clearUser } from '../state.js';
+import { state } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
+import { getTopbar } from '../layouts/topbar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal, showConfirm } from '../utils/modal.js';
 import { getFooter } from '../layouts/footer.js';
@@ -17,7 +18,8 @@ const FEATURE_LABELS = {
     pos: 'Point of Sale',
     inventory: 'Inventory',
     management: 'Management',
-    forum: 'Forum'
+    forum: 'Forum',
+    port: 'Port'
 };
 
 const ROLE_OPTIONS = [
@@ -118,15 +120,7 @@ export async function renderAdmin(container) {
     container.innerHTML = `
         <div class="app-layout">
             <aside class="sidebar">${getSidebar('admin', user.role, true)}</aside>
-            <header class="topbar">
-                <h2>Platform Admin</h2>
-                <div class="topbar-user">
-                    <span>${esc(user.name)}</span>
-                    <button id="logout-btn" class="icon-btn" title="Logout">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                    </button>
-                </div>
-            </header>
+            ${getTopbar('Platform Admin')}
             <main class="main-content">
                 <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox and public pages.</p>
 
@@ -284,11 +278,6 @@ export async function renderAdmin(container) {
         </div>
     `;
 
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        clearUser();
-        window.location.hash = '#login';
-    });
 
     // Tabs
     const tabs = document.getElementById('admin-tabs');

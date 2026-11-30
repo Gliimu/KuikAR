@@ -19,6 +19,7 @@ business name or 4-digit business code plus a username and maps it to a namespac
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at | Operator → manager notices, shown on the Usage page. |
 | `org_options` | id, organization_id, kind (`role`/`department`), name, access_level | Company-defined roles (with app permission level) and departments; seeded defaults per org. |
+| `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
 and storage RLS enforces it (migration 003). Older objects at the bucket root remain
@@ -139,6 +140,16 @@ that is why backend writes must set `organization_id` in code.
    (roles/departments, seeded for existing orgs), and `job_title`/`department` on
    profiles. Run before deploying this batch; the team page falls back to defaults
    until it is applied.
+9. `migrations/008_admin_footer_and_queries.sql` — footer ordering flags on
+   `platform_pages` and the `platform_queries` table for the admin inbox.
+10. `migrations/009_support_chat_and_teal_brand.sql` — two-way support chat columns on
+    `platform_messages` and the teal brand colors for old rows.
+11. `migrations/010_sale_payment_details.sql` — `sales.payment_method` and
+    `sales.payment_note`; until it runs the POS still saves sales without them.
+12. `migrations/011_device_sessions.sql` — `device_sessions` (one row per phone/tablet
+    signed in from the Port page) with RLS: org members read, users insert their own,
+    managers/admins update expiry or end a device. Port scanning works without it, but
+    the connected-devices list needs this migration.
 
 ## Known gaps
 

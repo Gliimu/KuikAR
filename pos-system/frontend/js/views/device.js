@@ -34,7 +34,7 @@ export async function renderDeviceLogin(container) {
     if (!email) {
         container.innerHTML = shell(`
             <p class="muted" style="text-align: center; line-height: 1.6;">
-                This sign-in code is incomplete. On the POS computer open <strong>My Profile</strong> and scan a fresh code.
+                This sign-in code is incomplete. On the POS computer open <strong>Port</strong> and scan a fresh code.
             </p>
             <p style="text-align: center; margin-top: 16px;"><a href="#login" style="color: var(--primary);">Go to normal sign in</a></p>`);
         return;
@@ -124,10 +124,27 @@ export async function renderDeviceLogin(container) {
 
             setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
 
-            // A manager's code never expires; everyone else is signed out of
-            // this device once their code's window closes.
-            if (expiresAt > 0) {
-                localStorage.setItem(DEVICE_KEY, JSON.stringify({ expiresAt }));
+            // Record the device on the Port page. A manager's code never
+            // expires; everyone else is signed out once their window closes.
+            let sessionId = null;
+            try {
+                const { data: sessionRow, error: sessionError } = await supabase
+                    .from('device_sessions')
+                    .insert({
+                        organization_id: profile.organization_id,
+                        profile_id: data.user.id,
+                        device_label: navigator.userAgent ? navigator.userAgent.slice(0, 180) : null,
+                        expires_at: expiresAt > 0 ? new Date(expiresAt).toISOString() : null
+                    })
+                    .select('id')
+                    .maybeSingle();
+                if (!sessionError) sessionId = sessionRow?.id || null;
+            } catch {
+                /* device_sessions arrives with migration 011 */
+            }
+
+            if (expiresAt > 0 || sessionId) {
+                localStorage.setItem(DEVICE_KEY, JSON.stringify({ expiresAt: expiresAt > 0 ? expiresAt : 0, sessionId }));
             } else {
                 localStorage.removeItem(DEVICE_KEY);
             }

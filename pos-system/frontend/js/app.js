@@ -1,5 +1,7 @@
 // app.js
 import './router.js';
+import { clearUser } from './state.js';
+import { supabase } from './config/supabaseClient.js';
 
 // Apply dark mode on initial load
 if (localStorage.getItem('darkMode') === 'true') {
@@ -39,10 +41,37 @@ function setupMobileNav() {
 
 setupMobileNav();
 
-// The name in the top-right corner opens the profile page (and its sign-in
-// QR code). Delegated so every view gets it without changing its markup.
-document.addEventListener('click', (e) => {
-    if (e.target.closest('.topbar-user > span')) {
-        window.location.hash = '#profile';
+// Top-right user menu: avatar + name opens a dropdown with Profile and
+// Sign out. Delegated so every view gets it from the shared markup.
+function closeUserMenu() {
+    const btn = document.querySelector('.user-menu-btn');
+    const menu = document.querySelector('.user-menu');
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+document.addEventListener('click', async (e) => {
+    if (e.target.closest('#user-menu-signout')) {
+        localStorage.removeItem('kuikar:deviceExp');
+        await supabase.auth.signOut();
+        clearUser();
+        window.location.hash = '#login';
+        return;
     }
+
+    if (e.target.closest('.user-menu-btn')) {
+        const menu = document.querySelector('.user-menu');
+        const btn = e.target.closest('.user-menu-btn');
+        const open = menu.hidden;
+        menu.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        return;
+    }
+
+    if (!e.target.closest('.user-menu')) closeUserMenu();
 });
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeUserMenu();
+});
+window.addEventListener('hashchange', closeUserMenu);

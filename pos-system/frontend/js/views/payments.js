@@ -1,6 +1,7 @@
 // payments.js
-import { state, clearUser, setOrganization } from '../state.js';
+import { state, setOrganization } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
+import { getTopbar } from '../layouts/topbar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
 import { getSubscriptionStatus, initializePayment, verifyPayment, getDaysUntilExpiry, clearSubscriptionCache } from '../utils/subscription.js';
@@ -22,6 +23,11 @@ const ADDON_CATALOG = [
         key: 'forum',
         label: 'Forum',
         summary: 'A private discussion board for your team. Post announcements, share shift notes and keep everyone on the same page without a separate chat group.'
+    },
+    {
+        key: 'port',
+        label: 'Port',
+        summary: 'Put the till on a phone or tablet. Staff scan a code from the Port page, enter their password and carry the POS to the customer; managers see every connected device and control when each one stops working.'
     }
 ];
 
@@ -88,7 +94,7 @@ export async function renderPayments(container) {
 
     const plans = usage?.plans || {};
     const planKeys = ['monthly', 'biannual', 'annual'].filter(k => plans[k]);
-    const featureLabels = { analytics: 'Analytics', pos: 'Point of Sale', inventory: 'Inventory', management: 'Management', forum: 'Forum' };
+    const featureLabels = { analytics: 'Analytics', pos: 'Point of Sale', inventory: 'Inventory', management: 'Management', forum: 'Forum', port: 'Port' };
     const addonLabels = (usage?.features || []).filter(f => !WORKSPACE_FEATURES.includes(f) && featureLabels[f]).map(f => featureLabels[f]);
     const brand = brandingOf(state.organization);
     const unitPrice = usage?.price_per_feature_member || 1000;
@@ -98,15 +104,7 @@ export async function renderPayments(container) {
             <aside class="sidebar">
                 ${getSidebar('payments', user.role, state.subscriptionActive)}
             </aside>
-            <header class="topbar">
-                <h2>Usage</h2>
-                <div class="topbar-user">
-                    <span>${esc(user.name)}</span>
-                    <button id="logout-btn" class="icon-btn" title="Logout">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                    </button>
-                </div>
-            </header>
+            ${getTopbar('Usage')}
             <main class="main-content">
 
                 ${messages.length ? `
@@ -234,11 +232,6 @@ export async function renderPayments(container) {
         markMessagesRead(state.organizationId);
     }
 
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        clearUser();
-        window.location.hash = '#login';
-    });
 
     document.querySelectorAll('.pay-btn').forEach(btn => {
         btn.addEventListener('click', async (e) => {

@@ -1,6 +1,7 @@
 // team.js
-import { state, clearUser } from '../state.js';
+import { state } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
+import { getTopbar } from '../layouts/topbar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal, showConfirm } from '../utils/modal.js';
 import { getFooter } from '../layouts/footer.js';
@@ -94,15 +95,7 @@ export async function renderTeam(container) {
             <aside class="sidebar">
                 ${getSidebar('team', user.role, state.subscriptionActive)}
             </aside>
-            <header class="topbar">
-                <h2>Management</h2>
-                <div class="topbar-user">
-                    <span>${user.name}</span>
-                    <button id="logout-btn" class="icon-btn" title="Logout">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                    </button>
-                </div>
-            </header>
+            ${getTopbar('Management')}
             <main class="main-content">
                 <div class="two-col">
                     
@@ -188,11 +181,6 @@ export async function renderTeam(container) {
         </div>
     `;
 
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        clearUser();
-        window.location.hash = '#login';
-    });
 
     document.getElementById('cancel-edit').addEventListener('click', () => {
         document.getElementById('edit-modal').style.display = 'none';

@@ -257,7 +257,7 @@ body.dark-mode button[type="submit"]:hover { background-color: #106557; }
 button[type="submit"]:active { transform: scale(0.98); }
 button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
 
-button[type="button"] {
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item) {
     min-height: 40px;
     background-color: rgba(14, 93, 82, 0.07);
     color: var(--text);
@@ -269,11 +269,11 @@ button[type="button"] {
     transition: background-color 0.18s ease, transform 0.1s ease;
 }
 
-button[type="button"]:hover { background-color: rgba(14, 93, 82, 0.14); }
-button[type="button"]:active { transform: scale(0.985); }
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):hover { background-color: rgba(14, 93, 82, 0.14); }
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):active { transform: scale(0.985); }
 
-body.dark-mode button[type="button"] { background-color: rgba(255, 255, 255, 0.06); }
-body.dark-mode button[type="button"]:hover { background-color: rgba(255, 255, 255, 0.12); }
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item) { background-color: rgba(255, 255, 255, 0.06); }
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):hover { background-color: rgba(255, 255, 255, 0.12); }
 
 .icon-btn {
     background: transparent;

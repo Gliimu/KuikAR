@@ -105,7 +105,8 @@ const FEATURES = {
   pos: { label: 'Point of Sale', group: 'basic' },
   inventory: { label: 'Inventory', group: 'basic' },
   management: { label: 'Management', group: 'addon' },
-  forum: { label: 'Forum', group: 'addon' }
+  forum: { label: 'Forum', group: 'addon' },
+  port: { label: 'Port', group: 'addon' }
 };
 const DEFAULT_FEATURES = ['analytics', 'pos', 'inventory'];
 
@@ -1054,7 +1055,7 @@ app.get('/api/admin/pages', async (req, res) => {
 // Slugs that would collide with application routes cannot become pages.
 const RESERVED_PAGE_SLUGS = [
   'login', 'signup', 'dashboard', 'pos', 'inventory', 'team',
-  'settings', 'payments', 'forum', 'admin', 'page'
+  'settings', 'payments', 'forum', 'port', 'profile', 'device', 'admin', 'page'
 ];
 
 app.post('/api/admin/pages', async (req, res) => {

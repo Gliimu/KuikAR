@@ -3,17 +3,15 @@
 // defaults when the tenant has not customized anything yet.
 
 // Workspace features are part of every business; add-ons are optional extras
-// that managers choose at signup or in Settings.
+// that managers buy on the Usage page.
 export const WORKSPACE_FEATURES = ['analytics', 'pos', 'inventory'];
-export const ADDON_FEATURES = ['management', 'forum'];
+export const ADDON_FEATURES = ['management', 'forum', 'port'];
 export const ALL_FEATURES = [...WORKSPACE_FEATURES, ...ADDON_FEATURES];
 
 export const DEFAULT_FOOTER_LINKS = [
     { slug: 'terms', title: 'Terms of Usage' },
     { slug: 'privacy', title: 'Privacy Policy' },
-    { slug: 'support', title: 'Support' },
-    { slug: 'blog', title: 'Blog' },
-    { slug: 'training', title: 'Training' }
+    { slug: 'support', title: 'Support' }
 ];
 
 export function brandingOf(org) {

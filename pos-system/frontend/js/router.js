@@ -11,6 +11,7 @@ import { renderForum, resetUnreadCount } from './views/forum.js';
 import { renderSignup } from './views/signup.js';
 import { renderAdmin } from './views/admin.js';
 import { renderProfile } from './views/profile.js';
+import { renderPort } from './views/port.js';
 import { renderDeviceLogin } from './views/device.js';
 import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js';
 import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js';
@@ -38,6 +39,7 @@ const routes = {
     '#signup': renderSignup,
     '#admin': renderAdmin,
     '#profile': renderProfile,
+    '#port': renderPort,
     '#device': renderDeviceLogin
 };
 
@@ -46,7 +48,8 @@ const FEATURE_ROUTES = {
     '#pos': 'pos',
     '#inventory': 'inventory',
     '#team': 'management',
-    '#forum': 'forum'
+    '#forum': 'forum',
+    '#port': 'port'
 };
 
 let warningShown = false;
@@ -89,6 +92,55 @@ async function ensurePlatformAdmin(userId) {
     return !!data;
 }
 
+async function enforceDeviceSession() {
+    let marker;
+    try {
+        const raw = localStorage.getItem(DEVICE_KEY);
+        if (!raw) return false;
+        marker = JSON.parse(raw);
+    } catch {
+        localStorage.removeItem(DEVICE_KEY);
+        return false;
+    }
+
+    // When the device session was recorded, the Port page is the source of
+    // truth for its expiry — managers may shorten or extend it there.
+    if (marker.sessionId) {
+        let checkedAt = 0;
+        try { checkedAt = Number(sessionStorage.getItem('kuikar:deviceCheck') || 0); } catch { /* ignore */ }
+        if (Date.now() - checkedAt > 60 * 1000) {
+            const { data, error } = await supabase
+                .from('device_sessions')
+                .select('ended_at, expires_at')
+                .eq('id', marker.sessionId)
+                .maybeSingle();
+            try { sessionStorage.setItem('kuikar:deviceCheck', String(Date.now())); } catch { /* ignore */ }
+            if (!error) {
+                if (!data || data.ended_at) {
+                    return expireDevice('Access for this device was ended from the Port page. Scan a new code from the POS computer to continue.');
+                }
+                marker.expiresAt = data.expires_at ? new Date(data.expires_at).getTime() : 0;
+                try { localStorage.setItem(DEVICE_KEY, JSON.stringify(marker)); } catch { /* ignore */ }
+            }
+        }
+    }
+
+    if (marker.expiresAt && Date.now() > marker.expiresAt) {
+        return expireDevice('This device\'s sign-in code has expired. Scan a new code from the POS computer to continue.');
+    }
+    return false;
+}
+
+async function expireDevice(message) {
+    localStorage.removeItem(DEVICE_KEY);
+    try { sessionStorage.removeItem('kuikar:deviceCheck'); } catch { /* ignore */ }
+    await supabase.auth.signOut();
+    clearUser();
+    await showModal(message);
+    window.location.hash = '#login';
+    return true;
+}
+
 async function router() {
     const app = document.getElementById('app');
 
@@ -98,23 +150,8 @@ async function router() {
 
     if (session) {
         // A phone signed in through a QR code is sent back to the sign-in
-        // screen once that code's window closes.
-        try {
-            const raw = localStorage.getItem(DEVICE_KEY);
-            if (raw) {
-                const { expiresAt } = JSON.parse(raw);
-                if (expiresAt && Date.now() > expiresAt) {
-                    localStorage.removeItem(DEVICE_KEY);
-                    await supabase.auth.signOut();
-                    clearUser();
-                    await showModal('This device\'s sign-in code has expired. Scan a new code from the POS computer to continue.');
-                    window.location.hash = '#login';
-                    return;
-                }
-            }
-        } catch {
-            localStorage.removeItem(DEVICE_KEY);
-        }
+        // screen once that code's window closes or the Port page ends it.
+        if (await enforceDeviceSession()) return;
 
         const userId = session.user.id;
 
@@ -158,7 +195,8 @@ async function router() {
                     .eq('in_footer', true)
                     .order('sort_order')
                     .order('slug');
-                const links = pagesError ? DEFAULT_FOOTER_LINKS : (pages || []);
+                const links = (pagesError ? DEFAULT_FOOTER_LINKS : (pages || []))
+                    .filter(l => l.slug !== 'blog' && l.slug !== 'training');
                 setFooterLinks(links);
                 if (!pagesError) writeCache('kuikar:footer', links);
             })());
@@ -295,6 +333,8 @@ window.addEventListener('DOMContentLoaded', router);
 
 supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
+        localStorage.removeItem(DEVICE_KEY);
+        try { sessionStorage.removeItem('kuikar:deviceCheck'); } catch { /* ignore */ }
         clearUser();
         window.location.hash = '#login';
     }

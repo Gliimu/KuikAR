@@ -1,8 +1,9 @@
 // pages.js
 // Renders the admin-editable content pages (terms, privacy, support, blog,
 // training and any page added from the admin console).
-import { state, clearUser } from '../state.js';
+import { state } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
+import { getTopbar } from '../layouts/topbar.js';
 import { getFooter } from '../layouts/footer.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
@@ -40,15 +41,7 @@ async function renderPage(container, slug, navKey, heading) {
             <aside class="sidebar">
                 ${getSidebar(navKey, user.role, state.subscriptionActive)}
             </aside>
-            <header class="topbar">
-                <h2>${esc(heading)}</h2>
-                <div class="topbar-user">
-                    <span>${esc(user.name)}</span>
-                    <button id="logout-btn" class="icon-btn" title="Logout">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                    </button>
-                </div>
-            </header>
+            ${getTopbar(heading)}
             <main class="main-content">
                 <div class="card prose-card">
                     <div class="prose">${esc(content)}</div>
@@ -85,11 +78,6 @@ async function renderPage(container, slug, navKey, heading) {
         </div>
     `;
 
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        clearUser();
-        window.location.hash = '#login';
-    });
 
     const queryForm = document.getElementById('query-form');
     if (queryForm) {

@@ -1,160 +1,169 @@
 // profile.js
-// The signed-in user's profile page. Its main job is the sign-in QR code that
-// moves a POS session onto a phone or tablet carried around the shop.
-import { state, clearUser } from '../state.js';
+// The signed-in user's own page: who they are and the training lessons that
+// teach them how to use the platform. Signing a phone in moved to the Port
+// add-on page.
+import { state } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
+import { getTopbar } from '../layouts/topbar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { getFooter } from '../layouts/footer.js';
+import { cached } from '../utils/cache.js';
+import { TRAINING_LESSONS } from '../utils/training.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const HOUR = 60 * 60 * 1000;
-const DEFAULT_DEVICE_MS = 3 * HOUR;
+const ROLE_LABELS = { manager: 'Manager', admin: 'Admin', pos_attendant: 'POS Attendant' };
 
-const MANAGER_CHOICES = [
-    { label: 'Never expires (manager)', ms: 0 },
-    { label: '3 hours', ms: 3 * HOUR },
-    { label: '1 hour', ms: HOUR },
-    { label: '12 hours', ms: 12 * HOUR },
-    { label: '24 hours', ms: 24 * HOUR },
-    { label: '7 days', ms: 7 * 24 * HOUR }
-];
+function initials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
 
-function deviceUrl(email, expiresAt) {
-    const base = `${window.location.origin}${window.location.pathname}`;
-    const params = new URLSearchParams({ u: email, x: String(expiresAt) });
-    return `${base}#device?${params.toString()}`;
+function progressKey(userId) {
+    return `kuikar:training:${userId}`;
+}
+
+function readProgress(userId) {
+    try {
+        const list = JSON.parse(localStorage.getItem(progressKey(userId)) || '[]');
+        return Array.isArray(list) ? list : [];
+    } catch {
+        return [];
+    }
+}
+
+function writeProgress(userId, list) {
+    try {
+        localStorage.setItem(progressKey(userId), JSON.stringify(list));
+    } catch {
+        /* storage unavailable */
+    }
 }
 
 export async function renderProfile(container) {
     const user = state.user || { name: 'Guest', role: 'pos_attendant' };
-    const isManager = state.isPlatformAdmin || user.role === 'manager' || user.role === 'admin';
 
     const { data: { session } } = await supabase.auth.getSession();
-    let email = session?.user?.email || '';
+    const userId = session?.user?.id || 'guest';
+    let profile = { full_name: user.name, email: session?.user?.email || '', role: user.role, avatar_url: null };
     if (session?.user?.id) {
-        const { data: me } = await supabase
+        const { data } = await supabase
             .from('profiles')
-            .select('email')
+            .select('full_name, email, role, avatar_url')
             .eq('id', session.user.id)
             .maybeSingle();
-        email = me?.email || email;
+        if (data) profile = { ...profile, ...data };
     }
-    const username = email ? email.split('@')[0].split('.').pop() : user.name;
+
+    const username = profile.email ? profile.email.split('@')[0].split('.').pop() : profile.full_name;
+    const roleLabel = ROLE_LABELS[profile.role] || profile.role || 'Member';
+    const blog = await cached('kuikar:page:blog', 5 * 60 * 1000, async () => {
+        const { data } = await supabase
+            .from('platform_pages')
+            .select('title, content')
+            .eq('slug', 'blog')
+            .maybeSingle();
+        return data || null;
+    });
+
+    const done = readProgress(userId);
+    const totalPoints = TRAINING_LESSONS.reduce((sum, l) => sum + l.points, 0);
 
     container.innerHTML = `
         <div class="app-layout">
             <aside class="sidebar">
-                ${getSidebar('profile', user.role, state.subscriptionActive)}
+                ${getSidebar('profile', user.role)}
             </aside>
-            <header class="topbar">
-                <h2>My Profile</h2>
-                <div class="topbar-user">
-                    <span>${esc(user.name)}</span>
-                    <button id="logout-btn" class="icon-btn" title="Logout">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                    </button>
-                </div>
-            </header>
+            ${getTopbar('My Profile')}
             <main class="main-content">
-                <div class="two-col-even">
-                    <div class="card">
-                        <h3 style="margin-bottom: 6px;">${esc(user.name)}</h3>
-                        <p class="muted small" style="margin-bottom: 14px;">
-                            Signed in as <strong>${esc(username)}</strong>${email ? ` · ${esc(email)}` : ''}
-                        </p>
-                        <p class="muted small">
-                            Change your name, picture or password in <a href="#settings" style="color: var(--primary); font-weight: 600;">Settings</a>.
-                        </p>
-                    </div>
 
-                    <div class="card" style="text-align: center;">
-                        <h3 style="margin-bottom: 6px;">Sign in on a phone or tablet</h3>
-                        <p class="muted small" style="margin-bottom: 16px;">
-                            Scan this code with the phone or tablet you want to carry around the shop.
-                            It opens a sign-in page there — enter your password and you land on your POS.
-                        </p>
-                        <div id="qr-box" style="background: #fff; border-radius: 12px; padding: 14px; display: inline-block; line-height: 0;"></div>
-                        <p id="qr-expiry" class="muted small" style="margin-top: 14px;"></p>
-                        ${isManager ? `
-                        <label style="display: block; margin-top: 12px; font-size: 13px; color: var(--text-muted);">
-                            Code validity
-                            <select id="qr-duration" style="margin-top: 6px;">
-                                ${MANAGER_CHOICES.map((c, i) => `<option value="${c.ms}" ${i === 0 ? 'selected' : ''}>${c.label}</option>`).join('')}
-                            </select>
-                        </label>` : ''}
-                        <div style="margin-top: 14px; display: flex; justify-content: center;">
-                            <button type="button" class="btn ghost sm" id="qr-refresh">Make a new code</button>
+                <div class="card profile-header" style="margin-bottom: 20px;">
+                    ${profile.avatar_url
+                        ? `<img class="profile-avatar" src="${esc(profile.avatar_url)}" alt="${esc(profile.full_name)}">`
+                        : `<span class="profile-avatar fallback">${esc(initials(profile.full_name))}</span>`}
+                    <div style="min-width: 0;">
+                        <h3 style="margin-bottom: 4px;">${esc(profile.full_name)}</h3>
+                        <p class="muted small" style="margin-bottom: 2px;">Username: <strong>${esc(username)}</strong></p>
+                        <p class="muted small">${esc(roleLabel)}${state.organization ? ` at ${esc(state.organization.name || '')}` : ''}</p>
+                    </div>
+                    <a class="btn ghost sm" href="#settings" style="margin-left: auto;">Edit picture and name</a>
+                </div>
+
+                <div class="card" style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <div>
+                            <h3 style="margin-bottom: 4px;">Training</h3>
+                            <p class="muted small">Short lessons on using the platform. Open a lesson, read it and mark it done to earn its points.</p>
                         </div>
-                        <p id="qr-link" class="muted small" style="margin-top: 12px; word-break: break-all; display: none;"></p>
+                        <span class="badge ok" id="training-points">${donePoints(done)} of ${totalPoints} points</span>
                     </div>
+                    <div class="training-bar"><span id="training-progress" style="width: ${Math.round(donePoints(done) / totalPoints * 100)}%;"></span></div>
+
+                    <div style="margin-top: 18px;">
+                        ${TRAINING_LESSONS.map(l => `
+                        <details class="lesson ${done.includes(l.id) ? 'done' : ''}" data-lesson="${l.id}">
+                            <summary>
+                                <span>${esc(l.title)}</span>
+                                <span class="lesson-points">${done.includes(l.id) ? 'Completed' : `+${l.points} pts`}</span>
+                            </summary>
+                            <div class="lesson-body">
+                                <ol>${l.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+                                <button type="button" class="btn sm ${done.includes(l.id) ? 'ghost' : 'primary'} lesson-toggle" data-lesson="${l.id}" style="margin-top: 14px;">
+                                    ${done.includes(l.id) ? 'Mark as not done' : `Mark lesson done (+${l.points})`}
+                                </button>
+                            </div>
+                        </details>`).join('')}
+                    </div>
+                    <p class="muted small" style="margin-top: 12px;">Progress is saved on this device.</p>
                 </div>
 
-                <div class="card" style="margin-top: 20px;">
-                    <h3 style="margin-bottom: 8px;">How it works</h3>
-                    <p class="muted small" style="line-height: 1.7;">
-                        When an attendant needs to show items to a customer away from the counter, they scan
-                        their own code with the portable device and enter their password. The device is signed
-                        in as them and opens the POS, so every sale is still recorded under their name.
-                        ${isManager
-                            ? 'As a manager your code can stay valid until you make a new one, or you can pick a timeframe above.'
-                            : 'A code stops working after 3 hours; make a new one whenever you need it again.'}
-                        The code never contains your password.
-                    </p>
-                </div>
+                ${blog ? `
+                <div class="card" style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 6px;">What's new at KuikAR</h3>
+                    <p class="muted small" style="margin-bottom: 14px;">${esc(blog.title || 'Updates from the KuikAR team')}</p>
+                    <div class="prose" style="white-space: pre-wrap; line-height: 1.7;">${esc(blog.content || '')}</div>
+                </div>` : ''}
+
                 ${getFooter()}
             </main>
         </div>
     `;
 
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        clearUser();
-        window.location.hash = '#login';
+    container.querySelectorAll('.lesson-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.dataset.lesson;
+            const list = readProgress(userId);
+            const isDone = list.includes(id);
+            const next = isDone ? list.filter(x => x !== id) : [...list, id];
+            writeProgress(userId, next);
+            refreshTraining(container, userId, totalPoints, next);
+        });
     });
+}
 
-    const qrBox = document.getElementById('qr-box');
-    const expiryLine = document.getElementById('qr-expiry');
-    const linkLine = document.getElementById('qr-link');
-    const durationSelect = document.getElementById('qr-duration');
+function donePoints(done) {
+    return TRAINING_LESSONS.filter(l => done.includes(l.id)).reduce((sum, l) => sum + l.points, 0);
+}
 
-    function paint() {
-        const durationMs = isManager && durationSelect ? Number(durationSelect.value) : DEFAULT_DEVICE_MS;
-        const expiresAt = durationMs === 0 ? 0 : Date.now() + durationMs;
-        const url = deviceUrl(email, expiresAt);
+function refreshTraining(container, userId, totalPoints, done) {
+    const points = donePoints(done);
+    const badge = container.querySelector('#training-points');
+    if (badge) badge.textContent = `${points} of ${totalPoints} points`;
+    const bar = container.querySelector('#training-progress');
+    if (bar) bar.style.width = `${Math.round(points / totalPoints * 100)}%`;
 
-        if (window.qrcode) {
-            try {
-                const qr = window.qrcode(0, 'M');
-                qr.addData(url);
-                qr.make();
-                qrBox.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2 });
-                qrBox.firstChild.setAttribute('width', '216');
-                qrBox.firstChild.setAttribute('height', '216');
-            } catch (error) {
-                qrBox.textContent = 'Could not draw the code';
-            }
-        } else {
-            qrBox.innerHTML = '<p class="muted small" style="line-height: 1.5; max-width: 200px;">The code generator could not load. Open the link below on the phone instead.</p>';
+    container.querySelectorAll('details.lesson').forEach(el => {
+        const id = el.dataset.lesson;
+        const lesson = TRAINING_LESSONS.find(l => l.id === id);
+        const isDone = done.includes(id);
+        el.classList.toggle('done', isDone);
+        const pointsLabel = el.querySelector('.lesson-points');
+        if (pointsLabel) pointsLabel.textContent = isDone ? 'Completed' : `+${lesson.points} pts`;
+        const btn = el.querySelector('.lesson-toggle');
+        if (btn) {
+            btn.className = `btn sm ${isDone ? 'ghost' : 'primary'} lesson-toggle`;
+            btn.textContent = isDone ? 'Mark as not done' : `Mark lesson done (+${lesson.points})`;
         }
-
-        expiryLine.textContent = expiresAt
-            ? `Valid until ${new Date(expiresAt).toLocaleString()} — after that, show a new code.`
-            : 'Never expires — treat this code like a spare key.';
-
-        linkLine.textContent = `If scanning fails, open this link on the phone: ${url}`;
-        linkLine.style.display = 'block';
-    }
-
-    if (durationSelect) durationSelect.addEventListener('change', paint);
-    document.getElementById('qr-refresh').addEventListener('click', paint);
-
-    if (!email) {
-        qrBox.innerHTML = '';
-        expiryLine.textContent = 'We could not read your sign-in address. Sign out and back in, then try again.';
-        linkLine.style.display = 'none';
-        return;
-    }
-
-    paint();
+    });
 }

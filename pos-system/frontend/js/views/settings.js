@@ -1,6 +1,7 @@
 // settings.js
-import { state, clearUser, setOrganization } from '../state.js';
+import { state, setOrganization } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
+import { getTopbar } from '../layouts/topbar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
 import { brandingOf, applyBranding } from '../utils/theme.js';
@@ -12,7 +13,7 @@ export async function renderSettings(container) {
     const user = state.user || { name: 'Guest', role: 'pos_attendant' };
     const org = state.organization;
     const brand = brandingOf(org);
-    const canBrand = user.role === 'manager' || user.role === 'admin';
+    const canBrand = state.isPlatformAdmin || user.role === 'admin';
 
     const { data: { user: authUser } } = await supabase.auth.getUser();
     const { data: ownProfile } = await supabase
@@ -29,20 +30,12 @@ export async function renderSettings(container) {
             <aside class="sidebar">
                 ${getSidebar('settings', user.role, state.subscriptionActive)}
             </aside>
-            <header class="topbar">
-                <h2>Settings</h2>
-                <div class="topbar-user">
-                    <span>${esc(user.name)}</span>
-                    <button id="logout-btn" class="icon-btn" title="Logout">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                    </button>
-                </div>
-            </header>
+            ${getTopbar('Settings')}
             <main class="main-content">
                 <div class="two-col-even">
 
                     <div class="card" style="grid-column: 1 / -1;">
-                        <h3 style="margin-bottom: 20px;">My Profile</h3>
+                        <h3 style="margin-bottom: 20px;">Personal details</h3>
                         <form id="profile-form" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
                             <img id="avatar-preview" src="${esc(ownProfile?.avatar_url || 'assets/logo.png')}" alt="avatar" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--bg); border: 1px solid var(--border);">
                             <div style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 220px;">
@@ -134,11 +127,6 @@ export async function renderSettings(container) {
     `;
     document.head.appendChild(style);
 
-    document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        clearUser();
-        window.location.hash = '#login';
-    });
 
     document.getElementById('theme-toggle').addEventListener('change', (e) => {
         if (e.target.checked) {

@@ -11,7 +11,9 @@ export function footerHref(slug) {
 }
 
 export function getFooter() {
-    const links = state.footerLinks.length ? state.footerLinks : DEFAULT_FOOTER_LINKS;
+    // Blog and training now live on each member's profile page.
+    const links = (state.footerLinks.length ? state.footerLinks : DEFAULT_FOOTER_LINKS)
+        .filter(l => l.slug !== 'blog' && l.slug !== 'training');
     return `
         <footer class="app-footer">
             <nav class="app-footer-links">
