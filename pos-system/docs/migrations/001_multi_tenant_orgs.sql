@@ -86,6 +86,25 @@ grant execute on function public.current_user_role() to authenticated;
 -- 4. Replace every existing policy on these tables ---------------------------
 -- A leftover permissive policy would undermine tenant isolation.
 
+-- Keep a record of the policies being replaced so the old state is recoverable.
+create table if not exists public._migration_policy_backup (
+  captured_at timestamptz not null default now(),
+  tablename   text,
+  policyname  text,
+  cmd         text,
+  roles       name[],
+  qual        text,
+  with_check  text
+);
+
+alter table public._migration_policy_backup enable row level security;
+
+insert into public._migration_policy_backup (tablename, policyname, cmd, roles, qual, with_check)
+select tablename, policyname, cmd, roles, qual, with_check
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('organizations', 'profiles', 'items', 'sales', 'messages', 'subscriptions');
+
 do $$
 declare p record;
 begin
