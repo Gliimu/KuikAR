@@ -16,8 +16,7 @@ const FEATURE_LABELS = {
     pos: 'Point of Sale',
     inventory: 'Inventory',
     management: 'Management',
-    forum: 'Forum',
-    reports: 'Reports'
+    forum: 'Forum'
 };
 
 const ROLE_OPTIONS = [
@@ -325,7 +324,7 @@ export async function renderAdmin(container) {
                 const subText = sub
                     ? `${esc(sub.plan || '')} · ${esc(sub.status || '')}${sub.trial_end_date && sub.status === 'trial' ? ` (trial ends ${new Date(sub.trial_end_date).toLocaleDateString()})` : ''}`
                     : 'No subscription';
-                const features = (o.enabled_features || []).map(f => FEATURE_LABELS[f] || f).join(', ') || '—';
+                const features = (o.enabled_features || []).map(f => FEATURE_LABELS[f]).filter(Boolean).join(', ') || '—';
                 return `
                 <tr>
                     <td>

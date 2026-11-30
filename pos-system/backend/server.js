@@ -97,15 +97,15 @@ function resolveRateLimited(ip) {
 
 const DEFAULT_PASSWORD = 'Kuikar4u&me';
 
-// Feature catalog. Pricing = enabled features x members x unit price, with a
-// platform-configurable monthly minimum.
+// Feature catalog. Workspace features (group 'basic') are included in every
+// business; only add-ons are selectable. Pricing = enabled features x members
+// x unit price, with a platform-configurable monthly minimum.
 const FEATURES = {
   analytics: { label: 'Analytics', group: 'basic' },
   pos: { label: 'Point of Sale', group: 'basic' },
   inventory: { label: 'Inventory', group: 'basic' },
   management: { label: 'Management', group: 'addon' },
-  forum: { label: 'Forum', group: 'addon' },
-  reports: { label: 'Reports (CSV export)', group: 'addon' }
+  forum: { label: 'Forum', group: 'addon' }
 };
 const DEFAULT_FEATURES = ['analytics', 'pos', 'inventory'];
 
@@ -117,9 +117,10 @@ const PLANS = {
 };
 
 function sanitizeFeatures(list) {
-  if (!Array.isArray(list)) return [...DEFAULT_FEATURES];
-  const picked = [...new Set(list)].filter(f => FEATURES[f]);
-  return picked.length ? picked : [...DEFAULT_FEATURES];
+  const addons = Array.isArray(list)
+    ? [...new Set(list)].filter(f => FEATURES[f] && FEATURES[f].group === 'addon')
+    : [];
+  return [...DEFAULT_FEATURES, ...addons];
 }
 
 // Every business starts with the same role/department choices; managers can

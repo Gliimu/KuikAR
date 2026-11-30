@@ -70,7 +70,9 @@ export async function renderPayments(container) {
 
     const plans = usage?.plans || {};
     const planKeys = ['monthly', 'biannual', 'annual'].filter(k => plans[k]);
-    const featureLabels = { analytics: 'Analytics', pos: 'Point of Sale', inventory: 'Inventory', management: 'Management', forum: 'Forum', reports: 'Reports (CSV export)' };
+    const featureLabels = { analytics: 'Analytics', pos: 'Point of Sale', inventory: 'Inventory', management: 'Management', forum: 'Forum' };
+    const WORKSPACE_FEATURES = ['analytics', 'pos', 'inventory'];
+    const addonLabels = (usage?.features || []).filter(f => !WORKSPACE_FEATURES.includes(f) && featureLabels[f]).map(f => featureLabels[f]);
 
     container.innerHTML = `
         <div class="app-layout">
@@ -139,13 +141,16 @@ export async function renderPayments(container) {
                                     : ''}
                             </p>
                             <p style="color: var(--text); font-size: 13px; margin-top: 12px;">
-                                Features: ${usage.features.map(f => featureLabels[f] || f).join(', ')}
+                                <strong>Included:</strong> ${WORKSPACE_FEATURES.map(f => featureLabels[f]).join(', ')}
+                            </p>
+                            <p style="color: var(--text); font-size: 13px; margin-top: 6px;">
+                                <strong>Add-ons:</strong> ${addonLabels.length ? addonLabels.join(', ') : 'None — choose extras in Settings.'}
                             </p>
                             ${usage.lock ? `
                                 <p style="color: var(--text); font-size: 13px; margin-top: 12px; background: var(--bg); border-radius: 6px; padding: 10px;">
                                     Your ${esc(usage.lock.plan_label)} plan keeps the same ₦${usage.lock.monthly.toLocaleString()}/month price until ${new Date(usage.lock.end_date).toLocaleDateString()}. Members or features added before then are billed at renewal.
                                 </p>` : ''}
-                            <p style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">Change features in Settings; add members in Team.</p>
+                            <p style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">Workspace features are always on. Choose add-ons in Settings; add members in Team.</p>
                         ` : `
                             <p style="color: var(--text-muted);">Bill unavailable right now.</p>
                         `}

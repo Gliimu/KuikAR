@@ -3,7 +3,7 @@ import { state, clearUser, setOrganization } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
-import { brandingOf, applyBranding } from '../utils/theme.js';
+import { brandingOf, applyBranding, WORKSPACE_FEATURES } from '../utils/theme.js';
 import { getFooter } from '../layouts/footer.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
@@ -11,12 +11,8 @@ const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const FEATURE_OPTIONS = [
-    { key: 'analytics', label: 'Analytics', group: 'Basic' },
-    { key: 'pos', label: 'Point of Sale', group: 'Basic' },
-    { key: 'inventory', label: 'Inventory', group: 'Basic' },
-    { key: 'management', label: 'Management', group: 'Add-on' },
-    { key: 'forum', label: 'Forum', group: 'Add-on' },
-    { key: 'reports', label: 'Reports (CSV export)', group: 'Add-on' }
+    { key: 'management', label: 'Management', hint: 'Team page, roles and departments' },
+    { key: 'forum', label: 'Forum', hint: 'Discussion board for your team' }
 ];
 
 async function loadUsage() {
@@ -51,15 +47,11 @@ export async function renderSettings(container) {
     const isDarkMode = localStorage.getItem('darkMode') === 'true';
 
     const featureRows = FEATURE_OPTIONS.map(f => `
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text);">
-            <input type="checkbox" name="feature" value="${f.key}" ${brand.features.includes(f.key) ? 'checked' : ''}>
-            ${f.label} <span style="color: var(--text-muted); font-size: 12px;">(${f.group})</span>
+        <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text);">
+            <input type="checkbox" name="feature" value="${f.key}" ${brand.features.includes(f.key) ? 'checked' : ''} style="margin-top: 3px;">
+            <span>${f.label} <span style="color: var(--text-muted); font-size: 12px;">— ${f.hint}</span></span>
         </label>
-    `).join('') + `
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted);">
-            <input type="checkbox" disabled> Scan <span style="font-size: 12px;">(coming soon)</span>
-        </label>
-    `;
+    `).join('');
 
     container.innerHTML = `
         <div class="app-layout">
@@ -126,12 +118,15 @@ export async function renderSettings(container) {
                             </label>
 
                             <div style="grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 15px;">
-                                <h4 style="margin-bottom: 6px;">Features</h4>
+                                <h4 style="margin-bottom: 6px;">Add-ons</h4>
                                 <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">
-                                    Your bill is features × members × ₦${(usage?.price_per_feature_member || 1000).toLocaleString()}, with a monthly minimum of ₦${(usage?.min_monthly || 5000).toLocaleString()}.
+                                    Analytics, Point of Sale and Inventory are included in every business and cannot be switched off.
+                                    Add-ons are optional extras on top of them. Your bill is features × members ×
+                                    ₦${(usage?.price_per_feature_member || 1000).toLocaleString()} (workspace counts as 3 features),
+                                    with a monthly minimum of ₦${(usage?.min_monthly || 5000).toLocaleString()}.
                                     ${usage ? `Current bill: <strong>₦${usage.monthly_total.toLocaleString()}/month</strong>.` : ''}
                                 </p>
-                                <div style="display: flex; flex-wrap: wrap; gap: 20px;">${featureRows}</div>
+                                <div style="display: flex; flex-direction: column; gap: 12px;">${featureRows}</div>
                             </div>
 
                             <button type="submit" style="grid-column: 1 / -1;">Save branding</button>
@@ -265,8 +260,8 @@ export async function renderSettings(container) {
             const orgId = state.organizationId;
             if (!orgId) return showModal('No business is linked to this account');
 
-            const selectedFeatures = Array.from(document.querySelectorAll('input[name="feature"]:checked')).map(c => c.value);
-            if (selectedFeatures.length === 0) return showModal('Keep at least one feature enabled');
+            const selectedAddons = Array.from(document.querySelectorAll('input[name="feature"]:checked')).map(c => c.value);
+            const selectedFeatures = [...WORKSPACE_FEATURES, ...selectedAddons];
 
             const button = e.target.querySelector('button[type="submit"]');
             button.disabled = true;

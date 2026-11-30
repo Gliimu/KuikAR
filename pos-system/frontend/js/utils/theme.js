@@ -2,9 +2,11 @@
 // Resolves an organization row into the branding the UI uses, with KuikAR
 // defaults when the tenant has not customized anything yet.
 
-const DEFAULT_FEATURES = ['analytics', 'pos', 'inventory', 'management', 'forum'];
-
-export const ALL_FEATURES = ['analytics', 'pos', 'inventory', 'management', 'forum', 'reports'];
+// Workspace features are part of every business; add-ons are optional extras
+// that managers choose at signup or in Settings.
+export const WORKSPACE_FEATURES = ['analytics', 'pos', 'inventory'];
+export const ADDON_FEATURES = ['management', 'forum'];
+export const ALL_FEATURES = [...WORKSPACE_FEATURES, ...ADDON_FEATURES];
 
 export const DEFAULT_FOOTER_LINKS = [
     { slug: 'terms', title: 'Terms of Usage' },
@@ -17,6 +19,7 @@ export const DEFAULT_FOOTER_LINKS = [
 export function brandingOf(org) {
     const o = org || {};
     const codeName = o.code ? `Business ${o.code}` : 'KuikAR';
+    const stored = Array.isArray(o.enabled_features) ? o.enabled_features : [];
     return {
         name: o.name || codeName,
         appName: o.app_name || o.name || codeName,
@@ -28,9 +31,11 @@ export function brandingOf(org) {
         address: o.address || '',
         phone: o.phone || '',
         code: o.code || '',
-        features: Array.isArray(o.enabled_features) && o.enabled_features.length
-            ? o.enabled_features
-            : DEFAULT_FEATURES
+        features: [
+            ...WORKSPACE_FEATURES,
+            // Legacy rows with no stored list keep the old behaviour (add-ons on).
+            ...(stored.length ? ADDON_FEATURES.filter(f => stored.includes(f)) : ADDON_FEATURES)
+        ]
     };
 }
 

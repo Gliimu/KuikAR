@@ -5,13 +5,11 @@ import { supabase } from '../config/supabaseClient.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
+const WORKSPACE_COUNT = 3;
+
 const FEATURE_OPTIONS = [
-    { key: 'analytics', label: 'Analytics', group: 'Basic', checked: true },
-    { key: 'pos', label: 'Point of Sale', group: 'Basic', checked: true },
-    { key: 'inventory', label: 'Inventory', group: 'Basic', checked: true },
     { key: 'management', label: 'Management', group: 'Add-on', checked: false },
-    { key: 'forum', label: 'Forum', group: 'Add-on', checked: false },
-    { key: 'reports', label: 'Reports (CSV export)', group: 'Add-on', checked: false }
+    { key: 'forum', label: 'Forum', group: 'Add-on', checked: false }
 ];
 
 export async function renderSignup(container) {
@@ -26,14 +24,9 @@ export async function renderSignup(container) {
     const featureRows = FEATURE_OPTIONS.map(f => `
         <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text);">
             <input type="checkbox" name="signup-feature" value="${f.key}" ${f.checked ? 'checked' : ''}>
-            ${f.label} <span style="color: var(--text-muted); font-size: 12px;">(${f.group})</span>
+            ${f.label}
         </label>
-    `).join('') + `
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted);">
-            <input type="checkbox" disabled>
-            Scan <span style="font-size: 12px;">(coming soon)</span>
-        </label>
-    `;
+    `).join('');
 
     container.innerHTML = `
         <div class="login-container">
@@ -64,6 +57,9 @@ export async function renderSignup(container) {
                     </div>
                     <div class="input-group">
                         <label>Features</label>
+                        <p style="color: var(--text-muted); font-size: 13px; margin: 0 0 8px;">
+                            Every business includes Analytics, Point of Sale and Inventory. Tick any extra add-ons you want now — you can change them later in Settings.
+                        </p>
                         <div style="display: flex; flex-direction: column; gap: 8px;">${featureRows}</div>
                         <small id="feature-estimate" style="color: var(--text-muted); font-size: 12px;"></small>
                     </div>
@@ -87,10 +83,11 @@ export async function renderSignup(container) {
             el.textContent = '';
             return;
         }
-        const count = selectedFeatures().length;
+        const addonCount = selectedFeatures().length;
+        const count = WORKSPACE_COUNT + addonCount;
         const raw = count * 1 * pricing.price_per_feature_member;
         const total = Math.max(raw, pricing.min_monthly);
-        el.textContent = `Estimated monthly: ₦${total.toLocaleString()} (${count} feature${count === 1 ? '' : 's'} × 1 member × ₦${pricing.price_per_feature_member.toLocaleString()}, minimum ₦${pricing.min_monthly.toLocaleString()}). More members and add-ons adjust the bill.`;
+        el.textContent = `Estimated monthly: ₦${total.toLocaleString()} (${WORKSPACE_COUNT} workspace features${addonCount ? ` + ${addonCount} add-on${addonCount === 1 ? '' : 's'}` : ''} × 1 member × ₦${pricing.price_per_feature_member.toLocaleString()}, minimum ₦${pricing.min_monthly.toLocaleString()}). More members adjust the bill.`;
     }
 
     document.querySelectorAll('input[name="signup-feature"]').forEach(cb => cb.addEventListener('change', updateEstimate));
@@ -104,10 +101,6 @@ export async function renderSignup(container) {
         const password = document.getElementById('signup-password').value;
         const features = selectedFeatures();
         const button = e.target.querySelector('button[type="submit"]');
-
-        if (features.length === 0) {
-            return showModal('Choose at least one feature.');
-        }
 
         button.disabled = true;
         button.textContent = 'Creating account...';

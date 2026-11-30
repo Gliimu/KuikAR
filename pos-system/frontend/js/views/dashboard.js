@@ -2,7 +2,6 @@
 import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
-import { brandingOf } from '../utils/theme.js';
 import { getFooter } from '../layouts/footer.js';
 
 let lastSales = [];
@@ -53,7 +52,7 @@ export async function renderDashboard(container) {
                         <option value="all">All Members</option>
                         ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
                     </select>
-                    <button id="export-csv" class="filter-btn" style="cursor: pointer; display: ${state.isPlatformAdmin || brandingOf(state.organization).features.includes('reports') ? 'inline-block' : 'none'};">Export CSV</button>
+                    <button id="export-csv" class="filter-btn" style="cursor: pointer;">Export CSV</button>
                 </div>
                 
                 <div class="card">

@@ -45,18 +45,20 @@ load; receipts are rendered per tenant instead of using KuikAR's hardcoded detai
 
 ## Features and tabs
 
-`organizations.enabled_features` decides which tabs appear. Basic group: Analytics,
-Point of Sale, Inventory. Add-ons: Management (team page), Forum, and Reports
-(CSV export — shows an Export CSV button on Analytics for the current filter). Scan is
-listed at signup as "coming soon" and is not selectable. The sidebar groups tabs as
-Basic features / Add-ons / Platform (Usage, Settings); the router also redirects away
-from tabs whose feature is disabled. Settings and Usage are platform tabs, not billable
-features. Managers pick features at signup and can change them in Settings; the bill
-updates accordingly.
+`organizations.enabled_features` stores only the add-ons on top of the mandatory
+workspace. Workspace — Analytics, Point of Sale and Inventory — is included in every
+business, cannot be switched off, and counts as 3 features in billing. Add-ons:
+Management (team page) and Forum. Managers tick add-ons at signup and can change them
+in Settings; the Usage page shows the workspace as included and the current add-ons.
+CSV export ships with Analytics and barcode scanning with Point of Sale, so neither is
+a separate feature. The sidebar groups tabs as Workspace / Add-ons / Platform (Support,
+Usage, Settings); the router redirects away from Management or Forum when that add-on
+is off.
 
 ## Billing
 
-Monthly bill = number of enabled features × number of members ×
+Monthly bill = number of billable features (the 3 workspace features plus each
+chosen add-on) × number of members ×
 `price_per_feature_member`, floored at `min_monthly` (defaults ₦1,000/feature/member
 and ₦5,000 minimum; both editable in `#admin` → Pricing Settings). Plan amounts for
 30/182/365 days are computed server-side (`GET /api/usage`); the frontend never

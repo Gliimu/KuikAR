@@ -249,7 +249,6 @@ body.dark-mode .topbar {
         transform: translateX(-104%);
         transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
         z-index: 80;
-        padding-top: 1.4rem;
     }
 
     body.sidebar-open .sidebar {
@@ -257,9 +256,10 @@ body.dark-mode .topbar {
         box-shadow: 40px 0 80px rgba(0, 0, 0, 0.4);
     }
 
-    body.sidebar-open .sidebar-brand { margin-top: 42px; }
-
     .nav-toggle { display: inline-flex; }
+
+    /* The drawer covers the toggle so the brand sits at the very top. */
+    body.sidebar-open .nav-toggle { display: none; }
 
     .nav-backdrop { display: block; }
     body.sidebar-open .nav-backdrop {
