@@ -3,6 +3,7 @@ import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal, showConfirm } from '../utils/modal.js';
+import { getFooter } from '../layouts/footer.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -159,6 +160,7 @@ export async function renderAdmin(container) {
                         <button type="submit" style="align-self: flex-start;">Save page</button>
                     </form>
                 </div>
+                ${getFooter()}
             </main>
         </div>
     `;

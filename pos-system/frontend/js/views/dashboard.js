@@ -3,6 +3,7 @@ import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { brandingOf } from '../utils/theme.js';
+import { getFooter } from '../layouts/footer.js';
 
 let lastSales = [];
 
@@ -60,6 +61,7 @@ export async function renderDashboard(container) {
                         <p style="color: var(--text-muted);">Loading...</p>
                     </div>
                 </div>
+                ${getFooter()}
             </main>
         </div>
 

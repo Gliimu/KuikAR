@@ -122,6 +122,35 @@ function sanitizeFeatures(list) {
   return picked.length ? picked : [...DEFAULT_FEATURES];
 }
 
+// Every business starts with the same role/department choices; managers can
+// edit them from the Management page.
+const DEFAULT_ROLES = [
+  { name: 'Manager', access_level: 'manager' },
+  { name: 'Admin', access_level: 'admin' },
+  { name: 'POS Attendant', access_level: 'pos_attendant' },
+  { name: 'Receptionist', access_level: 'pos_attendant' }
+];
+const DEFAULT_DEPARTMENTS = ['Gym', 'Bar', 'Restaurant', 'Saloon', 'General'];
+
+async function seedOrgOptions(organizationId) {
+  const rows = [
+    ...DEFAULT_ROLES.map(r => ({
+      organization_id: organizationId,
+      kind: 'role',
+      name: r.name,
+      access_level: r.access_level
+    })),
+    ...DEFAULT_DEPARTMENTS.map(name => ({
+      organization_id: organizationId,
+      kind: 'department',
+      name,
+      access_level: null
+    }))
+  ];
+  const { error } = await supabaseAdmin.from('org_options').insert(rows);
+  if (error) console.error('Could not seed org options:', error.message);
+}
+
 async function getPlatformSettings() {
   const { data } = await supabaseAdmin
     .from('platform_settings')
@@ -155,6 +184,27 @@ async function getMonthlyBill(organizationId) {
   };
 }
 
+// A paid 6- or 12-month plan locks the monthly price for the whole term:
+// members or features added mid-term only count at the next renewal.
+async function getLockedPlan(organizationId) {
+  const { data: sub } = await supabaseAdmin
+    .from('subscriptions')
+    .select('plan, status, subscription_end_date, amount_paid')
+    .eq('organization_id', organizationId)
+    .eq('status', 'active')
+    .order('subscription_end_date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!sub || !sub.amount_paid || !PLANS[sub.plan]) return null;
+  if (sub.subscription_end_date && new Date(sub.subscription_end_date) <= new Date()) return null;
+  return {
+    plan: sub.plan,
+    plan_label: PLANS[sub.plan].label,
+    monthly: Math.round(sub.amount_paid / PLANS[sub.plan].months),
+    end_date: sub.subscription_end_date
+  };
+}
+
 // Paystack Configuration
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
@@ -176,14 +226,16 @@ app.post('/api/create-user', async (req, res) => {
     return res.status(403).json({ error: 'Only managers can add users' });
   }
 
-  const { username, full_name, role, category } = req.body;
+  const { username, full_name, role, category, job_title, department } = req.body;
 
-  if (!username || !full_name || !role || !category) {
+  if (!username || !full_name || !role) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
   if (!['pos_attendant', 'admin', 'manager'].includes(role)) {
     return res.status(400).json({ error: 'Invalid role' });
   }
+  const jobTitle = typeof job_title === 'string' ? job_title.trim().slice(0, 60) || null : null;
+  const dept = typeof department === 'string' ? department.trim().slice(0, 60) || null : null;
 
   const organizationId = caller.profile.organization_id;
   const localName = username.toLowerCase().replace(/\s+/g, '');
@@ -210,7 +262,9 @@ app.post('/api/create-user', async (req, res) => {
       user_metadata: {
         full_name: full_name,
         role: role,
-        category: category,
+        category: category || 'all',
+        job_title: jobTitle,
+        department: dept,
         organization_id: organizationId
       }
     });
@@ -218,16 +272,23 @@ app.post('/api/create-user', async (req, res) => {
     if (error) throw error;
 
     // The auth trigger may create the profile row without an org; make sure
-    // the new user belongs to the manager's organization.
-    const { error: profileError } = await supabaseAdmin
+    // the new user belongs to the manager's organization. job_title/department
+    // need migration 007, so fall back if those columns are not there yet.
+    const profileRow = {
+      id: data.user.id,
+      full_name: full_name,
+      role: role,
+      category: category || 'all',
+      organization_id: organizationId
+    };
+    let { error: profileError } = await supabaseAdmin
       .from('profiles')
-      .upsert({
-        id: data.user.id,
-        full_name: full_name,
-        role: role,
-        category: category,
-        organization_id: organizationId
-      }, { onConflict: 'id' });
+      .upsert({ ...profileRow, job_title: jobTitle, department: dept }, { onConflict: 'id' });
+    if (profileError && /column .* does not exist|Could not find/i.test(profileError.message || '')) {
+      ({ error: profileError } = await supabaseAdmin
+        .from('profiles')
+        .upsert(profileRow, { onConflict: 'id' }));
+    }
 
     if (profileError) throw profileError;
 
@@ -782,6 +843,7 @@ app.post('/api/signup', async (req, res) => {
       .single();
     if (orgError) throw orgError;
     orgId = org.id;
+    await seedOrgOptions(orgId);
 
     const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
       email: `${orgLoginLocalPart(slug, uname)}@ramsypos.app`,
@@ -933,7 +995,7 @@ app.get('/api/usage', async (req, res) => {
         amount: bill.monthly_total * p.months
       };
     }
-    res.json({ ...bill, plans });
+    res.json({ ...bill, plans, lock: await getLockedPlan(caller.profile.organization_id) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

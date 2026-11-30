@@ -5,6 +5,7 @@ import { getSidebar } from '../layouts/sidebar.js';
 import { printReceipt } from '../utils/print.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
+import { getFooter } from '../layouts/footer.js';
 
 let cart = [];
 let currentCategory = 'all'; 
@@ -33,6 +34,14 @@ export async function renderPos(container) {
                 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; height: 100%;">
                     
                     <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; overflow-y: auto;">
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px; align-items: center;">
+                            <input type="text" id="scan-input" placeholder="Scan barcode, or type a code and press Enter" autocomplete="off" autofocus style="flex: 1; padding: 12px; border: 2px solid var(--button-bg, #b8860b); border-radius: 8px; font-size: 16px; background: var(--card-bg); color: var(--text);">
+                            <button id="scan-camera-btn" class="icon-btn" title="Scan with camera" style="border: 1px solid var(--border); width: 48px; ${'BarcodeDetector' in window ? '' : 'display: none;'}">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                            </button>
+                        </div>
+                        <div id="scan-status" style="font-size: 13px; margin-bottom: 10px; min-height: 16px;"></div>
+
                         <div style="display: flex; gap: 10px; margin-bottom: 15px;">
                             <input type="text" id="search-input" placeholder="Search items..." style="flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; background: var(--card-bg); color: var(--text);">
                             
@@ -69,6 +78,7 @@ export async function renderPos(container) {
                         <button id="checkout-btn" class="checkout-btn">Check out</button>
                     </div>
                 </div>
+                ${getFooter()}
             </main>
         </div>
     `;
@@ -83,6 +93,15 @@ export async function renderPos(container) {
         searchQuery = e.target.value.toLowerCase();
         renderItems();
     });
+
+    document.getElementById('scan-input').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        handleBarcode(e.target.value);
+        e.target.value = '';
+    });
+
+    document.getElementById('scan-camera-btn').addEventListener('click', openCameraScanner);
 
     document.getElementById('filter-toggle-btn').addEventListener('click', () => {
         const menu = document.getElementById('filter-menu');
@@ -141,6 +160,90 @@ window.addToCart = async (itemId) => {
         cart.push({ ...item, qty: 1 });
     }
     renderCart();
+}
+
+let scanStatusTimer = null;
+
+function setScanStatus(text, isError = false) {
+    const el = document.getElementById('scan-status');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = isError ? 'var(--danger)' : 'var(--success)';
+    clearTimeout(scanStatusTimer);
+    scanStatusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+// USB/Bluetooth scanners act as keyboards: they type the barcode into the
+// focused scan box and press Enter.
+async function handleBarcode(raw) {
+    const code = String(raw || '').trim();
+    if (!code) return null;
+    const item = allItems.find(i => i.barcode && String(i.barcode).trim() === code);
+    if (!item) {
+        setScanStatus(`No item uses barcode ${code}`, true);
+        return null;
+    }
+    await window.addToCart(item.id);
+    setScanStatus(`Added ${item.name}`);
+    return item;
+}
+
+async function openCameraScanner() {
+    if (!('BarcodeDetector' in window)) {
+        return showModal('This browser cannot scan with the camera. A USB or Bluetooth scanner still works: click the scan box and scan.');
+    }
+
+    let formats = [];
+    try { formats = await window.BarcodeDetector.getSupportedFormats(); } catch (error) { formats = []; }
+    const wanted = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'].filter(f => formats.includes(f));
+    const detector = wanted.length
+        ? new window.BarcodeDetector({ formats: wanted })
+        : new window.BarcodeDetector();
+
+    let stream;
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    } catch (error) {
+        return showModal('Could not open the camera: ' + error.message);
+    }
+
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; justify-content: center; align-items: center;';
+    overlay.innerHTML = `
+        <div style="background: var(--card-bg); padding: 20px; border-radius: 12px; width: 380px; max-width: 92%;">
+            <h3 style="margin-bottom: 10px; color: var(--text);">Scan barcode</h3>
+            <video id="scanner-video" autoplay playsinline style="width: 100%; border-radius: 8px; background: #000;"></video>
+            <p style="color: var(--text-muted); font-size: 13px; margin-top: 10px;">Point the camera at the item's barcode.</p>
+            <button id="scanner-cancel" style="width: 100%; margin-top: 10px; background: #6b7280;">Cancel</button>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const video = document.getElementById('scanner-video');
+    video.srcObject = stream;
+    video.play().catch(() => {});
+
+    let timer = null;
+    const stop = () => {
+        if (timer) clearInterval(timer);
+        stream.getTracks().forEach(track => track.stop());
+        overlay.remove();
+    };
+
+    timer = setInterval(async () => {
+        if (video.readyState < 2) return;
+        try {
+            const codes = await detector.detect(video);
+            if (codes.length) {
+                const value = codes[0].rawValue;
+                stop();
+                await handleBarcode(value);
+            }
+        } catch (error) { /* frame not ready */ }
+    }, 300);
+
+    document.getElementById('scanner-cancel').addEventListener('click', stop);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) stop(); });
 }
 
 function renderCart() {

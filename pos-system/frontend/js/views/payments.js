@@ -128,7 +128,7 @@ export async function renderPayments(container) {
                     <div style="background: var(--card-bg); padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                         <h3 style="color: var(--text); margin-bottom: 15px;">This Month's Bill</h3>
                         ${usage ? `
-                            <p style="font-size: 32px; font-weight: bold; color: var(--button-bg); margin-bottom: 10px;">₦${usage.monthly_total.toLocaleString()}</p>
+                            <p style="font-size: 32px; font-weight: bold; color: var(--button-bg); margin-bottom: 10px;">₦${(usage.lock ? usage.lock.monthly : usage.monthly_total).toLocaleString()}</p>
                             <p style="color: var(--text-muted); font-size: 13px;">
                                 ${usage.feature_count} feature${usage.feature_count === 1 ? '' : 's'} × ${usage.member_count} member${usage.member_count === 1 ? '' : 's'} × ₦${usage.price_per_feature_member.toLocaleString()}
                                 ${usage.monthly_total === usage.min_monthly && usage.feature_count * usage.member_count * usage.price_per_feature_member < usage.min_monthly
@@ -138,6 +138,10 @@ export async function renderPayments(container) {
                             <p style="color: var(--text); font-size: 13px; margin-top: 12px;">
                                 Features: ${usage.features.map(f => featureLabels[f] || f).join(', ')}
                             </p>
+                            ${usage.lock ? `
+                                <p style="color: var(--text); font-size: 13px; margin-top: 12px; background: var(--bg); border-radius: 6px; padding: 10px;">
+                                    Your ${esc(usage.lock.plan_label)} plan keeps the same ₦${usage.lock.monthly.toLocaleString()}/month price until ${new Date(usage.lock.end_date).toLocaleDateString()}. Members or features added before then are billed at renewal.
+                                </p>` : ''}
                             <p style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">Change features in Settings; add members in Team.</p>
                         ` : `
                             <p style="color: var(--text-muted);">Bill unavailable right now.</p>

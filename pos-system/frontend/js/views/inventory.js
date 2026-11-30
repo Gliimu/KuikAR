@@ -4,6 +4,7 @@ import { getSidebar } from '../layouts/sidebar.js';
 import { getItems, addItem, deleteItem, updateItem } from '../api.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
+import { getFooter } from '../layouts/footer.js';
 
 export async function renderInventory(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
@@ -31,6 +32,7 @@ export async function renderInventory(container) {
                         <form id="add-item-form" style="display: flex; flex-direction: column; gap: 15px;">
                             <input type="text" id="item-name" placeholder="Item Name" required>
                             <input type="number" id="item-price" placeholder="Price (₦)" required>
+                            <input type="text" id="item-barcode" placeholder="Barcode (optional)" autocomplete="off">
                             <select id="item-category">
                                 <option value="food">Food</option>
                                 <option value="drinks">Drinks</option>
@@ -57,6 +59,7 @@ export async function renderInventory(container) {
                         </table>
                     </div>
                 </div>
+                ${getFooter()}
             </main>
         </div>
 
@@ -70,6 +73,8 @@ export async function renderInventory(container) {
                     <input type="text" id="edit-name" placeholder="Item Name" required>
                     <label style="font-size: 14px; color: var(--text-muted);">Price (₦)</label>
                     <input type="number" id="edit-price" placeholder="Price" required>
+                    <label style="font-size: 14px; color: var(--text-muted);">Barcode</label>
+                    <input type="text" id="edit-barcode" placeholder="Scan or type a barcode" autocomplete="off">
                     <label style="font-size: 14px; color: var(--text-muted);">Category</label>
                     <select id="edit-category">
                         <option value="food">Food</option>
@@ -107,6 +112,7 @@ export async function renderInventory(container) {
         const name = document.getElementById('item-name').value;
         const price = document.getElementById('item-price').value;
         const category = document.getElementById('item-category').value;
+        const barcode = document.getElementById('item-barcode').value.trim();
         const imageFile = document.getElementById('item-image').files[0];
 
         try {
@@ -126,7 +132,7 @@ export async function renderInventory(container) {
                 imageUrl = publicUrlData.publicUrl;
             }
 
-            await addItem(name, price, category, imageUrl);
+            await addItem(name, price, category, imageUrl, barcode);
             items = await getItems();
             renderTable(items);
             e.target.reset();
@@ -141,6 +147,7 @@ export async function renderInventory(container) {
         const name = document.getElementById('edit-name').value;
         const price = document.getElementById('edit-price').value;
         const category = document.getElementById('edit-category').value;
+        const barcode = document.getElementById('edit-barcode').value.trim();
         const imageFile = document.getElementById('edit-image').files[0];
         const existingImage = document.getElementById('edit-existing-image').value;
 
@@ -162,7 +169,7 @@ export async function renderInventory(container) {
                 imageUrl = publicUrlData.publicUrl;
             }
 
-            await updateItem(id, name, price, category, imageUrl);
+            await updateItem(id, name, price, category, imageUrl, barcode);
             items = await getItems();
             renderTable(items);
             
@@ -193,7 +200,10 @@ export async function renderInventory(container) {
                 <td style="padding: 10px;">
                     ${item.image_url ? `<img src="${item.image_url}" alt="img" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">` : '<span style="color:var(--text-muted)">No img</span>'}
                 </td>
-                <td style="padding: 10px; color: var(--text);">${item.name}</td>
+                <td style="padding: 10px; color: var(--text);">
+                    ${item.name}
+                    ${item.barcode ? `<div style="font-size: 11px; color: var(--text-muted);">${item.barcode}</div>` : ''}
+                </td>
                 <td style="padding: 10px; color: var(--text); text-transform: capitalize;">${item.category}</td>
                 <td style="padding: 10px; color: var(--text);">₦${item.price.toLocaleString()}</td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">
@@ -221,6 +231,7 @@ export async function renderInventory(container) {
                 document.getElementById('edit-name').value = item.name;
                 document.getElementById('edit-price').value = item.price;
                 document.getElementById('edit-category').value = item.category;
+                document.getElementById('edit-barcode').value = item.barcode || '';
                 document.getElementById('edit-existing-image').value = item.image_url || '';
                 document.getElementById('edit-image').value = '';
                 

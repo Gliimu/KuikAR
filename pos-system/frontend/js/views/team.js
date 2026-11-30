@@ -3,8 +3,36 @@ import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal, showConfirm } from '../utils/modal.js';
+import { getFooter } from '../layouts/footer.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com'; 
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const ACCESS_LABELS = {
+    manager: 'Manager access',
+    admin: 'Admin access',
+    pos_attendant: 'POS access'
+};
+
+const FALLBACK_ROLES = [
+    { id: 'fallback-manager', name: 'Manager', access_level: 'manager' },
+    { id: 'fallback-admin', name: 'Admin', access_level: 'admin' },
+    { id: 'fallback-pos', name: 'POS Attendant', access_level: 'pos_attendant' }
+];
+const FALLBACK_DEPARTMENTS = ['General'];
+
+async function loadOrgOptions() {
+    const { data, error } = await supabase
+        .from('org_options')
+        .select('id, kind, name, access_level')
+        .order('name');
+    if (error) {
+        console.error('Error fetching roles/departments:', error);
+        return [];
+    }
+    return data || [];
+}
 
 async function backendHeaders() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -17,6 +45,21 @@ async function backendHeaders() {
 export async function renderTeam(container) {
     const user = state.user || { name: 'Guest', role: 'manager' };
     let team = await getTeam();
+
+    let options = await loadOrgOptions();
+    let roleList = options.filter(o => o.kind === 'role');
+    let deptList = options.filter(o => o.kind === 'department');
+    if (roleList.length === 0) roleList = FALLBACK_ROLES;
+    if (deptList.length === 0) deptList = FALLBACK_DEPARTMENTS.map((name, i) => ({ id: `fallback-dept-${i}`, name }));
+
+    async function reloadOptions() {
+        options = await loadOrgOptions();
+        const roles = options.filter(o => o.kind === 'role');
+        const depts = options.filter(o => o.kind === 'department');
+        if (roles.length) roleList = roles;
+        if (depts.length) deptList = depts;
+        renderOptions();
+    }
 
     let orgSlug = null;
     if (state.organizationId) {
@@ -57,20 +100,11 @@ export async function renderTeam(container) {
                         <form id="add-member-form" style="display: flex; flex-direction: column; gap: 15px;">
                             <input type="text" id="member-name" placeholder="Full Name" required>
                             <input type="text" id="member-username" placeholder="Username (e.g., tunde)" required>
-                            <select id="member-role">
-                                <option value="pos_attendant">POS Attendant</option>
-                                <option value="admin">Admin</option>
-                                <option value="manager">Manager</option>
-                            </select>
-                            <select id="member-category">
-                                <option value="gym">Gym</option>
-                                <option value="bar">Bar</option>
-                                <option value="restaurant">Restaurant</option>
-                                <option value="saloon">Saloon</option>
-                                <option value="all">All Categories</option>
-                            </select>
+                            <select id="member-role" required></select>
+                            <select id="member-department"></select>
                             <button type="submit">Add Member</button>
                         </form>
+                        <p style="color: var(--text-muted); font-size: 12px; margin-top: 12px;">Roles and departments come from your business setup below.</p>
                     </div>
 
                     <!-- Team Table -->
@@ -88,7 +122,37 @@ export async function renderTeam(container) {
                             <tbody id="team-table"></tbody>
                         </table>
                     </div>
+
+                    <!-- Roles & Departments -->
+                    <div style="grid-column: 1 / -1; background: var(--card-bg); padding: 20px; border-radius: 8px;">
+                        <h3 style="margin-bottom: 6px; color: var(--text);">Roles &amp; Departments</h3>
+                        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Shape these around your company. Members pick from them when added.</p>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                            <div>
+                                <h4 style="margin-bottom: 10px; color: var(--text);">Roles</h4>
+                                <div id="roles-list"></div>
+                                <form id="add-role-form" style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;">
+                                    <input type="text" id="new-role-name" placeholder="New role (e.g. Receptionist)" required style="flex: 1; min-width: 150px;">
+                                    <select id="new-role-access">
+                                        <option value="pos_attendant">POS access</option>
+                                        <option value="admin">Admin access</option>
+                                        <option value="manager">Manager access</option>
+                                    </select>
+                                    <button type="submit">Add</button>
+                                </form>
+                            </div>
+                            <div>
+                                <h4 style="margin-bottom: 10px; color: var(--text);">Departments</h4>
+                                <div id="departments-list"></div>
+                                <form id="add-department-form" style="display: flex; gap: 8px; margin-top: 12px;">
+                                    <input type="text" id="new-department-name" placeholder="New department (e.g. Pool)" required style="flex: 1;">
+                                    <button type="submit">Add</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+                ${getFooter()}
             </main>
         </div>
 
@@ -99,18 +163,8 @@ export async function renderTeam(container) {
                 <form id="edit-member-form" style="display: flex; flex-direction: column; gap: 15px;">
                     <input type="hidden" id="edit-id">
                     <input type="text" id="edit-name" placeholder="Full Name" required>
-                    <select id="edit-role">
-                        <option value="pos_attendant">POS Attendant</option>
-                        <option value="admin">Admin</option>
-                        <option value="manager">Manager</option>
-                    </select>
-                    <select id="edit-category">
-                        <option value="gym">Gym</option>
-                        <option value="bar">Bar</option>
-                        <option value="restaurant">Restaurant</option>
-                        <option value="saloon">Saloon</option>
-                        <option value="all">All Categories</option>
-                    </select>
+                    <select id="edit-role"></select>
+                    <select id="edit-department"></select>
                     <div style="display:flex; gap:10px; margin-top:10px;">
                         <button type="submit">Save Changes</button>
                         <button type="button" id="cancel-edit">Cancel</button>
@@ -130,18 +184,125 @@ export async function renderTeam(container) {
         document.getElementById('edit-modal').style.display = 'none';
     });
 
+    function roleOptionsHtml(selectedName, fallbackAccess = 'pos_attendant') {
+        const entries = roleList.map(r => ({ name: r.name, access: r.access_level }));
+        if (selectedName && !entries.some(e => e.name === selectedName)) {
+            entries.push({ name: selectedName, access: fallbackAccess });
+        }
+        return entries.map(e => `
+            <option value="${esc(e.name)}" data-access="${esc(e.access)}" ${e.name === selectedName ? 'selected' : ''}>
+                ${esc(e.name)} — ${ACCESS_LABELS[e.access] || esc(e.access)}
+            </option>
+        `).join('');
+    }
+
+    function departmentOptionsHtml(selectedName) {
+        const names = deptList.map(d => d.name);
+        if (selectedName && !names.includes(selectedName)) names.push(selectedName);
+        return '<option value="">No department</option>' + names.map(name => `
+            <option value="${esc(name)}" ${name === selectedName ? 'selected' : ''}>${esc(name)}</option>
+        `).join('');
+    }
+
+    function renderOptions() {
+        const roleSelect = document.getElementById('member-role');
+        const selectedRole = roleSelect.value;
+        const selectedAccess = roleSelect.selectedOptions[0]?.dataset.access;
+        roleSelect.innerHTML = roleOptionsHtml(selectedRole || roleList[0]?.name, selectedAccess || roleList[0]?.access_level);
+        if (selectedRole) roleSelect.value = selectedRole;
+
+        const deptSelect = document.getElementById('member-department');
+        const selectedDept = deptSelect.value;
+        deptSelect.innerHTML = departmentOptionsHtml(selectedDept);
+        if (selectedDept) deptSelect.value = selectedDept;
+
+        const row = (kind, item) => {
+            const deletable = !String(item.id).startsWith('fallback-');
+            const meta = kind === 'role'
+                ? `<span style="font-size: 12px; color: var(--text-muted);">${ACCESS_LABELS[item.access_level] || ''}</span>`
+                : '';
+            return `
+                <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border);">
+                    <span style="color: var(--text);">${esc(item.name)}</span>
+                    ${meta}
+                    ${deletable ? `<button class="icon-btn option-delete" data-kind="${kind}" data-id="${esc(item.id)}" title="Remove" style="margin-left: auto; color: var(--danger);">&#10005;</button>` : ''}
+                </div>
+            `;
+        };
+
+        document.getElementById('roles-list').innerHTML = roleList.map(r => row('role', r)).join('')
+            || '<p style="color: var(--text-muted); font-size: 13px;">No roles yet.</p>';
+        document.getElementById('departments-list').innerHTML = deptList.map(d => row('department', d)).join('')
+            || '<p style="color: var(--text-muted); font-size: 13px;">No departments yet.</p>';
+
+        document.querySelectorAll('.option-delete').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const { kind, id } = e.currentTarget.dataset;
+                try {
+                    const { error } = await supabase.from('org_options').delete().eq('id', id);
+                    if (error) throw error;
+                    if (kind === 'role') roleList = roleList.filter(r => r.id !== id);
+                    else deptList = deptList.filter(d => d.id !== id);
+                    renderOptions();
+                } catch (error) {
+                    await showModal('Could not remove: ' + error.message);
+                }
+            });
+        });
+    }
+
+    document.getElementById('add-role-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-role-name').value.trim();
+        const access_level = document.getElementById('new-role-access').value;
+        if (!name) return;
+        try {
+            const { error } = await supabase.from('org_options').insert({
+                organization_id: state.organizationId,
+                kind: 'role',
+                name,
+                access_level
+            });
+            if (error) throw error;
+            e.target.reset();
+            await reloadOptions();
+        } catch (error) {
+            await showModal(/duplicate|unique/i.test(error.message) ? 'That role already exists.' : 'Could not add role: ' + error.message);
+        }
+    });
+
+    document.getElementById('add-department-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-department-name').value.trim();
+        if (!name) return;
+        try {
+            const { error } = await supabase.from('org_options').insert({
+                organization_id: state.organizationId,
+                kind: 'department',
+                name
+            });
+            if (error) throw error;
+            e.target.reset();
+            await reloadOptions();
+        } catch (error) {
+            await showModal(/duplicate|unique/i.test(error.message) ? 'That department already exists.' : 'Could not add department: ' + error.message);
+        }
+    });
+
     document.getElementById('add-member-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = document.getElementById('member-name').value;
         const username = document.getElementById('member-username').value;
-        const role = document.getElementById('member-role').value;
-        const category = document.getElementById('member-category').value;
+        const roleSelect = document.getElementById('member-role');
+        const role = roleSelect.selectedOptions[0]?.dataset.access || 'pos_attendant';
+        const job_title = roleSelect.value || null;
+        const department = document.getElementById('member-department').value || null;
         
         try {
             const response = await fetch(`${BACKEND_URL}/api/create-user`, {
                 method: 'POST',
                 headers: await backendHeaders(),
-                body: JSON.stringify({ username, full_name: name, role, category })
+                body: JSON.stringify({ username, full_name: name, role, job_title, department })
             });
 
             const result = await response.json();
@@ -151,6 +312,7 @@ export async function renderTeam(container) {
             team = await getTeam();
             renderTable(team);
             e.target.reset();
+            renderOptions();
         } catch (error) {
             await showModal('Error adding member: ' + error.message);
         }
@@ -160,14 +322,22 @@ export async function renderTeam(container) {
         e.preventDefault();
         const id = document.getElementById('edit-id').value;
         const name = document.getElementById('edit-name').value;
-        const role = document.getElementById('edit-role').value;
-        const category = document.getElementById('edit-category').value;
+        const roleSelect = document.getElementById('edit-role');
+        const role = roleSelect.selectedOptions[0]?.dataset.access || 'pos_attendant';
+        const job_title = roleSelect.value || null;
+        const department = document.getElementById('edit-department').value || null;
 
         try {
-            const { error } = await supabase
+            let { error } = await supabase
                 .from('profiles')
-                .update({ full_name: name, role: role, category: category })
+                .update({ full_name: name, role, job_title, department })
                 .eq('id', id);
+            if (error && /does not exist|Could not find/i.test(error.message)) {
+                ({ error } = await supabase
+                    .from('profiles')
+                    .update({ full_name: name, role })
+                    .eq('id', id));
+            }
 
             if (error) throw error;
 
@@ -202,7 +372,12 @@ export async function renderTeam(container) {
                     </div>
                 </td>
                 <td style="padding: 10px; color: var(--text);">${displayUsername(m.email)}</td>
-                <td style="padding: 10px; color: var(--text); text-transform: capitalize;">${m.role.replace('_', ' ')}</td>
+                <td style="padding: 10px; color: var(--text);">
+                    ${m.job_title
+                        ? `<div>${esc(m.job_title)}</div>`
+                        : `<div style="text-transform: capitalize;">${m.role.replace('_', ' ')}</div>`}
+                    ${m.department ? `<div style="font-size: 12px; color: var(--text-muted);">${esc(m.department)}</div>` : ''}
+                </td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">
                     <button class="icon-btn edit-btn" data-id="${m.id}" title="Edit User" style="display: inline-flex; vertical-align: middle; margin-right: 5px;">${editIcon}</button>
                     <button class="icon-btn reset-btn" data-id="${m.id}" title="Reset Password" style="display: inline-flex; vertical-align: middle; margin-right: 5px;">${resetIcon}</button>
@@ -246,8 +421,8 @@ export async function renderTeam(container) {
                 
                 document.getElementById('edit-id').value = member.id;
                 document.getElementById('edit-name').value = member.full_name || '';
-                document.getElementById('edit-role').value = member.role;
-                document.getElementById('edit-category').value = member.category;
+                document.getElementById('edit-role').innerHTML = roleOptionsHtml(member.job_title, member.role);
+                document.getElementById('edit-department').innerHTML = departmentOptionsHtml(member.department);
                 
                 document.getElementById('edit-modal').style.display = 'flex';
             });
@@ -355,6 +530,7 @@ export async function renderTeam(container) {
         });
     }
 
+    renderOptions();
     renderTable(team);
 }
 

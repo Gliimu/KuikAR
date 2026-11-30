@@ -9,10 +9,10 @@ export async function getItems() {
     return data || [];
 }
 
-export async function addItem(name, price, category, imageUrl) {
+export async function addItem(name, price, category, imageUrl, barcode) {
     const { data, error } = await supabase
         .from('items')
-        .insert([{ name, price: parseFloat(price), category, image_url: imageUrl, organization_id: state.organizationId }])
+        .insert([{ name, price: parseFloat(price), category, image_url: imageUrl, barcode: barcode || null, organization_id: state.organizationId }])
         .select();
     if (error) throw error;
     return data[0];
@@ -23,14 +23,15 @@ export async function deleteItem(id) {
     if (error) throw error;
 }
 
-export async function updateItem(id, name, price, category, imageUrl) {
+export async function updateItem(id, name, price, category, imageUrl, barcode) {
     const { data, error } = await supabase
         .from('items')
         .update({ 
             name, 
             price: parseFloat(price), 
             category, 
-            image_url: imageUrl 
+            image_url: imageUrl,
+            barcode: barcode || null
         })
         .eq('id', id)
         .select();

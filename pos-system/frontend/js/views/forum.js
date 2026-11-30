@@ -3,6 +3,7 @@ import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
+import { getFooter } from '../layouts/footer.js';
 
 let messageSubscription = null;
 let allTeamMembers = [];
@@ -163,6 +164,7 @@ export async function renderForum(container) {
                         <button id="send-btn" class="send-btn">Send</button>
                     </div>
                 </div>
+                ${getFooter()}
             </main>
         </div>
     `;

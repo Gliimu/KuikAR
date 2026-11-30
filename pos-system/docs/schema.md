@@ -9,8 +9,8 @@ business name or 4-digit business code plus a username and maps it to a namespac
 | Table | Key columns | Notes |
 |---|---|---|
 | `organizations` | id, name, slug, code, app_name, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. Every org defaults to KuikAR branding and the default feature set. |
-| `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), category, avatar_url, organization_id | One row per user. |
-| `items` | id, name, price, category, image_url, organization_id | Inventory. |
+| `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id | One row per user. `job_title`/`department` are labels copied from `org_options`. |
+| `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
 | `sales` | id, attendant_name, total_amount, items (jsonb), organization_id, created_at | Insert-only from the app; dashboard reads. |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
@@ -18,6 +18,7 @@ business name or 4-digit business code plus a username and maps it to a namespac
 | `platform_settings` | id (always 1), price_per_feature_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at | Operator → manager notices, shown on the Usage page. |
+| `org_options` | id, organization_id, kind (`role`/`department`), name, access_level | Company-defined roles (with app permission level) and departments; seeded defaults per org. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
 and storage RLS enforces it (migration 003). Older objects at the bucket root remain
@@ -62,14 +63,34 @@ and ₦5,000 minimum; both editable in `#admin` → Pricing Settings). Plan amou
 hardcodes prices. Default free trial length is `trial_days` (3), overridable per
 company from the admin console.
 
+A purchased 6- or 12-month plan locks its monthly rate for the whole term: members or
+features added mid-term only count at renewal. `/api/usage` returns this as `lock`
+(monthly rate + end date) and the Usage page shows it as the current charge. Renewal
+prices always use the live bill.
+
+## Scanning
+
+Items can carry a barcode (unique per org). On the POS page the scan box takes
+keyboard-wedge USB/Bluetooth scanners (type + Enter adds the matching item to the
+cart). Browsers with the `BarcodeDetector` API also get a camera scan button that reads
+EAN/UPC/Code 128/QR codes. Unknown codes show an error and leave the cart untouched.
+
+## Roles and departments
+
+`org_options` holds each business's roles and departments, seeded with Manager, Admin,
+POS Attendant, Receptionist and Gym, Bar, Restaurant, Saloon, General. Managers and
+admins add or remove them in Management (Team page). Adding a member picks a role —
+whose `access_level` becomes `profiles.role` — and a department, copied to
+`profiles.job_title` / `profiles.department`. Changing a role option later does not
+rewrite existing members.
+
 ## Platform admin console (`#admin`)
 
 Visible to rows in `platform_admins`. Can: pause/activate a company, set a company's
 trial length, message its managers (shown on their Usage page, marked read), delete a
 company with all members/items/sales/messages (the `kuikar` tenant is protected), edit
 pricing settings, and edit the terms, privacy, support, blog, and training pages.
-Footer (terms/privacy/support/blog/training + copyright) appears on the Usage page,
-Settings, and each info page.
+Footer (terms/privacy/support/blog/training + copyright) appears on every in-app page.
 
 ## Profile pictures
 
@@ -110,6 +131,10 @@ that is why backend writes must set `organization_id` in code.
    avatar column, platform settings/pages/messages tables. Safe to run before deploy;
    existing orgs keep all five original features. The new backend routes and pages
    require it, so run it before redeploying the backend.
+8. `migrations/007_org_structure_and_barcodes.sql` — barcodes on items, `org_options`
+   (roles/departments, seeded for existing orgs), and `job_title`/`department` on
+   profiles. Run before deploying this batch; the team page falls back to defaults
+   until it is applied.
 
 ## Known gaps
 
