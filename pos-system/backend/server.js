@@ -384,10 +384,11 @@ app.get('/api/subscription/:userId', async (req, res) => {
   }
 
   try {
+    // Subscriptions are per business, not per user: billing is features x
+    // members, and admin trial/payment changes must apply org-wide.
     const { data, error } = await supabaseAdmin
       .from('subscriptions')
       .select('*')
-      .eq('user_id', userId)
       .eq('organization_id', organizationId)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -396,7 +397,6 @@ app.get('/api/subscription/:userId', async (req, res) => {
     if (error && error.code !== 'PGRST116') throw error;
 
     if (!data) {
-      // Auto-create a trial subscription for existing users who don't have one
       const settings = await getPlatformSettings();
       const trialStart = new Date();
       const trialEnd = new Date();
@@ -405,7 +405,7 @@ app.get('/api/subscription/:userId', async (req, res) => {
       const { data: newSub, error: insertError } = await supabaseAdmin
         .from('subscriptions')
         .insert({
-          user_id: userId,
+          user_id: caller.user.id,
           organization_id: organizationId,
           plan: 'trial',
           status: 'trial',
