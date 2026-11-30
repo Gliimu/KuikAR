@@ -368,8 +368,8 @@ body.dark-mode .plan-price { color: var(--teal-300); }
 }
 
 body.dark-mode .login-card {
-    background: rgba(17, 26, 24, 0.88);
-    border: 1px solid rgba(185, 223, 216, 0.14);
+    background: rgba(31, 42, 39, 0.9);
+    border: 1px solid rgba(190, 214, 208, 0.14);
 }
 
 .login-header { text-align: center; margin-bottom: 30px; }
@@ -446,15 +446,17 @@ body.dark-mode .login-input { background: rgba(0, 0, 0, 0.24); }
     line-height: 1.6;
 }
 
-/* Force uniform submit buttons in embedded forms */
+/* One button scale inside forms: matched height, width follows the label. */
 form button[type="submit"],
 #add-item-form button[type="submit"],
 #add-member-form button[type="submit"],
 #edit-item-form button[type="submit"],
 #edit-member-form button[type="submit"],
 #update-password-form button[type="submit"] {
-    width: 100%;
-    padding: 13px 16px;
+    width: auto;
+    align-self: flex-start;
+    min-height: 40px;
+    padding: 9px 18px;
     border: none;
     border-radius: 10px;
     background-color: var(--button-bg);
@@ -466,16 +468,9 @@ form button[type="submit"],
     margin-top: 4px;
 }
 
-#admin-member-form button[type="submit"],
-#pages-form button[type="submit"],
-#new-page-form button[type="submit"],
-#pricing-form button[type="submit"],
-#query-form button[type="submit"],
-#support-chat-form button[type="submit"],
-#thread-reply-form button[type="submit"] {
-    width: auto;
-    align-self: flex-start;
-    padding: 11px 18px;
+.login-form button[type="submit"] {
+    width: 100%;
+    align-self: stretch;
 }
 
 /* =========================================

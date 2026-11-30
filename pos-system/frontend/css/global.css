@@ -100,23 +100,23 @@ code {
    Dark mode
    ========================================= */
 body.dark-mode {
-    --bg: #0c1211;
-    --bg-soft: #111a18;
-    --card-bg: rgba(23, 33, 31, 0.72);
-    --card-solid: #16211f;
-    --glass-strong: rgba(23, 33, 31, 0.88);
-    --glass-border: rgba(185, 223, 216, 0.12);
+    --bg: #1b2421;
+    --bg-soft: #222d29;
+    --card-bg: rgba(36, 47, 43, 0.74);
+    --card-solid: #27322f;
+    --glass-strong: rgba(36, 48, 43, 0.9);
+    --glass-border: rgba(190, 214, 208, 0.14);
     --text: #eef4f2;
-    --text-muted: #9fb1ac;
+    --text-muted: #a3b5b0;
     --primary: #5fc0af;
     --primary-hover: #74cfc0;
     --button-bg: #15796a;
-    --border: rgba(185, 223, 216, 0.14);
+    --border: rgba(190, 214, 208, 0.16);
     --shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
     background-image:
-        radial-gradient(1000px 560px at 90% -10%, rgba(31, 138, 122, 0.12), transparent 62%),
-        radial-gradient(820px 480px at -10% 108%, rgba(14, 93, 82, 0.10), transparent 60%);
+        radial-gradient(1000px 560px at 90% -10%, rgba(46, 160, 143, 0.14), transparent 62%),
+        radial-gradient(820px 480px at -10% 108%, rgba(31, 112, 98, 0.12), transparent 60%);
 }
 
 /* =========================================
@@ -183,7 +183,8 @@ div[style*="background:var(--card-bg)"] {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 10px 16px;
+    min-height: 40px;
+    padding: 9px 16px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--glass-strong);
@@ -222,11 +223,13 @@ div[style*="background:var(--card-bg)"] {
 }
 .btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
 
-.btn.sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+.btn.sm { min-height: 30px; padding: 5px 11px; font-size: 12.5px; border-radius: 8px; }
 
 body.dark-mode .btn { background: rgba(255, 255, 255, 0.06); }
 body.dark-mode .btn:hover { background: rgba(255, 255, 255, 0.12); }
 body.dark-mode .btn.ghost:hover { background: rgba(255, 255, 255, 0.08); }
+body.dark-mode .btn.primary { background: var(--button-bg); }
+body.dark-mode .btn.primary:hover { background: #106557; }
 
 /* Legacy button labels keep working */
 button[type="submit"],
@@ -249,21 +252,28 @@ button[type="submit"]:hover,
     filter: none;
 }
 
+body.dark-mode button[type="submit"]:hover { background-color: #106557; }
+
 button[type="submit"]:active { transform: scale(0.98); }
 button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
 
 button[type="button"] {
+    min-height: 40px;
     background-color: rgba(14, 93, 82, 0.07);
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     cursor: pointer;
     font-weight: 600;
-    padding: 10px 16px;
-    transition: background-color 0.18s ease;
+    padding: 9px 16px;
+    transition: background-color 0.18s ease, transform 0.1s ease;
 }
 
 button[type="button"]:hover { background-color: rgba(14, 93, 82, 0.14); }
+button[type="button"]:active { transform: scale(0.985); }
+
+body.dark-mode button[type="button"] { background-color: rgba(255, 255, 255, 0.06); }
+body.dark-mode button[type="button"]:hover { background-color: rgba(255, 255, 255, 0.12); }
 
 .icon-btn {
     background: transparent;

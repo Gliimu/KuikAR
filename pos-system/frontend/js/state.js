@@ -1,4 +1,6 @@
 // state.js
+import { invalidate } from './utils/cache.js';
+
 export const state = {
     user: null,
     organizationId: null,
@@ -34,6 +36,7 @@ export function clearUser() {
     state.subscriptionData = null;
     state.isPlatformAdmin = false;
     state.footerLinks = [];
+    invalidate('kuikar:');
 }
 
 export function setSubscription(data) {

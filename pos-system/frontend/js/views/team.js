@@ -4,8 +4,14 @@ import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal, showConfirm } from '../utils/modal.js';
 import { getFooter } from '../layouts/footer.js';
+import { cached, invalidate } from '../utils/cache.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com'; 
+
+const TEAM_TTL = 5 * 60 * 1000;
+const teamKey = () => `kuikar:team:${state.organizationId || 'none'}`;
+const optionsKey = () => `kuikar:orgoptions:${state.organizationId || 'none'}`;
+const orgKey = () => `kuikar:org:${state.organizationId || 'none'}`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -22,16 +28,19 @@ const FALLBACK_ROLES = [
 ];
 const FALLBACK_DEPARTMENTS = ['General'];
 
-async function loadOrgOptions() {
-    const { data, error } = await supabase
-        .from('org_options')
-        .select('id, kind, name, access_level')
-        .order('name');
-    if (error) {
-        console.error('Error fetching roles/departments:', error);
-        return [];
-    }
-    return data || [];
+async function loadOrgOptions(force = false) {
+    if (force) invalidate(optionsKey());
+    return cached(optionsKey(), TEAM_TTL, async () => {
+        const { data, error } = await supabase
+            .from('org_options')
+            .select('id, kind, name, access_level')
+            .order('name');
+        if (error) {
+            console.error('Error fetching roles/departments:', error);
+            return [];
+        }
+        return data || [];
+    });
 }
 
 async function backendHeaders() {
@@ -44,31 +53,34 @@ async function backendHeaders() {
 
 export async function renderTeam(container) {
     const user = state.user || { name: 'Guest', role: 'manager' };
-    let team = await getTeam();
+    const [teamData, options, orgSlug] = await Promise.all([
+        getTeam(),
+        loadOrgOptions(),
+        state.organizationId
+            ? cached(orgKey(), TEAM_TTL, async () => {
+                const { data } = await supabase
+                    .from('organizations')
+                    .select('slug')
+                    .eq('id', state.organizationId)
+                    .single();
+                return data?.slug || null;
+            })
+            : Promise.resolve(null)
+    ]);
 
-    let options = await loadOrgOptions();
+    let team = teamData;
     let roleList = options.filter(o => o.kind === 'role');
     let deptList = options.filter(o => o.kind === 'department');
     if (roleList.length === 0) roleList = FALLBACK_ROLES;
     if (deptList.length === 0) deptList = FALLBACK_DEPARTMENTS.map((name, i) => ({ id: `fallback-dept-${i}`, name }));
 
     async function reloadOptions() {
-        options = await loadOrgOptions();
+        options = await loadOrgOptions(true);
         const roles = options.filter(o => o.kind === 'role');
         const depts = options.filter(o => o.kind === 'department');
         if (roles.length) roleList = roles;
         if (depts.length) deptList = depts;
         renderOptions();
-    }
-
-    let orgSlug = null;
-    if (state.organizationId) {
-        const { data: org } = await supabase
-            .from('organizations')
-            .select('slug')
-            .eq('id', state.organizationId)
-            .single();
-        orgSlug = org?.slug || null;
     }
 
     function displayUsername(email) {
@@ -311,7 +323,7 @@ export async function renderTeam(container) {
             if (!response.ok) throw new Error(result.error || 'Failed to create user');
             
             await showModal(result.message);
-            team = await getTeam();
+            team = await getTeam(true);
             renderTable(team);
             e.target.reset();
             renderOptions();
@@ -345,7 +357,7 @@ export async function renderTeam(container) {
 
             await showModal('User updated successfully!');
             document.getElementById('edit-modal').style.display = 'none';
-            team = await getTeam();
+            team = await getTeam(true);
             renderTable(team);
         } catch (error) {
             await showModal('Error updating user: ' + error.message);
@@ -516,7 +528,7 @@ export async function renderTeam(container) {
 
                 overlay.remove();
                 await showModal('User deleted successfully!');
-                team = await getTeam();
+                team = await getTeam(true);
                 renderTable(team);
 
             } catch (error) {
@@ -536,15 +548,18 @@ export async function renderTeam(container) {
     renderTable(team);
 }
 
-async function getTeam() {
-    const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: true });
-    
-    if (error) {
-        console.error('Error fetching team:', error);
-        return [];
-    }
-    return data || [];
+async function getTeam(force = false) {
+    if (force) invalidate(teamKey());
+    return cached(teamKey(), TEAM_TTL, async () => {
+        const { data, error } = await supabase
+            .from('profiles')
+            .select('id, full_name, email, role, job_title, department, avatar_url, created_at')
+            .order('created_at', { ascending: true });
+
+        if (error) {
+            console.error('Error fetching team:', error);
+            return [];
+        }
+        return data || [];
+    });
 }

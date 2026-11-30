@@ -6,6 +6,7 @@ import { getSidebar } from '../layouts/sidebar.js';
 import { getFooter } from '../layouts/footer.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
+import { cached } from '../utils/cache.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -19,13 +20,16 @@ async function renderPage(container, slug, navKey, heading) {
     const user = state.user || { name: 'Guest', role: 'manager' };
 
     let content = 'This page has not been written yet.';
-    const { data } = await supabase
-        .from('platform_pages')
-        .select('title, content')
-        .eq('slug', slug)
-        .maybeSingle();
-    if (data) {
-        content = data.content || content;
+    const page = await cached(`kuikar:page:${slug}`, 5 * 60 * 1000, async () => {
+        const { data } = await supabase
+            .from('platform_pages')
+            .select('title, content')
+            .eq('slug', slug)
+            .maybeSingle();
+        return data || null;
+    });
+    if (page) {
+        content = page.content || content;
     }
 
     const isSupport = slug === 'support';

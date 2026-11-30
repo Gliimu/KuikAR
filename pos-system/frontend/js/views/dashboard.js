@@ -3,13 +3,26 @@ import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { getFooter } from '../layouts/footer.js';
+import { cached } from '../utils/cache.js';
 
 let lastSales = [];
+let allSalesCache = null;
 
 export async function renderDashboard(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
-    const { data: profiles } = await supabase.from('profiles').select('full_name').order('full_name', { ascending: true });
-    allSalesCache = null;
+    const orgKey = state.organizationId || 'none';
+    const [profiles, sales] = await Promise.all([
+        cached(`kuikar:profiles:${orgKey}`, 5 * 60 * 1000, async () => {
+            const { data } = await supabase.from('profiles').select('full_name').order('full_name', { ascending: true });
+            return data || [];
+        }),
+        cached(`kuikar:sales:${orgKey}`, 45 * 1000, async () => {
+            const { data, error } = await supabase.from('sales').select('*').order('created_at', { ascending: false });
+            if (error) { console.error('Error fetching sales:', error); return []; }
+            return data || [];
+        })
+    ]);
+    allSalesCache = sales;
     
     container.innerHTML = `
         <div class="app-layout">
@@ -106,8 +119,6 @@ export async function renderDashboard(container) {
         loadAnalytics(time, attendant, date);
     }
 }
-
-let allSalesCache = null;
 
 async function loadAnalytics(range, attendant, specificDate) {
     if (!allSalesCache) {

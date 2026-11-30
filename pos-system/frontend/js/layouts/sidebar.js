@@ -4,7 +4,7 @@ import { brandingOf } from '../utils/theme.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function getSidebar(activePage, userRole, subscriptionActive = true) {
+export function getSidebar(activePage, userRole) {
     const svg = (path) => `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${path}</svg>`;
     const brand = brandingOf(state.organization);
     const isAdmin = state.isPlatformAdmin;
@@ -27,7 +27,7 @@ export function getSidebar(activePage, userRole, subscriptionActive = true) {
 
     const addonItems = [
         has('management') && canManage ? item('team', '#team', svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>'), 'Management') : '',
-        has('forum') && (isAdmin || subscriptionActive) ? item('forum', '#forum', svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>'), 'Forum') : ''
+        has('forum') ? item('forum', '#forum', svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>'), 'Forum') : ''
     ].filter(Boolean).join('');
 
     return `

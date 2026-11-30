@@ -84,7 +84,6 @@ async function ensurePlatformAdmin(userId) {
 
 async function router() {
     const app = document.getElementById('app');
-    app.innerHTML = '';
 
     const { data: { session } } = await supabase.auth.getSession();
     const path = window.location.hash || '#login';
@@ -108,7 +107,9 @@ async function router() {
             }
         })());
 
-        jobs.push(getSubscriptionStatus(userId).then(setSubscription));
+        // Subscription only gates POS/Forum and the expiry notice, so the view
+        // must not wait on it (it can hit a cold backend for seconds).
+        const subscriptionJob = getSubscriptionStatus(userId).then(setSubscription);
 
         // Platform admins can reach every feature and page, and are exempt
         // from subscription gates.
@@ -141,7 +142,7 @@ async function router() {
             jobs.push((async () => {
                 const { data: org } = await supabase
                     .from('organizations')
-                    .select('name, app_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .select('name, app_name, slug, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .eq('id', state.organizationId)
                     .single();
                 setOrganization(org);
@@ -162,16 +163,13 @@ async function router() {
             }
         }
 
-        // Block POS if subscription expired
-        if (path === '#pos' && !state.isPlatformAdmin && !isSubscriptionActive(state.subscriptionData)) {
-            window.location.hash = '#payments';
-            return;
-        }
-
-        // Block Forum if subscription expired
-        if (path === '#forum' && !state.isPlatformAdmin && !isSubscriptionActive(state.subscriptionData)) {
-            window.location.hash = '#payments';
-            return;
+        // Block POS/Forum if subscription expired
+        if ((path === '#pos' || path === '#forum') && !state.isPlatformAdmin) {
+            await subscriptionJob;
+            if (!isSubscriptionActive(state.subscriptionData)) {
+                window.location.hash = '#payments';
+                return;
+            }
         }
 
         if (path === '#login' || path === '/' || path === '#signup') {
@@ -184,9 +182,13 @@ async function router() {
         }
 
         // Show warning modal if within 25 days of expiry
-        if (!state.isPlatformAdmin && isWithinWarningPeriod(state.subscriptionData) && !warningShown) {
-            warningShown = true;
-            setTimeout(() => showExpiryWarningModal(state.subscriptionData), 1500);
+        if (!state.isPlatformAdmin) {
+            subscriptionJob.then(() => {
+                if (isWithinWarningPeriod(state.subscriptionData) && !warningShown) {
+                    warningShown = true;
+                    setTimeout(() => showExpiryWarningModal(state.subscriptionData), 1500);
+                }
+            });
         }
     } else {
         clearUser();

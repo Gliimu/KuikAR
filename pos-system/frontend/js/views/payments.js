@@ -6,6 +6,7 @@ import { showModal } from '../utils/modal.js';
 import { getSubscriptionStatus, initializePayment, verifyPayment, getDaysUntilExpiry, clearSubscriptionCache } from '../utils/subscription.js';
 import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js';
 import { getFooter } from '../layouts/footer.js';
+import { cached, invalidate } from '../utils/cache.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -73,12 +74,15 @@ export async function renderPayments(container) {
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
 
-    let subscription = null;
-    if (userId) subscription = await getSubscriptionStatus(userId);
-
-    const [usage, messages] = await Promise.all([
-        loadUsage(),
-        loadPlatformMessages(state.organizationId)
+    const [subscription, usage, messages, historyRows] = await Promise.all([
+        userId ? getSubscriptionStatus(userId) : Promise.resolve(null),
+        cached('kuikar:usage', 5 * 60 * 1000, async () => {
+            const data = await loadUsage();
+            if (!data) throw new Error('usage unavailable');
+            return data;
+        }).catch(() => null),
+        loadPlatformMessages(state.organizationId),
+        loadPaymentHistoryRows()
     ]);
     const daysLeft = getDaysUntilExpiry(subscription);
 
@@ -268,6 +272,8 @@ export async function renderPayments(container) {
                     .select('name, app_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .single();
                 if (error) throw error;
+                clearSubscriptionCache();
+                invalidate('kuikar:usage');
                 setOrganization(updated);
                 await renderPayments(container);
             } catch (error) {
@@ -290,10 +296,10 @@ export async function renderPayments(container) {
         }
     }
 
-    await loadPaymentHistory(userId);
+    renderPaymentHistory(historyRows);
 }
 
-async function loadPaymentHistory(userId) {
+async function loadPaymentHistoryRows() {
     try {
         const { data, error } = await supabase
             .from('subscriptions')
@@ -302,42 +308,46 @@ async function loadPaymentHistory(userId) {
             .order('created_at', { ascending: false });
 
         if (error) throw error;
-
-        const historyContainer = document.getElementById('payment-history');
-        if (!historyContainer) return;
-
-        if (!data || data.length === 0) {
-            historyContainer.innerHTML = '<p style="color: var(--text-muted);">No payment history.</p>';
-            return;
-        }
-
-        historyContainer.innerHTML = `
-            <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Plan</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                        <th>Expiry</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${data.map(sub => `
-                        <tr>
-                            <td>${new Date(sub.created_at).toLocaleDateString()}</td>
-                            <td style="text-transform: capitalize;">${sub.plan}</td>
-                            <td>₦${(sub.amount_paid || 0).toLocaleString()}</td>
-                            <td style="color: ${sub.status === 'active' ? 'var(--success)' : 'var(--text-muted)'}; text-transform: capitalize;">${sub.status}</td>
-                            <td>${sub.subscription_end_date ? new Date(sub.subscription_end_date).toLocaleDateString() : 'N/A'}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-            </div>
-        `;
+        return data || [];
     } catch (error) {
         console.error('Error loading payment history:', error);
+        return [];
     }
+}
+
+function renderPaymentHistory(data) {
+    const historyContainer = document.getElementById('payment-history');
+    if (!historyContainer) return;
+
+    if (!data || data.length === 0) {
+        historyContainer.innerHTML = '<p style="color: var(--text-muted);">No payment history.</p>';
+        return;
+    }
+
+    historyContainer.innerHTML = `
+        <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Plan</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Expiry</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${data.map(sub => `
+                    <tr>
+                        <td>${new Date(sub.created_at).toLocaleDateString()}</td>
+                        <td style="text-transform: capitalize;">${sub.plan}</td>
+                        <td>₦${(sub.amount_paid || 0).toLocaleString()}</td>
+                        <td style="color: ${sub.status === 'active' ? 'var(--success)' : 'var(--text-muted)'}; text-transform: capitalize;">${sub.status}</td>
+                        <td>${sub.subscription_end_date ? new Date(sub.subscription_end_date).toLocaleDateString() : 'N/A'}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+        </div>
+    `;
 }

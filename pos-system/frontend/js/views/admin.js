@@ -6,6 +6,7 @@ import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal, showConfirm } from '../utils/modal.js';
 import { getFooter } from '../layouts/footer.js';
+import { invalidate } from '../utils/cache.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -797,6 +798,8 @@ export async function renderAdmin(container) {
                     sort_order: Number(document.getElementById('page-order').value) || 100
                 })
             });
+            invalidate('kuikar:page:');
+            invalidate('kuikar:footer');
             await showModal('Page saved');
             await loadPages();
         } catch (error) {
@@ -817,6 +820,8 @@ export async function renderAdmin(container) {
                 })
             });
             e.target.reset();
+            invalidate('kuikar:page:');
+            invalidate('kuikar:footer');
             await showModal('Page created');
             await loadPages();
             document.getElementById('page-slug').value = created.slug;

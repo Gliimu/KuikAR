@@ -26,8 +26,8 @@
 }
 
 body.dark-mode .sidebar {
-    background: linear-gradient(180deg, rgba(7, 20, 17, 0.98) 0%, rgba(4, 12, 11, 0.99) 100%);
-    border-right-color: rgba(185, 223, 216, 0.1);
+    background: linear-gradient(180deg, rgba(33, 46, 42, 0.98) 0%, rgba(24, 34, 31, 0.99) 100%);
+    border-right-color: rgba(190, 214, 208, 0.12);
 }
 
 .sidebar-brand {
@@ -132,7 +132,7 @@ body.dark-mode .sidebar {
 }
 
 body.dark-mode .topbar {
-    background: rgba(17, 26, 24, 0.82);
+    background: rgba(31, 42, 39, 0.85);
 }
 
 .topbar h2 {

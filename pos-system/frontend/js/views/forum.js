@@ -4,6 +4,7 @@ import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
 import { getFooter } from '../layouts/footer.js';
+import { cached, invalidate } from '../utils/cache.js';
 
 let messageSubscription = null;
 let allTeamMembers = [];
@@ -17,19 +18,29 @@ export async function renderForum(container) {
     const { data: { session } } = await supabase.auth.getSession();
     const currentUserId = session?.user?.id;
     
-    const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url')
-        .order('full_name', { ascending: true });
-    allTeamMembers = profiles || [];
+    const orgKey = state.organizationId || 'none';
+    const [profiles, messageResult] = await Promise.all([
+        cached(`kuikar:forum-profiles:${orgKey}`, 5 * 60 * 1000, async () => {
+            const { data } = await supabase
+                .from('profiles')
+                .select('id, full_name, avatar_url')
+                .order('full_name', { ascending: true });
+            return data || [];
+        }),
+        cached(`kuikar:forum-messages:${orgKey}`, 15 * 1000, async () => {
+            const { data, error } = await supabase
+                .from('messages')
+                .select('*')
+                .order('created_at', { ascending: true })
+                .limit(100);
+            return { data: data || [], error };
+        })
+    ]);
+    allTeamMembers = profiles;
     avatarById = Object.fromEntries(allTeamMembers.map(p => [p.id, p.avatar_url || null]));
-    
-    const { data: messages, error } = await supabase
-        .from('messages')
-        .select('*')
-        .order('created_at', { ascending: true })
-        .limit(100);
-    
+
+    const messages = messageResult.data;
+    const error = messageResult.error;
     if (error) console.error('Error fetching messages:', error);
     
     container.innerHTML = `
@@ -367,7 +378,8 @@ async function sendMessage(input, currentUserId, currentUserName) {
             });
         
         if (error) throw error;
-        
+
+        invalidate(`kuikar:forum-messages:${state.organizationId || 'none'}`);
         input.value = '';
         document.getElementById('mention-dropdown').style.display = 'none';
     } catch (error) {

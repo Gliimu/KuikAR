@@ -94,7 +94,7 @@ export async function renderSettings(container) {
                                 </p>
                             </div>
 
-                            <button type="submit" style="grid-column: 1 / -1;">Save branding</button>
+                            <button type="submit" style="justify-self: start;">Save branding</button>
                         </form>
                     </div>` : ''}
 

@@ -15,7 +15,7 @@ const PRICING = {
 };
 
 const cacheKey = (userId) => `kuikar:sub:${userId}`;
-const CACHE_TTL = 60 * 1000;
+const CACHE_TTL = 5 * 60 * 1000;
 
 export async function getSubscriptionStatus(userId, { force = false } = {}) {
   if (!userId) return null;
