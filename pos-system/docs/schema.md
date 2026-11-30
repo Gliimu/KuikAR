@@ -48,8 +48,10 @@ load; receipts are rendered per tenant instead of using KuikAR's hardcoded detai
 `organizations.enabled_features` stores only the add-ons on top of the mandatory
 workspace. Workspace — Analytics, Point of Sale and Inventory — is included in every
 business, cannot be switched off, and counts as 3 features in billing. Add-ons:
-Management (team page) and Forum. Managers tick add-ons at signup and can change them
-in Settings; the Usage page shows the workspace as included and the current add-ons.
+Management (team page) and Forum. New businesses start with the workspace only and
+signup takes the manager straight to Usage, where each add-on is listed with a short
+explanation and a button to add or remove it. The Usage page also shows the workspace
+as included and the current add-ons.
 CSV export ships with Analytics and barcode scanning with Point of Sale, so neither is
 a separate feature. The sidebar groups tabs as Workspace / Add-ons / Platform (Support,
 Usage, Settings); the router redirects away from Management or Forum when that add-on

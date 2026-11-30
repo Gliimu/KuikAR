@@ -1,14 +1,28 @@
 // payments.js
-import { state, clearUser } from '../state.js';
+import { state, clearUser, setOrganization } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
 import { getSubscriptionStatus, initializePayment, verifyPayment, getDaysUntilExpiry, clearSubscriptionCache } from '../utils/subscription.js';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js';
 import { getFooter } from '../layouts/footer.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const ADDON_CATALOG = [
+    {
+        key: 'management',
+        label: 'Management',
+        summary: 'Run your team from one place — add staff, set roles and departments, and control who can open Inventory, sell at the POS or view Analytics. Worth turning on as soon as more than one person uses the system.'
+    },
+    {
+        key: 'forum',
+        label: 'Forum',
+        summary: 'A private discussion board for your team. Post announcements, share shift notes and keep everyone on the same page without a separate chat group.'
+    }
+];
 
 async function authHeader() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -71,8 +85,9 @@ export async function renderPayments(container) {
     const plans = usage?.plans || {};
     const planKeys = ['monthly', 'biannual', 'annual'].filter(k => plans[k]);
     const featureLabels = { analytics: 'Analytics', pos: 'Point of Sale', inventory: 'Inventory', management: 'Management', forum: 'Forum' };
-    const WORKSPACE_FEATURES = ['analytics', 'pos', 'inventory'];
     const addonLabels = (usage?.features || []).filter(f => !WORKSPACE_FEATURES.includes(f) && featureLabels[f]).map(f => featureLabels[f]);
+    const brand = brandingOf(state.organization);
+    const unitPrice = usage?.price_per_feature_member || 1000;
 
     container.innerHTML = `
         <div class="app-layout">
@@ -150,11 +165,41 @@ export async function renderPayments(container) {
                                 <p style="color: var(--text); font-size: 13px; margin-top: 12px; background: var(--bg); border-radius: 6px; padding: 10px;">
                                     Your ${esc(usage.lock.plan_label)} plan keeps the same ₦${usage.lock.monthly.toLocaleString()}/month price until ${new Date(usage.lock.end_date).toLocaleDateString()}. Members or features added before then are billed at renewal.
                                 </p>` : ''}
-                            <p style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">Workspace features are always on. Choose add-ons in Settings; add members in Team.</p>
+                            <p style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">Workspace features are always on. Add-ons are managed above; add members in Team.</p>
                         ` : `
                             <p style="color: var(--text-muted);">Bill unavailable right now.</p>
                         `}
                     </div>
+                </div>
+
+                <div class="card" style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 6px;">Add-ons</h3>
+                    <p class="muted small" style="margin-bottom: 16px;">
+                        Optional extras for your business. Each add-on adds one feature to your monthly bill
+                        (₦${unitPrice.toLocaleString()} per member per month).
+                    </p>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                        ${ADDON_CATALOG.map(a => {
+                            const on = brand.features.includes(a.key);
+                            return `
+                            <div style="border: 1px solid ${on ? 'var(--primary)' : 'var(--border)'}; border-radius: 13px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                    <h4 style="margin: 0;">${a.label}</h4>
+                                    ${on
+                                        ? '<span class="badge ok small">Active</span>'
+                                        : `<span class="muted small">+₦${unitPrice.toLocaleString()}/member/mo</span>`}
+                                </div>
+                                <p class="muted small" style="margin: 0; line-height: 1.5;">${a.summary}</p>
+                                <button class="btn ${on ? 'ghost' : 'primary'} addon-toggle" data-key="${a.key}" data-on="${on}" style="align-self: flex-start; margin-top: auto;">
+                                    ${on ? 'Remove add-on' : 'Add add-on'}
+                                </button>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                    ${usage?.lock ? `
+                        <p class="muted small" style="margin-top: 14px;">
+                            Your plan keeps its current monthly price until ${new Date(usage.lock.end_date).toLocaleDateString()}; add-on changes take effect at renewal.
+                        </p>` : ''}
                 </div>
 
                 <div class="plan-grid" style="margin-bottom: 30px;">
@@ -203,6 +248,32 @@ export async function renderPayments(container) {
                 }
             } catch (error) {
                 await showModal('Error: ' + error.message);
+            }
+        });
+    });
+
+    document.querySelectorAll('.addon-toggle').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const key = btn.dataset.key;
+            const turnOn = btn.dataset.on !== 'true';
+            const current = brandingOf(state.organization).features;
+            const addons = ADDON_CATALOG.map(a => a.key).filter(k => k === key ? turnOn : current.includes(k));
+            btn.disabled = true;
+            btn.textContent = turnOn ? 'Adding...' : 'Removing...';
+            try {
+                const { data: updated, error } = await supabase
+                    .from('organizations')
+                    .update({ enabled_features: [...WORKSPACE_FEATURES, ...addons] })
+                    .eq('id', state.organizationId)
+                    .select('name, app_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .single();
+                if (error) throw error;
+                setOrganization(updated);
+                await renderPayments(container);
+            } catch (error) {
+                await showModal('Could not update add-ons: ' + error.message);
+                btn.disabled = false;
+                btn.textContent = turnOn ? 'Add add-on' : 'Remove add-on';
             }
         });
     });

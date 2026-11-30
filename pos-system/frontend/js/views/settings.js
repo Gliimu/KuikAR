@@ -3,39 +3,16 @@ import { state, clearUser, setOrganization } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
-import { brandingOf, applyBranding, WORKSPACE_FEATURES } from '../utils/theme.js';
+import { brandingOf, applyBranding } from '../utils/theme.js';
 import { getFooter } from '../layouts/footer.js';
 
-const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
-
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-const FEATURE_OPTIONS = [
-    { key: 'management', label: 'Management', hint: 'Team page, roles and departments' },
-    { key: 'forum', label: 'Forum', hint: 'Discussion board for your team' }
-];
-
-async function loadUsage() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) return null;
-    try {
-        const response = await fetch(`${BACKEND_URL}/api/usage`, {
-            headers: { Authorization: `Bearer ${session.access_token}` }
-        });
-        if (!response.ok) return null;
-        return await response.json();
-    } catch (error) {
-        console.error('Error loading usage:', error);
-        return null;
-    }
-}
 
 export async function renderSettings(container) {
     const user = state.user || { name: 'Guest', role: 'pos_attendant' };
     const org = state.organization;
     const brand = brandingOf(org);
     const canBrand = user.role === 'manager' || user.role === 'admin';
-    const usage = await loadUsage();
 
     const { data: { user: authUser } } = await supabase.auth.getUser();
     const { data: ownProfile } = await supabase
@@ -46,12 +23,6 @@ export async function renderSettings(container) {
 
     const isDarkMode = localStorage.getItem('darkMode') === 'true';
 
-    const featureRows = FEATURE_OPTIONS.map(f => `
-        <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text);">
-            <input type="checkbox" name="feature" value="${f.key}" ${brand.features.includes(f.key) ? 'checked' : ''} style="margin-top: 3px;">
-            <span>${f.label} <span style="color: var(--text-muted); font-size: 12px;">— ${f.hint}</span></span>
-        </label>
-    `).join('');
 
     container.innerHTML = `
         <div class="app-layout">
@@ -118,15 +89,9 @@ export async function renderSettings(container) {
                             </label>
 
                             <div style="grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 15px;">
-                                <h4 style="margin-bottom: 6px;">Add-ons</h4>
-                                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">
-                                    Analytics, Point of Sale and Inventory are included in every business and cannot be switched off.
-                                    Add-ons are optional extras on top of them. Your bill is features × members ×
-                                    ₦${(usage?.price_per_feature_member || 1000).toLocaleString()} (workspace counts as 3 features),
-                                    with a monthly minimum of ₦${(usage?.min_monthly || 5000).toLocaleString()}.
-                                    ${usage ? `Current bill: <strong>₦${usage.monthly_total.toLocaleString()}/month</strong>.` : ''}
+                                <p style="color: var(--text-muted); font-size: 13px;">
+                                    Add-ons and your monthly bill are on the <a href="#payments" style="color: var(--primary); font-weight: 600;">Usage</a> page.
                                 </p>
-                                <div style="display: flex; flex-direction: column; gap: 12px;">${featureRows}</div>
                             </div>
 
                             <button type="submit" style="grid-column: 1 / -1;">Save branding</button>
@@ -260,9 +225,6 @@ export async function renderSettings(container) {
             const orgId = state.organizationId;
             if (!orgId) return showModal('No business is linked to this account');
 
-            const selectedAddons = Array.from(document.querySelectorAll('input[name="feature"]:checked')).map(c => c.value);
-            const selectedFeatures = [...WORKSPACE_FEATURES, ...selectedAddons];
-
             const button = e.target.querySelector('button[type="submit"]');
             button.disabled = true;
             button.textContent = 'Saving...';
@@ -276,8 +238,7 @@ export async function renderSettings(container) {
                     layout: document.getElementById('brand-layout').value,
                     receipt_design: document.getElementById('brand-receipt').value,
                     address: document.getElementById('brand-address').value.trim() || null,
-                    phone: document.getElementById('brand-phone').value.trim() || null,
-                    enabled_features: selectedFeatures
+                    phone: document.getElementById('brand-phone').value.trim() || null
                 };
 
                 const file = document.getElementById('brand-logo').files[0];
