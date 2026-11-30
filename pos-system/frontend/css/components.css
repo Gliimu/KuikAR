@@ -1,419 +1,457 @@
-/* components.css */
+/* components.css — page-level components */
 
 /* =========================================
-   1. BUTTONS & GLOBAL ELEMENTS
+   POS
    ========================================= */
+.pos-layout { min-height: 60vh; }
 
-/* Base Primary Button (Brownish Gold) */
-button[type="submit"],
-.checkout-btn,
-.login-btn {
-    background-color: var(--button-bg, #b8860b);
-    color: white;
-    border: none;
-    cursor: pointer;
-    font-weight: bold;
-    transition: background-color 0.2s ease, transform 0.1s ease;
+.pos-items-pane {
+    overflow-y: auto;
+    max-height: calc(100dvh - var(--topbar-height) - 120px);
 }
 
-button[type="submit"]:hover,
-.checkout-btn:hover {
-    filter: brightness(0.92);
-}
-
-button[type="submit"]:active {
-    transform: scale(0.98);
-}
-
-/* Secondary/Cancel Buttons */
-button[type="button"] {
-    background-color: #6b7280;
-    color: white;
-    border: none;
-    cursor: pointer;
-    font-weight: bold;
-    transition: background-color 0.2s ease;
-}
-
-button[type="button"]:hover {
-    background-color: #4b5563;
-}
-
-/* Icon Buttons */
-.icon-btn {
-    background: transparent;
-    border: 1px solid transparent;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 6px;
+.cart-pane {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-muted);
-    transition: background 0.2s, border-color 0.2s;
+    flex-direction: column;
+    min-height: 420px;
 }
 
-.icon-btn:hover {
-    background: var(--bg);
-    border-color: var(--border);
-}
-
-/* Form Inputs & Selects */
-.mop-select,
-.login-input,
-input[type="text"],
-input[type="number"],
-input[type="password"],
-input[type="email"],
-input[type="date"],
-select {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 16px;
-    background: var(--card-bg);
-    color: var(--text);
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.mop-select:focus,
-.login-input:focus,
-input:focus,
-select:focus {
-    outline: none;
-    border-color: #b8860b; /* Brownish-gold focus */
-    box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.1);
-}
-
-
-/* =========================================
-   2. POS PAGE (Grid, Cart, Tabs)
-   ========================================= */
-
-.pos-tabs {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
-.tab-btn {
-    padding: 10px 20px;
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    cursor: pointer;
+.scan-input {
+    flex: 1;
+    border: 1.5px solid var(--button-bg) !important;
+    background: var(--card-solid) !important;
     font-weight: 500;
-    text-transform: capitalize;
-    color: var(--text);
-    transition: background 0.2s;
-}
-
-.tab-btn.active {
-    background: var(--primary);
-    color: white;
-    border-color: var(--primary);
 }
 
 .pos-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 14px;
 }
 
 .pos-item {
     background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 15px;
+    border: 1px solid var(--glass-border);
+    border-radius: 13px;
+    padding: 13px;
     cursor: pointer;
     text-align: center;
-    transition: transform 0.1s, box-shadow 0.2s, border-color 0.2s;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
+
+body.dark-mode .pos-item { border-color: var(--border); }
 
 .pos-item:hover {
     transform: translateY(-3px);
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    border-color: var(--primary);
+    box-shadow: 0 10px 22px rgba(60, 40, 20, 0.12);
+    border-color: var(--brown-300);
 }
 
 .item-name {
-    font-weight: bold;
-    margin-bottom: 5px;
+    font-weight: 600;
+    margin-bottom: 4px;
     font-size: 14px;
     color: var(--text);
 }
 
 .item-price {
-    color: #b8860b; /* Brownish-gold */
-    font-weight: bold;
+    color: var(--button-bg);
+    font-weight: 800;
+    font-size: 15px;
 }
 
-/* Cart Styles */
-.cart-list {
-    margin-bottom: 20px;
-    max-height: 400px;
-    overflow-y: auto;
-}
+body.dark-mode .item-price { color: var(--brown-300); }
+
+.cart-list { margin-bottom: 16px; max-height: 46vh; overflow-y: auto; }
 
 .cart-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 0;
+    gap: 10px;
+    padding: 11px 0;
     border-bottom: 1px solid var(--border);
 }
 
-.qty-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
+.qty-controls { display: flex; align-items: center; gap: 10px; }
 
 .qty-btn {
-    width: 25px;
-    height: 25px;
-    border: 1px solid var(--border);
-    background: var(--card-bg);
-    color: var(--text);
-    border-radius: 4px;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border) !important;
+    background: transparent !important;
+    color: var(--text) !important;
+    border-radius: 8px;
     cursor: pointer;
-    font-weight: bold;
+    font-weight: 700;
+    font-size: 15px;
 }
+
+.qty-btn:hover { background: rgba(107, 74, 43, 0.1) !important; }
 
 .cart-total {
     display: flex;
     justify-content: space-between;
-    font-size: 20px;
-    font-weight: bold;
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 2px solid var(--border);
+    font-size: 19px;
+    font-weight: 800;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
     color: var(--text);
 }
 
-/* Checkout Button Specifics */
 .checkout-btn {
     width: 100%;
-    padding: 15px;
-    border-radius: 8px;
-    font-size: 16px;
-    margin-top: 20px;
+    padding: 14px;
+    font-size: 15.5px;
+    margin-top: 14px;
+    box-shadow: 0 10px 26px rgba(60, 40, 20, 0.22);
 }
 
 .checkout-btn:disabled {
-    background-color: #6b7280;
+    background-color: #9a8b7d !important;
     cursor: not-allowed;
+    box-shadow: none;
 }
 
+.mop-select { margin-top: 2px; }
 
 /* =========================================
-   3. FILTERS & DROPDOWNS
+   Tabs & filters
    ========================================= */
+.pos-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
 
-.filter-btn {
-    padding: 8px 16px;
+.tab-btn {
+    padding: 9px 18px;
     background: var(--card-bg);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 500;
+    text-transform: capitalize;
+    color: var(--text);
+    transition: background 0.18s;
+}
+
+.tab-btn.active {
+    background: var(--button-bg);
+    color: #fff;
+    border-color: transparent;
+}
+
+.seg-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding: 5px;
+    background: var(--card-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    backdrop-filter: blur(18px);
+    width: fit-content;
+    max-width: 100%;
+}
+
+body.dark-mode .seg-tabs { border-color: var(--border); }
+
+.seg-btn {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.18s, color 0.18s;
+}
+
+.seg-btn:hover { color: var(--text); background: rgba(107, 74, 43, 0.07); }
+
+.seg-btn.active {
+    background: var(--button-bg);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(60, 40, 20, 0.18);
+}
+
+.filter-btn {
+    padding: 8px 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
     cursor: pointer;
     font-weight: 500;
     color: var(--text);
 }
 
 .filter-btn.active {
-    background: var(--primary);
-    color: white;
-    border-color: var(--primary);
+    background: var(--button-bg);
+    color: #fff;
+    border-color: transparent;
 }
 
-.pos-filter-dropdown {
-    position: relative;
-    display: inline-block;
-}
+.pos-filter-dropdown { position: relative; display: inline-block; }
 
 .dropdown-menu {
     display: none;
     position: absolute;
     right: 0;
-    top: 45px;
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    z-index: 20;
-    width: 150px;
+    top: 46px;
+    background: var(--glass-strong);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    z-index: 40;
+    width: 165px;
     overflow: hidden;
 }
+
+body.dark-mode .dropdown-menu { border-color: var(--border); }
 
 .dropdown-item {
     padding: 12px 16px;
     cursor: pointer;
     color: var(--text);
     border-bottom: 1px solid var(--border);
+    font-size: 14px;
 }
 
 .dropdown-item:last-child { border-bottom: none; }
-.dropdown-item:hover { background: var(--bg); }
-.dropdown-item.active { background: var(--primary); color: white; }
-
+.dropdown-item:hover { background: rgba(107, 74, 43, 0.08); }
+.dropdown-item.active { background: var(--button-bg); color: #fff; }
 
 /* =========================================
-   4. ANALYTICS & TABLES
+   Analytics
    ========================================= */
+.stat-strip {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
 
-/* Transaction History Row Hover */
-.tx-row {
-    transition: background-color 0.2s ease;
+.stat { text-align: center; min-width: 120px; }
+
+.stat h3 {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+}
+
+.stat-value {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--button-bg);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+body.dark-mode .stat-value { color: var(--brown-300); }
+
+.stat-divider {
+    width: 1px;
+    height: 48px;
+    background: var(--border);
+}
+
+.tx-row { transition: background-color 0.18s ease; cursor: pointer; }
+.tx-row:hover { background-color: rgba(107, 74, 43, 0.05); }
+body.dark-mode .tx-row:hover { background-color: rgba(255, 255, 255, 0.04); }
+
+/* =========================================
+   Plans & billing
+   ========================================= */
+.plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.plan-card {
+    text-align: center;
+    position: relative;
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.plan-card.featured {
+    border: 1.5px solid var(--button-bg);
+    box-shadow: 0 20px 45px rgba(107, 74, 43, 0.18);
+}
+
+.plan-badge {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--button-bg);
+    color: #fff;
+    padding: 3px 14px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+}
+
+.plan-price {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--button-bg);
+    margin: 14px 0 4px;
+    letter-spacing: -0.02em;
+}
+
+body.dark-mode .plan-price { color: var(--brown-300); }
+
+.pay-btn {
+    margin-top: auto;
+    width: 100%;
+    padding: 12px;
+    background: var(--button-bg);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
     cursor: pointer;
+    font-weight: 700;
+    font-size: 15px;
+    transition: background 0.18s;
 }
-.tx-row:hover {
-    background-color: var(--bg);
-}
+
+.pay-btn:hover { background: var(--primary-hover); }
 
 /* =========================================
-   5. LOGIN PAGE
+   Login & signup
    ========================================= */
-
 .login-container {
-    position: fixed; /* Fixes to the entire screen */
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+    position: fixed;
+    inset: 0;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 20px;
-    overflow: hidden;
+    overflow-y: auto;
     z-index: 0;
 }
 
-/* Background Image with Opacity covering everything */
 .login-container::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-image: url('../assets/background.png');
-    background-size: cover; 
+    inset: 0;
+    background-image:
+        radial-gradient(760px 460px at 18% 12%, rgba(169, 113, 75, 0.26), transparent 60%),
+        radial-gradient(700px 480px at 86% 88%, rgba(107, 74, 43, 0.22), transparent 62%),
+        url('../assets/background.png');
+    background-size: cover, cover, cover;
     background-position: center;
     background-repeat: no-repeat;
-    opacity: 0.12; /* Reduced opacity so it's subtle */
+    opacity: 0.9;
     z-index: -1;
-    filter: brightness(0.5) contrast(1.4);
 }
 
 .login-card {
-    background: rgba(255, 255, 255, 0.85); /* Frosted glass */
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    padding: 50px 40px;
-    border-radius: 16px;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    background: rgba(255, 253, 250, 0.72);
+    backdrop-filter: blur(26px) saturate(1.25);
+    -webkit-backdrop-filter: blur(26px) saturate(1.25);
+    padding: 44px 38px;
+    border-radius: 22px;
+    box-shadow: var(--shadow-lg);
     width: 100%;
-    max-width: 420px;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    max-width: 430px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
     z-index: 2;
     position: relative;
+    margin: auto;
 }
 
-/* Dark mode adjustments for frosted glass */
 body.dark-mode .login-card {
-    background: rgba(30, 41, 59, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(30, 24, 19, 0.8);
+    border: 1px solid rgba(227, 205, 178, 0.14);
 }
 
-.login-header {
-    text-align: center;
-    margin-bottom: 40px;
-}
+.login-header { text-align: center; margin-bottom: 30px; }
 
 .login-header img {
     display: block;
-    height: 60px;
-    margin: 0 auto 15px auto;
+    height: 54px;
+    margin: 0 auto 14px;
+    border-radius: 12px;
 }
 
 .login-header h1 {
     color: var(--text);
-    font-size: 28px;
+    font-size: 27px;
     margin: 0;
     font-weight: 800;
-    letter-spacing: -0.5px;
+    letter-spacing: -0.03em;
 }
 
 .login-header p {
     color: var(--text-muted);
-    margin-top: 8px;
-    font-size: 14px;
+    margin-top: 7px;
+    font-size: 13.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
 }
 
-.login-form {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
+.login-form { display: flex; flex-direction: column; gap: 17px; }
 
 .input-group label {
-    font-size: 13px;
+    font-size: 12.5px;
     color: var(--text-muted);
-    margin-bottom: 8px;
+    margin-bottom: 7px;
     display: block;
-    font-weight: 500;
+    font-weight: 600;
+    letter-spacing: 0.03em;
 }
 
 .login-input {
     width: 100%;
-    padding: 14px 16px;
+    padding: 13px 15px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 11px;
     font-size: 15px;
-    background: var(--bg);
+    background: rgba(255, 255, 255, 0.75);
     color: var(--text);
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 
 .login-input:focus {
     outline: none;
-    border-color: #b8860b;
-    box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.1);
-    background: var(--card-bg);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(107, 74, 43, 0.14);
+    background: var(--card-solid);
 }
 
-/* Dedicated Login Button Style (Matches Input fields perfectly) */
+body.dark-mode .login-input { background: rgba(0, 0, 0, 0.24); }
+
 .login-form button[type="submit"] {
     width: 100%;
-    padding: 14px 16px; /* Exact same padding as .login-input */
+    padding: 14px 16px;
     border: none;
-    border-radius: 10px; /* Exact same radius as .login-input */
-    background-color: var(--button-bg, #b8860b);
-    color: white;
+    border-radius: 11px;
     font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.1s ease;
-    margin-top: 10px;
-}
-
-.login-form button[type="submit"]:hover {
-    filter: brightness(0.92);
-}
-
-.login-form button[type="submit"]:active {
-    transform: scale(0.98);
+    margin-top: 6px;
+    box-shadow: 0 10px 26px rgba(60, 40, 20, 0.24);
 }
 
 .login-footer {
     text-align: center;
-    margin-top: 25px;
-    font-size: 12px;
+    margin-top: 22px;
+    font-size: 12.5px;
     color: var(--text-muted);
+    line-height: 1.6;
 }
 
-/* Force uniform button styling across all forms */
+/* Force uniform submit buttons in embedded forms */
 form button[type="submit"],
 #add-item-form button[type="submit"],
 #add-member-form button[type="submit"],
@@ -421,22 +459,123 @@ form button[type="submit"],
 #edit-member-form button[type="submit"],
 #update-password-form button[type="submit"] {
     width: 100%;
-    padding: 14px 16px;
+    padding: 13px 16px;
     border: none;
-    border-radius: 8px;
-    background-color: var(--button-bg, #b8860b);
+    border-radius: 10px;
+    background-color: var(--button-bg);
     color: white;
-    font-size: 15px;
-    font-weight: bold;
+    font-size: 14.5px;
+    font-weight: 700;
     cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.1s ease;
-    margin-top: 5px;
+    transition: background-color 0.18s ease, transform 0.1s ease;
+    margin-top: 4px;
 }
 
-form button[type="submit"]:hover {
-    filter: brightness(0.92);
+#admin-member-form button[type="submit"],
+#pages-form button[type="submit"],
+#new-page-form button[type="submit"],
+#pricing-form button[type="submit"],
+#query-form button[type="submit"] {
+    width: auto;
+    align-self: flex-start;
+    padding: 11px 18px;
 }
 
-form button[type="submit"]:active {
-    transform: scale(0.98);
+/* =========================================
+   Platform admin console
+   ========================================= */
+.admin-panel { animation: fade-in 0.22s ease; }
+
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.member-name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+
+.avatar-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--brown-100);
+    color: var(--brown-700);
+    font-size: 12.5px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+body.dark-mode .avatar-dot {
+    background: rgba(227, 205, 178, 0.12);
+    color: var(--brown-200);
+}
+
+.query-list { display: flex; flex-direction: column; gap: 12px; }
+
+.query {
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 15px 16px;
+    background: rgba(255, 255, 255, 0.4);
+    transition: border-color 0.18s;
+}
+
+body.dark-mode .query { background: rgba(255, 255, 255, 0.03); }
+
+.query.unread { border-left: 3px solid var(--button-bg); }
+.query.read { opacity: 0.72; }
+
+.query-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.query-body {
+    color: var(--text);
+    font-size: 14px;
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+}
+
+/* =========================================
+   Content pages
+   ========================================= */
+.prose-card { max-width: 860px; }
+
+.prose {
+    color: var(--text);
+    line-height: 1.8;
+    font-size: 15px;
+    white-space: pre-wrap;
+}
+
+/* =========================================
+   Small screens
+   ========================================= */
+@media (max-width: 640px) {
+    .login-card { padding: 32px 22px; border-radius: 18px; }
+    .login-header h1 { font-size: 24px; }
+    .pos-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+    .pos-items-pane { max-height: none; padding: 14px; }
+    .stat-strip { gap: 14px; }
+    .stat-value { font-size: 25px; }
+    .stat-divider { display: none; }
+    .seg-tabs { width: 100%; justify-content: space-between; }
+    .seg-btn { flex: 1; text-align: center; padding: 9px 8px; font-size: 12.5px; }
+    .plan-card.featured { transform: none; }
+    .cart-list { max-height: none; }
+    .cart-pane { min-height: 0; }
 }

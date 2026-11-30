@@ -1043,10 +1043,53 @@ app.get('/api/admin/pages', async (req, res) => {
   }
   const { data, error } = await supabaseAdmin
     .from('platform_pages')
-    .select('slug, title, content, updated_at')
+    .select('slug, title, content, in_footer, sort_order, updated_at')
+    .order('sort_order')
     .order('slug');
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
+});
+
+// Slugs that would collide with application routes cannot become pages.
+const RESERVED_PAGE_SLUGS = [
+  'login', 'signup', 'dashboard', 'pos', 'inventory', 'team',
+  'settings', 'payments', 'forum', 'admin', 'page'
+];
+
+app.post('/api/admin/pages', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const slug = String(req.body.slug || '').trim().toLowerCase();
+  const title = String(req.body.title || '').trim();
+  if (!/^[a-z0-9-]{2,32}$/.test(slug) || RESERVED_PAGE_SLUGS.includes(slug)) {
+    return res.status(400).json({ error: 'Use 2-32 letters, numbers or dashes for the address' });
+  }
+  if (!title) return res.status(400).json({ error: 'Page title is required' });
+
+  const { data: existing } = await supabaseAdmin
+    .from('platform_pages')
+    .select('slug')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (existing) return res.status(400).json({ error: 'A page with that address already exists' });
+
+  const { data, error } = await supabaseAdmin
+    .from('platform_pages')
+    .insert({
+      slug,
+      title,
+      content: typeof req.body.content === 'string' ? req.body.content : '',
+      in_footer: req.body.in_footer !== false,
+      sort_order: Number.isInteger(req.body.sort_order) ? req.body.sort_order : 100
+    })
+    .select()
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json(data);
 });
 
 app.post('/api/admin/pages/:slug', async (req, res) => {
@@ -1056,23 +1099,276 @@ app.post('/api/admin/pages/:slug', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const allowed = ['terms', 'privacy', 'support', 'blog', 'training'];
-  if (!allowed.includes(req.params.slug)) {
-    return res.status(400).json({ error: 'Unknown page' });
-  }
-  const { title, content } = req.body;
+  const { title, content, in_footer, sort_order } = req.body;
   if (!title || typeof content !== 'string') {
     return res.status(400).json({ error: 'Title and content are required' });
   }
 
+  const updates = { title, content, updated_at: new Date().toISOString() };
+  if (typeof in_footer === 'boolean') updates.in_footer = in_footer;
+  if (Number.isInteger(sort_order)) updates.sort_order = sort_order;
+
   const { data, error } = await supabaseAdmin
     .from('platform_pages')
-    .update({ title, content, updated_at: new Date().toISOString() })
+    .update(updates)
     .eq('slug', req.params.slug)
     .select()
-    .single();
+    .maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: 'Page not found' });
   res.json(data);
+});
+
+// =========================================
+// PLATFORM ADMIN: COMPANY MEMBERS
+// =========================================
+
+const MEMBER_ROLES = ['pos_attendant', 'admin', 'manager'];
+
+app.get('/api/admin/orgs/:id/members', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .select('id, full_name, email, role, job_title, department, avatar_url, created_at')
+    .eq('organization_id', req.params.id)
+    .order('created_at', { ascending: true });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+app.post('/api/admin/orgs/:id/members', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const organizationId = req.params.id;
+  const { username, full_name, role, category, job_title, department } = req.body || {};
+  if (!username || !full_name || !role) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+  if (!MEMBER_ROLES.includes(role)) {
+    return res.status(400).json({ error: 'Invalid role' });
+  }
+
+  const localName = String(username).toLowerCase().replace(/\s+/g, '');
+  if (!/^[a-z0-9._-]{2,32}$/.test(localName)) {
+    return res.status(400).json({ error: 'Username can only use letters, numbers, dots, dashes and underscores' });
+  }
+  const jobTitle = typeof job_title === 'string' ? job_title.trim().slice(0, 60) || null : null;
+  const dept = typeof department === 'string' ? department.trim().slice(0, 60) || null : null;
+
+  try {
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('slug, code')
+      .eq('id', organizationId)
+      .single();
+    if (!org) return res.status(404).json({ error: 'Organization not found' });
+
+    const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}@ramsypos.app`;
+
+    const { data, error } = await supabaseAdmin.auth.admin.createUser({
+      email: fakeEmail,
+      password: DEFAULT_PASSWORD,
+      email_confirm: true,
+      user_metadata: {
+        full_name,
+        role,
+        category: category || 'all',
+        job_title: jobTitle,
+        department: dept,
+        organization_id: organizationId
+      }
+    });
+    if (error) throw error;
+
+    const profileRow = {
+      id: data.user.id,
+      full_name,
+      role,
+      category: category || 'all',
+      organization_id: organizationId
+    };
+    let { error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .upsert({ ...profileRow, job_title: jobTitle, department: dept }, { onConflict: 'id' });
+    if (profileError && /column .* does not exist|Could not find/i.test(profileError.message || '')) {
+      ({ error: profileError } = await supabaseAdmin
+        .from('profiles')
+        .upsert(profileRow, { onConflict: 'id' }));
+    }
+    if (profileError) throw profileError;
+
+    res.status(200).json({
+      message: `Member added. Sign in with username ${localName} and password: ${DEFAULT_PASSWORD}`
+    });
+  } catch (error) {
+    console.error('Error adding member:', error);
+    const taken = /already registered|already exists/i.test(error.message || '');
+    res.status(400).json({ error: taken ? 'That username is already used in this business' : error.message });
+  }
+});
+
+app.post('/api/admin/members/:userId', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { full_name, role, job_title, department } = req.body || {};
+  const updates = {};
+  if (typeof full_name === 'string' && full_name.trim()) updates.full_name = full_name.trim().slice(0, 80);
+  if (typeof role === 'string') {
+    if (!MEMBER_ROLES.includes(role)) return res.status(400).json({ error: 'Invalid role' });
+    updates.role = role;
+  }
+  if (typeof job_title === 'string') updates.job_title = job_title.trim().slice(0, 60) || null;
+  if (typeof department === 'string') updates.department = department.trim().slice(0, 60) || null;
+  if (!Object.keys(updates).length) return res.status(400).json({ error: 'Nothing to update' });
+
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .update(updates)
+    .eq('id', req.params.userId)
+    .select('id, full_name, role, job_title, department')
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: 'Member not found' });
+  res.json(data);
+});
+
+app.post('/api/admin/members/:userId/delete', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+  if (req.params.userId === caller.user.id) {
+    return res.status(400).json({ error: 'You cannot delete your own account' });
+  }
+
+  const { data: target } = await supabaseAdmin
+    .from('profiles')
+    .select('id, full_name, role, organization_id')
+    .eq('id', req.params.userId)
+    .maybeSingle();
+  if (!target) return res.status(404).json({ error: 'Member not found' });
+
+  if (target.role === 'manager') {
+    const { count } = await supabaseAdmin
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('organization_id', target.organization_id)
+      .eq('role', 'manager');
+    if ((count ?? 0) <= 1) {
+      return res.status(400).json({ error: 'This is the only manager of the business; add another manager first' });
+    }
+  }
+
+  const { error } = await supabaseAdmin.auth.admin.deleteUser(target.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: `Deleted ${target.full_name || 'member'}` });
+});
+
+// =========================================
+// PLATFORM QUERIES (SUPPORT INBOX)
+// =========================================
+
+const queryAttempts = new Map();
+
+function queryRateLimited(ip) {
+  const now = Date.now();
+  const attempts = (queryAttempts.get(ip) || []).filter(t => now - t < 60 * 60 * 1000);
+  attempts.push(now);
+  queryAttempts.set(ip, attempts);
+  return attempts.length > 5;
+}
+
+// Public: the Support page form. Signed-in users get their business attached.
+app.post('/api/queries', async (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+  if (queryRateLimited(ip)) {
+    return res.status(429).json({ error: 'Too many messages. Try again later.' });
+  }
+
+  const name = String(req.body?.name || '').trim().slice(0, 120);
+  const contact = String(req.body?.contact || '').trim().slice(0, 160) || null;
+  const message = String(req.body?.message || '').trim().slice(0, 4000);
+  if (!name || !message) {
+    return res.status(400).json({ error: 'Your name and message are required' });
+  }
+
+  let organizationId = null;
+  const token = getBearerToken(req);
+  if (token) {
+    const { data: { user } } = await supabaseAdmin.auth.getUser(token);
+    if (user) {
+      const { data: profile } = await supabaseAdmin
+        .from('profiles')
+        .select('organization_id')
+        .eq('id', user.id)
+        .maybeSingle();
+      organizationId = profile?.organization_id || null;
+    }
+  }
+
+  const { error } = await supabaseAdmin
+    .from('platform_queries')
+    .insert({ organization_id: organizationId, name, contact, message });
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json({ message: 'Thanks! Your message has been received.' });
+});
+
+app.get('/api/admin/queries', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('platform_queries')
+    .select('id, name, contact, message, created_at, read_at, organization_id, organizations(name, slug, code)')
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+app.post('/api/admin/queries/:id/read', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+  const { error } = await supabaseAdmin
+    .from('platform_queries')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: 'Marked as read' });
+});
+
+app.post('/api/admin/queries/:id/delete', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+  const { error } = await supabaseAdmin
+    .from('platform_queries')
+    .delete()
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: 'Query deleted' });
 });
 
 // Set a company's free trial length (from today)

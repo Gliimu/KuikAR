@@ -76,7 +76,7 @@ export async function renderPayments(container) {
             </aside>
             <header class="topbar">
                 <h2>Usage</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="topbar-user">
                     <span>${esc(user.name)}</span>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -86,19 +86,19 @@ export async function renderPayments(container) {
             <main class="main-content">
 
                 ${messages.length ? `
-                <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid var(--button-bg);">
-                    <h3 style="color: var(--text); margin-bottom: 12px;">Messages from KuikAR</h3>
+                <div class="card" style="margin-bottom: 20px; border-left: 4px solid var(--button-bg);">
+                    <h3 style="margin-bottom: 12px;">Messages from KuikAR</h3>
                     ${messages.map(m => `
                         <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
-                            <p style="color: var(--text); white-space: pre-wrap;">${esc(m.body)}</p>
-                            <p style="color: var(--text-muted); font-size: 12px; margin-top: 4px;">${new Date(m.created_at).toLocaleString()}</p>
+                            <p style="white-space: pre-wrap;">${esc(m.body)}</p>
+                            <p class="muted small" style="margin-top: 4px;">${new Date(m.created_at).toLocaleString()}</p>
                         </div>
                     `).join('')}
                 </div>` : ''}
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
-                    <div style="background: var(--card-bg); padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                        <h3 style="color: var(--text); margin-bottom: 15px;">Current Status</h3>
+                <div class="two-col-even" style="margin-bottom: 20px;">
+                    <div class="card">
+                        <h3 style="margin-bottom: 15px;">Current Status</h3>
                         ${subscription ? `
                             <div style="display: flex; gap: 25px; flex-wrap: wrap;">
                                 <div>
@@ -125,8 +125,8 @@ export async function renderPayments(container) {
                         `}
                     </div>
 
-                    <div style="background: var(--card-bg); padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                        <h3 style="color: var(--text); margin-bottom: 15px;">This Month's Bill</h3>
+                    <div class="card">
+                        <h3 style="margin-bottom: 15px;">This Month's Bill</h3>
                         ${usage ? `
                             <p style="font-size: 32px; font-weight: bold; color: var(--button-bg); margin-bottom: 10px;">₦${(usage.lock ? usage.lock.monthly : usage.monthly_total).toLocaleString()}</p>
                             <p style="color: var(--text-muted); font-size: 13px;">
@@ -149,23 +149,23 @@ export async function renderPayments(container) {
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                <div class="plan-grid" style="margin-bottom: 30px;">
                     ${planKeys.map(key => {
                         const plan = plans[key];
                         return `
-                        <div style="background: var(--card-bg); padding: 30px; border-radius: 12px; text-align: center; border: 2px solid ${key === 'biannual' ? 'var(--button-bg)' : 'var(--border)'}; position: relative; ${key === 'biannual' ? 'transform: scale(1.05);' : ''}">
-                            ${key === 'biannual' ? `<div style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--button-bg); color: white; padding: 4px 16px; border-radius: 12px; font-size: 12px; font-weight: bold;">MOST POPULAR</div>` : ''}
-                            <h3 style="color: var(--text); margin-bottom: 10px;">${esc(plan.label)}</h3>
-                            <p style="font-size: 32px; font-weight: bold; color: var(--button-bg); margin: 15px 0;">₦${plan.amount.toLocaleString()}</p>
-                            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">${plan.duration_days} days access</p>
-                            <button class="pay-btn" data-plan="${key}" style="width: 100%; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Subscribe Now</button>
+                        <div class="card plan-card ${key === 'biannual' ? 'featured' : ''}">
+                            ${key === 'biannual' ? `<div class="plan-badge">MOST POPULAR</div>` : ''}
+                            <h3>${esc(plan.label)}</h3>
+                            <p class="plan-price">₦${plan.amount.toLocaleString()}</p>
+                            <p class="muted small" style="margin-bottom: 20px;">${plan.duration_days} days access</p>
+                            <button class="pay-btn" data-plan="${key}">Subscribe Now</button>
                         </div>`;
                     }).join('')}
                 </div>
 
-                <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <h3 style="color: var(--text); margin-bottom: 15px;">Payment History</h3>
-                    <div id="payment-history" style="color: var(--text-muted);">Loading...</div>
+                <div class="card">
+                    <h3 style="margin-bottom: 15px;">Payment History</h3>
+                    <div id="payment-history" class="muted">Loading...</div>
                 </div>
 
                 ${getFooter()}
@@ -218,7 +218,7 @@ async function loadPaymentHistory(userId) {
         const { data, error } = await supabase
             .from('subscriptions')
             .select('*')
-            .eq('user_id', userId)
+            .eq('organization_id', state.organizationId)
             .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -232,28 +232,30 @@ async function loadPaymentHistory(userId) {
         }
 
         historyContainer.innerHTML = `
-            <table style="width: 100%; border-collapse: collapse;">
+            <div class="table-wrap">
+            <table class="data-table">
                 <thead>
-                    <tr style="text-align: left; border-bottom: 2px solid var(--border);">
-                        <th style="padding: 10px; color: var(--text);">Date</th>
-                        <th style="padding: 10px; color: var(--text);">Plan</th>
-                        <th style="padding: 10px; color: var(--text);">Amount</th>
-                        <th style="padding: 10px; color: var(--text);">Status</th>
-                        <th style="padding: 10px; color: var(--text);">Expiry</th>
+                    <tr>
+                        <th>Date</th>
+                        <th>Plan</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Expiry</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${data.map(sub => `
-                        <tr style="border-bottom: 1px solid var(--border);">
-                            <td style="padding: 10px; color: var(--text);">${new Date(sub.created_at).toLocaleDateString()}</td>
-                            <td style="padding: 10px; color: var(--text); text-transform: capitalize;">${sub.plan}</td>
-                            <td style="padding: 10px; color: var(--text);">₦${(sub.amount_paid || 0).toLocaleString()}</td>
-                            <td style="padding: 10px; color: ${sub.status === 'active' ? 'var(--success)' : 'var(--text-muted)'}; text-transform: capitalize;">${sub.status}</td>
-                            <td style="padding: 10px; color: var(--text);">${sub.subscription_end_date ? new Date(sub.subscription_end_date).toLocaleDateString() : 'N/A'}</td>
+                        <tr>
+                            <td>${new Date(sub.created_at).toLocaleDateString()}</td>
+                            <td style="text-transform: capitalize;">${sub.plan}</td>
+                            <td>₦${(sub.amount_paid || 0).toLocaleString()}</td>
+                            <td style="color: ${sub.status === 'active' ? 'var(--success)' : 'var(--text-muted)'}; text-transform: capitalize;">${sub.status}</td>
+                            <td>${sub.subscription_end_date ? new Date(sub.subscription_end_date).toLocaleDateString() : 'N/A'}</td>
                         </tr>
                     `).join('')}
                 </tbody>
             </table>
+            </div>
         `;
     } catch (error) {
         console.error('Error loading payment history:', error);

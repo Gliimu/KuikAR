@@ -18,7 +18,7 @@ export async function renderInventory(container) {
             </aside>
             <header class="topbar">
                 <h2>Inventory Management</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="topbar-user">
                     <span>${user.name}</span>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -26,9 +26,9 @@ export async function renderInventory(container) {
                 </div>
             </header>
             <main class="main-content">
-                <div style="display: grid; grid-template-columns: 300px 1fr; gap: 20px;">
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; height: fit-content;">
-                        <h3 style="margin-bottom: 20px; color: var(--text);">Add New Item</h3>
+                <div class="two-col">
+                    <div class="card" style="height: fit-content;">
+                        <h3 style="margin-bottom: 20px;">Add New Item</h3>
                         <form id="add-item-form" style="display: flex; flex-direction: column; gap: 15px;">
                             <input type="text" id="item-name" placeholder="Item Name" required>
                             <input type="number" id="item-price" placeholder="Price (₦)" required>
@@ -42,21 +42,23 @@ export async function renderInventory(container) {
                             <button type="submit">Add Item</button>
                         </form>
                     </div>
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px;">
-                        <h3 style="margin-bottom: 20px; color: var(--text);">Current Items</h3>
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">Current Items</h3>
                         <input type="text" id="inv-search" placeholder="Search inventory..." style="width: 100%; margin-bottom: 15px;">
-                        <table style="width: 100%; border-collapse: collapse;">
-                            <thead>
-                                <tr style="text-align: left; border-bottom: 2px solid var(--border);">
-                                    <th style="padding: 10px; color: var(--text);">Image</th>
-                                    <th style="padding: 10px; color: var(--text);">Name</th>
-                                    <th style="padding: 10px; color: var(--text);">Category</th>
-                                    <th style="padding: 10px; color: var(--text);">Price</th>
-                                    <th style="padding: 10px; color: var(--text); text-align: right;">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="inventory-table"></tbody>
-                        </table>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Image</th>
+                                        <th>Name</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
                 ${getFooter()}

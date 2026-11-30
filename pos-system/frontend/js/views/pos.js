@@ -23,7 +23,7 @@ export async function renderPos(container) {
             </aside>
             <header class="topbar">
                 <h2>Point of Sale</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="topbar-user">
                     <span>${user.name}</span>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -31,11 +31,11 @@ export async function renderPos(container) {
                 </div>
             </header>
             <main class="main-content">
-                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; height: 100%;">
+                <div class="pos-layout">
                     
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; overflow-y: auto;">
+                    <div class="card pos-items-pane">
                         <div style="display: flex; gap: 10px; margin-bottom: 10px; align-items: center;">
-                            <input type="text" id="scan-input" placeholder="Scan barcode, or type a code and press Enter" autocomplete="off" autofocus style="flex: 1; padding: 12px; border: 2px solid var(--button-bg, #b8860b); border-radius: 8px; font-size: 16px; background: var(--card-bg); color: var(--text);">
+                            <input type="text" id="scan-input" placeholder="Scan barcode, or type a code and press Enter" autocomplete="off" autofocus class="scan-input">
                             <button id="scan-camera-btn" class="icon-btn" title="Scan with camera" style="border: 1px solid var(--border); width: 48px; ${'BarcodeDetector' in window ? '' : 'display: none;'}">
                                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                             </button>
@@ -43,7 +43,7 @@ export async function renderPos(container) {
                         <div id="scan-status" style="font-size: 13px; margin-bottom: 10px; min-height: 16px;"></div>
 
                         <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                            <input type="text" id="search-input" placeholder="Search items..." style="flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; background: var(--card-bg); color: var(--text);">
+                            <input type="text" id="search-input" placeholder="Search items..." style="flex: 1;">
                             
                             <div class="pos-filter-dropdown">
                                 <button id="filter-toggle-btn" class="icon-btn" title="Filter Categories" style="border: 1px solid var(--border); width: 48px;">
@@ -61,13 +61,13 @@ export async function renderPos(container) {
                         <div id="pos-grid" class="pos-grid"></div>
                     </div>
 
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; display: flex; flex-direction: column;">
-                        <h3 style="margin-bottom: 20px; color: var(--text);">Current Order</h3>
+                    <div class="card cart-pane">
+                        <h3 style="margin-bottom: 20px;">Current Order</h3>
                         <div id="cart-container" class="cart-list" style="flex: 1; overflow-y: auto;"></div>
                         
                         <div class="cart-total">
-                            <span style="color: var(--text);">Total:</span>
-                            <span style="color: var(--text);">₦<span id="cart-total">0</span></span>
+                            <span>Total:</span>
+                            <span>₦<span id="cart-total">0</span></span>
                         </div>
 
                         <select id="mop-select" class="mop-select">

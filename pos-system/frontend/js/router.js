@@ -10,8 +10,8 @@ import { renderInfoPage } from './views/pages.js';
 import { renderForum, resetUnreadCount } from './views/forum.js';
 import { renderSignup } from './views/signup.js';
 import { renderAdmin } from './views/admin.js';
-import { state, setUser, setOrganization, clearUser, setSubscription } from './state.js';
-import { applyBranding, brandingOf } from './utils/theme.js';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js';
 import { supabase } from './config/supabaseClient.js';
 import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilExpiry } from './utils/subscription.js';
 
@@ -68,6 +68,28 @@ async function router() {
         const subscription = await getSubscriptionStatus(session.user.id);
         setSubscription(subscription);
 
+        // Platform admins can reach every feature and page, and are exempt
+        // from subscription gates.
+        if (!state.isPlatformAdmin) {
+            const { data: adminRow } = await supabase
+                .from('platform_admins')
+                .select('user_id')
+                .eq('user_id', session.user.id)
+                .maybeSingle();
+            setPlatformAdmin(!!adminRow);
+        }
+
+        // Footer links mirror the pages flagged in the admin console.
+        if (!state.footerLinks.length) {
+            const { data: pages, error: pagesError } = await supabase
+                .from('platform_pages')
+                .select('slug, title')
+                .eq('in_footer', true)
+                .order('sort_order')
+                .order('slug');
+            setFooterLinks(pagesError ? DEFAULT_FOOTER_LINKS : (pages || []));
+        }
+
         // Load the tenant's branding once per session
         if (state.organizationId) {
             if (!state.organization) {
@@ -83,7 +105,7 @@ async function router() {
 
         // Hide pages whose feature is not enabled for this business
         const requiredFeature = FEATURE_ROUTES[path];
-        if (requiredFeature) {
+        if (requiredFeature && !state.isPlatformAdmin) {
             const features = brandingOf(state.organization).features;
             if (!features.includes(requiredFeature)) {
                 window.location.hash = features.includes('pos') ? '#pos' : '#settings';
@@ -92,13 +114,13 @@ async function router() {
         }
 
         // Block POS if subscription expired
-        if (path === '#pos' && !isSubscriptionActive(subscription)) {
+        if (path === '#pos' && !state.isPlatformAdmin && !isSubscriptionActive(subscription)) {
             window.location.hash = '#payments';
             return;
         }
 
         // Block Forum if subscription expired
-        if (path === '#forum' && !isSubscriptionActive(subscription)) {
+        if (path === '#forum' && !state.isPlatformAdmin && !isSubscriptionActive(subscription)) {
             window.location.hash = '#payments';
             return;
         }
@@ -113,7 +135,7 @@ async function router() {
         }
 
         // Show warning modal if within 25 days of expiry
-        if (isWithinWarningPeriod(subscription) && !warningShown) {
+        if (!state.isPlatformAdmin && isWithinWarningPeriod(subscription) && !warningShown) {
             warningShown = true;
             setTimeout(() => showExpiryWarningModal(subscription), 1500);
         }
@@ -125,11 +147,17 @@ async function router() {
         }
     }
 
-    const view = routes[path] || renderLogin;
+    let view = routes[path];
+    if (!view && path.startsWith('#page/')) {
+        const slug = path.slice(6).replace(/[^a-z0-9-]/g, '');
+        const known = state.footerLinks.find(l => l.slug === slug);
+        const heading = known?.title || slug.replace(/-/g, ' ');
+        view = (app) => renderInfoPage(app, { slug, navKey: '', heading });
+    }
     if (path === '#forum') {
         resetUnreadCount();
     }
-    view(app);
+    (view || renderLogin)(app);
 }
 
 async function showExpiryWarningModal(subscription) {

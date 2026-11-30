@@ -4,6 +4,16 @@
 
 const DEFAULT_FEATURES = ['analytics', 'pos', 'inventory', 'management', 'forum'];
 
+export const ALL_FEATURES = ['analytics', 'pos', 'inventory', 'management', 'forum', 'reports'];
+
+export const DEFAULT_FOOTER_LINKS = [
+    { slug: 'terms', title: 'Terms of Usage' },
+    { slug: 'privacy', title: 'Privacy Policy' },
+    { slug: 'support', title: 'Support' },
+    { slug: 'blog', title: 'Blog' },
+    { slug: 'training', title: 'Training' }
+];
+
 export function brandingOf(org) {
     const o = org || {};
     const codeName = o.code ? `Business ${o.code}` : 'KuikAR';
@@ -11,8 +21,8 @@ export function brandingOf(org) {
         name: o.name || codeName,
         appName: o.app_name || o.name || codeName,
         logoUrl: o.logo_url || 'assets/logo.png',
-        primaryColor: o.primary_color || '#F5A623',
-        buttonColor: o.button_color || '#b8860b',
+        primaryColor: o.primary_color || '#6B4A2B',
+        buttonColor: o.button_color || '#6B4A2B',
         layout: o.layout || 'classic',
         receiptDesign: o.receipt_design || 'classic',
         address: o.address || '',

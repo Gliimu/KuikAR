@@ -16,7 +16,7 @@ export async function renderDashboard(container) {
             <aside class="sidebar">${getSidebar('dashboard', user.role, state.subscriptionActive)}</aside>
             <header class="topbar">
                 <h2>Analytics</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="topbar-user">
                     <span>${user.name}</span>
                     <a id="platform-admin-link" href="#admin" style="display: none; font-size: 13px; color: var(--primary); text-decoration: none;">Platform admin</a>
                     <button id="logout-btn" class="icon-btn" title="Logout">
@@ -26,15 +26,15 @@ export async function renderDashboard(container) {
             </header>
             <main class="main-content">
                 
-                <div id="stats-container" style="background: var(--card-bg); padding: 25px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                    <div style="text-align: center;">
-                        <h3 style="color: var(--text-muted); font-size: 14px; margin-bottom: 5px;">Revenue</h3>
-                        <p id="stat-revenue" style="font-size: 32px; font-weight: bold; color: #b8860b;">₦0</p>
+                <div id="stats-container" class="card stat-strip">                    
+                    <div class="stat">
+                        <h3>Revenue</h3>
+                        <p id="stat-revenue" class="stat-value">₦0</p>
                     </div>
-                    <div style="width: 1px; height: 50px; background: var(--border);"></div>
-                    <div style="text-align: center;">
-                        <h3 style="color: var(--text-muted); font-size: 14px; margin-bottom: 5px;">Transactions</h3>
-                        <p id="stat-transactions" style="font-size: 32px; font-weight: bold; color: #b8860b;">0</p>
+                    <div class="stat-divider"></div>
+                    <div class="stat">
+                        <h3>Transactions</h3>
+                        <p id="stat-transactions" class="stat-value">0</p>
                     </div>
                 </div>
 
@@ -52,11 +52,11 @@ export async function renderDashboard(container) {
                         <option value="all">All Attendants</option>
                         ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
                     </select>
-                    <button id="export-csv" class="filter-btn" style="cursor: pointer; display: ${brandingOf(state.organization).features.includes('reports') ? 'inline-block' : 'none'};">Export CSV</button>
+                    <button id="export-csv" class="filter-btn" style="cursor: pointer; display: ${state.isPlatformAdmin || brandingOf(state.organization).features.includes('reports') ? 'inline-block' : 'none'};">Export CSV</button>
                 </div>
                 
-                <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-                    <h3 style="color: var(--text);">Transaction History</h3>
+                <div class="card">
+                    <h3>Transaction History</h3>
                     <div id="recent-sales" style="margin-top: 15px; max-height: 500px; overflow-y: auto;">
                         <p style="color: var(--text-muted);">Loading...</p>
                     </div>

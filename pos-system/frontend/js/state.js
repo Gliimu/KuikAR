@@ -4,7 +4,9 @@ export const state = {
     organizationId: null,
     organization: null,
     subscriptionActive: true,
-    subscriptionData: null
+    subscriptionData: null,
+    isPlatformAdmin: false,
+    footerLinks: []
 };
 
 export function setUser(name, role, category, organizationId) {
@@ -16,12 +18,22 @@ export function setOrganization(organization) {
     state.organization = organization || null;
 }
 
+export function setPlatformAdmin(value) {
+    state.isPlatformAdmin = !!value;
+}
+
+export function setFooterLinks(links) {
+    state.footerLinks = Array.isArray(links) ? links : [];
+}
+
 export function clearUser() {
     state.user = null;
     state.organizationId = null;
     state.organization = null;
     state.subscriptionActive = true;
     state.subscriptionData = null;
+    state.isPlatformAdmin = false;
+    state.footerLinks = [];
 }
 
 export function setSubscription(data) {

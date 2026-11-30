@@ -84,7 +84,7 @@ export async function renderTeam(container) {
             </aside>
             <header class="topbar">
                 <h2>Management</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="topbar-user">
                     <span>${user.name}</span>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -92,11 +92,11 @@ export async function renderTeam(container) {
                 </div>
             </header>
             <main class="main-content">
-                <div style="display: grid; grid-template-columns: 300px 1fr; gap: 20px;">
+                <div class="two-col">
                     
                     <!-- Add Member Form -->
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; height: fit-content;">
-                        <h3 style="margin-bottom: 20px; color: var(--text);">Add Team Member</h3>
+                    <div class="card" style="height: fit-content;">
+                        <h3 style="margin-bottom: 20px;">Add Team Member</h3>
                         <form id="add-member-form" style="display: flex; flex-direction: column; gap: 15px;">
                             <input type="text" id="member-name" placeholder="Full Name" required>
                             <input type="text" id="member-username" placeholder="Username (e.g., tunde)" required>
@@ -104,30 +104,32 @@ export async function renderTeam(container) {
                             <select id="member-department"></select>
                             <button type="submit">Add Member</button>
                         </form>
-                        <p style="color: var(--text-muted); font-size: 12px; margin-top: 12px;">Roles and departments come from your business setup below.</p>
+                        <p class="muted small" style="margin-top: 12px;">Roles and departments come from your business setup below.</p>
                     </div>
 
                     <!-- Team Table -->
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px;">
-                        <h3 style="margin-bottom: 20px; color: var(--text);">Current Team</h3>
-                        <table style="width: 100%; border-collapse: collapse;">
-                            <thead>
-                                <tr style="text-align: left; border-bottom: 2px solid var(--border);">
-                                    <th style="padding: 10px; color: var(--text);">Name</th>
-                                    <th style="padding: 10px; color: var(--text);">Username</th>
-                                    <th style="padding: 10px; color: var(--text);">Role</th>
-                                    <th style="padding: 10px; color: var(--text); text-align: right;">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="team-table"></tbody>
-                        </table>
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">Current Team</h3>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Username</th>
+                                        <th>Role</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="team-table"></tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <!-- Roles & Departments -->
-                    <div style="grid-column: 1 / -1; background: var(--card-bg); padding: 20px; border-radius: 8px;">
-                        <h3 style="margin-bottom: 6px; color: var(--text);">Roles &amp; Departments</h3>
-                        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Shape these around your company. Members pick from them when added.</p>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                    <div class="card" style="grid-column: 1 / -1;">
+                        <h3 style="margin-bottom: 6px;">Roles &amp; Departments</h3>
+                        <p class="muted small" style="margin-bottom: 20px;">Shape these around your company. Members pick from them when added.</p>
+                        <div class="two-col-even">
                             <div>
                                 <h4 style="margin-bottom: 10px; color: var(--text);">Roles</h4>
                                 <div id="roles-list"></div>

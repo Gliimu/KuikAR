@@ -1,9 +1,13 @@
 // pages.js
-// Renders the admin-editable content pages (terms, privacy, support, blog, training).
+// Renders the admin-editable content pages (terms, privacy, support, blog,
+// training and any page added from the admin console).
 import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { getFooter } from '../layouts/footer.js';
 import { supabase } from '../config/supabaseClient.js';
+import { showModal } from '../utils/modal.js';
+
+const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -26,6 +30,8 @@ async function renderPage(container, slug, navKey, heading) {
         content = data.content || content;
     }
 
+    const showQueryForm = slug === 'support';
+
     container.innerHTML = `
         <div class="app-layout">
             <aside class="sidebar">
@@ -33,19 +39,34 @@ async function renderPage(container, slug, navKey, heading) {
             </aside>
             <header class="topbar">
                 <h2>${esc(heading)}</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
-                    <span>${user.name}</span>
+                <div class="topbar-user">
+                    <span>${esc(user.name)}</span>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                     </button>
                 </div>
             </header>
             <main class="main-content">
-                <div style="background: var(--card-bg); padding: 40px; border-radius: 8px; max-width: 800px; margin: 0 auto;">
-                    <h1 style="color: var(--text); margin-bottom: 25px;">${esc(title)}</h1>
-                    <div style="color: var(--text); line-height: 1.8; white-space: pre-wrap;">${esc(content)}</div>
-                    ${getFooter()}
+                <div class="page-head">
+                    <h1 class="page-title">${esc(title)}</h1>
                 </div>
+                <div class="card prose-card">
+                    <div class="prose">${esc(content)}</div>
+                </div>
+
+                ${showQueryForm ? `
+                <div class="card" style="margin-top: 20px;">
+                    <h3 style="margin-bottom: 6px;">Send us a message</h3>
+                    <p class="muted" style="font-size: 13px; margin-bottom: 16px;">Questions, feedback or a problem to report? We read every message.</p>
+                    <form id="query-form" class="stack-form">
+                        <label>Your name<input type="text" id="query-name" value="${esc(user.name !== 'Guest' ? user.name : '')}" required></label>
+                        <label>Email or phone (optional)<input type="text" id="query-contact" placeholder="How should we reach you?"></label>
+                        <label>Message<textarea id="query-message" rows="5" placeholder="Tell us what you need" required></textarea></label>
+                        <button type="submit" class="btn primary">Send message</button>
+                    </form>
+                </div>` : ''}
+
+                ${getFooter()}
             </main>
         </div>
     `;
@@ -55,4 +76,35 @@ async function renderPage(container, slug, navKey, heading) {
         clearUser();
         window.location.hash = '#login';
     });
+
+    const queryForm = document.getElementById('query-form');
+    if (queryForm) {
+        queryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const button = e.target.querySelector('button[type="submit"]');
+            button.disabled = true;
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                const response = await fetch(`${BACKEND_URL}/api/queries`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
+                    },
+                    body: JSON.stringify({
+                        name: document.getElementById('query-name').value.trim(),
+                        contact: document.getElementById('query-contact').value.trim(),
+                        message: document.getElementById('query-message').value.trim()
+                    })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || 'Could not send your message');
+                await showModal(result.message || 'Message sent');
+                e.target.reset();
+            } catch (error) {
+                await showModal(error.message);
+            }
+            button.disabled = false;
+        });
+    }
 }

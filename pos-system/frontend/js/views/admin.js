@@ -1,4 +1,6 @@
 // admin.js
+// Platform console: companies, per-company team management, support queries,
+// pricing and the footer/page editor.
 import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
@@ -18,12 +20,10 @@ const FEATURE_LABELS = {
     reports: 'Reports'
 };
 
-const PAGE_SLUGS = [
-    { slug: 'terms', label: 'Terms of Usage' },
-    { slug: 'privacy', label: 'Privacy Policy' },
-    { slug: 'support', label: 'Contact Support' },
-    { slug: 'blog', label: 'Blog' },
-    { slug: 'training', label: 'Training' }
+const ROLE_OPTIONS = [
+    { value: 'manager', label: 'Manager' },
+    { value: 'admin', label: 'Admin' },
+    { value: 'pos_attendant', label: 'POS Attendant' }
 ];
 
 async function authHeaders() {
@@ -55,22 +55,17 @@ async function isPlatformAdmin() {
 function composeMessageModal(org) {
     return new Promise((resolve) => {
         const overlay = document.createElement('div');
-        overlay.style.cssText = `
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5); z-index: 9999;
-            display: flex; justify-content: center; align-items: center;
-        `;
+        overlay.className = 'modal-overlay';
         overlay.innerHTML = `
-            <div style="background: var(--card-bg); padding: 25px; border-radius: 12px; width: 460px; max-width: 92%;">
+            <div class="modal-card">
                 <h3 style="margin-bottom: 6px;">Message ${esc(org.name || 'Business ' + (org.code || ''))}</h3>
-                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">Managers see this on their Usage page.</p>
-                <textarea id="admin-message-body" rows="6" maxlength="2000" placeholder="Type your message..." style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 14px;"></textarea>
-                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 15px;">
-                    <button id="admin-message-cancel" style="background: #6b7280;">Cancel</button>
-                    <button id="admin-message-send">Send</button>
+                <p class="muted" style="font-size: 13px; margin-bottom: 12px;">Managers see this on their Usage page.</p>
+                <textarea id="admin-message-body" rows="6" maxlength="2000" placeholder="Type your message..."></textarea>
+                <div class="modal-actions">
+                    <button class="btn ghost" id="admin-message-cancel">Cancel</button>
+                    <button class="btn primary" id="admin-message-send">Send</button>
                 </div>
-            </div>
-        `;
+            </div>`;
         document.body.appendChild(overlay);
         const close = (value) => { overlay.remove(); resolve(value); };
         document.getElementById('admin-message-cancel').addEventListener('click', () => close(null));
@@ -83,6 +78,14 @@ function composeMessageModal(org) {
     });
 }
 
+const TABS = [
+    { key: 'companies', label: 'Companies' },
+    { key: 'team', label: 'Team' },
+    { key: 'queries', label: 'Queries' },
+    { key: 'pricing', label: 'Pricing' },
+    { key: 'pages', label: 'Pages & Footer' }
+];
+
 export async function renderAdmin(container) {
     const allowed = await isPlatformAdmin();
     const user = state.user || { name: 'Guest', role: 'manager' };
@@ -92,7 +95,7 @@ export async function renderAdmin(container) {
             <div class="login-container">
                 <div class="login-card" style="text-align: center;">
                     <h1>Not authorized</h1>
-                    <p style="color: var(--text-muted); margin: 15px 0 25px;">This area is for platform administrators.</p>
+                    <p class="muted" style="margin: 15px 0 25px;">This area is for platform administrators.</p>
                     <a href="#dashboard" style="color: var(--primary);">Back to dashboard</a>
                 </div>
             </div>
@@ -102,10 +105,10 @@ export async function renderAdmin(container) {
 
     container.innerHTML = `
         <div class="app-layout">
-            <aside class="sidebar">${getSidebar('admin', user.role, state.subscriptionActive)}</aside>
+            <aside class="sidebar">${getSidebar('admin', user.role, true)}</aside>
             <header class="topbar">
                 <h2>Platform Admin</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="topbar-user">
                     <span>${esc(user.name)}</span>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -113,53 +116,139 @@ export async function renderAdmin(container) {
                 </div>
             </header>
             <main class="main-content">
-                <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; margin-bottom: 20px; overflow-x: auto;">
-                    <h3 style="margin-bottom: 20px; color: var(--text);">Companies</h3>
-                    <table style="width: 100%; border-collapse: collapse; min-width: 900px;">
-                        <thead>
-                            <tr style="text-align: left; border-bottom: 2px solid var(--border);">
-                                <th style="padding: 10px; color: var(--text);">Business</th>
-                                <th style="padding: 10px; color: var(--text);">Features</th>
-                                <th style="padding: 10px; color: var(--text);">Members</th>
-                                <th style="padding: 10px; color: var(--text);">Subscription</th>
-                                <th style="padding: 10px; color: var(--text);">Status</th>
-                                <th style="padding: 10px; color: var(--text); text-align: right;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="orgs-table"></tbody>
-                    </table>
+                <div class="page-head">
+                    <h1 class="page-title">Console</h1>
+                    <p class="muted">Manage every business, its team, the support inbox and public pages.</p>
                 </div>
 
-                <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <h3 style="margin-bottom: 15px;">Pricing Settings</h3>
-                    <form id="pricing-form" style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
-                        <label style="display: flex; flex-direction: column; gap: 6px; color: var(--text); font-size: 13px;">
-                            Price per feature per member (₦)
-                            <input type="number" id="price-per-feature" min="1" style="width: 160px;">
-                        </label>
-                        <label style="display: flex; flex-direction: column; gap: 6px; color: var(--text); font-size: 13px;">
-                            Minimum monthly bill (₦)
-                            <input type="number" id="min-monthly" min="1" style="width: 160px;">
-                        </label>
-                        <label style="display: flex; flex-direction: column; gap: 6px; color: var(--text); font-size: 13px;">
-                            Default trial (days)
-                            <input type="number" id="trial-days" min="1" style="width: 120px;">
-                        </label>
-                        <button type="submit">Save pricing</button>
-                    </form>
-                </div>
+                <nav class="seg-tabs" id="admin-tabs">
+                    ${TABS.map((t, i) => `<button class="seg-btn ${i === 0 ? 'active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('')}
+                </nav>
 
-                <div style="background: var(--card-bg); padding: 20px; border-radius: 8px;">
-                    <h3 style="margin-bottom: 15px;">Platform Pages</h3>
-                    <form id="pages-form" style="display: flex; flex-direction: column; gap: 12px;">
-                        <select id="page-slug" style="max-width: 260px;">
-                            ${PAGE_SLUGS.map(p => `<option value="${p.slug}">${p.label}</option>`).join('')}
-                        </select>
-                        <input type="text" id="page-title" placeholder="Page title">
-                        <textarea id="page-content" rows="14" placeholder="Page content" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 14px;"></textarea>
-                        <button type="submit" style="align-self: flex-start;">Save page</button>
-                    </form>
-                </div>
+                <section class="admin-panel" data-panel="companies">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3>Companies</h3>
+                            <button class="btn ghost sm" id="refresh-orgs">Refresh</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Business</th>
+                                        <th>Features</th>
+                                        <th>Members</th>
+                                        <th>Subscription</th>
+                                        <th>Status</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orgs-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-panel hidden" data-panel="team">
+                    <div class="two-col">
+                        <div class="card">
+                            <h3 style="margin-bottom: 16px;">Add team member</h3>
+                            <form id="admin-member-form" class="stack-form">
+                                <label>Business<select id="member-org" required></select></label>
+                                <label>Full name<input type="text" id="member-name" placeholder="e.g. Ada Obi" required></label>
+                                <label>Username<input type="text" id="member-username" placeholder="e.g. ada" required></label>
+                                <label>Role
+                                    <select id="member-role">
+                                        ${ROLE_OPTIONS.map(r => `<option value="${r.value}">${r.label}</option>`).join('')}
+                                    </select>
+                                </label>
+                                <label>Job title (optional)<input type="text" id="member-title" placeholder="e.g. Cashier"></label>
+                                <label>Department (optional)<input type="text" id="member-department" placeholder="e.g. Bar"></label>
+                                <button type="submit" class="btn primary">Add member</button>
+                            </form>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">New members sign in with the business code, their username and the default password.</p>
+                        </div>
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Team members</h3>
+                                <button class="btn ghost sm" id="refresh-members">Refresh</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Username</th>
+                                            <th>Role</th>
+                                            <th>Department</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="members-table"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-panel hidden" data-panel="queries">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3>Support queries</h3>
+                            <button class="btn ghost sm" id="refresh-queries">Refresh</button>
+                        </div>
+                        <div id="queries-list" class="query-list"></div>
+                    </div>
+                </section>
+
+                <section class="admin-panel hidden" data-panel="pricing">
+                    <div class="card">
+                        <h3 style="margin-bottom: 15px;">Pricing settings</h3>
+                        <form id="pricing-form" class="inline-form">
+                            <label>Price per feature per member (₦)
+                                <input type="number" id="price-per-feature" min="1" style="width: 170px;">
+                            </label>
+                            <label>Minimum monthly bill (₦)
+                                <input type="number" id="min-monthly" min="1" style="width: 170px;">
+                            </label>
+                            <label>Default trial (days)
+                                <input type="number" id="trial-days" min="1" style="width: 120px;">
+                            </label>
+                            <button type="submit" class="btn primary">Save pricing</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="admin-panel hidden" data-panel="pages">
+                    <div class="two-col">
+                        <div class="card">
+                            <h3 style="margin-bottom: 16px;">Edit page</h3>
+                            <form id="pages-form" class="stack-form">
+                                <label>Page<select id="page-slug"></select></label>
+                                <label>Title<input type="text" id="page-title" placeholder="Page title"></label>
+                                <label style="flex-direction: row; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="page-footer" style="width: auto;"> Show link in footer
+                                </label>
+                                <label>Footer order<input type="number" id="page-order" min="0" style="width: 120px;"></label>
+                                <label>Content<textarea id="page-content" rows="14" placeholder="Page content"></textarea></label>
+                                <button type="submit" class="btn primary">Save page</button>
+                            </form>
+                        </div>
+                        <div class="card">
+                            <h3 style="margin-bottom: 16px;">Add a new page</h3>
+                            <form id="new-page-form" class="stack-form">
+                                <label>Address (slug)<input type="text" id="new-page-slug" placeholder="e.g. faq" required></label>
+                                <label>Title<input type="text" id="new-page-title" placeholder="e.g. Frequently Asked Questions" required></label>
+                                <label style="flex-direction: row; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="new-page-footer" checked style="width: auto;"> Show link in footer
+                                </label>
+                                <button type="submit" class="btn primary">Create page</button>
+                            </form>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">Pages appear in the footer for every business. The link opens at <code>#page/&lt;slug&gt;</code>.</p>
+                        </div>
+                    </div>
+                </section>
+
                 ${getFooter()}
             </main>
         </div>
@@ -171,12 +260,31 @@ export async function renderAdmin(container) {
         window.location.hash = '#login';
     });
 
+    // Tabs
+    const tabs = document.getElementById('admin-tabs');
+    tabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.admin-panel').forEach(p => {
+            p.classList.toggle('hidden', p.dataset.panel !== btn.dataset.tab);
+        });
+    });
+
+    function showTab(key) {
+        const btn = tabs.querySelector(`.seg-btn[data-tab="${key}"]`);
+        if (btn) btn.click();
+    }
+
+    let orgs = [];
+
     async function loadOrgs() {
         const tbody = document.getElementById('orgs-table');
-        tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; color: var(--text-muted);">Loading...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
 
         try {
-            const orgs = await api('/api/admin/orgs');
+            orgs = await api('/api/admin/orgs');
+            fillOrgSelects();
             tbody.innerHTML = orgs.map(o => {
                 const sub = o.subscription;
                 const subText = sub
@@ -184,30 +292,39 @@ export async function renderAdmin(container) {
                     : 'No subscription';
                 const features = (o.enabled_features || []).map(f => FEATURE_LABELS[f] || f).join(', ') || '—';
                 return `
-                <tr style="border-bottom: 1px solid var(--border); vertical-align: top;">
-                    <td style="padding: 10px; color: var(--text);">
+                <tr>
+                    <td>
                         ${esc(o.name || `Business ${o.code || ''}`)}
-                        <div style="color: var(--text-muted); font-size: 12px;">${esc(o.slug)} · #${esc(o.code || '—')}</div>
+                        <div class="muted small">${esc(o.slug)} · #${esc(o.code || '—')}</div>
                     </td>
-                    <td style="padding: 10px; color: var(--text); font-size: 13px; max-width: 180px;">${features}</td>
-                    <td style="padding: 10px; color: var(--text);">${o.member_count}</td>
-                    <td style="padding: 10px; color: var(--text); font-size: 13px; text-transform: capitalize;">${subText}</td>
-                    <td style="padding: 10px; color: ${o.status === 'active' ? '#16a34a' : 'var(--danger)'}; text-transform: capitalize;">${esc(o.status)}</td>
-                    <td style="padding: 10px;">
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
-                            <button class="status-btn" data-id="${o.id}" data-status="${o.status === 'active' ? 'suspended' : 'active'}" style="font-size: 12px; padding: 6px 10px;">
+                    <td class="small">${features}</td>
+                    <td>${o.member_count}</td>
+                    <td class="small" style="text-transform: capitalize;">${subText}</td>
+                    <td><span class="badge ${o.status === 'active' ? 'ok' : 'off'}">${esc(o.status)}</span></td>
+                    <td>
+                        <div class="row-actions">
+                            <button class="btn ghost sm team-btn" data-id="${o.id}">Team</button>
+                            <button class="btn ghost sm status-btn" data-id="${o.id}" data-status="${o.status === 'active' ? 'suspended' : 'active'}">
                                 ${o.status === 'active' ? 'Pause' : 'Activate'}
                             </button>
-                            <span style="display: inline-flex; gap: 4px; align-items: center;">
-                                <input type="number" class="trial-days-input" data-id="${o.id}" min="1" max="365" placeholder="days" style="width: 62px; padding: 6px; font-size: 12px;">
-                                <button class="trial-btn" data-id="${o.id}" style="font-size: 12px; padding: 6px 10px;">Set trial</button>
+                            <span class="inline-group">
+                                <input type="number" class="trial-days-input" data-id="${o.id}" min="1" max="365" placeholder="days" style="width: 64px;">
+                                <button class="btn ghost sm trial-btn" data-id="${o.id}">Trial</button>
                             </span>
-                            <button class="message-btn" data-id="${o.id}" style="font-size: 12px; padding: 6px 10px;">Message</button>
-                            <button class="delete-btn" data-id="${o.id}" data-name="${esc(o.name || o.slug)}" style="font-size: 12px; padding: 6px 10px; background: var(--danger);">Delete</button>
+                            <button class="btn ghost sm message-btn" data-id="${o.id}">Message</button>
+                            <button class="btn danger sm delete-btn" data-id="${o.id}" data-name="${esc(o.name || o.slug)}">Delete</button>
                         </div>
                     </td>
                 </tr>`;
             }).join('');
+
+            tbody.querySelectorAll('.team-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.getElementById('member-org').value = e.currentTarget.dataset.id;
+                    showTab('team');
+                    loadMembers();
+                });
+            });
 
             tbody.querySelectorAll('.status-btn').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
@@ -261,7 +378,7 @@ export async function renderAdmin(container) {
             tbody.querySelectorAll('.delete-btn').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
                     const { id, name } = e.currentTarget.dataset;
-                    const confirmed = await showConfirm(`Delete ${esc(name)} permanently? All its members, items, sales, and messages will be removed. This cannot be undone.`, 'Delete company');
+                    const confirmed = await showConfirm(`Delete ${name} permanently? All its members, items, sales, and messages will be removed. This cannot be undone.`, 'Delete company');
                     if (!confirmed) return;
                     e.currentTarget.disabled = true;
                     try {
@@ -278,6 +395,184 @@ export async function renderAdmin(container) {
             tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; color: var(--danger);">${esc(error.message)}</td></tr>`;
         }
     }
+
+    function fillOrgSelects() {
+        const options = orgs.map(o => `<option value="${o.id}">${esc(o.name || `Business ${o.code || ''}`)}${o.code ? ` · #${esc(o.code)}` : ''}</option>`).join('');
+        const memberOrg = document.getElementById('member-org');
+        const current = memberOrg.value;
+        memberOrg.innerHTML = options;
+        if (current) memberOrg.value = current;
+    }
+
+    async function loadMembers() {
+        const orgId = document.getElementById('member-org').value;
+        const tbody = document.getElementById('members-table');
+        if (!orgId) {
+            tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding: 20px;">Create a company first.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const members = await api(`/api/admin/orgs/${orgId}/members`);
+            const orgSlug = orgs.find(o => o.id === orgId)?.slug || '';
+            const usernameOf = (email) => {
+                const local = (email || '').split('@')[0];
+                return orgSlug && local.startsWith(`${orgSlug}.`) ? local.slice(orgSlug.length + 1) : local;
+            };
+            if (!members.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding: 20px;">No members yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = members.map(m => {
+                const username = usernameOf(m.email);
+                return `
+                <tr>
+                    <td>
+                        <div class="member-name">
+                            <span class="avatar-dot">${esc((m.full_name || '?').charAt(0).toUpperCase())}</span>
+                            ${esc(m.full_name || 'N/A')}
+                            ${m.job_title ? `<span class="muted small">· ${esc(m.job_title)}</span>` : ''}
+                        </div>
+                    </td>
+                    <td class="small">${esc(username)}</td>
+                    <td>
+                        <select class="role-select" data-id="${m.id}" style="width: auto; padding: 6px 10px; font-size: 13px;">
+                            ${ROLE_OPTIONS.map(r => `<option value="${r.value}" ${m.role === r.value ? 'selected' : ''}>${r.label}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="small">${esc(m.department || '—')}</td>
+                    <td style="text-align: right;">
+                        <button class="btn danger sm member-delete" data-id="${m.id}" data-name="${esc(m.full_name || 'member')}">Delete</button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('.role-select').forEach(select => {
+                select.addEventListener('change', async (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    const role = e.currentTarget.value;
+                    e.currentTarget.disabled = true;
+                    try {
+                        await api(`/api/admin/members/${id}`, { method: 'POST', body: JSON.stringify({ role }) });
+                        showModal('Role updated');
+                    } catch (error) {
+                        await showModal(error.message);
+                    }
+                    e.currentTarget.disabled = false;
+                });
+            });
+
+            tbody.querySelectorAll('.member-delete').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const { id, name } = e.currentTarget.dataset;
+                    const confirmed = await showConfirm(`Delete ${name} from this business? They will no longer be able to sign in.`, 'Delete member');
+                    if (!confirmed) return;
+                    e.currentTarget.disabled = true;
+                    try {
+                        const result = await api(`/api/admin/members/${id}/delete`, { method: 'POST' });
+                        await showModal(result.message);
+                        await loadMembers();
+                        await loadOrgs();
+                    } catch (error) {
+                        await showModal(error.message);
+                        e.currentTarget.disabled = false;
+                    }
+                });
+            });
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding: 20px; color: var(--danger);">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    document.getElementById('member-org').addEventListener('change', loadMembers);
+    document.getElementById('refresh-members').addEventListener('click', loadMembers);
+    document.getElementById('refresh-orgs').addEventListener('click', loadOrgs);
+
+    document.getElementById('admin-member-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const orgId = document.getElementById('member-org').value;
+        if (!orgId) return showModal('Add a company first');
+        const button = e.target.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+            const result = await api(`/api/admin/orgs/${orgId}/members`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    username: document.getElementById('member-username').value.trim(),
+                    full_name: document.getElementById('member-name').value.trim(),
+                    role: document.getElementById('member-role').value,
+                    job_title: document.getElementById('member-title').value.trim(),
+                    department: document.getElementById('member-department').value.trim()
+                })
+            });
+            await showModal(result.message);
+            e.target.reset();
+            fillOrgSelects();
+            document.getElementById('member-org').value = orgId;
+            await loadMembers();
+            await loadOrgs();
+        } catch (error) {
+            await showModal(error.message);
+        }
+        button.disabled = false;
+    });
+
+    async function loadQueries() {
+        const list = document.getElementById('queries-list');
+        list.innerHTML = '<p class="muted">Loading...</p>';
+        try {
+            const queries = await api('/api/admin/queries');
+            if (!queries.length) {
+                list.innerHTML = '<p class="muted">No queries yet.</p>';
+                return;
+            }
+            list.innerHTML = queries.map(q => {
+                const org = q.organizations;
+                const orgLabel = org ? (org.name || org.slug) : 'Not signed in';
+                return `
+                <article class="query ${q.read_at ? 'read' : 'unread'}">
+                    <div class="query-head">
+                        <div>
+                            <strong>${esc(q.name)}</strong>
+                            <span class="muted small">· ${esc(orgLabel)}</span>
+                            ${q.contact ? `<span class="muted small">· ${esc(q.contact)}</span>` : ''}
+                        </div>
+                        <span class="muted small">${new Date(q.created_at).toLocaleString()}</span>
+                    </div>
+                    <p class="query-body">${esc(q.message)}</p>
+                    <div class="row-actions">
+                        ${q.read_at ? '' : `<button class="btn ghost sm query-read" data-id="${q.id}">Mark read</button>`}
+                        <button class="btn danger sm query-delete" data-id="${q.id}">Delete</button>
+                    </div>
+                </article>`;
+            }).join('');
+
+            list.querySelectorAll('.query-read').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    try {
+                        await api(`/api/admin/queries/${e.currentTarget.dataset.id}/read`, { method: 'POST' });
+                        await loadQueries();
+                    } catch (error) {
+                        await showModal(error.message);
+                    }
+                });
+            });
+            list.querySelectorAll('.query-delete').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!(await showConfirm('Delete this query?', 'Delete query'))) return;
+                    try {
+                        await api(`/api/admin/queries/${e.currentTarget.dataset.id}/delete`, { method: 'POST' });
+                        await loadQueries();
+                    } catch (error) {
+                        await showModal(error.message);
+                    }
+                });
+            });
+        } catch (error) {
+            list.innerHTML = `<p style="color: var(--danger);">${esc(error.message)}</p>`;
+        }
+    }
+    document.getElementById('refresh-queries').addEventListener('click', loadQueries);
 
     async function loadSettings() {
         try {
@@ -311,10 +606,18 @@ export async function renderAdmin(container) {
     async function loadPages() {
         try {
             pages = await api('/api/admin/pages');
+            fillPageSelect();
             fillPage();
         } catch (error) {
             await showModal(error.message);
         }
+    }
+
+    function fillPageSelect() {
+        const select = document.getElementById('page-slug');
+        const current = select.value;
+        select.innerHTML = pages.map(p => `<option value="${p.slug}">${esc(p.title)} (${esc(p.slug)})</option>`).join('');
+        if (current && pages.some(p => p.slug === current)) select.value = current;
     }
 
     function fillPage() {
@@ -322,6 +625,8 @@ export async function renderAdmin(container) {
         const page = pages.find(p => p.slug === slug);
         document.getElementById('page-title').value = page?.title || '';
         document.getElementById('page-content').value = page?.content || '';
+        document.getElementById('page-footer').checked = page?.in_footer !== false;
+        document.getElementById('page-order').value = page?.sort_order ?? 100;
     }
 
     document.getElementById('page-slug').addEventListener('change', fillPage);
@@ -329,10 +634,19 @@ export async function renderAdmin(container) {
     document.getElementById('pages-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const slug = document.getElementById('page-slug').value;
+        if (!slug) return;
         const title = document.getElementById('page-title').value.trim();
         const content = document.getElementById('page-content').value;
         try {
-            await api(`/api/admin/pages/${slug}`, { method: 'POST', body: JSON.stringify({ title, content }) });
+            await api(`/api/admin/pages/${slug}`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    title,
+                    content,
+                    in_footer: document.getElementById('page-footer').checked,
+                    sort_order: Number(document.getElementById('page-order').value) || 100
+                })
+            });
             await showModal('Page saved');
             await loadPages();
         } catch (error) {
@@ -340,7 +654,31 @@ export async function renderAdmin(container) {
         }
     });
 
+    document.getElementById('new-page-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const created = await api('/api/admin/pages', {
+                method: 'POST',
+                body: JSON.stringify({
+                    slug: document.getElementById('new-page-slug').value.trim(),
+                    title: document.getElementById('new-page-title').value.trim(),
+                    content: '',
+                    in_footer: document.getElementById('new-page-footer').checked
+                })
+            });
+            e.target.reset();
+            await showModal('Page created');
+            await loadPages();
+            document.getElementById('page-slug').value = created.slug;
+            fillPage();
+        } catch (error) {
+            await showModal(error.message);
+        }
+    });
+
     await loadOrgs();
+    await loadMembers();
     await loadSettings();
     await loadPages();
+    await loadQueries();
 }

@@ -68,7 +68,7 @@ export async function renderSettings(container) {
             </aside>
             <header class="topbar">
                 <h2>Settings</h2>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="topbar-user">
                     <span>${esc(user.name)}</span>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -76,9 +76,9 @@ export async function renderSettings(container) {
                 </div>
             </header>
             <main class="main-content">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="two-col-even">
 
-                    <div style="grid-column: 1 / -1; background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <div class="card" style="grid-column: 1 / -1;">
                         <h3 style="margin-bottom: 20px;">My Profile</h3>
                         <form id="profile-form" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
                             <img id="avatar-preview" src="${esc(ownProfile?.avatar_url || 'assets/logo.png')}" alt="avatar" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--bg); border: 1px solid var(--border);">
@@ -94,12 +94,12 @@ export async function renderSettings(container) {
                     </div>
 
                     ${canBrand ? `
-                    <div style="grid-column: 1 / -1; background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <div class="card" style="grid-column: 1 / -1;">
                         <h3 style="margin-bottom: 6px;">Business Branding</h3>
-                        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+                        <p class="muted small" style="margin-bottom: 20px;">
                             Business ID: <strong>${esc(brand.code || 'not assigned')}</strong> — your team enters this code (or your business name) with their username at sign-in.
                         </p>
-                        <form id="branding-form" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <form id="branding-form" class="form-grid">
                             <input type="text" id="brand-name" placeholder="Business name" value="${esc(org?.name || '')}">
                             <input type="text" id="brand-app-name" placeholder="App name shown in the app" value="${esc(org?.app_name || '')}">
                             <label style="display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 14px;">
@@ -138,7 +138,7 @@ export async function renderSettings(container) {
                         </form>
                     </div>` : ''}
 
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <div class="card">
                         <h3 style="margin-bottom: 20px;">Change Password</h3>
                         <form id="update-password-form" style="display: flex; flex-direction: column; gap: 15px;">
                             <input type="password" id="new-password" placeholder="New Password" required minlength="6">
@@ -147,7 +147,7 @@ export async function renderSettings(container) {
                         </form>
                     </div>
 
-                    <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                    <div class="card">
                         <h3 style="margin-bottom: 20px;">Appearance</h3>
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
                             <span>Dark Mode</span>

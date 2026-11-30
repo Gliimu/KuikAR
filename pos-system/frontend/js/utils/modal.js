@@ -15,13 +15,13 @@ export function showModal(message, title = "KuikAR") {
         `;
 
         overlay.innerHTML = `
-            <div style="background: var(--card-bg); padding: 30px; border-radius: 12px; width: 400px; max-width: 90%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); text-align: center;">
+            <div style="background: var(--glass-strong); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); padding: 28px; border-radius: 16px; width: 400px; max-width: 90%; box-shadow: var(--shadow-lg); text-align: center;">
                 <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px;">
-                    <img src="assets/logo.png" style="height: 30px;">
+                    <img src="assets/logo.png" style="height: 30px; border-radius: 8px;">
                     <h3 style="color: var(--text); margin: 0; font-size: 18px;">${title}</h3>
                 </div>
                 <p style="color: var(--text); font-size: 15px; margin-bottom: 25px; line-height: 1.5;">${message}</p>
-                <button id="modal-ok-btn" style="width: 100%; padding: 12px; background: #b8860b; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">OK</button>
+                <button id="modal-ok-btn" style="width: 100%; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">OK</button>
             </div>
         `;
 
@@ -57,15 +57,15 @@ export async function showConfirm(message, title = "KuikAR") {
         `;
 
         overlay.innerHTML = `
-            <div style="background: var(--card-bg); padding: 30px; border-radius: 12px; width: 400px; max-width: 90%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); text-align: center;">
+            <div style="background: var(--glass-strong); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); padding: 28px; border-radius: 16px; width: 400px; max-width: 90%; box-shadow: var(--shadow-lg); text-align: center;">
                 <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px;">
-                    <img src="assets/logo.png" style="height: 30px;">
+                    <img src="assets/logo.png" style="height: 30px; border-radius: 8px;">
                     <h3 style="color: var(--text); margin: 0; font-size: 18px;">${title}</h3>
                 </div>
                 <p style="color: var(--text); font-size: 15px; margin-bottom: 25px; line-height: 1.5;">${message}</p>
                 <div style="display: flex; gap: 10px;">
-                    <button id="modal-cancel-btn" style="flex: 1; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Cancel</button>
-                    <button id="modal-confirm-btn" style="flex: 1; padding: 12px; background: #b8860b; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Confirm</button>
+                    <button id="modal-cancel-btn" style="flex: 1; padding: 12px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Cancel</button>
+                    <button id="modal-confirm-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Confirm</button>
                 </div>
             </div>
         `;

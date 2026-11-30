@@ -34,10 +34,16 @@ export function renderLogin(container) {
                 <div class="login-footer">
                     Report to manager if you forget your password or want to sign in for the first time.
                     <div style="margin-top: 12px;">New business? <a href="#signup" style="color: var(--primary);">Create an account</a></div>
+                    <div style="margin-top: 8px;">Need help? <a href="#" id="login-support" style="color: var(--primary);">Contact support</a></div>
                 </div>
             </div>
         </div>
     `;
+
+    document.getElementById('login-support').addEventListener('click', (e) => {
+        e.preventDefault();
+        openSupportModal();
+    });
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -83,6 +89,55 @@ export function renderLogin(container) {
 
         } catch (error) {
             await showModal('Login failed: ' + error.message);
+        }
+    });
+}
+
+// Public support form for people who cannot sign in yet.
+function openSupportModal() {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+        <div class="modal-card" style="text-align: left;">
+            <h3 style="margin-bottom: 6px;">Contact support</h3>
+            <p class="muted small" style="margin-bottom: 16px;">Tell us what you need. We reply using the contact you leave.</p>
+            <form id="login-support-form" class="stack-form">
+                <label>Your name<input type="text" id="support-name" required></label>
+                <label>Email or phone (optional)<input type="text" id="support-contact" placeholder="How should we reach you?"></label>
+                <label>Message<textarea id="support-message" rows="5" placeholder="Type your message" required></textarea></label>
+                <div class="modal-actions" style="margin-top: 4px;">
+                    <button type="button" class="btn ghost" id="support-cancel">Cancel</button>
+                    <button type="submit" class="btn primary" style="width: auto;">Send message</button>
+                </div>
+            </form>
+        </div>`;
+    document.body.appendChild(overlay);
+
+    const close = () => overlay.remove();
+    document.getElementById('support-cancel').addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+    document.getElementById('login-support-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const button = e.target.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/queries`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('support-name').value.trim(),
+                    contact: document.getElementById('support-contact').value.trim(),
+                    message: document.getElementById('support-message').value.trim()
+                })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Could not send your message');
+            close();
+            await showModal(result.message || 'Message sent');
+        } catch (error) {
+            await showModal(error.message);
+            button.disabled = false;
         }
     });
 }
