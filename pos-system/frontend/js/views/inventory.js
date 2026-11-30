@@ -112,7 +112,7 @@ export async function renderInventory(container) {
         try {
             let imageUrl = null;
             if (imageFile) {
-                const fileName = `${Date.now()}_${imageFile.name}`;
+                const fileName = `org/${state.organizationId}/${Date.now()}_${imageFile.name}`;
                 const { data: uploadData, error: uploadError } = await supabase.storage
                     .from('item_images')
                     .upload(fileName, imageFile);
@@ -148,7 +148,7 @@ export async function renderInventory(container) {
             let imageUrl = existingImage;
             
             if (imageFile) {
-                const fileName = `${Date.now()}_${imageFile.name}`;
+                const fileName = `org/${state.organizationId}/${Date.now()}_${imageFile.name}`;
                 const { data: uploadData, error: uploadError } = await supabase.storage
                     .from('item_images')
                     .upload(fileName, imageFile);

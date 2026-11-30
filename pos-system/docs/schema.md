@@ -15,8 +15,9 @@ users keep working).
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 
-Storage bucket `item_images` is public and currently **not** org-scoped (paths are flat).
-Uploads are written by authenticated users; scoping to `org/{org_id}/...` is pending.
+Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
+and storage RLS enforces it (migration 003). Older objects at the bucket root remain
+readable and are left untouched.
 
 ## Tenant isolation
 
