@@ -27,6 +27,7 @@ export function renderLogin(container) {
                 
                 <div class="login-footer">
                     Report to manager if you forget your password or want to sign in for the first time.
+                    <div style="margin-top: 12px;">New business? <a href="#signup" style="color: var(--primary);">Create an account</a></div>
                 </div>
             </div>
         </div>

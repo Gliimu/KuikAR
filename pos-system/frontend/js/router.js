@@ -9,6 +9,8 @@ import { renderPayments } from './views/payments.js';
 import { renderTerms } from './views/terms.js';
 import { renderSupport } from './views/support.js';
 import { renderForum, resetUnreadCount } from './views/forum.js';
+import { renderSignup } from './views/signup.js';
+import { renderAdmin } from './views/admin.js';
 import { state, setUser, clearUser, setSubscription } from './state.js';
 import { supabase } from './config/supabaseClient.js';
 import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilExpiry } from './utils/subscription.js';
@@ -24,7 +26,9 @@ const routes = {
     '#payments': renderPayments,
     '#terms': renderTerms,
     '#support': renderSupport,
-    '#forum': renderForum
+    '#forum': renderForum,
+    '#signup': renderSignup,
+    '#admin': renderAdmin
 };
 
 async function router() {
@@ -63,7 +67,7 @@ async function router() {
             return;
         }
 
-        if (path === '#login' || path === '/') {
+        if (path === '#login' || path === '/' || path === '#signup') {
             if (state.user.role === 'manager' || state.user.role === 'admin') {
                 window.location.hash = '#dashboard';
             } else {
@@ -79,7 +83,7 @@ async function router() {
         }
     } else {
         clearUser();
-        if (path !== '#login' && path !== '/') {
+        if (!['#login', '/', '#signup'].includes(path)) {
             window.location.hash = '#login';
             return;
         }

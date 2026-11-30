@@ -14,6 +14,7 @@ export async function renderDashboard(container) {
                 <h2>Analytics</h2>
                 <div style="display: flex; align-items: center; gap: 15px;">
                     <span>${user.name}</span>
+                    <a id="platform-admin-link" href="#admin" style="display: none; font-size: 13px; color: var(--primary); text-decoration: none;">Platform admin</a>
                     <button id="logout-btn" class="icon-btn" title="Logout">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                     </button>
@@ -76,6 +77,18 @@ export async function renderDashboard(container) {
         clearUser();
         window.location.hash = '#login';
     });
+
+    const { data: { user: authUser } } = await supabase.auth.getUser();
+    if (authUser) {
+        const { data: platformAdmin } = await supabase
+            .from('platform_admins')
+            .select('user_id')
+            .eq('user_id', authUser.id)
+            .maybeSingle();
+        if (platformAdmin) {
+            document.getElementById('platform-admin-link').style.display = 'inline';
+        }
+    }
 
     document.getElementById('time-filter').addEventListener('change', applyFilters);
     document.getElementById('date-filter').addEventListener('change', applyFilters);

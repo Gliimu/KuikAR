@@ -42,6 +42,25 @@ function isManager(profile) {
   return profile?.role === 'manager' || profile?.role === 'admin';
 }
 
+async function isPlatformAdmin(userId) {
+  const { data } = await supabaseAdmin
+    .from('platform_admins')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return !!data;
+}
+
+const signupAttempts = new Map();
+
+function signupRateLimited(ip) {
+  const now = Date.now();
+  const attempts = (signupAttempts.get(ip) || []).filter(t => now - t < 60 * 60 * 1000);
+  attempts.push(now);
+  signupAttempts.set(ip, attempts);
+  return attempts.length > 5;
+}
+
 const DEFAULT_PASSWORD = 'Kuikar4u&me';
 
 // Pricing Constants
@@ -261,6 +280,21 @@ app.get('/api/subscription/:userId', async (req, res) => {
         .update({ status: 'expired' })
         .eq('id', data.id);
       data.status = 'expired';
+    }
+
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('status')
+      .eq('id', organizationId)
+      .single();
+
+    if (org?.status === 'suspended') {
+      return res.status(200).json({
+        ...data,
+        is_active: false,
+        status: 'suspended',
+        expiry_date: expiryDate
+      });
     }
 
     res.status(200).json({
@@ -547,6 +581,156 @@ app.post('/api/delete-user', async (req, res) => {
     console.error('Error deleting user:', error);
     res.status(500).json({ error: error.message });
   }
+});
+
+// =========================================
+// PUBLIC SIGNUP
+// =========================================
+
+// Creates an organization and its first manager
+app.post('/api/signup', async (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip;
+  if (signupRateLimited(ip)) {
+    return res.status(429).json({ error: 'Too many signup attempts. Try again later.' });
+  }
+
+  const { business_name, full_name, username, password, category } = req.body;
+  const uname = (username || '').toLowerCase().replace(/\s+/g, '');
+
+  if (!business_name || !full_name || !uname || !password) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+  if (!/^[a-z0-9._-]{2,32}$/.test(uname)) {
+    return res.status(400).json({ error: 'Username can only use letters, numbers, dots, dashes and underscores' });
+  }
+  if (String(password).length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+
+  let orgId = null;
+  let createdUserId = null;
+
+  try {
+    const baseSlug = business_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'business';
+    let slug = baseSlug;
+    let suffix = 1;
+    while (true) {
+      const { data: taken } = await supabaseAdmin
+        .from('organizations')
+        .select('id')
+        .eq('slug', slug)
+        .maybeSingle();
+      if (!taken) break;
+      suffix += 1;
+      slug = `${baseSlug}-${suffix}`;
+    }
+
+    const { data: org, error: orgError } = await supabaseAdmin
+      .from('organizations')
+      .insert({ name: business_name, slug, plan: 'trial', status: 'active' })
+      .select()
+      .single();
+    if (orgError) throw orgError;
+    orgId = org.id;
+
+    const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
+      email: `${uname}@ramsypos.app`,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name,
+        role: 'manager',
+        category: category || 'all',
+        organization_id: orgId
+      }
+    });
+    if (userError) throw userError;
+    createdUserId = created.user.id;
+
+    const { error: profileError } = await supabaseAdmin.from('profiles').upsert({
+      id: createdUserId,
+      full_name,
+      role: 'manager',
+      category: category || 'all',
+      organization_id: orgId
+    }, { onConflict: 'id' });
+    if (profileError) throw profileError;
+
+    const trialEnd = new Date();
+    trialEnd.setDate(trialEnd.getDate() + 3);
+    const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
+      user_id: createdUserId,
+      organization_id: orgId,
+      plan: 'trial',
+      status: 'trial',
+      trial_start_date: new Date().toISOString(),
+      trial_end_date: trialEnd.toISOString()
+    });
+    if (subError) throw subError;
+
+    res.status(200).json({ message: 'Business account created', username: uname });
+  } catch (error) {
+    if (createdUserId) {
+      try { await supabaseAdmin.auth.admin.deleteUser(createdUserId); } catch (e) { /* ignore cleanup errors */ }
+    }
+    if (orgId) {
+      await supabaseAdmin.from('organizations').delete().eq('id', orgId);
+    }
+    console.error('Signup error:', error);
+    const taken = /already registered|already exists/i.test(error.message || '');
+    res.status(400).json({ error: taken ? 'That username is taken' : 'Could not create the account' });
+  }
+});
+
+// =========================================
+// PLATFORM ADMIN
+// =========================================
+
+app.get('/api/admin/orgs', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data: orgs, error } = await supabaseAdmin
+    .from('organizations')
+    .select('*')
+    .order('created_at', { ascending: true });
+
+  if (error) return res.status(500).json({ error: error.message });
+
+  const result = [];
+  for (const org of orgs) {
+    const { count } = await supabaseAdmin
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('organization_id', org.id);
+    result.push({ ...org, member_count: count ?? 0 });
+  }
+
+  res.status(200).json(result);
+});
+
+app.post('/api/admin/orgs/:id/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { status } = req.body;
+  if (!['active', 'suspended'].includes(status)) {
+    return res.status(400).json({ error: 'Invalid status' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('organizations')
+    .update({ status })
+    .eq('id', req.params.id);
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(200).json({ message: `Organization ${status}` });
 });
 
 const PORT = process.env.PORT || 3000;

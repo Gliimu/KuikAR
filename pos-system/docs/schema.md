@@ -14,6 +14,7 @@ users keep working).
 | `sales` | id, attendant_name, total_amount, items (jsonb), organization_id, created_at | Insert-only from the app; dashboard reads. |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
+| `platform_admins` | user_id | Platform-level operators (you); manages orgs via `#admin`. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
 and storage RLS enforces it (migration 003). Older objects at the bucket root remain
@@ -41,6 +42,10 @@ that is why backend writes must set `organization_id` in code.
 3. `migrations/002_org_defaults_removed.sql` — **run only after the new frontend and
    backend are deployed**; drops the temporary defaults (profiles stays nullable because
    the auth trigger runs before the backend can attach the org).
+4. `migrations/003_org_storage.sql` — org-only storage writes; run after the org-aware
+   frontend is deployed.
+5. `migrations/004_platform_admins.sql` — platform admin table; seed your own user with
+   the SQL snippet inside the file. Managers can only edit branding columns on their org.
 
 ## Known gaps
 
