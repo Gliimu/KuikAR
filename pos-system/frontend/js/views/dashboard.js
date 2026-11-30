@@ -2,6 +2,9 @@
 import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
+import { brandingOf } from '../utils/theme.js';
+
+let lastSales = [];
 
 export async function renderDashboard(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
@@ -48,6 +51,7 @@ export async function renderDashboard(container) {
                         <option value="all">All Attendants</option>
                         ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
                     </select>
+                    <button id="export-csv" class="filter-btn" style="cursor: pointer; display: ${brandingOf(state.organization).features.includes('reports') ? 'inline-block' : 'none'};">Export CSV</button>
                 </div>
                 
                 <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
@@ -97,6 +101,8 @@ export async function renderDashboard(container) {
         document.getElementById('items-modal').style.display = 'none';
     });
 
+    document.getElementById('export-csv').addEventListener('click', exportSalesCsv);
+
     await loadAnalytics('today', 'all', null);
 
     function applyFilters() {
@@ -130,6 +136,8 @@ async function loadAnalytics(range, attendant, specificDate) {
     if (attendant !== 'all') {
         filteredSales = filteredSales.filter(sale => sale.attendant_name === attendant);
     }
+
+    lastSales = filteredSales;
 
     const revenue = filteredSales.reduce((sum, sale) => sum + sale.total_amount, 0);
     document.getElementById('stat-revenue').innerText = `₦${revenue.toLocaleString()}`;
@@ -178,4 +186,27 @@ async function loadAnalytics(range, attendant, specificDate) {
             document.getElementById('items-modal').style.display = 'flex';
         });
     });
+}
+
+function csvCell(value) {
+    const s = String(value ?? '');
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportSalesCsv() {
+    if (!lastSales.length) return;
+    const header = ['Date/Time', 'Attendant', 'Total (NGN)', 'Items'];
+    const rows = lastSales.map(sale => {
+        let items = [];
+        try { items = Array.isArray(sale.items) ? sale.items : JSON.parse(sale.items || '[]'); } catch (err) { items = []; }
+        const itemsText = items.map(item => `${item.qty}x ${item.name}`).join('; ');
+        return [new Date(sale.created_at).toLocaleString(), sale.attendant_name, sale.total_amount, itemsText];
+    });
+    const csv = [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `sales-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
 }

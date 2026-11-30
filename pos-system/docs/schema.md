@@ -45,12 +45,13 @@ load; receipts are rendered per tenant instead of using KuikAR's hardcoded detai
 ## Features and tabs
 
 `organizations.enabled_features` decides which tabs appear. Basic group: Analytics,
-Point of Sale, Inventory. Add-ons: Management (team page), Forum, and the suggested
-new add-on Reports (CSV export). Scan is listed at signup as "coming soon" and is not
-selectable. The sidebar groups tabs as Basic features / Add-ons / Platform (Usage,
-Settings); the router also redirects away from tabs whose feature is disabled.
-Settings and Usage are platform tabs, not billable features. Managers pick features at
-signup and can change them in Settings; the bill updates accordingly.
+Point of Sale, Inventory. Add-ons: Management (team page), Forum, and Reports
+(CSV export — shows an Export CSV button on Analytics for the current filter). Scan is
+listed at signup as "coming soon" and is not selectable. The sidebar groups tabs as
+Basic features / Add-ons / Platform (Usage, Settings); the router also redirects away
+from tabs whose feature is disabled. Settings and Usage are platform tabs, not billable
+features. Managers pick features at signup and can change them in Settings; the bill
+updates accordingly.
 
 ## Billing
 
@@ -113,9 +114,7 @@ that is why backend writes must set `organization_id` in code.
 ## Known gaps
 
 - One shared default password for all new users; replace with per-user invitations.
-- Paystack webhook signature check is still disabled.
+- The Paystack webhook signature check is still disabled.
 - Run migration 003 to org-scope `item_images`; until then uploads are not tenant-isolated.
-- The suggested sixth feature, Reports (CSV export), is sold at signup but the CSV
-  export screen itself is not built yet.
 - Some JS still hardcodes the old gold `#b8860b` (the toast/confirm buttons and older
   inline styles). The shared button styles use `--button-bg`.
