@@ -3,7 +3,7 @@ import { state, clearUser } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
-import { getSubscriptionStatus, initializePayment, verifyPayment, getDaysUntilExpiry } from '../utils/subscription.js';
+import { getSubscriptionStatus, initializePayment, verifyPayment, getDaysUntilExpiry, clearSubscriptionCache } from '../utils/subscription.js';
 import { getFooter } from '../layouts/footer.js';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
@@ -32,6 +32,7 @@ async function loadPlatformMessages(organizationId) {
         const { data } = await supabase
             .from('platform_messages')
             .select('id, body, created_at, read_at')
+            .eq('sender_role', 'platform')
             .order('created_at', { ascending: false })
             .limit(10);
         return data || [];
@@ -61,8 +62,10 @@ export async function renderPayments(container) {
     let subscription = null;
     if (userId) subscription = await getSubscriptionStatus(userId);
 
-    const usage = await loadUsage();
-    const messages = await loadPlatformMessages(state.organizationId);
+    const [usage, messages] = await Promise.all([
+        loadUsage(),
+        loadPlatformMessages(state.organizationId)
+    ]);
     const daysLeft = getDaysUntilExpiry(subscription);
 
     const plans = usage?.plans || {};
@@ -204,6 +207,7 @@ export async function renderPayments(container) {
     if (reference) {
         const result = await verifyPayment(reference);
         if (result) {
+            clearSubscriptionCache(userId);
             await showModal('Payment successful! Your subscription is now active.');
             window.history.replaceState({}, document.title, window.location.pathname);
             window.location.reload();

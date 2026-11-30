@@ -10,6 +10,7 @@ let lastSales = [];
 export async function renderDashboard(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
     const { data: profiles } = await supabase.from('profiles').select('full_name').order('full_name', { ascending: true });
+    allSalesCache = null;
     
     container.innerHTML = `
         <div class="app-layout">
@@ -84,16 +85,8 @@ export async function renderDashboard(container) {
         window.location.hash = '#login';
     });
 
-    const { data: { user: authUser } } = await supabase.auth.getUser();
-    if (authUser) {
-        const { data: platformAdmin } = await supabase
-            .from('platform_admins')
-            .select('user_id')
-            .eq('user_id', authUser.id)
-            .maybeSingle();
-        if (platformAdmin) {
-            document.getElementById('platform-admin-link').style.display = 'inline';
-        }
+    if (state.isPlatformAdmin) {
+        document.getElementById('platform-admin-link').style.display = 'inline';
     }
 
     document.getElementById('time-filter').addEventListener('change', applyFilters);
@@ -115,9 +108,15 @@ export async function renderDashboard(container) {
     }
 }
 
+let allSalesCache = null;
+
 async function loadAnalytics(range, attendant, specificDate) {
-    const { data: allSales, error } = await supabase.from('sales').select('*').order('created_at', { ascending: false });
-    if (error) { console.error('Error fetching sales:', error); return; }
+    if (!allSalesCache) {
+        const { data, error } = await supabase.from('sales').select('*').order('created_at', { ascending: false });
+        if (error) { console.error('Error fetching sales:', error); return; }
+        allSalesCache = data || [];
+    }
+    const allSales = allSalesCache;
 
     let filteredSales = allSales;
     const now = new Date();

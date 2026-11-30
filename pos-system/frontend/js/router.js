@@ -44,6 +44,44 @@ const FEATURE_ROUTES = {
 
 let warningShown = false;
 
+const FOOTER_CACHE_TTL = 10 * 60 * 1000;
+
+function readCache(key, maxAge) {
+    try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return null;
+        const { at, data } = JSON.parse(raw);
+        if (Date.now() - at > maxAge) return null;
+        return data;
+    } catch {
+        return null;
+    }
+}
+
+function writeCache(key, data) {
+    try {
+        sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+    } catch {
+        /* storage unavailable */
+    }
+}
+
+async function ensurePlatformAdmin(userId) {
+    const key = `kuikar:pa:${userId}`;
+    let cached = null;
+    try { cached = sessionStorage.getItem(key); } catch { /* ignore */ }
+    if (cached === '1') return true;
+    if (cached === '0') return false;
+
+    const { data } = await supabase
+        .from('platform_admins')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+    try { sessionStorage.setItem(key, data ? '1' : '0'); } catch { /* ignore */ }
+    return !!data;
+}
+
 async function router() {
     const app = document.getElementById('app');
     app.innerHTML = '';
@@ -52,56 +90,67 @@ async function router() {
     const path = window.location.hash || '#login';
 
     if (session) {
-        if (!state.user) {
+        const userId = session.user.id;
+
+        // Bootstrap everything in parallel; results are cached per session so
+        // navigation only pays for the first load.
+        const jobs = [];
+
+        jobs.push((async () => {
+            if (state.user) return;
             const { data: profile } = await supabase
                 .from('profiles')
                 .select('full_name, role, category, organization_id')
-                .eq('id', session.user.id)
+                .eq('id', userId)
                 .single();
-            
             if (profile) {
                 setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
             }
-        }
+        })());
 
-        // Check subscription status
-        const subscription = await getSubscriptionStatus(session.user.id);
-        setSubscription(subscription);
+        jobs.push(getSubscriptionStatus(userId).then(setSubscription));
 
         // Platform admins can reach every feature and page, and are exempt
         // from subscription gates.
         if (!state.isPlatformAdmin) {
-            const { data: adminRow } = await supabase
-                .from('platform_admins')
-                .select('user_id')
-                .eq('user_id', session.user.id)
-                .maybeSingle();
-            setPlatformAdmin(!!adminRow);
+            jobs.push(ensurePlatformAdmin(userId).then(setPlatformAdmin));
         }
 
         // Footer links mirror the pages flagged in the admin console.
         if (!state.footerLinks.length) {
-            const { data: pages, error: pagesError } = await supabase
-                .from('platform_pages')
-                .select('slug, title')
-                .eq('in_footer', true)
-                .order('sort_order')
-                .order('slug');
-            setFooterLinks(pagesError ? DEFAULT_FOOTER_LINKS : (pages || []));
+            jobs.push((async () => {
+                const cached = readCache('kuikar:footer', FOOTER_CACHE_TTL);
+                if (cached) {
+                    setFooterLinks(cached);
+                    return;
+                }
+                const { data: pages, error: pagesError } = await supabase
+                    .from('platform_pages')
+                    .select('slug, title')
+                    .eq('in_footer', true)
+                    .order('sort_order')
+                    .order('slug');
+                const links = pagesError ? DEFAULT_FOOTER_LINKS : (pages || []);
+                setFooterLinks(links);
+                if (!pagesError) writeCache('kuikar:footer', links);
+            })());
         }
 
         // Load the tenant's branding once per session
-        if (state.organizationId) {
-            if (!state.organization) {
+        if (state.organizationId && !state.organization) {
+            jobs.push((async () => {
                 const { data: org } = await supabase
                     .from('organizations')
                     .select('name, app_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .eq('id', state.organizationId)
                     .single();
                 setOrganization(org);
-            }
-            applyBranding(state.organization);
+            })());
         }
+
+        await Promise.all(jobs);
+
+        if (state.organizationId) applyBranding(state.organization);
 
         // Hide pages whose feature is not enabled for this business
         const requiredFeature = FEATURE_ROUTES[path];
@@ -114,19 +163,19 @@ async function router() {
         }
 
         // Block POS if subscription expired
-        if (path === '#pos' && !state.isPlatformAdmin && !isSubscriptionActive(subscription)) {
+        if (path === '#pos' && !state.isPlatformAdmin && !isSubscriptionActive(state.subscriptionData)) {
             window.location.hash = '#payments';
             return;
         }
 
         // Block Forum if subscription expired
-        if (path === '#forum' && !state.isPlatformAdmin && !isSubscriptionActive(subscription)) {
+        if (path === '#forum' && !state.isPlatformAdmin && !isSubscriptionActive(state.subscriptionData)) {
             window.location.hash = '#payments';
             return;
         }
 
         if (path === '#login' || path === '/' || path === '#signup') {
-            if (state.user.role === 'manager' || state.user.role === 'admin') {
+            if (state.user && (state.user.role === 'manager' || state.user.role === 'admin')) {
                 window.location.hash = '#dashboard';
             } else {
                 window.location.hash = '#pos';
@@ -135,9 +184,9 @@ async function router() {
         }
 
         // Show warning modal if within 25 days of expiry
-        if (!state.isPlatformAdmin && isWithinWarningPeriod(subscription) && !warningShown) {
+        if (!state.isPlatformAdmin && isWithinWarningPeriod(state.subscriptionData) && !warningShown) {
             warningShown = true;
-            setTimeout(() => showExpiryWarningModal(subscription), 1500);
+            setTimeout(() => showExpiryWarningModal(state.subscriptionData), 1500);
         }
     } else {
         clearUser();
@@ -192,7 +241,7 @@ async function showExpiryWarningModal(subscription) {
                     Please renew to avoid service interruption.
                 </p>
                 <div style="display: flex; gap: 10px;">
-                    <button id="renew-now-btn" style="flex: 1; padding: 12px; background: #b8860b; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Renew Now</button>
+                    <button id="renew-now-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Renew Now</button>
                     <button id="later-btn" style="flex: 1; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Later</button>
                 </div>
             </div>

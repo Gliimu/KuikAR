@@ -1371,6 +1371,115 @@ app.post('/api/admin/queries/:id/delete', async (req, res) => {
   res.json({ message: 'Query deleted' });
 });
 
+// --- Direct support conversation between a business and the platform team ---
+// Rows live in platform_messages; sender_role separates "platform" replies from
+// "business" messages. Platform admins read every thread, members read their own.
+
+const SUPPORT_MESSAGE_MAX = 4000;
+
+app.get('/api/support/thread', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+
+  const admin = await isPlatformAdmin(caller.user.id);
+  const orgId = admin && req.query.org ? String(req.query.org) : caller.profile.organization_id;
+  if (!orgId) return res.status(400).json({ error: 'No business is linked to this account' });
+
+  const { data: organization } = await supabaseAdmin
+    .from('organizations')
+    .select('id, name, code')
+    .eq('id', orgId)
+    .maybeSingle();
+
+  const { data, error } = await supabaseAdmin
+    .from('platform_messages')
+    .select('id, body, created_at, sender_role, sender_name, read_at, platform_read_at')
+    .eq('organization_id', orgId)
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (error) return res.status(500).json({ error: error.message });
+
+  // Mark the thread as read for whoever opened it.
+  const unread = (data || []).filter(m =>
+    admin ? (m.sender_role !== 'platform' && !m.platform_read_at) : (m.sender_role === 'platform' && !m.read_at)
+  );
+  if (unread.length) {
+    await supabaseAdmin
+      .from('platform_messages')
+      .update({ [admin ? 'platform_read_at' : 'read_at']: new Date().toISOString() })
+      .in('id', unread.map(m => m.id));
+  }
+
+  res.json({ organization: organization || null, messages: data || [], as_admin: admin });
+});
+
+app.post('/api/support/messages', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+
+  const body = String(req.body?.body || '').trim().slice(0, SUPPORT_MESSAGE_MAX);
+  if (!body) return res.status(400).json({ error: 'Type a message first' });
+
+  const admin = await isPlatformAdmin(caller.user.id);
+  const orgId = admin && req.body?.org ? String(req.body.org) : caller.profile.organization_id;
+  if (!orgId) return res.status(400).json({ error: 'No business is linked to this account' });
+
+  const { data: me } = await supabaseAdmin
+    .from('profiles')
+    .select('full_name')
+    .eq('id', caller.user.id)
+    .maybeSingle();
+  const senderName = me?.full_name || caller.user.email || 'Member';
+
+  const now = new Date().toISOString();
+  const { data, error } = await supabaseAdmin
+    .from('platform_messages')
+    .insert({
+      organization_id: orgId,
+      body,
+      sender_role: admin ? 'platform' : 'business',
+      sender_name: senderName,
+      ...(admin ? { platform_read_at: now } : {})
+    })
+    .select('id, body, created_at, sender_role, sender_name')
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json(data);
+});
+
+app.get('/api/admin/support/threads', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('platform_messages')
+    .select('id, organization_id, body, created_at, sender_role, sender_name, platform_read_at, organizations(name, slug, code)')
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (error) return res.status(500).json({ error: error.message });
+
+  const threads = new Map();
+  for (const m of data || []) {
+    if (!m.organization_id) continue;
+    const existing = threads.get(m.organization_id) || {
+      organization_id: m.organization_id,
+      name: m.organizations?.name || m.organizations?.slug || 'Business',
+      code: m.organizations?.code || '',
+      last_body: m.body,
+      last_at: m.created_at,
+      last_sender: m.sender_role,
+      unread: 0
+    };
+    if (m.sender_role !== 'platform' && !m.platform_read_at) existing.unread += 1;
+    threads.set(m.organization_id, existing);
+  }
+
+  res.json([...threads.values()].sort((a, b) => new Date(b.last_at) - new Date(a.last_at)));
+});
+
 // Set a company's free trial length (from today)
 app.post('/api/admin/orgs/:id/trial', async (req, res) => {
   const caller = await getCaller(req);

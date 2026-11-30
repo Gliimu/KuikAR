@@ -81,10 +81,22 @@ function composeMessageModal(org) {
 const TABS = [
     { key: 'companies', label: 'Companies' },
     { key: 'team', label: 'Team' },
+    { key: 'messages', label: 'Messages' },
     { key: 'queries', label: 'Queries' },
     { key: 'pricing', label: 'Pricing' },
     { key: 'pages', label: 'Pages & Footer' }
 ];
+
+let threadPolling = null;
+
+function stopThreadPolling() {
+    if (threadPolling) {
+        clearInterval(threadPolling);
+        threadPolling = null;
+    }
+}
+
+window.addEventListener('hashchange', stopThreadPolling);
 
 export async function renderAdmin(container) {
     const allowed = await isPlatformAdmin();
@@ -116,10 +128,7 @@ export async function renderAdmin(container) {
                 </div>
             </header>
             <main class="main-content">
-                <div class="page-head">
-                    <h1 class="page-title">Console</h1>
-                    <p class="muted">Manage every business, its team, the support inbox and public pages.</p>
-                </div>
+                <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox and public pages.</p>
 
                 <nav class="seg-tabs" id="admin-tabs">
                     ${TABS.map((t, i) => `<button class="seg-btn ${i === 0 ? 'active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('')}
@@ -186,6 +195,27 @@ export async function renderAdmin(container) {
                                     </thead>
                                     <tbody id="members-table"></tbody>
                                 </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-panel hidden" data-panel="messages">
+                    <div class="two-col">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Conversations</h3>
+                                <button class="btn ghost sm" id="refresh-threads">Refresh</button>
+                            </div>
+                            <div id="threads-list" class="thread-list"><p class="muted">Loading...</p></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-head">
+                                <h3 id="thread-title">Select a business</h3>
+                                <button class="btn ghost sm" id="thread-refresh" style="display: none;">Refresh</button>
+                            </div>
+                            <div id="thread-view">
+                                <p class="muted">Pick a conversation on the left to read and reply.</p>
                             </div>
                         </div>
                     </div>
@@ -269,6 +299,11 @@ export async function renderAdmin(container) {
         document.querySelectorAll('.admin-panel').forEach(p => {
             p.classList.toggle('hidden', p.dataset.panel !== btn.dataset.tab);
         });
+        if (btn.dataset.tab !== 'messages') stopThreadPolling();
+        if (btn.dataset.tab === 'messages') {
+            loadThreads();
+            if (activeThreadOrg) openThread(activeThreadOrg);
+        }
     });
 
     function showTab(key) {
@@ -574,6 +609,122 @@ export async function renderAdmin(container) {
     }
     document.getElementById('refresh-queries').addEventListener('click', loadQueries);
 
+    let activeThreadOrg = null;
+
+    function threadChatRow(message, mine) {
+        const when = new Date(message.created_at).toLocaleString([], {
+            day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+        });
+        return `
+            <div class="chat-row ${mine ? 'mine' : ''}">
+                <div class="chat-bubble">${esc(message.body)}</div>
+                <div class="chat-meta">${esc(mine ? 'You' : (message.sender_name || 'Business'))} · ${when}</div>
+            </div>`;
+    }
+
+    async function loadThreads() {
+        const list = document.getElementById('threads-list');
+        if (!list) return;
+        try {
+            const threads = await api('/api/admin/support/threads');
+            if (!threads.length) {
+                list.innerHTML = '<p class="muted">No conversations yet. Managers start one from their Support page.</p>';
+                return;
+            }
+            list.innerHTML = threads.map(t => `
+                <button type="button" class="thread-item ${activeThreadOrg === t.organization_id ? 'active' : ''}" data-id="${t.organization_id}">
+                    <span style="display: flex; justify-content: space-between; gap: 8px; align-items: center;">
+                        <strong>${esc(t.name)}</strong>
+                        ${t.unread ? `<span class="thread-unread">${t.unread}</span>` : ''}
+                    </span>
+                    <span class="muted small">${t.last_sender === 'platform' ? 'You: ' : ''}${esc(String(t.last_body || '').slice(0, 48))}</span>
+                    <span class="muted small">${new Date(t.last_at).toLocaleString()}</span>
+                </button>`).join('');
+            list.querySelectorAll('.thread-item').forEach(btn => {
+                btn.addEventListener('click', () => openThread(btn.dataset.id));
+            });
+        } catch (error) {
+            list.innerHTML = `<p style="color: var(--danger);">${esc(error.message)}</p>`;
+        }
+    }
+
+    async function openThread(orgId) {
+        activeThreadOrg = orgId;
+        stopThreadPolling();
+        document.querySelectorAll('.thread-item').forEach(b => b.classList.toggle('active', b.dataset.id === orgId));
+        const view = document.getElementById('thread-view');
+        document.getElementById('thread-refresh').style.display = 'inline-flex';
+        view.innerHTML = '<p class="muted">Loading...</p>';
+        try {
+            const data = await api(`/api/support/thread?org=${encodeURIComponent(orgId)}`);
+            if (activeThreadOrg !== orgId || !document.getElementById('thread-view')) return;
+            document.getElementById('thread-title').innerText = data.organization?.name || 'Conversation';
+            renderThread(data.messages || []);
+            loadThreads();
+        } catch (error) {
+            view.innerHTML = `<p style="color: var(--danger);">${esc(error.message)}</p>`;
+        }
+    }
+
+    function renderThread(messages) {
+        const view = document.getElementById('thread-view');
+        view.innerHTML = `
+            <div id="admin-chat-log" class="chat-log">
+                ${messages.length
+                    ? messages.map(m => threadChatRow(m, m.sender_role === 'platform')).join('')
+                    : '<p class="muted">No messages yet.</p>'}
+            </div>
+            <form id="thread-reply-form" class="chat-compose">
+                <textarea id="thread-reply-input" rows="2" maxlength="4000" placeholder="Reply to this business..." required></textarea>
+                <button type="submit" class="btn primary">Send</button>
+            </form>`;
+
+        const log = document.getElementById('admin-chat-log');
+        log.scrollTop = log.scrollHeight;
+
+        document.getElementById('thread-reply-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('thread-reply-input');
+            const body = input.value.trim();
+            if (!body || !activeThreadOrg) return;
+            const button = e.target.querySelector('button[type="submit"]');
+            button.disabled = true;
+            try {
+                await api('/api/support/messages', {
+                    method: 'POST',
+                    body: JSON.stringify({ org: activeThreadOrg, body })
+                });
+                await openThread(activeThreadOrg);
+            } catch (error) {
+                await showModal(error.message);
+                button.disabled = false;
+            }
+        });
+
+        threadPolling = setInterval(async () => {
+            const panel = document.querySelector('[data-panel="messages"]');
+            const input = document.getElementById('thread-reply-input');
+            if (!panel || panel.classList.contains('hidden') || !activeThreadOrg) return;
+            if (input && input.value.trim()) return;
+            try {
+                const data = await api(`/api/support/thread?org=${encodeURIComponent(activeThreadOrg)}`);
+                const logNow = document.getElementById('admin-chat-log');
+                if (!logNow) return;
+                logNow.innerHTML = (data.messages || []).length
+                    ? data.messages.map(m => threadChatRow(m, m.sender_role === 'platform')).join('')
+                    : '<p class="muted">No messages yet.</p>';
+                logNow.scrollTop = logNow.scrollHeight;
+            } catch {
+                /* transient network error */
+            }
+        }, 15000);
+    }
+
+    document.getElementById('refresh-threads').addEventListener('click', loadThreads);
+    document.getElementById('thread-refresh').addEventListener('click', () => {
+        if (activeThreadOrg) openThread(activeThreadOrg);
+    });
+
     async function loadSettings() {
         try {
             const settings = await api('/api/admin/settings');
@@ -677,8 +828,5 @@ export async function renderAdmin(container) {
     });
 
     await loadOrgs();
-    await loadMembers();
-    await loadSettings();
-    await loadPages();
-    await loadQueries();
+    await Promise.all([loadMembers(), loadSettings(), loadPages(), loadQueries(), loadThreads()]);
 }

@@ -14,16 +14,47 @@ const PRICING = {
   annual: { amount: 407300, duration_days: 365, label: 'Annual (1 year)' }
 };
 
-export async function getSubscriptionStatus(userId) {
+const cacheKey = (userId) => `kuikar:sub:${userId}`;
+const CACHE_TTL = 60 * 1000;
+
+export async function getSubscriptionStatus(userId, { force = false } = {}) {
+  if (!userId) return null;
+
+  if (!force) {
+    try {
+      const raw = sessionStorage.getItem(cacheKey(userId));
+      if (raw) {
+        const { at, data } = JSON.parse(raw);
+        if (Date.now() - at < CACHE_TTL) return data;
+      }
+    } catch {
+      /* ignore malformed cache */
+    }
+  }
+
   try {
     const response = await fetch(`${BACKEND_URL}/api/subscription/${userId}`, {
-    headers: await authHeader()
-  });
+      headers: await authHeader()
+    });
     const data = await response.json();
+    try {
+      sessionStorage.setItem(cacheKey(userId), JSON.stringify({ at: Date.now(), data }));
+    } catch {
+      /* storage full or unavailable */
+    }
     return data;
   } catch (error) {
     console.error('Error fetching subscription:', error);
     return null;
+  }
+}
+
+export function clearSubscriptionCache(userId) {
+  if (userId) sessionStorage.removeItem(cacheKey(userId));
+  else {
+    Object.keys(sessionStorage)
+      .filter(k => k.startsWith('kuikar:sub:'))
+      .forEach(k => sessionStorage.removeItem(k));
   }
 }
 

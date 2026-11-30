@@ -56,7 +56,7 @@ export async function renderForum(container) {
                 overflow-wrap: break-word;
             }
             .message-mine {
-                background: var(--button-bg, #6B4A2B);
+                background: var(--button-bg, #0E5D52);
                 color: white;
                 margin-left: auto;
                 border-bottom-right-radius: 4px;
@@ -105,7 +105,7 @@ export async function renderForum(container) {
             }
             .send-btn {
                 padding: 12px 24px;
-                background: var(--button-bg, #6B4A2B);
+                background: var(--button-bg, #0E5D52);
                 color: white;
                 border: none;
                 border-radius: 8px;

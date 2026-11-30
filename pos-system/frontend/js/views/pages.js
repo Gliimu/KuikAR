@@ -18,7 +18,6 @@ export function renderInfoPage(container, { slug, navKey, heading }) {
 async function renderPage(container, slug, navKey, heading) {
     const user = state.user || { name: 'Guest', role: 'manager' };
 
-    let title = heading;
     let content = 'This page has not been written yet.';
     const { data } = await supabase
         .from('platform_pages')
@@ -26,11 +25,11 @@ async function renderPage(container, slug, navKey, heading) {
         .eq('slug', slug)
         .maybeSingle();
     if (data) {
-        title = data.title || heading;
         content = data.content || content;
     }
 
-    const showQueryForm = slug === 'support';
+    const isSupport = slug === 'support';
+    const signedIn = !!state.user;
 
     container.innerHTML = `
         <div class="app-layout">
@@ -47,19 +46,30 @@ async function renderPage(container, slug, navKey, heading) {
                 </div>
             </header>
             <main class="main-content">
-                <div class="page-head">
-                    <h1 class="page-title">${esc(title)}</h1>
-                </div>
                 <div class="card prose-card">
                     <div class="prose">${esc(content)}</div>
                 </div>
 
-                ${showQueryForm ? `
+                ${isSupport && signedIn ? `
+                <div class="card support-chat-card">
+                    <div class="card-head">
+                        <h3>Message KuikAR directly</h3>
+                        <button class="btn ghost sm" id="support-chat-refresh">Refresh</button>
+                    </div>
+                    <p class="muted small" style="margin-bottom: 14px;">A private conversation with the KuikAR team. Replies appear here — no need to email.</p>
+                    <div id="support-chat-log" class="chat-log"><p class="muted">Loading...</p></div>
+                    <form id="support-chat-form" class="chat-compose">
+                        <textarea id="support-chat-input" rows="2" maxlength="4000" placeholder="Write to KuikAR support..." required></textarea>
+                        <button type="submit" class="btn primary">Send</button>
+                    </form>
+                </div>` : ''}
+
+                ${isSupport && !signedIn ? `
                 <div class="card" style="margin-top: 20px;">
                     <h3 style="margin-bottom: 6px;">Send us a message</h3>
                     <p class="muted" style="font-size: 13px; margin-bottom: 16px;">Questions, feedback or a problem to report? We read every message.</p>
                     <form id="query-form" class="stack-form">
-                        <label>Your name<input type="text" id="query-name" value="${esc(user.name !== 'Guest' ? user.name : '')}" required></label>
+                        <label>Your name<input type="text" id="query-name" required></label>
                         <label>Email or phone (optional)<input type="text" id="query-contact" placeholder="How should we reach you?"></label>
                         <label>Message<textarea id="query-message" rows="5" placeholder="Tell us what you need" required></textarea></label>
                         <button type="submit" class="btn primary">Send message</button>
@@ -107,4 +117,92 @@ async function renderPage(container, slug, navKey, heading) {
             button.disabled = false;
         });
     }
+
+    if (document.getElementById('support-chat-form')) {
+        setupSupportChat();
+    }
+}
+
+async function supportRequest(path, options = {}) {
+    const { data: { session } } = await supabase.auth.getSession();
+    const response = await fetch(`${BACKEND_URL}${path}`, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
+        }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Request failed');
+    return data;
+}
+
+let supportChatTimer = null;
+
+function stopSupportChatPolling() {
+    if (supportChatTimer) {
+        clearInterval(supportChatTimer);
+        supportChatTimer = null;
+    }
+}
+
+window.addEventListener('hashchange', stopSupportChatPolling);
+
+function chatRow(message, mine) {
+    const when = new Date(message.created_at).toLocaleString([], {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+    });
+    return `
+        <div class="chat-row ${mine ? 'mine' : ''}">
+            <div class="chat-bubble">${esc(message.body)}</div>
+            <div class="chat-meta">${esc(mine ? 'You' : (message.sender_name || 'KuikAR'))} · ${when}</div>
+        </div>`;
+}
+
+function setupSupportChat() {
+    const log = document.getElementById('support-chat-log');
+    const form = document.getElementById('support-chat-form');
+    const input = document.getElementById('support-chat-input');
+    const refresh = document.getElementById('support-chat-refresh');
+    stopSupportChatPolling();
+
+    const load = async () => {
+        try {
+            const data = await supportRequest('/api/support/thread');
+            if (!document.getElementById('support-chat-log')) return;
+            const messages = data.messages || [];
+            log.innerHTML = messages.length
+                ? messages.map(m => chatRow(m, m.sender_role === 'business')).join('')
+                : '<p class="muted">No messages yet. Say hello — we usually reply within a day.</p>';
+            log.scrollTop = log.scrollHeight;
+        } catch (error) {
+            log.innerHTML = `<p style="color: var(--danger);">${esc(error.message)}</p>`;
+        }
+    };
+
+    refresh.addEventListener('click', load);
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+            await supportRequest('/api/support/messages', {
+                method: 'POST',
+                body: JSON.stringify({ body: text })
+            });
+            input.value = '';
+            await load();
+        } catch (error) {
+            await showModal('Could not send: ' + error.message);
+        }
+        button.disabled = false;
+    });
+
+    load();
+    supportChatTimer = setInterval(() => {
+        if (window.location.hash === '#support') load();
+    }, 15000);
 }
