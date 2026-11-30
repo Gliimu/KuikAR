@@ -3,6 +3,8 @@ import { setUser } from '../state.js';
 import { showModal } from '../utils/modal.js';
 import { supabase } from '../config/supabaseClient.js';
 
+const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
+
 export function renderLogin(container) {
     container.innerHTML = `
         <div class="login-container">
@@ -14,6 +16,10 @@ export function renderLogin(container) {
                 </div>
                 
                 <form id="login-form" class="login-form">
+                    <div class="input-group">
+                        <label>Business name or code</label>
+                        <input type="text" id="business" class="login-input" placeholder="e.g. Gliimu Stores or 4821" required>
+                    </div>
                     <div class="input-group">
                         <label>Username</label>
                         <input type="text" id="username" class="login-input" placeholder="Enter your username" required>
@@ -35,12 +41,23 @@ export function renderLogin(container) {
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const business = document.getElementById('business').value.trim();
         const rawUsername = document.getElementById('username').value.trim().toLowerCase().replace(/\s+/g, '');
         const password = document.getElementById('password').value;
-        
-        const fakeEmail = `${rawUsername}@ramsypos.app`;
 
         try {
+            let localPart = rawUsername;
+            const lookup = await fetch(`${BACKEND_URL}/api/resolve-org`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ business })
+            });
+            const result = await lookup.json();
+            if (!lookup.ok) throw new Error(result.error || 'Business not found');
+            if (result.namespace) localPart = `${result.namespace}.${rawUsername}`;
+
+            const fakeEmail = `${localPart}@ramsypos.app`;
+
             const { data, error } = await supabase.auth.signInWithPassword({
                 email: fakeEmail,
                 password: password,

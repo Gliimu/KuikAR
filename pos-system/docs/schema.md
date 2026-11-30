@@ -1,14 +1,14 @@
 # KuikAR schema
 
-Supabase project: `ertymkcoktyxgixgecjk`. Auth is username-based: the login form turns
-`username` into `<username>@ramsypos.app` (kept as an internal-only domain so existing
-users keep working).
+Supabase project: `ertymkcoktyxgixgecjk`. Auth is username-based: the login form takes a
+business name or 4-digit business code plus a username and maps it to a namespaced
+`@ramsypos.app` address (internal-only domain, so existing users keep working).
 
 ## Tables
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `organizations` | id, name, slug, app_name, logo_url, primary_color, plan, status | Tenant record. Every org defaults to KuikAR branding. |
+| `organizations` | id, name, slug, code, app_name, logo_url, primary_color, layout, receipt_design, address, phone, plan, status | Tenant record + branding. `code` is a unique 4-digit business ID. Every org defaults to KuikAR branding. |
 | `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), category, organization_id | One row per user. |
 | `items` | id, name, price, category, image_url, organization_id | Inventory. |
 | `sales` | id, attendant_name, total_amount, items (jsonb), organization_id, created_at | Insert-only from the app; dashboard reads. |
@@ -19,6 +19,25 @@ users keep working).
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
 and storage RLS enforces it (migration 003). Older objects at the bucket root remain
 readable and are left untouched.
+
+## Logins
+
+Usernames are unique per business, not globally. Accounts are stored as
+`<business-slug>.<username>@ramsypos.app` (e.g. `gliimu-stores.tunde@ramsypos.app`);
+the default KuikAR tenant keeps the plain `<username>@ramsypos.app` form so existing
+accounts sign in unchanged. The sign-in form requires a business name or code;
+`POST /api/resolve-org` resolves it (exact name, slug, or 4-digit code) into the
+namespace. Every business gets a unique 4-digit `code` at signup; it is shown after
+signup, in Settings, and in the manager's "user created" message, and stands in as the
+displayed business name until the owner enters a real one.
+
+## Branding
+
+Settings → Business Branding (managers/admins) edits name, app name, logo, brand color,
+layout preset (classic/compact), receipt design (classic/minimal), and receipt
+address/phone. The logo is uploaded to `item_images` under `org/{id}/brand_*`. The app
+applies the app name, logo, and `--primary` color on load; receipts are rendered per
+tenant instead of using KuikAR's hardcoded details.
 
 ## Tenant isolation
 
@@ -46,11 +65,14 @@ that is why backend writes must set `organization_id` in code.
    frontend is deployed.
 5. `migrations/004_platform_admins.sql` — platform admin table; seed your own user with
    the SQL snippet inside the file. Managers can only edit branding columns on their org.
+6. `migrations/005_org_branding_and_code.sql` — 4-digit business codes, layout/receipt
+   presets, receipt address/phone; business name becomes nullable (code is the fallback
+   display name). Safe to run before deploy; existing orgs get random codes.
 
 ## Known gaps
 
-- User-admin endpoints now require a manager/admin JWT and operate only inside the
-  caller's organization (done 2026-11-30).
 - One shared default password for all new users; replace with per-user invitations.
 - Paystack webhook signature check is still disabled.
-- Storage bucket `item_images` is not org-scoped yet.
+- Run migration 003 to org-scope `item_images`; until then uploads are not tenant-isolated.
+- Brand color reaches CSS via `--primary`, but some JS still hardcodes the old gold
+  `#b8860b` (finish with the KuikAR logo/font branding pass).

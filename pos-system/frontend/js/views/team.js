@@ -18,6 +18,22 @@ export async function renderTeam(container) {
     const user = state.user || { name: 'Guest', role: 'manager' };
     let team = await getTeam();
 
+    let orgSlug = null;
+    if (state.organizationId) {
+        const { data: org } = await supabase
+            .from('organizations')
+            .select('slug')
+            .eq('id', state.organizationId)
+            .single();
+        orgSlug = org?.slug || null;
+    }
+
+    function displayUsername(email) {
+        const local = (email || '').split('@')[0];
+        const prefix = orgSlug ? `${orgSlug}.` : '';
+        return prefix && local.startsWith(prefix) ? local.slice(prefix.length) : local;
+    }
+
     container.innerHTML = `
         <div class="app-layout">
             <aside class="sidebar">
@@ -178,7 +194,7 @@ export async function renderTeam(container) {
         tbody.innerHTML = teamArray.map(m => `
             <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 10px; color: var(--text);">${m.full_name || 'N/A'}</td>
-                <td style="padding: 10px; color: var(--text);">${m.email.replace('@ramsypos.app', '')}</td>
+                <td style="padding: 10px; color: var(--text);">${displayUsername(m.email)}</td>
                 <td style="padding: 10px; color: var(--text); text-transform: capitalize;">${m.role.replace('_', ' ')}</td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">
                     <button class="icon-btn edit-btn" data-id="${m.id}" title="Edit User" style="display: inline-flex; vertical-align: middle; margin-right: 5px;">${editIcon}</button>

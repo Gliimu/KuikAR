@@ -91,8 +91,8 @@ export async function renderAdmin(container) {
 
             tbody.innerHTML = orgs.map(o => `
                 <tr style="border-bottom: 1px solid var(--border);">
-                    <td style="padding: 10px; color: var(--text);">${o.name}</td>
-                    <td style="padding: 10px; color: var(--text-muted);">${o.slug}</td>
+                    <td style="padding: 10px; color: var(--text);">${o.name || `Business ${o.code || ''}`}</td>
+                    <td style="padding: 10px; color: var(--text-muted);">${o.slug}<br><span style="font-size: 12px;">#${o.code || '—'}</span></td>
                     <td style="padding: 10px; color: var(--text); text-transform: capitalize;">${o.plan}</td>
                     <td style="padding: 10px; color: ${o.status === 'active' ? '#16a34a' : 'var(--danger)'}; text-transform: capitalize;">${o.status}</td>
                     <td style="padding: 10px; color: var(--text);">${o.member_count}</td>

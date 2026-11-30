@@ -1,11 +1,17 @@
 // sidebar.js
+import { state } from '../state.js';
+import { brandingOf } from '../utils/theme.js';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export function getSidebar(activePage, userRole, subscriptionActive = true) {
     const svg = (path) => `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${path}</svg>`;
+    const brand = brandingOf(state.organization);
     
     return `
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; padding-left: 5px;">
-            <img src="assets/logo.png" alt="KuikAR" style="height: 40px;">
-            <span style="font-family: 'Arial', sans-serif; font-weight: bold; font-size: 24px; color: #b8860b;">P.O.S.</span>
+            <img src="${esc(brand.logoUrl)}" alt="${esc(brand.appName)}" style="height: 40px; max-width: 90px; object-fit: contain;">
+            <span style="font-family: 'Arial', sans-serif; font-weight: bold; font-size: 20px; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(brand.appName)}</span>
         </div>
         
         <div class="nav-item ${activePage === 'dashboard' ? 'active' : ''}" onclick="window.location.hash='#dashboard'">

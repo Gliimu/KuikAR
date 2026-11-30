@@ -61,6 +61,40 @@ function signupRateLimited(ip) {
   return attempts.length > 5;
 }
 
+// Usernames are unique per business: "tunde" in Gliimu Stores maps to
+// gliimu-stores.tunde@ramsypos.app. The default KuikAR tenant keeps the
+// plain form so existing logins are untouched.
+const DEFAULT_ORG_SLUG = 'kuikar';
+
+function orgLoginLocalPart(slug, username) {
+  return slug === DEFAULT_ORG_SLUG ? username : `${slug}.${username}`;
+}
+
+// Every business gets a unique 4-digit code; it identifies the business at
+// login and is shown as its ID until a business name is set.
+async function generateOrgCode() {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const candidate = String(1000 + Math.floor(Math.random() * 9000));
+    const { data } = await supabaseAdmin
+      .from('organizations')
+      .select('id')
+      .eq('code', candidate)
+      .maybeSingle();
+    if (!data) return candidate;
+  }
+  throw new Error('Could not allocate a business code');
+}
+
+const resolveAttempts = new Map();
+
+function resolveRateLimited(ip) {
+  const now = Date.now();
+  const attempts = (resolveAttempts.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  attempts.push(now);
+  resolveAttempts.set(ip, attempts);
+  return attempts.length > 20;
+}
+
 const DEFAULT_PASSWORD = 'Kuikar4u&me';
 
 // Pricing Constants
@@ -101,9 +135,22 @@ app.post('/api/create-user', async (req, res) => {
   }
 
   const organizationId = caller.profile.organization_id;
+  const localName = username.toLowerCase().replace(/\s+/g, '');
+  if (!/^[a-z0-9._-]{2,32}$/.test(localName)) {
+    return res.status(400).json({ error: 'Username can only use letters, numbers, dots, dashes and underscores' });
+  }
 
   try {
-    const fakeEmail = `${username.toLowerCase().replace(/\s+/g, '')}@ramsypos.app`;
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('slug, code')
+      .eq('id', organizationId)
+      .single();
+    if (!org) {
+      return res.status(400).json({ error: 'Your account is not linked to a business' });
+    }
+
+    const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}@ramsypos.app`;
 
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: fakeEmail,
@@ -149,8 +196,11 @@ app.post('/api/create-user', async (req, res) => {
 
     if (subError) throw subError;
 
+    const businessNote = org.slug === DEFAULT_ORG_SLUG
+      ? ''
+      : `, business code: ${org.code}`;
     res.status(200).json({ 
-      message: `User created! They can log in with username: ${username} and password: ${DEFAULT_PASSWORD}` 
+      message: `User created! They can log in with username: ${localName}${businessNote} and password: ${DEFAULT_PASSWORD}` 
     });
   } catch (error) {
     console.error('Error creating user:', error);
@@ -587,6 +637,49 @@ app.post('/api/delete-user', async (req, res) => {
 // PUBLIC SIGNUP
 // =========================================
 
+// Turns a typed business name or code into the login namespace
+app.post('/api/resolve-org', async (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip;
+  if (resolveRateLimited(ip)) {
+    return res.status(429).json({ error: 'Too many attempts. Try again later.' });
+  }
+
+  const raw = String((req.body || {}).business || '').trim();
+  if (!raw) return res.status(400).json({ error: 'Enter your business name or code' });
+
+  const isCode = /^\d{4}$/.test(raw);
+  const slugified = raw.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const namePattern = raw.replace(/[%_\\]/g, '');
+
+  try {
+    let { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('*')
+      .eq(isCode ? 'code' : 'slug', isCode ? raw : slugified)
+      .maybeSingle();
+
+    if (!org && !isCode && namePattern) {
+      const { data: rows } = await supabaseAdmin
+        .from('organizations')
+        .select('*')
+        .ilike('name', namePattern)
+        .limit(1);
+      org = rows && rows[0];
+    }
+
+    if (!org) return res.status(404).json({ error: 'No business found with that name or code' });
+
+    res.json({
+      slug: org.slug,
+      code: org.code || null,
+      namespace: org.slug === DEFAULT_ORG_SLUG ? null : org.slug
+    });
+  } catch (error) {
+    console.error('Resolve org error:', error);
+    res.status(500).json({ error: 'Could not look up that business' });
+  }
+});
+
 // Creates an organization and its first manager
 app.post('/api/signup', async (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip;
@@ -627,14 +720,14 @@ app.post('/api/signup', async (req, res) => {
 
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .insert({ name: business_name, slug, plan: 'trial', status: 'active' })
+      .insert({ name: business_name, slug, code: await generateOrgCode(), plan: 'trial', status: 'active' })
       .select()
       .single();
     if (orgError) throw orgError;
     orgId = org.id;
 
     const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
-      email: `${uname}@ramsypos.app`,
+      email: `${orgLoginLocalPart(slug, uname)}@ramsypos.app`,
       password,
       email_confirm: true,
       user_metadata: {
@@ -668,7 +761,12 @@ app.post('/api/signup', async (req, res) => {
     });
     if (subError) throw subError;
 
-    res.status(200).json({ message: 'Business account created', username: uname });
+    res.status(200).json({
+      message: `Business account created. Business code: ${org.code}`,
+      username: uname,
+      slug,
+      code: org.code
+    });
   } catch (error) {
     if (createdUserId) {
       try { await supabaseAdmin.auth.admin.deleteUser(createdUserId); } catch (e) { /* ignore cleanup errors */ }
@@ -678,7 +776,7 @@ app.post('/api/signup', async (req, res) => {
     }
     console.error('Signup error:', error);
     const taken = /already registered|already exists/i.test(error.message || '');
-    res.status(400).json({ error: taken ? 'That username is taken' : 'Could not create the account' });
+    res.status(400).json({ error: taken ? 'That username is already used in this business' : 'Could not create the account' });
   }
 });
 

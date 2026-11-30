@@ -68,3 +68,11 @@
     margin-right: 10px;
     flex-shrink: 0;
 }
+
+.layout-compact .app-layout {
+    grid-template-columns: 200px 1fr;
+}
+
+.layout-compact .sidebar {
+    padding: 0.75rem;
+}

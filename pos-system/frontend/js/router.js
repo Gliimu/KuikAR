@@ -11,7 +11,8 @@ import { renderSupport } from './views/support.js';
 import { renderForum, resetUnreadCount } from './views/forum.js';
 import { renderSignup } from './views/signup.js';
 import { renderAdmin } from './views/admin.js';
-import { state, setUser, clearUser, setSubscription } from './state.js';
+import { state, setUser, setOrganization, clearUser, setSubscription } from './state.js';
+import { applyBranding } from './utils/theme.js';
 import { supabase } from './config/supabaseClient.js';
 import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilExpiry } from './utils/subscription.js';
 
@@ -54,6 +55,19 @@ async function router() {
         // Check subscription status
         const subscription = await getSubscriptionStatus(session.user.id);
         setSubscription(subscription);
+
+        // Load the tenant's branding once per session
+        if (state.organizationId) {
+            if (!state.organization) {
+                const { data: org } = await supabase
+                    .from('organizations')
+                    .select('name, app_name, code, logo_url, primary_color, layout, receipt_design, address, phone')
+                    .eq('id', state.organizationId)
+                    .single();
+                setOrganization(org);
+            }
+            applyBranding(state.organization);
+        }
 
         // Block POS if subscription expired
         if (path === '#pos' && !isSubscriptionActive(subscription)) {

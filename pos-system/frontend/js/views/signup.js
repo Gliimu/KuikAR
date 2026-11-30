@@ -27,6 +27,7 @@ export function renderSignup(container) {
                     <div class="input-group">
                         <label>Username</label>
                         <input type="text" id="signup-username" class="login-input" placeholder="e.g. gloria" required>
+                        <small style="color: var(--text-muted); font-size: 12px;">Only needs to be unique inside your business.</small>
                     </div>
                     <div class="input-group">
                         <label>Password</label>
@@ -63,7 +64,7 @@ export function renderSignup(container) {
             if (!response.ok) throw new Error(result.error || 'Signup failed');
 
             const { data, error } = await supabase.auth.signInWithPassword({
-                email: `${username}@ramsypos.app`,
+                email: `${result.slug}.${username}@ramsypos.app`,
                 password
             });
             if (error) throw error;
@@ -76,6 +77,7 @@ export function renderSignup(container) {
             if (profileError) throw profileError;
 
             setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
+            await showModal(`Business created! Your business code is ${result.code} - enter it (or your business name) with your username when signing in.`);
             window.location.hash = '#dashboard';
         } catch (error) {
             await showModal('Could not create account: ' + error.message);

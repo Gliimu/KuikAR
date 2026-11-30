@@ -1,11 +1,17 @@
 // settings.js
-import { state, clearUser } from '../state.js';
+import { state, clearUser, setOrganization } from '../state.js';
 import { getSidebar } from '../layouts/sidebar.js';
 import { supabase } from '../config/supabaseClient.js';
 import { showModal } from '../utils/modal.js';
+import { brandingOf, applyBranding } from '../utils/theme.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function renderSettings(container) {
     const user = state.user || { name: 'Guest', role: 'pos_attendant' };
+    const org = state.organization;
+    const brand = brandingOf(org);
+    const canBrand = user.role === 'manager' || user.role === 'admin';
 
     const isDarkMode = localStorage.getItem('darkMode') === 'true';
 
@@ -25,7 +31,37 @@ export function renderSettings(container) {
             </header>
             <main class="main-content">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                    
+                    ${canBrand ? `
+                    <div style="grid-column: 1 / -1; background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                        <h3 style="margin-bottom: 6px;">Business Branding</h3>
+                        <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">
+                            Business ID: <strong>${esc(brand.code || 'not assigned')}</strong> — your team enters this code (or your business name) with their username at sign-in.
+                        </p>
+                        <form id="branding-form" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <input type="text" id="brand-name" placeholder="Business name" value="${esc(org?.name || '')}">
+                            <input type="text" id="brand-app-name" placeholder="App name shown in the app" value="${esc(org?.app_name || '')}">
+                            <label style="display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 14px;">
+                                Brand color
+                                <input type="color" id="brand-color" value="${esc(brand.primaryColor)}" style="width: 50px; height: 32px; padding: 0; border: none; background: none;">
+                            </label>
+                            <select id="brand-layout">
+                                <option value="classic" ${brand.layout === 'classic' ? 'selected' : ''}>Layout: Classic</option>
+                                <option value="compact" ${brand.layout === 'compact' ? 'selected' : ''}>Layout: Compact</option>
+                            </select>
+                            <select id="brand-receipt">
+                                <option value="classic" ${brand.receiptDesign === 'classic' ? 'selected' : ''}>Receipt: Classic</option>
+                                <option value="minimal" ${brand.receiptDesign === 'minimal' ? 'selected' : ''}>Receipt: Minimal</option>
+                            </select>
+                            <input type="text" id="brand-address" placeholder="Address on receipts" value="${esc(brand.address)}">
+                            <input type="text" id="brand-phone" placeholder="Phone on receipts" value="${esc(brand.phone)}">
+                            <label style="display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 14px;">
+                                <img id="brand-logo-preview" src="${esc(brand.logoUrl)}" alt="logo" style="height: 40px; max-width: 90px; object-fit: contain; background: white; border-radius: 6px; padding: 4px;">
+                                <input type="file" id="brand-logo" accept="image/*">
+                            </label>
+                            <button type="submit" style="grid-column: 1 / -1;">Save branding</button>
+                        </form>
+                    </div>` : ''}
+
                     <div style="background: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                         <h3 style="margin-bottom: 20px;">Change Password</h3>
                         <form id="update-password-form" style="display: flex; flex-direction: column; gap: 15px;">
@@ -99,4 +135,65 @@ export function renderSettings(container) {
             await showModal('Error updating password: ' + error.message);
         }
     });
+
+    if (canBrand) {
+        document.getElementById('brand-logo').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) document.getElementById('brand-logo-preview').src = URL.createObjectURL(file);
+        });
+
+        document.getElementById('branding-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const orgId = state.organizationId;
+            if (!orgId) return showModal('No business is linked to this account');
+
+            const button = e.target.querySelector('button[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Saving...';
+
+            try {
+                const updates = {
+                    name: document.getElementById('brand-name').value.trim() || null,
+                    app_name: document.getElementById('brand-app-name').value.trim() || null,
+                    primary_color: document.getElementById('brand-color').value,
+                    layout: document.getElementById('brand-layout').value,
+                    receipt_design: document.getElementById('brand-receipt').value,
+                    address: document.getElementById('brand-address').value.trim() || null,
+                    phone: document.getElementById('brand-phone').value.trim() || null
+                };
+
+                const file = document.getElementById('brand-logo').files[0];
+                if (file) {
+                    if (!file.type.startsWith('image/')) throw new Error('Choose an image file for the logo');
+                    const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+                    const path = `org/${orgId}/brand_${Date.now()}.${ext}`;
+                    const { error: uploadError } = await supabase.storage
+                        .from('item_images')
+                        .upload(path, file);
+                    if (uploadError) throw uploadError;
+                    const { data: urlData } = supabase.storage
+                        .from('item_images')
+                        .getPublicUrl(path);
+                    updates.logo_url = urlData.publicUrl;
+                }
+
+                const { data: updated, error } = await supabase
+                    .from('organizations')
+                    .update(updates)
+                    .eq('id', orgId)
+                    .select('name, app_name, code, logo_url, primary_color, layout, receipt_design, address, phone')
+                    .single();
+                if (error) throw error;
+
+                setOrganization(updated);
+                applyBranding(updated);
+                await showModal('Branding saved!');
+                renderSettings(container);
+            } catch (error) {
+                await showModal('Could not save branding: ' + error.message);
+                button.disabled = false;
+                button.textContent = 'Save branding';
+            }
+        });
+    }
 }

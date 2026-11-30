@@ -1,8 +1,13 @@
 // print.js
+import { state } from '../state.js';
+import { brandingOf } from '../utils/theme.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function printReceipt(cart, total, attendantName, modeOfPayment) {
     const date = new Date().toLocaleString();
-    
+    const brand = brandingOf(state.organization);
+
     let itemsHTML = '';
     cart.forEach(item => {
         itemsHTML += `
@@ -15,10 +20,10 @@ export function printReceipt(cart, total, attendantName, modeOfPayment) {
 
     const headerHTML = `
         <div class="receipt-header">
-            <img src="assets/logo.png" alt="KuikAR">
-            <h2 style="margin: 0; font-size: 18px;">KuikAR</h2>
-            <p style="margin: 2px 0;">Maitama 2, Berger Quarry Road, Mpape, Abuja</p>
-            <p style="margin: 2px 0;">Tel: +2349 06155 5082</p>
+            <img src="${esc(brand.logoUrl)}" alt="${esc(brand.appName)}">
+            <h2 style="margin: 0; font-size: 18px;">${esc(brand.appName)}</h2>
+            ${brand.address ? `<p style="margin: 2px 0;">${esc(brand.address)}</p>` : ''}
+            ${brand.phone ? `<p style="margin: 2px 0;">Tel: ${esc(brand.phone)}</p>` : ''}
             <p style="margin: 5px 0 0 0;">${date}</p>
         </div>
     `;
@@ -67,11 +72,12 @@ export function printReceipt(cart, total, attendantName, modeOfPayment) {
 
     // Combine and inject
     const printArea = document.getElementById('print-area');
+    printArea.className = `receipt-design-${brand.receiptDesign}`;
     printArea.innerHTML = customerCopy + attendantCopy;
-    
+
     // Trigger print
     window.print();
-    
+
     // Clear print area
     printArea.innerHTML = '';
 }
