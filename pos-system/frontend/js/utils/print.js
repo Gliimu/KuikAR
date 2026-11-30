@@ -4,7 +4,7 @@ import { brandingOf } from '../utils/theme.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function printReceipt(cart, total, attendantName, modeOfPayment) {
+export function printReceipt(cart, total, attendantName, modeOfPayment, paymentNote) {
     const date = new Date().toLocaleString();
     const brand = brandingOf(state.organization);
 
@@ -40,7 +40,8 @@ export function printReceipt(cart, total, attendantName, modeOfPayment) {
             <span>₦${total.toLocaleString()}</span>
         </div>
         <div style="text-align: center; margin-bottom: 15px;">
-            <p style="margin: 0;">Payment Method: ${modeOfPayment}</p>
+            <p style="margin: 0;">Payment Method: ${esc(modeOfPayment)}</p>
+            ${paymentNote ? `<p style="margin: 2px 0;">Note: ${esc(paymentNote)}</p>` : ''}
         </div>
     `;
 

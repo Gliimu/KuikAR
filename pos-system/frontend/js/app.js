@@ -38,3 +38,11 @@ function setupMobileNav() {
 }
 
 setupMobileNav();
+
+// The name in the top-right corner opens the profile page (and its sign-in
+// QR code). Delegated so every view gets it without changing its markup.
+document.addEventListener('click', (e) => {
+    if (e.target.closest('.topbar-user > span')) {
+        window.location.hash = '#profile';
+    }
+});

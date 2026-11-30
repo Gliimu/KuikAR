@@ -157,7 +157,10 @@ body.dark-mode .topbar {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    cursor: pointer;
 }
+
+.topbar-user > span:hover { color: var(--primary); }
 
 /* =========================================
    Main content

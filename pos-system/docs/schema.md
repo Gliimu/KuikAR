@@ -11,7 +11,7 @@ business name or 4-digit business code plus a username and maps it to a namespac
 | `organizations` | id, name, slug, code, app_name, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. Every org defaults to KuikAR branding and the default feature set. |
 | `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id | One row per user. `job_title`/`department` are labels copied from `org_options`. |
 | `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
-| `sales` | id, attendant_name, total_amount, items (jsonb), organization_id, created_at | Insert-only from the app; dashboard reads. |
+| `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others". |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 | `platform_admins` | user_id | Platform-level operators (you); manages orgs via `#admin`. |

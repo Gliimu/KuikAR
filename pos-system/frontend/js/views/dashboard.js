@@ -61,7 +61,7 @@ export async function renderDashboard(container) {
                         </select>
                         <input type="date" id="date-filter" class="filter-btn" style="cursor: pointer;" />
                     </div>
-                    <select id="attendant-filter" class="filter-btn" style="cursor: pointer; min-width: 160px;">
+                    <select id="attendant-filter" class="filter-btn" style="cursor: pointer; width: 190px; max-width: 100%;">
                         <option value="all">All Members</option>
                         ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
                     </select>

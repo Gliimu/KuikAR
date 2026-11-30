@@ -10,10 +10,15 @@ import { renderInfoPage } from './views/pages.js';
 import { renderForum, resetUnreadCount } from './views/forum.js';
 import { renderSignup } from './views/signup.js';
 import { renderAdmin } from './views/admin.js';
+import { renderProfile } from './views/profile.js';
+import { renderDeviceLogin } from './views/device.js';
 import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js';
 import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js';
 import { supabase } from './config/supabaseClient.js';
+import { showModal } from './utils/modal.js';
 import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilExpiry } from './utils/subscription.js';
+
+const DEVICE_KEY = 'kuikar:deviceExp';
 
 const routes = {
     '/': renderLogin,
@@ -31,7 +36,9 @@ const routes = {
     '#training': (app) => renderInfoPage(app, { slug: 'training', navKey: 'training', heading: 'Training' }),
     '#forum': renderForum,
     '#signup': renderSignup,
-    '#admin': renderAdmin
+    '#admin': renderAdmin,
+    '#profile': renderProfile,
+    '#device': renderDeviceLogin
 };
 
 const FEATURE_ROUTES = {
@@ -86,9 +93,29 @@ async function router() {
     const app = document.getElementById('app');
 
     const { data: { session } } = await supabase.auth.getSession();
-    const path = window.location.hash || '#login';
+    const rawHash = window.location.hash || '#login';
+    const path = rawHash.split('?')[0];
 
     if (session) {
+        // A phone signed in through a QR code is sent back to the sign-in
+        // screen once that code's window closes.
+        try {
+            const raw = localStorage.getItem(DEVICE_KEY);
+            if (raw) {
+                const { expiresAt } = JSON.parse(raw);
+                if (expiresAt && Date.now() > expiresAt) {
+                    localStorage.removeItem(DEVICE_KEY);
+                    await supabase.auth.signOut();
+                    clearUser();
+                    await showModal('This device\'s sign-in code has expired. Scan a new code from the POS computer to continue.');
+                    window.location.hash = '#login';
+                    return;
+                }
+            }
+        } catch {
+            localStorage.removeItem(DEVICE_KEY);
+        }
+
         const userId = session.user.id;
 
         // Bootstrap everything in parallel; results are cached per session so
@@ -192,7 +219,7 @@ async function router() {
         }
     } else {
         clearUser();
-        if (!['#login', '/', '#signup'].includes(path)) {
+        if (!['#login', '/', '#signup', '#device'].includes(path)) {
             window.location.hash = '#login';
             return;
         }

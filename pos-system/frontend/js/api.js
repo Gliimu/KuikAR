@@ -49,17 +49,24 @@ export async function updateItem(id, name, price, category, imageUrl, barcode) {
 }
 
 // --- Sales API ---
-export async function saveSale(cart, total, attendantName) {
-    const { data, error } = await supabase
-        .from('sales')
-        .insert([
-            { 
-                attendant_name: attendantName, 
-                total_amount: total, 
-                items: cart,
-                organization_id: state.organizationId
-            }
-        ]);
+export async function saveSale(cart, total, attendantName, paymentMethod, paymentNote) {
+    const record = {
+        attendant_name: attendantName,
+        total_amount: total,
+        items: cart,
+        organization_id: state.organizationId,
+        payment_method: paymentMethod || null,
+        payment_note: paymentNote || null
+    };
+    let { data, error } = await supabase.from('sales').insert([record]);
+
+    // Databases created before migration 010 lack the payment columns; the
+    // sale itself must still go through.
+    if (error && (error.code === '42703' || /payment_(method|note)/.test(error.message || ''))) {
+        delete record.payment_method;
+        delete record.payment_note;
+        ({ data, error } = await supabase.from('sales').insert([record]));
+    }
     if (error) throw error;
     invalidate('kuikar:sales:');
     return data;

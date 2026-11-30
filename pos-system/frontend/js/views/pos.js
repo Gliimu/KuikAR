@@ -71,9 +71,12 @@ export async function renderPos(container) {
                         </div>
 
                         <select id="mop-select" class="mop-select">
-                            <option value="Cash">Cash (Withdrawal)</option>
                             <option value="Transfer">Transfer</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Card">Card</option>
+                            <option value="Others">Others</option>
                         </select>
+                        <input type="text" id="mop-note" maxlength="120" placeholder="Add a note for this payment (required for Others)" style="display: none; margin-top: 10px; width: 100%;">
 
                         <button id="checkout-btn" class="checkout-btn">Check out</button>
                     </div>
@@ -119,6 +122,13 @@ export async function renderPos(container) {
     });
 
     document.getElementById('checkout-btn').addEventListener('click', checkout);
+
+    document.getElementById('mop-select').addEventListener('change', (e) => {
+        const note = document.getElementById('mop-note');
+        const show = e.target.value === 'Others';
+        note.style.display = show ? 'block' : 'none';
+        if (!show) note.value = '';
+    });
     
     renderItems();
     renderCart();
@@ -293,6 +303,14 @@ async function checkout() {
 
     const checkoutBtn = document.getElementById('checkout-btn');
     const mop = document.getElementById('mop-select').value;
+    const noteInput = document.getElementById('mop-note');
+    const note = noteInput.value.trim();
+
+    if (mop === 'Others' && !note) {
+        await showModal('Add a short note saying how this payment was made.');
+        noteInput.focus();
+        return;
+    }
 
     checkoutBtn.disabled = true;
     checkoutBtn.innerText = 'Processing...';
@@ -300,8 +318,11 @@ async function checkout() {
     const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
     
     try {
-        await saveSale(cart, total, state.user.name);
-        printReceipt(cart, total, state.user.name, mop);
+        await saveSale(cart, total, state.user.name, mop, mop === 'Others' ? note : null);
+        printReceipt(cart, total, state.user.name, mop, mop === 'Others' ? note : null);
+        noteInput.value = '';
+        noteInput.style.display = 'none';
+        document.getElementById('mop-select').value = 'Transfer';
         cart = [];
         renderCart();
     } catch (error) {
