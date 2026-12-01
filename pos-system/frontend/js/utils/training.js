@@ -70,9 +70,9 @@ export const TRAINING_LESSONS = [
         title: 'Add-ons and billing',
         points: 10,
         steps: [
-            'Every business includes Analytics, Point of Sale and Inventory.',
-            'Optional add-ons — Management, Forum and Port — are chosen on the Usage page and billed per member.',
-            'Your bill is features × members × price per feature, with a monthly minimum. Trial and plan details are shown on Usage.'
+            'Every business includes Analytics, Point of Sale and Inventory at ₦1,000 per feature per member.',
+            'Optional add-ons — Management, Forum and Port — are chosen on the Usage page at ₦500 per feature per member.',
+            'Billing is post-paid: usage accrues daily, the bill closes on the 28th of the month, and every 9th member is free. Pay within 3 days or selling pauses.'
         ]
     },
     {

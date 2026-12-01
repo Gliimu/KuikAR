@@ -245,9 +245,9 @@ body.dark-mode .topbar {
    ========================================= */
 .pos-layout {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
     gap: 20px;
-    align-items: start;
+    align-items: stretch;
 }
 
 .two-col {

@@ -1,13 +1,13 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js';
-import { getSidebar } from '../layouts/sidebar.js';
-import { getTopbar } from '../layouts/topbar.js';
-import { supabase } from '../config/supabaseClient.js';
-import { showModal, showConfirm } from '../utils/modal.js';
-import { getFooter } from '../layouts/footer.js';
-import { invalidate } from '../utils/cache.js';
+import { state } from '../state.js?v=11';
+import { getSidebar } from '../layouts/sidebar.js?v=11';
+import { getTopbar } from '../layouts/topbar.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
+import { showModal, showConfirm } from '../utils/modal.js?v=11';
+import { getFooter } from '../layouts/footer.js?v=11';
+import { invalidate } from '../utils/cache.js?v=11';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -229,8 +229,11 @@ export async function renderAdmin(container) {
                     <div class="card">
                         <h3 style="margin-bottom: 15px;">Pricing settings</h3>
                         <form id="pricing-form" class="inline-form">
-                            <label>Price per feature per member (₦)
+                            <label>Basic feature price (₦ per member)
                                 <input type="number" id="price-per-feature" min="1" style="width: 170px;">
+                            </label>
+                            <label>Add-on price (₦ per member)
+                                <input type="number" id="price-per-addon" min="1" style="width: 170px;">
                             </label>
                             <label>Minimum monthly bill (₦)
                                 <input type="number" id="min-monthly" min="1" style="width: 170px;">
@@ -718,6 +721,7 @@ export async function renderAdmin(container) {
         try {
             const settings = await api('/api/admin/settings');
             document.getElementById('price-per-feature').value = settings.price_per_feature_member;
+            document.getElementById('price-per-addon').value = settings.price_per_addon_member;
             document.getElementById('min-monthly').value = settings.min_monthly;
             document.getElementById('trial-days').value = settings.trial_days;
         } catch (error) {
@@ -732,6 +736,7 @@ export async function renderAdmin(container) {
                 method: 'POST',
                 body: JSON.stringify({
                     price_per_feature_member: Number(document.getElementById('price-per-feature').value),
+                    price_per_addon_member: Number(document.getElementById('price-per-addon').value),
                     min_monthly: Number(document.getElementById('min-monthly').value),
                     trial_days: Number(document.getElementById('trial-days').value)
                 })

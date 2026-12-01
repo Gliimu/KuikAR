@@ -1,11 +1,12 @@
 // team.js
-import { state } from '../state.js';
-import { getSidebar } from '../layouts/sidebar.js';
-import { getTopbar } from '../layouts/topbar.js';
-import { supabase } from '../config/supabaseClient.js';
-import { showModal, showConfirm } from '../utils/modal.js';
-import { getFooter } from '../layouts/footer.js';
-import { cached, invalidate } from '../utils/cache.js';
+import { state } from '../state.js?v=11';
+import { getSidebar } from '../layouts/sidebar.js?v=11';
+import { getTopbar } from '../layouts/topbar.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
+import { showModal, showConfirm } from '../utils/modal.js?v=11';
+import { getFooter } from '../layouts/footer.js?v=11';
+import { cached, invalidate } from '../utils/cache.js?v=11';
+import { invalidateCategories } from '../utils/categories.js?v=11';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com'; 
 
@@ -28,6 +29,7 @@ const FALLBACK_ROLES = [
     { id: 'fallback-pos', name: 'POS Attendant', access_level: 'pos_attendant' }
 ];
 const FALLBACK_DEPARTMENTS = ['General'];
+const FALLBACK_CATEGORIES = ['food', 'drinks', 'services'];
 
 async function loadOrgOptions(force = false) {
     if (force) invalidate(optionsKey());
@@ -72,15 +74,20 @@ export async function renderTeam(container) {
     let team = teamData;
     let roleList = options.filter(o => o.kind === 'role');
     let deptList = options.filter(o => o.kind === 'department');
+    let catList = options.filter(o => o.kind === 'category');
     if (roleList.length === 0) roleList = FALLBACK_ROLES;
     if (deptList.length === 0) deptList = FALLBACK_DEPARTMENTS.map((name, i) => ({ id: `fallback-dept-${i}`, name }));
+    if (catList.length === 0) catList = FALLBACK_CATEGORIES.map((name, i) => ({ id: `fallback-cat-${i}`, name }));
 
     async function reloadOptions() {
         options = await loadOrgOptions(true);
+        invalidateCategories();
         const roles = options.filter(o => o.kind === 'role');
         const depts = options.filter(o => o.kind === 'department');
+        const cats = options.filter(o => o.kind === 'category');
         if (roles.length) roleList = roles;
         if (depts.length) deptList = depts;
+        if (cats.length) catList = cats;
         renderOptions();
     }
 
@@ -130,11 +137,11 @@ export async function renderTeam(container) {
                         </div>
                     </div>
 
-                    <!-- Roles & Departments -->
+                    <!-- Roles, Departments & Categories -->
                     <div class="card" style="grid-column: 1 / -1;">
-                        <h3 style="margin-bottom: 6px;">Roles &amp; Departments</h3>
-                        <p class="muted small" style="margin-bottom: 20px;">Shape these around your company. Members pick from them when added.</p>
-                        <div class="two-col-even">
+                        <h3 style="margin-bottom: 6px;">Roles, Departments &amp; Categories</h3>
+                        <p class="muted small" style="margin-bottom: 20px;">Shape these around your company. Members pick from the first two when added; categories are what Inventory and the POS offer.</p>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;">
                             <div>
                                 <h4 style="margin-bottom: 10px; color: var(--text);">Roles</h4>
                                 <div id="roles-list"></div>
@@ -153,6 +160,14 @@ export async function renderTeam(container) {
                                 <div id="departments-list"></div>
                                 <form id="add-department-form" style="display: flex; gap: 8px; margin-top: 12px;">
                                     <input type="text" id="new-department-name" placeholder="New department (e.g. Pool)" required style="flex: 1;">
+                                    <button type="submit">Add</button>
+                                </form>
+                            </div>
+                            <div>
+                                <h4 style="margin-bottom: 10px; color: var(--text);">Item Categories</h4>
+                                <div id="categories-list"></div>
+                                <form id="add-category-form" style="display: flex; gap: 8px; margin-top: 12px;">
+                                    <input type="text" id="new-category-name" placeholder="New category (e.g. Retail)" required style="flex: 1;">
                                     <button type="submit">Add</button>
                                 </form>
                             </div>
@@ -236,6 +251,8 @@ export async function renderTeam(container) {
             || '<p style="color: var(--text-muted); font-size: 13px;">No roles yet.</p>';
         document.getElementById('departments-list').innerHTML = deptList.map(d => row('department', d)).join('')
             || '<p style="color: var(--text-muted); font-size: 13px;">No departments yet.</p>';
+        document.getElementById('categories-list').innerHTML = catList.map(c => row('category', c)).join('')
+            || '<p style="color: var(--text-muted); font-size: 13px;">No categories yet.</p>';
 
         document.querySelectorAll('.option-delete').forEach(btn => {
             btn.addEventListener('click', async (e) => {
@@ -244,7 +261,9 @@ export async function renderTeam(container) {
                     const { error } = await supabase.from('org_options').delete().eq('id', id);
                     if (error) throw error;
                     if (kind === 'role') roleList = roleList.filter(r => r.id !== id);
-                    else deptList = deptList.filter(d => d.id !== id);
+                    else if (kind === 'department') deptList = deptList.filter(d => d.id !== id);
+                    else catList = catList.filter(c => c.id !== id);
+                    invalidateCategories();
                     renderOptions();
                 } catch (error) {
                     await showModal('Could not remove: ' + error.message);
@@ -288,6 +307,28 @@ export async function renderTeam(container) {
             await reloadOptions();
         } catch (error) {
             await showModal(/duplicate|unique/i.test(error.message) ? 'That department already exists.' : 'Could not add department: ' + error.message);
+        }
+    });
+
+    document.getElementById('add-category-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-category-name').value.trim();
+        if (!name) return;
+        try {
+            const { error } = await supabase.from('org_options').insert({
+                organization_id: state.organizationId,
+                kind: 'category',
+                name
+            });
+            if (error) throw error;
+            e.target.reset();
+            await reloadOptions();
+        } catch (error) {
+            await showModal(/duplicate|unique/i.test(error.message)
+                ? 'That category already exists.'
+                : /check constraint|org_options_kind_check/i.test(error.message)
+                    ? 'Add migration 012 in Supabase first — it lets the business store item categories.'
+                    : 'Could not add category: ' + error.message);
         }
     });
 

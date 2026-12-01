@@ -1,13 +1,13 @@
 // payments.js
-import { state, setOrganization } from '../state.js';
-import { getSidebar } from '../layouts/sidebar.js';
-import { getTopbar } from '../layouts/topbar.js';
-import { supabase } from '../config/supabaseClient.js';
-import { showModal } from '../utils/modal.js';
-import { getSubscriptionStatus, initializePayment, verifyPayment, getDaysUntilExpiry, clearSubscriptionCache } from '../utils/subscription.js';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js';
-import { getFooter } from '../layouts/footer.js';
-import { cached, invalidate } from '../utils/cache.js';
+import { state, setOrganization } from '../state.js?v=11';
+import { getSidebar } from '../layouts/sidebar.js?v=11';
+import { getTopbar } from '../layouts/topbar.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
+import { showModal } from '../utils/modal.js?v=11';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=11';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=11';
+import { getFooter } from '../layouts/footer.js?v=11';
+import { cached, invalidate } from '../utils/cache.js?v=11';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -80,8 +80,7 @@ export async function renderPayments(container) {
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
 
-    const [subscription, usage, messages, historyRows] = await Promise.all([
-        userId ? getSubscriptionStatus(userId) : Promise.resolve(null),
+    const [usage, messages, historyRows] = await Promise.all([
         cached('kuikar:usage', 5 * 60 * 1000, async () => {
             const data = await loadUsage();
             if (!data) throw new Error('usage unavailable');
@@ -90,14 +89,22 @@ export async function renderPayments(container) {
         loadPlatformMessages(state.organizationId),
         loadPaymentHistoryRows()
     ]);
-    const daysLeft = getDaysUntilExpiry(subscription);
 
-    const plans = usage?.plans || {};
-    const planKeys = ['monthly', 'biannual', 'annual'].filter(k => plans[k]);
+    const bill = usage?.bill || null;
     const featureLabels = { analytics: 'Analytics', pos: 'Point of Sale', inventory: 'Inventory', management: 'Management', forum: 'Forum', port: 'Port' };
     const addonLabels = (usage?.features || []).filter(f => !WORKSPACE_FEATURES.includes(f) && featureLabels[f]).map(f => featureLabels[f]);
     const brand = brandingOf(state.organization);
-    const unitPrice = usage?.price_per_feature_member || 1000;
+    const basicPrice = usage?.price_per_feature_member || 1000;
+    const addonPrice = usage?.price_per_addon_member || 500;
+    const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
+    const day = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const floorApplies = usage && usage.per_member * usage.billed_members < usage.min_monthly;
+    const [billLabel, billTone] = ({
+        trial: ['Trial', 'ok'],
+        current: ['Accruing', 'ok'],
+        due: ['Payment due', ''],
+        overdue: ['Overdue', 'off']
+    })[bill?.state] || ['Unavailable', ''];
 
     container.innerHTML = `
         <div class="app-layout">
@@ -120,65 +127,81 @@ export async function renderPayments(container) {
 
                 <div class="two-col-even" style="margin-bottom: 20px;">
                     <div class="card">
-                        <h3 style="margin-bottom: 15px;">Current Status</h3>
-                        ${subscription ? `
-                            <div style="display: flex; gap: 25px; flex-wrap: wrap;">
-                                <div>
-                                    <p style="color: var(--text-muted); font-size: 13px;">Plan</p>
-                                    <p style="color: var(--text); font-size: 18px; font-weight: bold; text-transform: capitalize;">${esc(subscription.plan)}</p>
-                                </div>
-                                <div>
-                                    <p style="color: var(--text-muted); font-size: 13px;">Status</p>
-                                    <p style="color: ${subscription.is_active ? 'var(--success)' : 'var(--danger)'}; font-size: 18px; font-weight: bold; text-transform: capitalize;">${subscription.is_active ? 'Active' : 'Expired'}</p>
-                                </div>
-                                <div>
-                                    <p style="color: var(--text-muted); font-size: 13px;">Days Remaining</p>
-                                    <p style="color: ${daysLeft <= 3 ? 'var(--danger)' : 'var(--text)'}; font-size: 18px; font-weight: bold;">${daysLeft} days</p>
-                                </div>
-                                ${subscription.subscription_end_date ? `
-                                    <div>
-                                        <p style="color: var(--text-muted); font-size: 13px;">Expires On</p>
-                                        <p style="color: var(--text); font-size: 18px; font-weight: bold;">${new Date(subscription.subscription_end_date).toLocaleDateString()}</p>
-                                    </div>
-                                ` : ''}
-                            </div>
-                        ` : `
-                            <p style="color: var(--text-muted);">No subscription found. Please select a plan below.</p>
-                        `}
+                        <div class="card-head">
+                            <h3>Amount Due</h3>
+                            <span class="badge ${billTone}">${billLabel}</span>
+                        </div>
+                        ${bill ? `
+                            <p style="font-size: 32px; font-weight: bold; color: var(--button-bg); margin-bottom: 6px;">${naira(bill.amount_due)}</p>
+                            <p class="muted small">
+                                ${bill.state === 'trial'
+                                    ? `Your trial is running — billing starts on ${day(bill.window_start)}.`
+                                    : `Covers ${day(bill.window_start)} to ${day(bill.coverage_end)} · ${bill.days_used} of ${bill.days_per_month} days`}
+                            </p>
+                            <button class="btn primary" id="pay-bill" ${bill.amount_due ? '' : 'disabled'} style="margin-top: 16px;">
+                                ${bill.amount_due ? `Pay ${naira(bill.amount_due)}` : 'Nothing due yet'}
+                            </button>
+                            <p class="small" style="margin-top: 12px; color: ${bill.state === 'overdue' ? 'var(--danger)' : 'var(--text-muted)'};">
+                                ${bill.state === 'overdue'
+                                    ? `Unpaid since ${day(bill.due_date)}. Selling stays paused until this bill is settled.`
+                                    : `Pay by ${day(bill.due_date)}. Use after that is billed for 3 more days, then selling pauses.`}
+                            </p>
+                        ` : `<p class="muted">Bill unavailable right now. Reload this page in a moment.</p>`}
                     </div>
 
                     <div class="card">
-                        <h3 style="margin-bottom: 15px;">This Month's Bill</h3>
+                        <h3 style="margin-bottom: 15px;">How this bill is built</h3>
                         ${usage ? `
-                            <p style="font-size: 32px; font-weight: bold; color: var(--button-bg); margin-bottom: 10px;">₦${(usage.lock ? usage.lock.monthly : usage.monthly_total).toLocaleString()}</p>
-                            <p style="color: var(--text-muted); font-size: 13px;">
-                                ${usage.feature_count} feature${usage.feature_count === 1 ? '' : 's'} × ${usage.member_count} member${usage.member_count === 1 ? '' : 's'} × ₦${usage.price_per_feature_member.toLocaleString()}
-                                ${usage.monthly_total === usage.min_monthly && usage.feature_count * usage.member_count * usage.price_per_feature_member < usage.min_monthly
-                                    ? ` — minimum of ₦${usage.min_monthly.toLocaleString()} applies`
-                                    : ''}
-                            </p>
-                            <p style="color: var(--text); font-size: 13px; margin-top: 12px;">
+                            <table class="bill-lines">
+                                <tr>
+                                    <td>Basic features — ${usage.basic_count} × ${naira(basicPrice)}</td>
+                                    <td>${naira(usage.basic_count * basicPrice)}</td>
+                                </tr>
+                                <tr>
+                                    <td>Add-ons — ${usage.addon_count} × ${naira(addonPrice)}</td>
+                                    <td>${naira(usage.addon_count * addonPrice)}</td>
+                                </tr>
+                                <tr>
+                                    <td>Per member</td>
+                                    <td>${naira(usage.per_member)}</td>
+                                </tr>
+                                <tr>
+                                    <td>${usage.billed_members} billed of ${usage.member_count} member${usage.member_count === 1 ? '' : 's'}${usage.free_members ? ` (${usage.free_members} free — every 9th person is not billed)` : ''}</td>
+                                    <td>${naira(usage.per_member * usage.billed_members)}</td>
+                                </tr>
+                                ${floorApplies ? `
+                                    <tr>
+                                        <td>Monthly minimum</td>
+                                        <td>${naira(usage.min_monthly)}</td>
+                                    </tr>` : ''}
+                                <tr>
+                                    <td>Full month rate</td>
+                                    <td>${naira(usage.monthly_total)}</td>
+                                </tr>
+                                ${bill && bill.state !== 'trial' ? `
+                                    <tr>
+                                        <td>Used ${bill.days_used} of ${bill.days_per_month} days</td>
+                                        <td>${naira(bill.amount_due)}</td>
+                                    </tr>` : ''}
+                            </table>
+                            <p class="muted small" style="margin-top: 14px;">
                                 <strong>Included:</strong> ${WORKSPACE_FEATURES.map(f => featureLabels[f]).join(', ')}
                             </p>
-                            <p style="color: var(--text); font-size: 13px; margin-top: 6px;">
-                                <strong>Add-ons:</strong> ${addonLabels.length ? addonLabels.join(', ') : 'None — choose extras in Settings.'}
+                            <p class="muted small" style="margin-top: 4px;">
+                                <strong>Add-ons:</strong> ${addonLabels.length ? addonLabels.join(', ') : 'None — choose extras below.'}
                             </p>
-                            ${usage.lock ? `
-                                <p style="color: var(--text); font-size: 13px; margin-top: 12px; background: var(--bg); border-radius: 6px; padding: 10px;">
-                                    Your ${esc(usage.lock.plan_label)} plan keeps the same ₦${usage.lock.monthly.toLocaleString()}/month price until ${new Date(usage.lock.end_date).toLocaleDateString()}. Members or features added before then are billed at renewal.
-                                </p>` : ''}
-                            <p style="color: var(--text-muted); font-size: 12px; margin-top: 6px;">Workspace features are always on. Add-ons are managed above; add members in Team.</p>
-                        ` : `
-                            <p style="color: var(--text-muted);">Bill unavailable right now.</p>
-                        `}
+                            <p class="muted small" style="margin-top: 14px;">
+                                You are billed after using the app: the amount grows daily and closes on the 28th of each month. Once settled, a fresh count starts the next day.
+                            </p>
+                        ` : `<p class="muted">Pricing unavailable right now.</p>`}
                     </div>
                 </div>
 
                 <div class="card" style="margin-bottom: 20px;">
                     <h3 style="margin-bottom: 6px;">Add-ons</h3>
                     <p class="muted small" style="margin-bottom: 16px;">
-                        Optional extras for your business. Each add-on adds one feature to your monthly bill
-                        (₦${unitPrice.toLocaleString()} per member per month).
+                        Optional extras for your business. Each add-on adds ${naira(addonPrice)} per billed member per month
+                        to the bill, and is only charged for the days you keep it on.
                     </p>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
                         ${ADDON_CATALOG.map(a => {
@@ -189,7 +212,7 @@ export async function renderPayments(container) {
                                     <h4 style="margin: 0;">${a.label}</h4>
                                     ${on
                                         ? '<span class="badge ok small">Active</span>'
-                                        : `<span class="muted small">+₦${unitPrice.toLocaleString()}/member/mo</span>`}
+                                        : `<span class="muted small">+${naira(addonPrice)}/member/mo</span>`}
                                 </div>
                                 <p class="muted small" style="margin: 0; line-height: 1.5;">${a.summary}</p>
                                 <button class="btn ${on ? 'ghost' : 'primary'} addon-toggle" data-key="${a.key}" data-on="${on}" style="align-self: flex-start; margin-top: auto;">
@@ -198,24 +221,7 @@ export async function renderPayments(container) {
                             </div>`;
                         }).join('')}
                     </div>
-                    ${usage?.lock ? `
-                        <p class="muted small" style="margin-top: 14px;">
-                            Your plan keeps its current monthly price until ${new Date(usage.lock.end_date).toLocaleDateString()}; add-on changes take effect at renewal.
-                        </p>` : ''}
-                </div>
-
-                <div class="plan-grid" style="margin-bottom: 30px;">
-                    ${planKeys.map(key => {
-                        const plan = plans[key];
-                        return `
-                        <div class="card plan-card ${key === 'biannual' ? 'featured' : ''}">
-                            ${key === 'biannual' ? `<div class="plan-badge">MOST POPULAR</div>` : ''}
-                            <h3>${esc(plan.label)}</h3>
-                            <p class="plan-price">₦${plan.amount.toLocaleString()}</p>
-                            <p class="muted small" style="margin-bottom: 20px;">${plan.duration_days} days access</p>
-                            <button class="pay-btn" data-plan="${key}">Subscribe Now</button>
-                        </div>`;
-                    }).join('')}
+                    <p class="muted small" style="margin-top: 14px;">Turning an add-on off stops charging for it on the next bill; the tab closes once that bill is settled.</p>
                 </div>
 
                 <div class="card">
@@ -233,20 +239,24 @@ export async function renderPayments(container) {
     }
 
 
-    document.querySelectorAll('.pay-btn').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-            const plan = e.target.dataset.plan;
-            try {
-                const result = await initializePayment(userId, plan, session?.user?.email);
-                if (result && result.authorization_url) {
-                    window.location.href = result.authorization_url;
-                } else {
-                    await showModal('Failed to initialize payment. Please try again.');
-                }
-            } catch (error) {
-                await showModal('Error: ' + error.message);
+    const payBtn = document.getElementById('pay-bill');
+    payBtn?.addEventListener('click', async () => {
+        payBtn.disabled = true;
+        payBtn.textContent = 'Opening Paystack...';
+        try {
+            const result = await initializePayment(userId);
+            if (result?.authorization_url) {
+                window.location.href = result.authorization_url;
+            } else {
+                await showModal(result?.error || 'Could not start the payment. Please try again.');
+                payBtn.disabled = false;
+                payBtn.textContent = `Pay ${naira(bill?.amount_due)}`;
             }
-        });
+        } catch (error) {
+            await showModal('Error: ' + error.message);
+            payBtn.disabled = false;
+            payBtn.textContent = `Pay ${naira(bill?.amount_due)}`;
+        }
     });
 
     document.querySelectorAll('.addon-toggle').forEach(btn => {
@@ -283,7 +293,8 @@ export async function renderPayments(container) {
         const result = await verifyPayment(reference);
         if (result) {
             clearSubscriptionCache(userId);
-            await showModal('Payment successful! Your subscription is now active.');
+            invalidate('kuikar:usage');
+            await showModal('Bill settled. Your next billing period starts tomorrow.');
             window.history.replaceState({}, document.title, window.location.pathname);
             window.location.reload();
         }
@@ -312,8 +323,9 @@ function renderPaymentHistory(data) {
     const historyContainer = document.getElementById('payment-history');
     if (!historyContainer) return;
 
-    if (!data || data.length === 0) {
-        historyContainer.innerHTML = '<p style="color: var(--text-muted);">No payment history.</p>';
+    const paid = (data || []).filter(row => row.paystack_reference);
+    if (paid.length === 0) {
+        historyContainer.innerHTML = '<p style="color: var(--text-muted);">No bills have been paid yet.</p>';
         return;
     }
 
@@ -322,21 +334,23 @@ function renderPaymentHistory(data) {
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Date</th>
-                    <th>Plan</th>
+                    <th>Paid on</th>
+                    <th>Period covered</th>
                     <th>Amount</th>
-                    <th>Status</th>
-                    <th>Expiry</th>
+                    <th>Reference</th>
                 </tr>
             </thead>
             <tbody>
-                ${data.map(sub => `
+                ${paid.map(row => `
                     <tr>
-                        <td>${new Date(sub.created_at).toLocaleDateString()}</td>
-                        <td style="text-transform: capitalize;">${sub.plan}</td>
-                        <td>₦${(sub.amount_paid || 0).toLocaleString()}</td>
-                        <td style="color: ${sub.status === 'active' ? 'var(--success)' : 'var(--text-muted)'}; text-transform: capitalize;">${sub.status}</td>
-                        <td>${sub.subscription_end_date ? new Date(sub.subscription_end_date).toLocaleDateString() : 'N/A'}</td>
+                        <td>${new Date(row.created_at).toLocaleDateString()}</td>
+                        <td>
+                            ${row.subscription_start_date && row.subscription_end_date
+                                ? `${new Date(row.subscription_start_date).toLocaleDateString()} – ${new Date(row.subscription_end_date).toLocaleDateString()}`
+                                : '—'}
+                        </td>
+                        <td>₦${(row.amount_paid || 0).toLocaleString()}</td>
+                        <td class="muted small">${esc(row.paystack_reference)}</td>
                     </tr>
                 `).join('')}
             </tbody>

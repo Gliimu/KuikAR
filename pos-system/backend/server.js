@@ -110,12 +110,28 @@ const FEATURES = {
 };
 const DEFAULT_FEATURES = ['analytics', 'pos', 'inventory'];
 
-// Durations only; amounts are computed from the tenant's monthly bill.
-const PLANS = {
-  monthly: { months: 1, duration_days: 30, label: 'Monthly' },
-  biannual: { months: 6, duration_days: 182, label: 'Biannual (6 months)' },
-  annual: { months: 12, duration_days: 365, label: 'Annual (1 year)' }
+// Post-paid billing. A business uses the app first and settles the bill on the
+// 28th of the month; the 3 grace days after that still count as usage, and
+// selling stops if it is still unpaid. Amounts are prorated against a 30-day
+// month so a business that joined mid-month only pays for the days it ran.
+const BILL_DUE_DAY = 28;
+const BILL_GRACE_DAYS = 3;
+const DAYS_PER_MONTH = 30;
+const FREE_MEMBER_EVERY = 9;
+
+const utcDay = (value) => {
+  const d = new Date(value);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 };
+const addDays = (date, days) => new Date(date.getTime() + days * 86400000);
+const dayDiff = (from, to) => Math.round((to.getTime() - from.getTime()) / 86400000);
+
+function nextBillDueDay(windowStart) {
+  const thisMonth = new Date(Date.UTC(windowStart.getUTCFullYear(), windowStart.getUTCMonth(), BILL_DUE_DAY));
+  return windowStart <= thisMonth
+    ? thisMonth
+    : new Date(Date.UTC(windowStart.getUTCFullYear(), windowStart.getUTCMonth() + 1, BILL_DUE_DAY));
+}
 
 function sanitizeFeatures(list) {
   const addons = Array.isArray(list)
@@ -124,8 +140,8 @@ function sanitizeFeatures(list) {
   return [...DEFAULT_FEATURES, ...addons];
 }
 
-// Every business starts with the same role/department choices; managers can
-// edit them from the Management page.
+// Every business starts with the same role/department/category choices;
+// managers and admins edit them from the Management page.
 const DEFAULT_ROLES = [
   { name: 'Manager', access_level: 'manager' },
   { name: 'Admin', access_level: 'admin' },
@@ -133,6 +149,8 @@ const DEFAULT_ROLES = [
   { name: 'Receptionist', access_level: 'pos_attendant' }
 ];
 const DEFAULT_DEPARTMENTS = ['Gym', 'Bar', 'Restaurant', 'Saloon', 'General'];
+// Lowercase to match the categories already stored on existing items rows.
+const DEFAULT_CATEGORIES = ['food', 'drinks', 'services'];
 
 async function seedOrgOptions(organizationId) {
   const rows = [
@@ -147,6 +165,12 @@ async function seedOrgOptions(organizationId) {
       kind: 'department',
       name,
       access_level: null
+    })),
+    ...DEFAULT_CATEGORIES.map(name => ({
+      organization_id: organizationId,
+      kind: 'category',
+      name,
+      access_level: null
     }))
   ];
   const { error } = await supabaseAdmin.from('org_options').insert(rows);
@@ -159,52 +183,122 @@ async function getPlatformSettings() {
     .select('*')
     .eq('id', 1)
     .maybeSingle();
-  return data || { price_per_feature_member: 1000, min_monthly: 5000, trial_days: 3 };
+  return {
+    price_per_feature_member: 1000,
+    price_per_addon_member: 500,
+    min_monthly: 5000,
+    trial_days: 3,
+    ...(data || {})
+  };
 }
 
-async function getMonthlyBill(organizationId) {
+// The current post-paid bill for a business: what the features cost per member,
+// how many members are billable, and the window of usage accrued so far.
+async function getBill(organizationId) {
   const settings = await getPlatformSettings();
   const { data: org } = await supabaseAdmin
     .from('organizations')
-    .select('enabled_features')
+    .select('id, name, slug, code, created_at, status, enabled_features')
     .eq('id', organizationId)
     .single();
   const features = sanitizeFeatures(org?.enabled_features);
+  const basicCount = features.filter(f => FEATURES[f].group === 'basic').length;
+  const addonCount = features.length - basicCount;
+
   const { count } = await supabaseAdmin
     .from('profiles')
     .select('id', { count: 'exact', head: true })
     .eq('organization_id', organizationId);
   const memberCount = Math.max(count ?? 1, 1);
-  const raw = features.length * memberCount * settings.price_per_feature_member;
+  const freeMembers = Math.floor(memberCount / FREE_MEMBER_EVERY);
+  const billedMembers = memberCount - freeMembers;
+
+  const perMember = basicCount * settings.price_per_feature_member + addonCount * settings.price_per_addon_member;
+  const monthlyTotal = Math.max(perMember * billedMembers, settings.min_monthly);
+
+  const { data: ledger } = await supabaseAdmin
+    .from('subscriptions')
+    .select('plan, status, trial_end_date, subscription_end_date, paystack_reference')
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false })
+    .limit(30);
+
+  const paidThrough = latestDate(ledger, 'subscription_end_date', row => !!row.paystack_reference);
+  const trialThrough = latestDate(ledger, 'trial_end_date', () => true);
+
+  // Usage is billed from the day after the trial ends, or from the day after the
+  // last bill was settled. Whichever is later.
+  const anchors = [org?.created_at ? utcDay(org.created_at) : utcDay(new Date())];
+  if (trialThrough) anchors.push(addDays(utcDay(trialThrough), 1));
+  if (paidThrough) anchors.push(addDays(utcDay(paidThrough), 1));
+  const windowStart = new Date(Math.max(...anchors));
+
+  const today = utcDay(new Date());
+  const dueDate = nextBillDueDay(windowStart);
+  const graceEnd = addDays(dueDate, BILL_GRACE_DAYS);
+  const accrualEnd = today < windowStart ? null : (today > graceEnd ? graceEnd : today);
+  const daysUsed = accrualEnd ? dayDiff(windowStart, accrualEnd) + 1 : 0;
+
+  let state = 'current';
+  if (!daysUsed) state = 'trial';
+  else if (today > graceEnd) state = 'overdue';
+  else if (today >= dueDate) state = 'due';
+
   return {
+    org,
     features,
-    member_count: memberCount,
     feature_count: features.length,
+    basic_count: basicCount,
+    addon_count: addonCount,
+    member_count: memberCount,
+    free_members: freeMembers,
+    billed_members: billedMembers,
     price_per_feature_member: settings.price_per_feature_member,
+    price_per_addon_member: settings.price_per_addon_member,
     min_monthly: settings.min_monthly,
-    monthly_total: Math.max(raw, settings.min_monthly)
+    monthly_total: monthlyTotal,
+    per_member: perMember,
+    suspended: org?.status === 'suspended',
+    bill: {
+      window_start: windowStart.toISOString(),
+      due_date: dueDate.toISOString(),
+      grace_end: graceEnd.toISOString(),
+      coverage_end: accrualEnd ? accrualEnd.toISOString() : windowStart.toISOString(),
+      days_used: daysUsed,
+      days_per_month: DAYS_PER_MONTH,
+      amount_due: Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH),
+      settled_through: paidThrough,
+      state
+    }
   };
 }
 
-// A paid 6- or 12-month plan locks the monthly price for the whole term:
-// members or features added mid-term only count at the next renewal.
-async function getLockedPlan(organizationId) {
-  const { data: sub } = await supabaseAdmin
-    .from('subscriptions')
-    .select('plan, status, subscription_end_date, amount_paid')
-    .eq('organization_id', organizationId)
-    .eq('status', 'active')
-    .order('subscription_end_date', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (!sub || !sub.amount_paid || !PLANS[sub.plan]) return null;
-  if (sub.subscription_end_date && new Date(sub.subscription_end_date) <= new Date()) return null;
-  return {
-    plan: sub.plan,
-    plan_label: PLANS[sub.plan].label,
-    monthly: Math.round(sub.amount_paid / PLANS[sub.plan].months),
-    end_date: sub.subscription_end_date
-  };
+function latestDate(rows, column, include) {
+  const values = (rows || [])
+    .filter(include)
+    .map(row => row[column])
+    .filter(Boolean)
+    .map(value => new Date(value).getTime())
+    .filter(time => time > 0);
+  return values.length ? new Date(Math.max(...values)).toISOString() : null;
+}
+
+// Paystack prints this address on the checkout page, so it carries the business
+// identity rather than the internal login address.
+function checkoutEmail(userEmail, org) {
+  let local = String(userEmail || '').split('@')[0].toLowerCase();
+  const label = String(org?.slug || org?.name || `org${org?.id || 1}`)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'business';
+  // Login addresses are namespaced (slug.username@ramsypos.app); drop the prefix so
+  // the checkout reads "tosin@ramsy-stores.kuikar".
+  for (const prefix of [label && `${label}.`, org?.code && `${org.code}.`]) {
+    if (prefix && local.startsWith(prefix)) local = local.slice(prefix.length);
+  }
+  local = local.replace(/[^a-z0-9._-]/g, '').slice(0, 40) || 'manager';
+  return `${local}@${label}.kuikar`;
 }
 
 // Paystack Configuration
@@ -386,87 +480,47 @@ app.get('/api/subscription/:userId', async (req, res) => {
   }
 
   try {
-    // Subscriptions are per business, not per user: billing is features x
-    // members, and admin trial/payment changes must apply org-wide.
-    const { data, error } = await supabaseAdmin
+    // Billing is per business and post-paid: the app keeps running while the
+    // bill accrues, and selling stops only once the grace period has passed.
+    const bill = await getBill(organizationId);
+
+    const { data: row } = await supabaseAdmin
       .from('subscriptions')
       .select('*')
       .eq('organization_id', organizationId)
       .order('created_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (error && error.code !== 'PGRST116') throw error;
-
-    if (!data) {
+    let latest = row;
+    if (!latest) {
       const settings = await getPlatformSettings();
-      const trialStart = new Date();
       const trialEnd = new Date();
       trialEnd.setDate(trialEnd.getDate() + (settings.trial_days || 3));
 
-      const { data: newSub, error: insertError } = await supabaseAdmin
+      const { data: created } = await supabaseAdmin
         .from('subscriptions')
         .insert({
           user_id: caller.user.id,
           organization_id: organizationId,
           plan: 'trial',
           status: 'trial',
-          trial_start_date: trialStart.toISOString(),
+          trial_start_date: new Date().toISOString(),
           trial_end_date: trialEnd.toISOString()
         })
         .select()
         .single();
-
-      if (insertError) throw insertError;
-
-      return res.status(200).json({
-        ...newSub,
-        is_active: true,
-        expiry_date: trialEnd.toISOString()
-      });
-    }
-
-    // Check if subscription is still active
-    const now = new Date();
-    let isActive = false;
-    let expiryDate = null;
-
-    if (data.status === 'trial') {
-      expiryDate = new Date(data.trial_end_date);
-      isActive = expiryDate > now;
-    } else if (data.status === 'active') {
-      expiryDate = new Date(data.subscription_end_date);
-      isActive = expiryDate > now;
-    }
-
-    // If expired, update status
-    if (!isActive && data.status !== 'expired') {
-      await supabaseAdmin
-        .from('subscriptions')
-        .update({ status: 'expired' })
-        .eq('id', data.id);
-      data.status = 'expired';
-    }
-
-    const { data: org } = await supabaseAdmin
-      .from('organizations')
-      .select('status')
-      .eq('id', organizationId)
-      .single();
-
-    if (org?.status === 'suspended') {
-      return res.status(200).json({
-        ...data,
-        is_active: false,
-        status: 'suspended',
-        expiry_date: expiryDate
-      });
+      latest = created;
     }
 
     res.status(200).json({
-      ...data,
-      is_active: isActive,
-      expiry_date: expiryDate
+      ...(latest || {}),
+      organization_id: organizationId,
+      plan: 'postpaid',
+      status: bill.suspended ? 'suspended' : bill.bill.state,
+      is_active: !bill.suspended && bill.bill.state !== 'overdue',
+      expiry_date: bill.bill.due_date,
+      bill: { ...bill.bill, monthly_total: bill.monthly_total }
     });
   } catch (error) {
     console.error('Error fetching subscription:', error);
@@ -474,26 +528,55 @@ app.get('/api/subscription/:userId', async (req, res) => {
   }
 });
 
-// Initialize Paystack Payment
+// Paystack confirms a settlement twice (callback verify plus webhook). A settled
+// bill closes the window it covers, so the next bill starts the day after; the
+// reference check keeps the second confirmation from duplicating the record.
+async function recordBillPayment({ userId, organizationId, metadata, reference }) {
+  const existing = await supabaseAdmin
+    .from('subscriptions')
+    .select('id')
+    .eq('paystack_reference', reference)
+    .maybeSingle();
+  if (existing?.id) {
+    return new Date(metadata?.bill_coverage_end || Date.now());
+  }
+
+  const coverageEnd = new Date(metadata?.bill_coverage_end || Date.now());
+  const windowStart = metadata?.bill_window_start ? new Date(metadata.bill_window_start) : coverageEnd;
+
+  const { error } = await supabaseAdmin.from('subscriptions').insert({
+    user_id: userId,
+    organization_id: organizationId,
+    plan: 'postpaid',
+    status: 'paid',
+    subscription_start_date: windowStart.toISOString(),
+    subscription_end_date: coverageEnd.toISOString(),
+    amount_paid: metadata?.amount || 0,
+    paystack_reference: reference
+  });
+  if (error) throw error;
+  return coverageEnd;
+}
+
+// Pay for the business bill accrued so far
 app.post('/api/paystack/initialize', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
 
-  const { userId, plan, email } = req.body;
-
-  if (!userId || !plan || !PLANS[plan]) {
-    return res.status(400).json({ error: 'Invalid user ID or plan' });
-  }
+  const { userId } = req.body;
+  if (!userId) return res.status(400).json({ error: 'Missing user ID' });
   if (userId !== caller.user.id) {
-    return res.status(403).json({ error: 'You can only pay for your own account' });
+    return res.status(403).json({ error: 'You can only pay your own business bill' });
   }
 
   const organizationId = caller.profile.organization_id;
-  const planInfo = PLANS[plan];
 
   try {
-    const bill = await getMonthlyBill(organizationId);
-    const amount = bill.monthly_total * planInfo.months;
+    const { org, bill } = await getBill(organizationId);
+    if (!bill.amount_due) {
+      return res.status(400).json({ error: 'Nothing is due yet — your bill appears once usage starts' });
+    }
+    const amount = bill.amount_due;
 
     // Initialize Paystack transaction
     const paystackResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/initialize`, {
@@ -503,19 +586,22 @@ app.post('/api/paystack/initialize', async (req, res) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        email: email || 'manager@ramsypos.app',
+        email: checkoutEmail(caller.user.email, org),
         amount: amount * 100, // Paystack expects amount in kobo
         callback_url: `${FRONTEND_URL}/#payments`,
         metadata: {
           user_id: userId,
           organization_id: organizationId,
-          plan: plan,
-          amount: amount,
-          duration_days: planInfo.duration_days,
+          plan: 'postpaid',
+          amount,
+          bill_window_start: bill.window_start,
+          bill_coverage_end: bill.coverage_end,
+          duration_days: bill.days_used,
+          account_email: caller.user.email,
           custom_fields: [
             { display_name: 'User ID', variable_name: 'user_id', value: userId },
-            { display_name: 'Plan', variable_name: 'plan', value: plan },
-            { display_name: 'Duration', variable_name: 'duration_days', value: planInfo.duration_days.toString() }
+            { display_name: 'Bill window', variable_name: 'bill_window', value: `${bill.window_start.slice(0, 10)} to ${bill.coverage_end.slice(0, 10)}` },
+            { display_name: 'Account email', variable_name: 'account_email', value: caller.user.email || '' }
           ]
         }
       })
@@ -565,8 +651,6 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
     // Extract metadata
     const metadata = paystackData.data.metadata;
     const userId = metadata.user_id;
-    const plan = metadata.plan;
-    const durationDays = metadata.duration_days;
     const amountPaid = metadata.amount;
 
     const { data: buyer } = await supabaseAdmin
@@ -583,34 +667,17 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
       return res.status(403).json({ error: 'Not allowed' });
     }
 
-    // Calculate subscription dates
-    const startDate = new Date();
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + parseInt(durationDays));
-
-    // Update subscription in database
-    const { data: subData, error: subError } = await supabaseAdmin
-      .from('subscriptions')
-      .insert({
-        user_id: userId,
-        organization_id: buyer.organization_id,
-        plan: plan,
-        status: 'active',
-        trial_start_date: new Date().toISOString(),
-        trial_end_date: new Date().toISOString(),
-        subscription_start_date: startDate.toISOString(),
-        subscription_end_date: endDate.toISOString(),
-        amount_paid: amountPaid,
-        paystack_reference: reference
-      });
-
-    if (subError) throw subError;
+    const coverageEnd = await recordBillPayment({
+      userId,
+      organizationId: buyer.organization_id,
+      metadata,
+      reference
+    });
 
     res.status(200).json({
-      message: 'Payment verified and subscription activated!',
-      plan: plan,
+      message: 'Bill settled. A new billing period starts tomorrow.',
       amount: amountPaid,
-      expiry_date: endDate.toISOString()
+      paid_through: coverageEnd.toISOString()
     });
   } catch (error) {
     console.error('Error verifying payment:', error);
@@ -630,13 +697,6 @@ app.post('/api/paystack/webhook', async (req, res) => {
     const data = event.data;
     const metadata = data.metadata;
     const userId = metadata.user_id;
-    const plan = metadata.plan;
-    const durationDays = metadata.duration_days;
-    const amountPaid = metadata.amount;
-
-    const startDate = new Date();
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + parseInt(durationDays));
 
     try {
       const { data: buyer } = await supabaseAdmin
@@ -649,17 +709,11 @@ app.post('/api/paystack/webhook', async (req, res) => {
         throw new Error(`No organization found for user ${userId}`);
       }
 
-      await supabaseAdmin.from('subscriptions').insert({
-        user_id: userId,
-        organization_id: buyer.organization_id,
-        plan: plan,
-        status: 'active',
-        trial_start_date: new Date().toISOString(),
-        trial_end_date: new Date().toISOString(),
-        subscription_start_date: startDate.toISOString(),
-        subscription_end_date: endDate.toISOString(),
-        amount_paid: amountPaid,
-        paystack_reference: data.reference
+      await recordBillPayment({
+        userId,
+        organizationId: buyer.organization_id,
+        metadata,
+        reference: data.reference
       });
 
       res.status(200).send('Webhook received');
@@ -973,6 +1027,7 @@ app.get('/api/pricing', async (req, res) => {
       features: FEATURES,
       default_features: DEFAULT_FEATURES,
       price_per_feature_member: settings.price_per_feature_member,
+      price_per_addon_member: settings.price_per_addon_member,
       min_monthly: settings.min_monthly,
       trial_days: settings.trial_days
     });
@@ -981,23 +1036,13 @@ app.get('/api/pricing', async (req, res) => {
   }
 });
 
-// The caller's current monthly bill, broken down for the Usage page.
+// The caller's running bill, broken down for the Usage page.
 app.get('/api/usage', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
 
   try {
-    const bill = await getMonthlyBill(caller.profile.organization_id);
-    const plans = {};
-    for (const [key, p] of Object.entries(PLANS)) {
-      plans[key] = {
-        label: p.label,
-        months: p.months,
-        duration_days: p.duration_days,
-        amount: bill.monthly_total * p.months
-      };
-    }
-    res.json({ ...bill, plans, lock: await getLockedPlan(caller.profile.organization_id) });
+    res.json({ ...await getBill(caller.profile.organization_id), mode: 'postpaid' });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -1019,8 +1064,8 @@ app.post('/api/admin/settings', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const { price_per_feature_member, min_monthly, trial_days } = req.body;
-  const values = { price_per_feature_member, min_monthly, trial_days };
+  const { price_per_feature_member, price_per_addon_member, min_monthly, trial_days } = req.body;
+  const values = { price_per_feature_member, price_per_addon_member, min_monthly, trial_days };
   for (const [key, value] of Object.entries(values)) {
     if (!Number.isInteger(value) || value < 1) {
       return res.status(400).json({ error: `${key} must be a positive whole number` });

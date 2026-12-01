@@ -1,16 +1,23 @@
 // inventory.js
-import { state } from '../state.js';
-import { getSidebar } from '../layouts/sidebar.js';
-import { getTopbar } from '../layouts/topbar.js';
-import { getItems, addItem, deleteItem, updateItem } from '../api.js';
-import { supabase } from '../config/supabaseClient.js';
-import { showModal } from '../utils/modal.js';
-import { getFooter } from '../layouts/footer.js';
+import { state } from '../state.js?v=11';
+import { getSidebar } from '../layouts/sidebar.js?v=11';
+import { getTopbar } from '../layouts/topbar.js?v=11';
+import { getItems, addItem, deleteItem, updateItem } from '../api.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
+import { showModal } from '../utils/modal.js?v=11';
+import { getFooter } from '../layouts/footer.js?v=11';
+import { getItemCategories, withCurrent } from '../utils/categories.js?v=11';
 
 export async function renderInventory(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
-    let items = await getItems();
+    const [firstItems, categories] = await Promise.all([getItems(), getItemCategories()]);
+    let items = firstItems;
     let searchQuery = '';
+
+    const categoryOptions = (list, selected) => list.map(name => `
+        <option value="${name}" ${name.toLowerCase() === String(selected || '').toLowerCase() ? 'selected' : ''}>${name}</option>
+    `).join('');
+    const categorySelect = (id) => `<select id="${id}">${categoryOptions(categories)}</select>`;
 
     container.innerHTML = `
         <div class="app-layout">
@@ -26,11 +33,7 @@ export async function renderInventory(container) {
                             <input type="text" id="item-name" placeholder="Item Name" required>
                             <input type="number" id="item-price" placeholder="Price (₦)" required>
                             <input type="text" id="item-barcode" placeholder="Barcode (optional)" autocomplete="off">
-                            <select id="item-category">
-                                <option value="food">Food</option>
-                                <option value="drinks">Drinks</option>
-                                <option value="services">Services</option>
-                            </select>
+                            ${categorySelect('item-category')}
                             <input type="file" id="item-image" accept="image/*">
                             <button type="submit">Add Item</button>
                         </form>
@@ -71,11 +74,7 @@ export async function renderInventory(container) {
                     <label style="font-size: 14px; color: var(--text-muted);">Barcode</label>
                     <input type="text" id="edit-barcode" placeholder="Scan or type a barcode" autocomplete="off">
                     <label style="font-size: 14px; color: var(--text-muted);">Category</label>
-                    <select id="edit-category">
-                        <option value="food">Food</option>
-                        <option value="drinks">Drinks</option>
-                        <option value="services">Services</option>
-                    </select>
+                    <select id="edit-category"></select>
                     <label style="font-size: 14px; color: var(--text-muted);">Change Image (Leave blank to keep current)</label>
                     <input type="file" id="edit-image" accept="image/*">
                     <div style="display:flex; gap:10px; margin-top:10px;">
@@ -220,7 +219,9 @@ export async function renderInventory(container) {
                 document.getElementById('edit-id').value = item.id;
                 document.getElementById('edit-name').value = item.name;
                 document.getElementById('edit-price').value = item.price;
-                document.getElementById('edit-category').value = item.category;
+                const editCategory = document.getElementById('edit-category');
+                editCategory.innerHTML = categoryOptions(withCurrent(categories, item.category), item.category);
+                editCategory.value = item.category;
                 document.getElementById('edit-barcode').value = item.barcode || '';
                 document.getElementById('edit-existing-image').value = item.image_url || '';
                 document.getElementById('edit-image').value = '';

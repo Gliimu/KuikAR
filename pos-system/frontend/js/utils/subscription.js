@@ -1,5 +1,5 @@
 // subscription.js
-import { supabase } from '../config/supabaseClient.js';
+import { supabase } from '../config/supabaseClient.js?v=11';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -7,12 +7,6 @@ async function authHeader() {
   const { data: { session } } = await supabase.auth.getSession();
   return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
 }
-
-const PRICING = {
-  monthly: { amount: 35600, duration_days: 30, label: 'Monthly' },
-  biannual: { amount: 203700, duration_days: 182, label: 'Biannual (6 months)' },
-  annual: { amount: 407300, duration_days: 365, label: 'Annual (1 year)' }
-};
 
 const cacheKey = (userId) => `kuikar:sub:${userId}`;
 const CACHE_TTL = 5 * 60 * 1000;
@@ -58,19 +52,19 @@ export function clearSubscriptionCache(userId) {
   }
 }
 
-export async function initializePayment(userId, plan, email) {
+export async function initializePayment(userId) {
   try {
     const response = await fetch(`${BACKEND_URL}/api/paystack/initialize`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
-      body: JSON.stringify({ userId, plan, email })
+      body: JSON.stringify({ userId })
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
+    if (!response.ok) return { error: data.error || 'Payment could not be started.' };
     return data;
   } catch (error) {
     console.error('Error initializing payment:', error);
-    return null;
+    return { error: error.message };
   }
 }
 
@@ -88,46 +82,26 @@ export async function verifyPayment(reference) {
   }
 }
 
-export function getPricing() {
-  return PRICING;
-}
-
 export function isSubscriptionActive(subscription) {
   if (!subscription) return false;
   return subscription.is_active === true;
 }
 
-export function isWithinWarningPeriod(subscription) {
-  if (!subscription || !subscription.is_active) return false;
-  
-  const now = new Date();
-  let expiryDate;
-  
-  if (subscription.status === 'trial') {
-    // During trial (3 days): always show modal since trial is short
-    return true;
-  } else if (subscription.status === 'active') {
-    expiryDate = new Date(subscription.subscription_end_date);
-    const daysUntilExpiry = Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
-    // Show modal only when 5 days or less remain (days 25-30 of a 30-day subscription)
-    return daysUntilExpiry <= 5 && daysUntilExpiry > 0;
-  } else {
-    return false;
-  }
+export function getBill(subscription) {
+  return subscription?.bill || null;
 }
 
-export function getDaysUntilExpiry(subscription) {
-  if (!subscription) return 0;
-  
-  let expiryDate;
-  if (subscription.status === 'trial') {
-    expiryDate = new Date(subscription.trial_end_date);
-  } else if (subscription.status === 'active') {
-    expiryDate = new Date(subscription.subscription_end_date);
-  } else {
-    return 0;
-  }
-  
-  const now = new Date();
-  return Math.ceil((expiryDate - now) / (1000 * 60 * 60 * 24));
+// Days until payment is expected on the 28th; negative once it is overdue.
+export function getDaysUntilPaymentDue(subscription) {
+  const due = subscription?.bill?.due_date;
+  if (!due) return 0;
+  return Math.ceil((new Date(due) - new Date()) / (1000 * 60 * 60 * 24));
+}
+
+// Bill reminders start three days before the bill closes and continue while it
+// is unpaid. Nothing is shown during the free trial.
+export function isWithinWarningPeriod(subscription) {
+  const bill = subscription?.bill;
+  if (!bill || bill.state === 'trial' || !bill.amount_due) return false;
+  return bill.state !== 'current' || getDaysUntilPaymentDue(subscription) <= 3;
 }

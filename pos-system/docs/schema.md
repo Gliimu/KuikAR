@@ -12,13 +12,13 @@ business name or 4-digit business code plus a username and maps it to a namespac
 | `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id | One row per user. `job_title`/`department` are labels copied from `org_options`. |
 | `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
 | `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others". |
-| `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. |
+| `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. Post-paid bill payments land here as `plan = 'postpaid'` with `subscription_end_date` = the day the paid bill covers up to. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 | `platform_admins` | user_id | Platform-level operators (you); manages orgs via `#admin`. |
-| `platform_settings` | id (always 1), price_per_feature_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
+| `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at | Operator → manager notices, shown on the Usage page. |
-| `org_options` | id, organization_id, kind (`role`/`department`), name, access_level | Company-defined roles (with app permission level) and departments; seeded defaults per org. |
+| `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
@@ -49,45 +49,66 @@ load; receipts are rendered per tenant instead of using KuikAR's hardcoded detai
 `organizations.enabled_features` stores only the add-ons on top of the mandatory
 workspace. Workspace — Analytics, Point of Sale and Inventory — is included in every
 business, cannot be switched off, and counts as 3 features in billing. Add-ons:
-Management (team page) and Forum. New businesses start with the workspace only and
+Management (team page), Forum and Port (showing items on a phone or tablet away from
+the counter). New businesses start with the workspace only and
 signup takes the manager straight to Usage, where each add-on is listed with a short
 explanation and a button to add or remove it. The Usage page also shows the workspace
 as included and the current add-ons.
 CSV export ships with Analytics and barcode scanning with Point of Sale, so neither is
 a separate feature. The sidebar groups tabs as Workspace / Add-ons / Platform (Support,
-Usage, Settings); the router redirects away from Management or Forum when that add-on
-is off.
+Usage, Settings); the router redirects away from Management, Forum or Port when that
+add-on is off.
 
 ## Billing
 
-Monthly bill = number of billable features (the 3 workspace features plus each
-chosen add-on) × number of members ×
-`price_per_feature_member`, floored at `min_monthly` (defaults ₦1,000/feature/member
-and ₦5,000 minimum; both editable in `#admin` → Pricing Settings). Plan amounts for
-30/182/365 days are computed server-side (`GET /api/usage`); the frontend never
-hardcodes prices. Default free trial length is `trial_days` (3), overridable per
-company from the admin console.
+Billing is post-paid: a business pays at the end of each period for the days it actually
+used, never upfront. The rate is `price_per_feature_member` (₦1,000) for each of the 3
+workspace features plus `price_per_addon_member` (₦500) for each chosen add-on, applied
+per billed member — the sum is the *per member* rate. Every 9th member is free
+(`billed_members = members - floor(members / 9)`), and the full-month total is floored at
+`min_monthly` (₦5,000). All three prices are editable in `#admin` → Pricing Settings; the
+frontend never hardcodes them.
 
-A purchased 6- or 12-month plan locks its monthly rate for the whole term: members or
-features added mid-term only count at renewal. `/api/usage` returns this as `lock`
-(monthly rate + end date) and the Usage page shows it as the current charge. Renewal
-prices always use the live bill.
+A bill window opens the day after the trial ends, or the day after the last paid bill was
+covered, and closes on the next 28th (`BILL_DUE_DAY`). `amount_due = full-month total ×
+days_used / 30`, where `days_used` stops counting at due date + 3 grace days because
+selling is blocked past that point. Paying (Paystack callback or webhook, deduped on
+`paystack_reference`) records coverage up to the window end, so the next count starts
+fresh the following day. `GET /api/usage` and `GET /api/subscription/:userId` both return
+the live `bill` object (window, due date, grace end, days used, amount due, state =
+`trial`/`current`/`due`/`overdue`).
+
+Unpaid past the 3-day grace blocks selling only: POS, Port and the Forum redirect to
+Usage, while Analytics, Inventory, Management and Settings stay open. `/api/subscription`
+derives `is_active` from that state, so the old prepaid date check is gone. The default
+free trial length is `trial_days` (3), overridable per company from the admin console.
+
+Paystack never sees a member's real login address. `checkoutEmail()` rewrites it as
+`<user>@<business-slug>.kuikar` (e.g. `tosin@ramsy-stores.kuikar`) so the checkout page and
+receipt show the business rather than the internal `@ramsypos.app` account.
 
 ## Scanning
 
-Items can carry a barcode (unique per org). On the POS page the scan box takes
-keyboard-wedge USB/Bluetooth scanners (type + Enter adds the matching item to the
-cart). Browsers with the `BarcodeDetector` API also get a camera scan button that reads
-EAN/UPC/Code 128/QR codes. Unknown codes show an error and leave the cart untouched.
+There is one search box at the till. While you type it filters the item tiles by name or
+barcode; pressing Enter (what a barcode gun does after typing the code) adds whatever the
+text points at — an exact `items.barcode` match first, then an exact item name if only one
+item has it. A code with no match, or a name shared by several items, leaves the cart
+untouched and says so under the box, so a mis-scan cannot silently add the wrong item.
+Browsers with the `BarcodeDetector` API also get a camera button beside the box that reads
+EAN/UPC/Code 128/Code 39/QR codes from the phone or webcam. Barcodes are unique per org and
+are entered in Inventory; without one, an item is still sellable by tapping it.
 
-## Roles and departments
+## Roles, departments and categories
 
-`org_options` holds each business's roles and departments, seeded with Manager, Admin,
-POS Attendant, Receptionist and Gym, Bar, Restaurant, Saloon, General. Managers and
-admins add or remove them in Management (Team page). Adding a member picks a role —
+`org_options` holds each business's roles, departments and item categories, seeded with
+Manager, Admin, POS Attendant, Receptionist and Gym, Bar, Restaurant, Saloon, General for
+the first two kinds and food, drinks, services for categories. Managers and
+admins add or remove all three in Management (Team page). Adding a member picks a role —
 whose `access_level` becomes `profiles.role` — and a department, copied to
 `profiles.job_title` / `profiles.department`. Changing a role option later does not
-rewrite existing members.
+rewrite existing members. Categories drive the POS filter menu and the category pickers in
+Inventory; the POS list and Inventory selects compare them case-insensitively, and an item
+whose category was since removed still shows in its edit form.
 
 ## Platform admin console (`#admin`)
 
@@ -96,6 +117,9 @@ trial length, message its managers (shown on their Usage page, marked read), del
 company with all members/items/sales/messages (the `kuikar` tenant is protected), edit
 pricing settings, and edit the terms, privacy, support, blog, and training pages.
 Footer (terms/privacy/support/blog/training + copyright) appears on every in-app page.
+The Support page is chat only — no intro card — with the page's text rendered under the
+message box as the response-time note ("Response time: within 24 hours. / Support hours:
+Monday - Friday, 9am - 6pm WAT."), so the hours stay editable from the pages editor.
 
 ## Profile pictures
 
@@ -150,11 +174,23 @@ that is why backend writes must set `organization_id` in code.
     signed in from the Port page) with RLS: org members read, users insert their own,
     managers/admins update expiry or end a device. Port scanning works without it, but
     the connected-devices list needs this migration.
+13. `migrations/012_categories_and_postpaid_pricing.sql` — lets `org_options.kind` hold
+    `category` (and restricts `access_level` to roles), seeds food/drinks/services as
+    categories for every org, adds `price_per_addon_member` to `platform_settings`, sets
+    the post-paid prices (₦1,000 basic / ₦500 add-on per billed member, ₦5,000 floor) and
+    rewrites the support page text. Run before deploying this batch: without it the
+    Management page cannot add categories (the app falls back to the three defaults) and
+    the Usage page has no add-on price.
 
 ## Known gaps
 
 - One shared default password for all new users; replace with per-user invitations.
 - The Paystack webhook signature check is still disabled.
-- Run migration 003 to org-scope `item_images`; until then uploads are not tenant-isolated.
-- Some JS still hardcodes the old gold `#b8860b` (the toast/confirm buttons and older
-  inline styles). The shared button styles use `--button-bg`.
+- Migrations 008-012 are still pending on the live database, so the support chat columns,
+  payment notes, Port device list, item categories and the post-paid prices only work once
+  they are run in the Supabase SQL Editor.
+- Bills accrue per calendar window with no proration when features or members change
+  mid-window: the whole window is priced at the counts on the day it is opened.
+- Post-paid ignores older prepaid rows except their `subscription_end_date`, so a business
+  that paid for a 6- or 12-month plan is billed again once that term ends rather than
+  showing a locked rate.

@@ -1,10 +1,10 @@
 // dashboard.js
-import { state } from '../state.js';
-import { getSidebar } from '../layouts/sidebar.js';
-import { getTopbar } from '../layouts/topbar.js';
-import { supabase } from '../config/supabaseClient.js';
-import { getFooter } from '../layouts/footer.js';
-import { cached } from '../utils/cache.js';
+import { state } from '../state.js?v=11';
+import { getSidebar } from '../layouts/sidebar.js?v=11';
+import { getTopbar } from '../layouts/topbar.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
+import { getFooter } from '../layouts/footer.js?v=11';
+import { cached } from '../utils/cache.js?v=11';
 
 let lastSales = [];
 let allSalesCache = null;
@@ -43,20 +43,18 @@ export async function renderDashboard(container) {
                     </div>
                 </div>
 
-                <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                        <select id="time-filter" class="filter-btn" style="cursor: pointer;">
-                            <option value="today">Today</option>
-                            <option value="week">This Week</option>
-                            <option value="month">This Month</option>
-                            <option value="year">This Year</option>
-                        </select>
-                        <input type="date" id="date-filter" class="filter-btn" style="cursor: pointer;" />
-                        <select id="attendant-filter" class="filter-btn" style="cursor: pointer; width: 190px; max-width: 100%;">
-                            <option value="all">All Members</option>
-                            ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
-                        </select>
-                    </div>
+                <div class="filter-row">
+                    <select id="time-filter" class="filter-btn">
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="year">This Year</option>
+                    </select>
+                    <input type="date" id="date-filter" class="filter-btn" />
+                    <select id="attendant-filter" class="filter-btn">
+                        <option value="all">All Members</option>
+                        ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
+                    </select>
                     <button id="export-csv" class="btn primary">Export CSV</button>
                 </div>
                 

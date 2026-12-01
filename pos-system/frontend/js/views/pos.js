@@ -1,21 +1,29 @@
 // pos.js
-import { state } from '../state.js';
-import { getItems, saveSale } from '../api.js';
-import { getSidebar } from '../layouts/sidebar.js';
-import { getTopbar } from '../layouts/topbar.js';
-import { printReceipt } from '../utils/print.js';
-import { supabase } from '../config/supabaseClient.js';
-import { showModal } from '../utils/modal.js';
-import { getFooter } from '../layouts/footer.js';
+import { state } from '../state.js?v=11';
+import { getItems, saveSale } from '../api.js?v=11';
+import { getSidebar } from '../layouts/sidebar.js?v=11';
+import { getTopbar } from '../layouts/topbar.js?v=11';
+import { printReceipt } from '../utils/print.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
+import { showModal } from '../utils/modal.js?v=11';
+import { getFooter } from '../layouts/footer.js?v=11';
+import { getItemCategories } from '../utils/categories.js?v=11';
 
 let cart = [];
-let currentCategory = 'all'; 
+let currentCategory = 'all';
 let allItems = [];
 let searchQuery = '';
+let categories = [];
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export async function renderPos(container) {
     const user = state.user || { name: 'Guest', role: 'pos_attendant' };
-    allItems = await getItems();
+    [allItems, categories] = await Promise.all([getItems(), getItemCategories()]);
+    if (currentCategory !== 'all' && !categories.includes(currentCategory)) currentCategory = 'all';
+    const categoryOptions = categories.map(name => `
+        <div class="dropdown-item${name === currentCategory ? ' active' : ''}" data-cat="${esc(name)}">${esc(name)}</div>
+    `).join('');
     
     container.innerHTML = `
         <div class="app-layout">
@@ -27,30 +35,25 @@ export async function renderPos(container) {
                 <div class="pos-layout">
                     
                     <div class="card pos-items-pane">
-                        <div style="display: flex; gap: 10px; margin-bottom: 10px; align-items: center;">
-                            <input type="text" id="scan-input" placeholder="Scan barcode, or type a code and press Enter" autocomplete="off" autofocus class="scan-input">
+                        <div class="pos-search-row">
+                            <input type="text" id="pos-search" placeholder="Search items or scan a barcode" autocomplete="off" autofocus class="scan-input">
+
                             <button id="scan-camera-btn" class="icon-btn" title="Scan with camera" style="border: 1px solid var(--border); width: 48px; ${'BarcodeDetector' in window ? '' : 'display: none;'}">
                                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                             </button>
-                        </div>
-                        <div id="scan-status" style="font-size: 13px; margin-bottom: 10px; min-height: 16px;"></div>
 
-                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                            <input type="text" id="search-input" placeholder="Search items..." style="flex: 1;">
-                            
                             <div class="pos-filter-dropdown">
                                 <button id="filter-toggle-btn" class="icon-btn" title="Filter Categories" style="border: 1px solid var(--border); width: 48px;">
                                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
                                 </button>
                                 <div id="filter-menu" class="dropdown-menu">
                                     <div class="dropdown-item active" data-cat="all">All Items</div>
-                                    <div class="dropdown-item" data-cat="food">Food</div>
-                                    <div class="dropdown-item" data-cat="drinks">Drinks</div>
-                                    <div class="dropdown-item" data-cat="services">Services</div>
+                                    ${categoryOptions}
                                 </div>
                             </div>
                         </div>
-                        
+                        <div id="scan-status" class="scan-status"></div>
+
                         <div id="pos-grid" class="pos-grid"></div>
                     </div>
 
@@ -80,16 +83,19 @@ export async function renderPos(container) {
     `;
 
 
-    document.getElementById('search-input').addEventListener('input', (e) => {
-        searchQuery = e.target.value.toLowerCase();
+    const searchBox = document.getElementById('pos-search');
+
+    searchBox.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
         renderItems();
     });
 
-    document.getElementById('scan-input').addEventListener('keydown', (e) => {
+    // Barcode guns type the code and press Enter, so Enter means "add what this
+    // text points at": an exact barcode first, then an exact item name.
+    searchBox.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
-        handleBarcode(e.target.value);
-        e.target.value = '';
+        handleEntry(e.target.value);
     });
 
     document.getElementById('scan-camera-btn').addEventListener('click', openCameraScanner);
@@ -130,7 +136,10 @@ function renderItems() {
         filteredItems = filteredItems.filter(item => item.category === currentCategory);
     }
     if (searchQuery) {
-        filteredItems = filteredItems.filter(item => item.name.toLowerCase().includes(searchQuery));
+        filteredItems = filteredItems.filter(item =>
+            item.name.toLowerCase().includes(searchQuery) ||
+            String(item.barcode || '').toLowerCase().includes(searchQuery)
+        );
     }
     
     if (filteredItems.length === 0) {
@@ -171,19 +180,42 @@ function setScanStatus(text, isError = false) {
     scanStatusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
 }
 
-// USB/Bluetooth scanners act as keyboards: they type the barcode into the
-// focused scan box and press Enter.
-async function handleBarcode(raw) {
+async function handleEntry(raw) {
+    const searchBox = document.getElementById('pos-search');
     const code = String(raw || '').trim();
-    if (!code) return null;
-    const item = allItems.find(i => i.barcode && String(i.barcode).trim() === code);
-    if (!item) {
-        setScanStatus(`No item uses barcode ${code}`, true);
-        return null;
+    if (!code) return;
+    const wanted = code.toLowerCase();
+
+    const byBarcode = allItems.find(i => i.barcode && String(i.barcode).trim().toLowerCase() === wanted);
+    if (byBarcode) {
+        searchBox.value = '';
+        searchQuery = '';
+        renderItems();
+        await window.addToCart(byBarcode.id);
+        setScanStatus(`Added ${byBarcode.name}`);
+        return;
     }
-    await window.addToCart(item.id);
-    setScanStatus(`Added ${item.name}`);
-    return item;
+
+    const byName = allItems.filter(i => i.name.toLowerCase() === wanted);
+    if (byName.length === 1) {
+        searchBox.value = '';
+        searchQuery = '';
+        renderItems();
+        await window.addToCart(byName[0].id);
+        setScanStatus(`Added ${byName[0].name}`);
+        return;
+    }
+    if (byName.length > 1) {
+        searchQuery = wanted;
+        renderItems();
+        setScanStatus(`${byName.length} items are called ${byName[0].name} — tap the one you sold`, true);
+        return;
+    }
+
+    searchBox.value = '';
+    searchQuery = '';
+    renderItems();
+    setScanStatus(`No item matches ${code}`, true);
 }
 
 async function openCameraScanner() {
@@ -235,7 +267,7 @@ async function openCameraScanner() {
             if (codes.length) {
                 const value = codes[0].rawValue;
                 stop();
-                await handleBarcode(value);
+                await handleEntry(value);
             }
         } catch (error) { /* frame not ready */ }
     }, 300);

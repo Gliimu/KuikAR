@@ -1,7 +1,7 @@
 // signup.js
-import { setUser } from '../state.js';
-import { showModal } from '../utils/modal.js';
-import { supabase } from '../config/supabaseClient.js';
+import { setUser } from '../state.js?v=11';
+import { showModal } from '../utils/modal.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 

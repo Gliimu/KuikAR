@@ -1,23 +1,23 @@
 // router.js
-import { renderLogin } from './views/login.js';
-import { renderDashboard } from './views/dashboard.js';
-import { renderPos } from './views/pos.js';
-import { renderInventory } from './views/inventory.js';
-import { renderTeam } from './views/team.js';
-import { renderSettings } from './views/settings.js';
-import { renderPayments } from './views/payments.js';
-import { renderInfoPage } from './views/pages.js';
-import { renderForum, resetUnreadCount } from './views/forum.js';
-import { renderSignup } from './views/signup.js';
-import { renderAdmin } from './views/admin.js';
-import { renderProfile } from './views/profile.js';
-import { renderPort } from './views/port.js';
-import { renderDeviceLogin } from './views/device.js';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js';
-import { supabase } from './config/supabaseClient.js';
-import { showModal } from './utils/modal.js';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilExpiry } from './utils/subscription.js';
+import { renderLogin } from './views/login.js?v=11';
+import { renderDashboard } from './views/dashboard.js?v=11';
+import { renderPos } from './views/pos.js?v=11';
+import { renderInventory } from './views/inventory.js?v=11';
+import { renderTeam } from './views/team.js?v=11';
+import { renderSettings } from './views/settings.js?v=11';
+import { renderPayments } from './views/payments.js?v=11';
+import { renderInfoPage } from './views/pages.js?v=11';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=11';
+import { renderSignup } from './views/signup.js?v=11';
+import { renderAdmin } from './views/admin.js?v=11';
+import { renderProfile } from './views/profile.js?v=11';
+import { renderPort } from './views/port.js?v=11';
+import { renderDeviceLogin } from './views/device.js?v=11';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=11';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=11';
+import { supabase } from './config/supabaseClient.js?v=11';
+import { showModal } from './utils/modal.js?v=11';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=11';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -228,8 +228,8 @@ async function router() {
             }
         }
 
-        // Block POS/Forum if subscription expired
-        if ((path === '#pos' || path === '#forum') && !state.isPlatformAdmin) {
+        // Selling stops while a bill is unpaid (POS, Port and the Forum close)
+        if (['#pos', '#port', '#forum'].includes(path) && !state.isPlatformAdmin) {
             await subscriptionJob;
             if (!isSubscriptionActive(state.subscriptionData)) {
                 window.location.hash = '#payments';
@@ -246,12 +246,12 @@ async function router() {
             return;
         }
 
-        // Show warning modal if within 25 days of expiry
+        // Remind the manager about a bill that is closing or already unpaid
         if (!state.isPlatformAdmin) {
             subscriptionJob.then(() => {
                 if (isWithinWarningPeriod(state.subscriptionData) && !warningShown) {
                     warningShown = true;
-                    setTimeout(() => showExpiryWarningModal(state.subscriptionData), 1500);
+                    setTimeout(() => showBillDueModal(state.subscriptionData), 1500);
                 }
             });
         }
@@ -276,14 +276,13 @@ async function router() {
     (view || renderLogin)(app);
 }
 
-async function showExpiryWarningModal(subscription) {
-    const daysLeft = getDaysUntilExpiry(subscription);
-    let expiryDate;
-    if (subscription.status === 'trial') {
-        expiryDate = new Date(subscription.trial_end_date);
-    } else {
-        expiryDate = new Date(subscription.subscription_end_date);
-    }
+async function showBillDueModal(subscription) {
+    const bill = subscription.bill;
+    const daysLeft = getDaysUntilPaymentDue(subscription);
+    const overdue = bill.state === 'overdue';
+    const dueDate = new Date(bill.due_date).toLocaleDateString();
+    const period = `${new Date(bill.window_start).toLocaleDateString()} – ${new Date(bill.coverage_end).toLocaleDateString()}`;
+    const amount = `₦${Number(bill.amount_due || 0).toLocaleString()}`;
 
     const overlay = document.createElement('div');
     overlay.id = 'expiry-warning-modal';
@@ -299,16 +298,18 @@ async function showExpiryWarningModal(subscription) {
                 <svg width="20" height="20" fill="none" stroke="var(--text-muted)" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <div style="text-align: center;">
-                <div style="width: 60px; height: 60px; background: #f59e0b; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <div style="width: 60px; height: 60px; background: ${overdue ? 'var(--danger)' : '#f59e0b'}; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
                     <svg width="30" height="30" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                 </div>
-                <h3 style="color: var(--text); margin: 0 0 15px 0; font-size: 20px;">Subscription Expiring Soon</h3>
+                <h3 style="color: var(--text); margin: 0 0 15px 0; font-size: 20px;">${overdue ? 'Bill unpaid' : 'Your bill is ready'}</h3>
                 <p style="color: var(--text); font-size: 15px; line-height: 1.6; margin-bottom: 25px;">
-                    Your subscription expires on <strong>${expiryDate.toLocaleDateString()}</strong> (${daysLeft} days remaining).<br><br>
-                    Please renew to avoid service interruption.
+                    <strong>${amount}</strong> for ${period}.<br><br>
+                    ${overdue
+                        ? `Payment was due on ${dueDate}. Selling stays paused until the bill is settled.`
+                        : `Pay by <strong>${dueDate}</strong>${daysLeft >= 0 ? ` (${daysLeft} day${daysLeft === 1 ? '' : 's'} left)` : ''}.`}
                 </p>
                 <div style="display: flex; gap: 10px;">
-                    <button id="renew-now-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Renew Now</button>
+                    <button id="renew-now-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Pay now</button>
                     <button id="later-btn" style="flex: 1; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Later</button>
                 </div>
             </div>

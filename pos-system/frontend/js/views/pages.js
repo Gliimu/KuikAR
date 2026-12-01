@@ -1,13 +1,13 @@
 // pages.js
 // Renders the admin-editable content pages (terms, privacy, support, blog,
 // training and any page added from the admin console).
-import { state } from '../state.js';
-import { getSidebar } from '../layouts/sidebar.js';
-import { getTopbar } from '../layouts/topbar.js';
-import { getFooter } from '../layouts/footer.js';
-import { supabase } from '../config/supabaseClient.js';
-import { showModal } from '../utils/modal.js';
-import { cached } from '../utils/cache.js';
+import { state } from '../state.js?v=11';
+import { getSidebar } from '../layouts/sidebar.js?v=11';
+import { getTopbar } from '../layouts/topbar.js?v=11';
+import { getFooter } from '../layouts/footer.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=11';
+import { showModal } from '../utils/modal.js?v=11';
+import { cached } from '../utils/cache.js?v=11';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -19,8 +19,11 @@ export function renderInfoPage(container, { slug, navKey, heading }) {
 
 async function renderPage(container, slug, navKey, heading) {
     const user = state.user || { name: 'Guest', role: 'manager' };
+    const isSupport = slug === 'support';
 
-    let content = 'This page has not been written yet.';
+    let content = isSupport
+        ? 'Response time: within 24 hours.\nSupport hours: Monday - Friday, 9am - 6pm WAT.'
+        : 'This page has not been written yet.';
     const page = await cached(`kuikar:page:${slug}`, 5 * 60 * 1000, async () => {
         const { data } = await supabase
             .from('platform_pages')
@@ -33,8 +36,10 @@ async function renderPage(container, slug, navKey, heading) {
         content = page.content || content;
     }
 
-    const isSupport = slug === 'support';
     const signedIn = !!state.user;
+    // On the support page the admin text sits under the chat box as the hours
+    // note, instead of a card above it.
+    const noteHtml = `<p class="muted small support-note">${esc(content).replace(/\n/g, '<br>')}</p>`;
 
     container.innerHTML = `
         <div class="app-layout">
@@ -43,9 +48,10 @@ async function renderPage(container, slug, navKey, heading) {
             </aside>
             ${getTopbar(heading)}
             <main class="main-content">
+                ${isSupport ? '' : `
                 <div class="card prose-card">
                     <div class="prose">${esc(content)}</div>
-                </div>
+                </div>`}
 
                 ${isSupport && signedIn ? `
                 <div class="card support-chat-card">
@@ -59,6 +65,7 @@ async function renderPage(container, slug, navKey, heading) {
                         <textarea id="support-chat-input" rows="2" maxlength="4000" placeholder="Write to KuikAR support..." required></textarea>
                         <button type="submit" class="btn primary">Send</button>
                     </form>
+                    ${noteHtml}
                 </div>` : ''}
 
                 ${isSupport && !signedIn ? `
@@ -71,6 +78,7 @@ async function renderPage(container, slug, navKey, heading) {
                         <label>Message<textarea id="query-message" rows="5" placeholder="Tell us what you need" required></textarea></label>
                         <button type="submit" class="btn primary">Send message</button>
                     </form>
+                    ${noteHtml}
                 </div>` : ''}
 
                 ${getFooter()}
