@@ -250,10 +250,15 @@ body.dark-mode .seg-tabs { border-color: var(--border); }
 
 .bill-lines tr:last-child td { border-bottom: none; }
 
-/* Support page: admin contacts and hours sit in their own card under the chat */
+/* Support page: admin contacts and hours sit under the chat card as plain text */
 .support-note-card {
     max-width: 860px;
-    margin-top: 20px;
+    padding-top: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 .support-note {

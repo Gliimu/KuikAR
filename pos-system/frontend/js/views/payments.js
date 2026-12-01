@@ -1,13 +1,13 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=12';
-import { getSidebar } from '../layouts/sidebar.js?v=12';
-import { getTopbar } from '../layouts/topbar.js?v=12';
-import { supabase } from '../config/supabaseClient.js?v=12';
-import { showModal } from '../utils/modal.js?v=12';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=12';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=12';
-import { getFooter } from '../layouts/footer.js?v=12';
-import { cached, invalidate } from '../utils/cache.js?v=12';
+import { state, setOrganization } from '../state.js?v=13';
+import { getSidebar } from '../layouts/sidebar.js?v=13';
+import { getTopbar } from '../layouts/topbar.js?v=13';
+import { supabase } from '../config/supabaseClient.js?v=13';
+import { showModal } from '../utils/modal.js?v=13';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=13';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=13';
+import { getFooter } from '../layouts/footer.js?v=13';
+import { cached, invalidate } from '../utils/cache.js?v=13';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
