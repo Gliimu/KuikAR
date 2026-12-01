@@ -117,9 +117,10 @@ trial length, message its managers (shown on their Usage page, marked read), del
 company with all members/items/sales/messages (the `kuikar` tenant is protected), edit
 pricing settings, and edit the terms, privacy, support, blog, and training pages.
 Footer (terms/privacy/support/blog/training + copyright) appears on every in-app page.
-The Support page is chat only — no intro card — with the page's text rendered under the
-message box as the response-time note ("Response time: within 24 hours. / Support hours:
-Monday - Friday, 9am - 6pm WAT."), so the hours stay editable from the pages editor.
+The Support page is the chat card (or the signed-out message form) with the admin's page
+text rendered as a separate card underneath it — contacts plus "Response time: within
+24 hours. / Support hours: Monday - Friday, 9am - 6pm WAT." — so there is no intro card
+above the chat and the hours stay editable from the pages editor.
 
 ## Profile pictures
 

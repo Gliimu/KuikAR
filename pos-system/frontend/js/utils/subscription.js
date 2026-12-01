@@ -1,5 +1,5 @@
 // subscription.js
-import { supabase } from '../config/supabaseClient.js?v=11';
+import { supabase } from '../config/supabaseClient.js?v=12';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 

@@ -1,13 +1,13 @@
 // pages.js
 // Renders the admin-editable content pages (terms, privacy, support, blog,
 // training and any page added from the admin console).
-import { state } from '../state.js?v=11';
-import { getSidebar } from '../layouts/sidebar.js?v=11';
-import { getTopbar } from '../layouts/topbar.js?v=11';
-import { getFooter } from '../layouts/footer.js?v=11';
-import { supabase } from '../config/supabaseClient.js?v=11';
-import { showModal } from '../utils/modal.js?v=11';
-import { cached } from '../utils/cache.js?v=11';
+import { state } from '../state.js?v=12';
+import { getSidebar } from '../layouts/sidebar.js?v=12';
+import { getTopbar } from '../layouts/topbar.js?v=12';
+import { getFooter } from '../layouts/footer.js?v=12';
+import { supabase } from '../config/supabaseClient.js?v=12';
+import { showModal } from '../utils/modal.js?v=12';
+import { cached } from '../utils/cache.js?v=12';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -37,9 +37,9 @@ async function renderPage(container, slug, navKey, heading) {
     }
 
     const signedIn = !!state.user;
-    // On the support page the admin text sits under the chat box as the hours
-    // note, instead of a card above it.
-    const noteHtml = `<p class="muted small support-note">${esc(content).replace(/\n/g, '<br>')}</p>`;
+    // On the support page the admin text (contacts, hours) is its own card under
+    // the chat/contact card instead of a card above it.
+    const noteCard = `<div class="card support-note-card"><p class="muted small support-note">${esc(content).replace(/\n/g, '<br>')}</p></div>`;
 
     container.innerHTML = `
         <div class="app-layout">
@@ -65,7 +65,6 @@ async function renderPage(container, slug, navKey, heading) {
                         <textarea id="support-chat-input" rows="2" maxlength="4000" placeholder="Write to KuikAR support..." required></textarea>
                         <button type="submit" class="btn primary">Send</button>
                     </form>
-                    ${noteHtml}
                 </div>` : ''}
 
                 ${isSupport && !signedIn ? `
@@ -78,8 +77,9 @@ async function renderPage(container, slug, navKey, heading) {
                         <label>Message<textarea id="query-message" rows="5" placeholder="Tell us what you need" required></textarea></label>
                         <button type="submit" class="btn primary">Send message</button>
                     </form>
-                    ${noteHtml}
                 </div>` : ''}
+
+                ${isSupport ? noteCard : ''}
 
                 ${getFooter()}
             </main>

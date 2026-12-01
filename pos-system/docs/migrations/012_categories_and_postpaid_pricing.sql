@@ -58,13 +58,16 @@ update public.platform_settings
       min_monthly = 5000
   where id = 1;
 
--- 4. The support page is now a note under the chat box ----------------------
+-- 4. The support page is now a note card under the chat ----------------------
+-- Only fills a page that was never written, so hand-edited contact details
+-- (email / WhatsApp / phone) already in the live row survive.
 
 update public.platform_pages
   set title = 'Support hours',
       content = 'Response time: within 24 hours.' || chr(10) ||
                 'Support hours: Monday - Friday, 9am - 6pm WAT.'
-  where slug = 'support';
+  where slug = 'support'
+    and coalesce(trim(content), '') = '';
 
 commit;
 

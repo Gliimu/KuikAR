@@ -1,23 +1,23 @@
 // router.js
-import { renderLogin } from './views/login.js?v=11';
-import { renderDashboard } from './views/dashboard.js?v=11';
-import { renderPos } from './views/pos.js?v=11';
-import { renderInventory } from './views/inventory.js?v=11';
-import { renderTeam } from './views/team.js?v=11';
-import { renderSettings } from './views/settings.js?v=11';
-import { renderPayments } from './views/payments.js?v=11';
-import { renderInfoPage } from './views/pages.js?v=11';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=11';
-import { renderSignup } from './views/signup.js?v=11';
-import { renderAdmin } from './views/admin.js?v=11';
-import { renderProfile } from './views/profile.js?v=11';
-import { renderPort } from './views/port.js?v=11';
-import { renderDeviceLogin } from './views/device.js?v=11';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=11';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=11';
-import { supabase } from './config/supabaseClient.js?v=11';
-import { showModal } from './utils/modal.js?v=11';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=11';
+import { renderLogin } from './views/login.js?v=12';
+import { renderDashboard } from './views/dashboard.js?v=12';
+import { renderPos } from './views/pos.js?v=12';
+import { renderInventory } from './views/inventory.js?v=12';
+import { renderTeam } from './views/team.js?v=12';
+import { renderSettings } from './views/settings.js?v=12';
+import { renderPayments } from './views/payments.js?v=12';
+import { renderInfoPage } from './views/pages.js?v=12';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=12';
+import { renderSignup } from './views/signup.js?v=12';
+import { renderAdmin } from './views/admin.js?v=12';
+import { renderProfile } from './views/profile.js?v=12';
+import { renderPort } from './views/port.js?v=12';
+import { renderDeviceLogin } from './views/device.js?v=12';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=12';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=12';
+import { supabase } from './config/supabaseClient.js?v=12';
+import { showModal } from './utils/modal.js?v=12';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=12';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
