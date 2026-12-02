@@ -42,13 +42,15 @@ once per hostname.
 
 | Where | Setting | Why it matters |
 |---|---|---|
-| Render → `ramsypos-backend` | `FRONTEND_URL = https://pos.kuikar.com` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here |
+| Render → `kuikarpos-backend` | `FRONTEND_URL = https://pos.kuikar.com` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here |
 | Paystack → Settings → Domains | add `pos.kuikar.com` | live-mode checkout refuses unverified domains |
-| Paystack → Webhooks | point at `https://ramsypos-backend.onrender.com/api/paystack/webhook` | bills settle even if the browser never returns |
+| Paystack → Webhooks | `https://<backend host>/api/paystack/webhook`, with the signing secret the same value as Render's `PAYSTACK_SECRET_KEY` | bills settle even if the browser never returns; the endpoint now answers **401** to anything whose HMAC it cannot match |
 | Supabase → Authentication → URL Configuration | Site URL `https://pos.kuikar.com` | sign-in is password-based, so this only affects mail links |
+| Supabase → SQL Editor | run `migrations/014_first_login_password_change.sql` | until it runs, created members keep their handed-out password instead of being sent to `#set-password` |
 
-The eight frontend files that hardcode `https://ramsypos-backend.onrender.com` stay as they
-are until the backend moves.
+The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render
+service means editing that line — but only after the new `*.onrender.com` hostname actually
+answers: a renamed service keeps serving its old hostname until its next successful deploy.
 
 ## After each deploy
 
