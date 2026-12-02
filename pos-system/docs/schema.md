@@ -264,15 +264,16 @@ that is why backend writes must set `organization_id` in code.
   `platform_settings.price_per_addon_member`). `GET /api/pricing` returns the post-paid
   rates, so 012 landed too. Migration 013 cannot be checked this way — confirm with
   `select tgname from pg_trigger where tgname = 'org_branding_guard';` in the SQL Editor.
-- The app is live at `pos.kuikar.com` (Cloudflare Worker, deployed on every push to
-  `main`). `admin.kuikar.com` and `kuikar.com` (the landing page) still need their own
-  custom domains on the same Worker; until then the console is only available on localhost,
-  the topbar "Platform console" link goes nowhere, and `kuikar.com` serves the app.
-  See `docs/deploy.md`.
+- All four hostnames are attached to the one Worker and live: `pos.kuikar.com` (the app),
+  `admin.kuikar.com` (the platform console), `kuikar.com` and `www.kuikar.com` (the landing
+  page). A push to `main` deploys automatically — if one ever stops, see the GitHub-App note
+  in `docs/deploy.md`.
 - Content pages answer at one-segment clean paths (`/terms`, `/about-kuikar`); the Worker
   falls back to `index.html` and `router.js` maps the name back onto a hash route, so old
-  `/#terms` links still work. Deeper paths are deliberately not used — the app's relative
-  asset URLs would resolve against the wrong folder and the page would lose its stylesheet.
+  `/#terms` links still work. `index.html` and every logo/favicon reference are root-absolute,
+  so the app boots from any path; `pathRoute()` still only recognises a single segment, so a
+  longer URL lands on sign-in rather than on a half-built page, and `assets`, `css`, `js` and
+  `landing` are reserved because those are real folders.
 - On a phone the sidebar is a sticky, horizontally scrollable strip of names under the
   brand row. The hamburger drawer is gone: it only ever opened a copy of the same links.
 - Bills accrue per calendar window with no proration when features or members change
