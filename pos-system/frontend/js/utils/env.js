@@ -21,7 +21,11 @@ export function adminAllowedHere() {
     return isAdminHost() || isLocalHost();
 }
 
+// The app runs at pos.kuikar.com and the console beside it at admin.kuikar.com,
+// so the console host is built from the zone, not from the app's own label.
 export function adminOrigin() {
     if (isAdminHost() || isLocalHost()) return window.location.origin;
-    return `${window.location.protocol}//admin.${window.location.hostname}`;
+    const labels = window.location.hostname.split('.');
+    const zone = labels.length > 2 ? labels.slice(1).join('.') : labels.join('.');
+    return `${window.location.protocol}//admin.${zone}`;
 }

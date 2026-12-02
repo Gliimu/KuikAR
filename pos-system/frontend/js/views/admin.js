@@ -1,13 +1,13 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=14';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=14';
-import { getTopbar } from '../layouts/topbar.js?v=14';
-import { supabase } from '../config/supabaseClient.js?v=14';
-import { showModal, showConfirm } from '../utils/modal.js?v=14';
-import { getFooter } from '../layouts/footer.js?v=14';
-import { invalidate } from '../utils/cache.js?v=14';
+import { state } from '../state.js?v=15';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=15';
+import { getTopbar } from '../layouts/topbar.js?v=15';
+import { supabase } from '../config/supabaseClient.js?v=15';
+import { showModal, showConfirm } from '../utils/modal.js?v=15';
+import { getFooter } from '../layouts/footer.js?v=15';
+import { invalidate } from '../utils/cache.js?v=15';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 

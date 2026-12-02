@@ -147,16 +147,18 @@ text rendered as a separate card underneath it — contacts plus "Response time:
 24 hours. / Support hours: Monday - Friday, 9am - 6pm WAT." — so there is no intro card
 above the chat and the hours stay editable from the pages editor.
 
-The console is reached at **`admin.<domain>`** (`utils/env.js`). On that host the sign-in
-card is labelled "platform console", the business field is prefilled with `kuikar` and the
-signup link is hidden; after signing in the router sends every hash to `#admin`, and
-anyone who is not in `platform_admins` is signed out with a message. The console has its
-own sidebar (`getConsoleSidebar`) listing only Companies, Team, Messages, Queries, Pricing
-and Pages & Footer — no business tabs, no Profile menu item — and the old tab strip stays
-in the DOM but hidden because it drives panel switching. On a business host `#admin`
-redirects to `#dashboard`, and the topbar link reads "Platform console" and points at
-`https://admin.<host>`. Local development (`localhost`, `127.0.0.1`) has no subdomains, so
-`#admin` keeps working there; `admin.localhost` also resolves for testing the console host.
+The console is reached at **`admin.kuikar.com`**, beside the app at `pos.kuikar.com`
+(`utils/env.js`). On that host the sign-in card is labelled "platform console", the business
+field is prefilled with `kuikar` and the signup link is hidden; after signing in the router
+sends every hash to `#admin`, and anyone who is not in `platform_admins` is signed out with
+a message. The console has its own sidebar (`getConsoleSidebar`) listing only Companies,
+Team, Messages, Queries, Pricing and Pages & Footer — no business tabs, no Profile menu item
+— and the old tab strip stays in the DOM but hidden because it drives panel switching. On a
+business host `#admin` redirects to `#dashboard`, and the topbar link reads "Platform
+console" and points at `adminOrigin()`, which drops the app's own label so
+`pos.kuikar.com` links to `admin.kuikar.com` rather than `admin.pos.kuikar.com`. Local
+development (`localhost`, `127.0.0.1`) has no subdomains, so `#admin` keeps working there;
+`admin.localhost` also resolves for testing the console host.
 
 ## Profile pictures
 
@@ -235,9 +237,10 @@ that is why backend writes must set `organization_id` in code.
   `platform_settings.price_per_addon_member`). `GET /api/pricing` returns the post-paid
   rates, so 012 landed too. Migration 013 cannot be checked this way — confirm with
   `select tgname from pg_trigger where tgname = 'org_branding_guard';` in the SQL Editor.
-- `admin.<domain>` needs a hostname of its own pointing at the same frontend before the
-  owner can reach the console in production; until then the console is only available on
-  localhost, and the topbar "Platform console" link goes nowhere.
+- The app is live at `pos.kuikar.com` (Cloudflare Worker, deployed on every push to
+  `main`). `admin.kuikar.com` still needs its own custom domain on the same Worker before
+  the owner can reach the console in production; until then the console is only available
+  on localhost, and the topbar "Platform console" link goes nowhere. See `docs/deploy.md`.
 - Bills accrue per calendar window with no proration when features or members change
   mid-window: the whole window is priced at the counts on the day it is opened.
 - Post-paid ignores older prepaid rows except their `subscription_end_date`, so a business

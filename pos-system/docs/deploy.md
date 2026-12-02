@@ -28,22 +28,24 @@ DNS record and certificate when you add one. Both of these point at the same Wor
 is what lets `utils/env.js` decide by hostname whether the app or the platform console is
 being served:
 
-- `<domain>` — the business app.
-- `admin.<domain>` — the KuikAR owner's console. Without this record the console only opens
-  on localhost and the topbar "Platform console" link goes nowhere.
+- `pos.kuikar.com` — the business app (live since 2026-12-02).
+- `admin.kuikar.com` — the KuikAR owner's console. Without this record the console only
+  opens on localhost and the topbar "Platform console" link goes nowhere.
+
+`kuikar.com` itself serves nothing yet; a redirect rule to `pos.kuikar.com` is the cheap
+answer, since a custom domain would need its own exact match.
 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
-once per hostname. `www.<domain>` is a third hostname: add a redirect rule for it rather than
-another custom domain.
+once per hostname.
 
 ## Things that remember the old address
 
 | Where | Setting | Why it matters |
 |---|---|---|
-| Render → `ramsypos-backend` | `FRONTEND_URL` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here |
-| Paystack → Settings → Domains | add `<domain>` | live-mode checkout refuses unverified domains |
+| Render → `ramsypos-backend` | `FRONTEND_URL = https://pos.kuikar.com` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here |
+| Paystack → Settings → Domains | add `pos.kuikar.com` | live-mode checkout refuses unverified domains |
 | Paystack → Webhooks | point at `https://ramsypos-backend.onrender.com/api/paystack/webhook` | bills settle even if the browser never returns |
-| Supabase → Authentication → URL Configuration | Site URL `https://<domain>` | sign-in is password-based, so this only affects mail links |
+| Supabase → Authentication → URL Configuration | Site URL `https://pos.kuikar.com` | sign-in is password-based, so this only affects mail links |
 
 The eight frontend files that hardcode `https://ramsypos-backend.onrender.com` stay as they
 are until the backend moves.
@@ -52,6 +54,6 @@ are until the backend moves.
 
 1. Hard refresh (Ctrl+F5) — `?v=N` covers module imports, but the tab can still hold an old
    `index.html`.
-2. `https://<domain>` signs in, `#payments` shows a bill, `#terms` shows the rate table.
-3. `https://admin.<domain>` signs a platform admin into the console and signs out anybody else.
+2. `https://pos.kuikar.com` signs in, `#payments` shows a bill, `#terms` shows the rate table.
+3. `https://admin.kuikar.com` signs a platform admin into the console and signs out anybody else.
 4. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.

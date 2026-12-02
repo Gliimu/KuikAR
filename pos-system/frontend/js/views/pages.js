@@ -1,13 +1,13 @@
 // pages.js
 // Renders the admin-editable content pages (terms, privacy, support, blog,
 // training and any page added from the admin console).
-import { state } from '../state.js?v=14';
-import { getSidebar } from '../layouts/sidebar.js?v=14';
-import { getTopbar } from '../layouts/topbar.js?v=14';
-import { getFooter } from '../layouts/footer.js?v=14';
-import { supabase } from '../config/supabaseClient.js?v=14';
-import { showModal } from '../utils/modal.js?v=14';
-import { cached } from '../utils/cache.js?v=14';
+import { state } from '../state.js?v=15';
+import { getSidebar } from '../layouts/sidebar.js?v=15';
+import { getTopbar } from '../layouts/topbar.js?v=15';
+import { getFooter } from '../layouts/footer.js?v=15';
+import { supabase } from '../config/supabaseClient.js?v=15';
+import { showModal } from '../utils/modal.js?v=15';
+import { cached } from '../utils/cache.js?v=15';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
