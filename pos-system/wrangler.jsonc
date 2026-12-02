@@ -1,0 +1,11 @@
+{
+	// The KuikAR frontend is plain files — no build step — so this Worker only
+	// serves the folder next door. Requests that match no file fall back to
+	// index.html, which keeps hash routes and any future path working.
+	"name": "kuikar",
+	"compatibility_date": "2026-12-02",
+	"assets": {
+		"directory": "./frontend",
+		"not_found_handling": "single-page-application"
+	}
+}
