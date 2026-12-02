@@ -2,11 +2,11 @@
 // One page for every list of listings: a search, a category, or both with
 // filters. The address carries the state, so a filtered view can be shared.
 
-import { browseListings, PAGE_SIZE } from '../api.js?v=19';
-import { go } from '../nav.js?v=19';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=19';
-import { esc, NIGERIAN_STATES } from '../format.js?v=19';
-import { icon } from '../icons.js?v=19';
+import { browseListings, PAGE_SIZE } from '../api.js?v=20';
+import { go } from '../nav.js?v=20';
+import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=20';
+import { esc, NIGERIAN_STATES } from '../format.js?v=20';
+import { icon } from '../icons.js?v=20';
 
 export async function renderResults(page, { categories, categorySlug, query }) {
     const term = query.get('q') || '';
@@ -53,7 +53,7 @@ export async function renderResults(page, { categories, categorySlug, query }) {
                 </label>
             </form>
             <div id="result-grid">${loadingGrid(9)}</div>
-            <div class="center" id="result-more" style="margin-top: 24px;"></div>
+            <div class="center feed-more" id="result-more"></div>
         </div>`;
 
     const grid = document.getElementById('result-grid');
@@ -72,9 +72,9 @@ export async function renderResults(page, { categories, categorySlug, query }) {
                 ? listingGrid(collected)
                 : emptyBox('Nothing matches yet',
                     'Try a wider search: fewer filters, a different spelling, or the whole category.',
-                    '<a class="clay-btn" href="/search">Clear the filters</a>', 'search');
+                    '<a class="btn" href="/search">Clear the filters</a>', 'search');
             more.innerHTML = (hasMore
-                ? `<button class="clay-btn" id="load-more" type="button">${icon('chevron-down', { class: 'mk-ico-sm' })}Show 24 more</button>`
+                ? `<button class="btn" id="load-more" type="button">${icon('chevron-down', { class: 'mk-ico-sm' })}Show 24 more</button>`
                 : (collected.length ? '<p class="small muted">That is everything for now.</p>' : ''))
                 + (collected.length ? safetyStrip() : '');
             if (hasMore) {

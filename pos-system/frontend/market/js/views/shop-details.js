@@ -1,12 +1,12 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails } from '../api.js?v=19';
-import { uploadShopImage } from '../upload.js?v=19';
-import { go } from '../nav.js?v=19';
-import { esc, NIGERIAN_STATES } from '../format.js?v=19';
-import { tabs } from './tabs.js?v=19';
-import { icon } from '../icons.js?v=19';
+import { saveShopDetails } from '../api.js?v=20';
+import { uploadShopImage } from '../upload.js?v=20';
+import { go } from '../nav.js?v=20';
+import { esc, NIGERIAN_STATES } from '../format.js?v=20';
+import { tabs } from './tabs.js?v=20';
+import { icon } from '../icons.js?v=20';
 
 export async function renderShopDetails(page, { vendor }) {
     page.innerHTML = `
@@ -47,12 +47,12 @@ export async function renderShopDetails(page, { vendor }) {
                     <label class="field">Main line of business
                         <input class="input" name="category" maxlength="60" value="${esc(vendor.category || '')}">
                     </label>
-                    <div class="notice notice-trust" style="margin-bottom: 0;">
+                    <div class="notice notice-trust notice-final">
                         ${icon('shield-check', { class: 'mk-ico-sm' })}Buyers reach you through the enquiry form on
                         your listings, so your phone and email are not printed on your shop page.
                     </div>
                     <div class="form-actions">
-                        <button class="clay-btn clay-btn-primary" type="submit">${icon('check', { class: 'mk-ico-sm' })}Save changes</button>
+                        <button class="btn btn-primary" type="submit">${icon('check', { class: 'mk-ico-sm' })}Save changes</button>
                         <span class="small muted" id="shop-state"></span>
                     </div>
                 </form>
@@ -60,12 +60,12 @@ export async function renderShopDetails(page, { vendor }) {
                 <div class="card">
                     <h3>${icon('camera', { class: 'mk-ico-sm' })}Shop logo</h3>
                     <p class="small muted">Square pictures look best. It appears beside your shop name.</p>
-                    <div id="logo-preview" style="margin-bottom: 14px;">
+                    <div id="logo-preview" class="logo-preview">
                         ${vendor.logo_url
-                            ? `<img src="${esc(vendor.logo_url)}" alt="" width="88" height="88" style="border-radius: 24px; object-fit: cover; box-shadow: var(--shadow-soft);">`
+                            ? `<img src="${esc(vendor.logo_url)}" alt="" width="80" height="80">`
                             : '<span class="muted small">No logo yet.</span>'}
                     </div>
-                    <input class="input" type="file" id="logo-file" accept="image/*" style="box-shadow:none;background:transparent;">
+                    <input class="input" type="file" id="logo-file" accept="image/*">
                     <p class="small muted" id="logo-state"></p>
                 </div>
             </div>

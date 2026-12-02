@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=19';
-import { getCategories } from './api.js?v=19';
-import { esc } from './format.js?v=19';
-import { icon } from './icons.js?v=19';
-import { renderHome } from './views/home.js?v=19';
-import { renderResults } from './views/results.js?v=19';
-import { renderListing } from './views/listing.js?v=19';
-import { renderShop } from './views/shop.js?v=19';
-import { renderApply } from './views/apply.js?v=19';
-import { renderSignIn } from './views/sign-in.js?v=19';
-import { renderDashboard } from './views/dashboard.js?v=19';
-import { renderEnquiries } from './views/enquiries.js?v=19';
-import { renderShopDetails } from './views/shop-details.js?v=19';
-import { renderListingForm } from './views/listing-form.js?v=19';
+import { currentVendor, signOut } from './session.js?v=20';
+import { getCategories } from './api.js?v=20';
+import { esc } from './format.js?v=20';
+import { icon } from './icons.js?v=20';
+import { renderHome } from './views/home.js?v=20';
+import { renderResults } from './views/results.js?v=20';
+import { renderListing } from './views/listing.js?v=20';
+import { renderShop } from './views/shop.js?v=20';
+import { renderApply } from './views/apply.js?v=20';
+import { renderSignIn } from './views/sign-in.js?v=20';
+import { renderDashboard } from './views/dashboard.js?v=20';
+import { renderEnquiries } from './views/enquiries.js?v=20';
+import { renderShopDetails } from './views/shop-details.js?v=20';
+import { renderListingForm } from './views/listing-form.js?v=20';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -48,22 +48,22 @@ async function categories() {
 
 function header(vendor) {
     const account = vendor
-        ? `<a class="clay-btn clay-btn-sm" href="/dashboard">${icon('store', { class: 'mk-ico-sm' })}${esc(vendor.shop_name)}</a>
-           <a class="clay-btn clay-btn-sm clay-btn-ghost" href="/sign-out">${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
-        : `<a class="clay-btn clay-btn-sm clay-btn-ghost" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}Shop sign-in</a>
-           <a class="clay-btn clay-btn-sm clay-btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>`;
+        ? `<a class="btn btn-sm" href="/dashboard">${icon('store', { class: 'mk-ico-sm' })}${esc(vendor.shop_name)}</a>
+           <a class="btn btn-sm btn-ghost" href="/sign-out">${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
+        : `<a class="btn btn-sm btn-ghost" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}Shop sign-in</a>
+           <a class="btn btn-sm btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>`;
 
     return `
         <header class="topbar">
             <a class="brand" href="/">
-                <img src="/assets/logo.png?v=19" alt="" width="38" height="38">
+                <img src="/assets/logo.png?v=20" alt="" width="38" height="38">
                 <span>Kuikar<span class="brand-tag">Marketplace</span></span>
             </a>
             <div class="top-search">
                 <form class="search-form" id="market-search" action="/search" method="get">
                     <input class="search-input" type="search" name="q" placeholder="What are you looking for?"
                         aria-label="Search the marketplace">
-                    <button class="clay-btn clay-btn-sm clay-btn-teal" type="submit">${icon('search', { class: 'mk-ico-sm' })}Search</button>
+                    <button class="btn btn-sm btn-teal" type="submit">${icon('search', { class: 'mk-ico-sm' })}Search</button>
                 </form>
                 <p class="search-hint" aria-hidden="true">${icon('search', { class: 'mk-ico-sm' })}Press
                     <kbd>/</kbd> to search from anywhere</p>
@@ -94,7 +94,7 @@ function footer() {
 function noticePage(title, body, actions = '') {
     return `
         <div class="wrap">
-            <div class="card" style="max-width: 640px; margin: 40px auto;">
+            <div class="card card-narrow">
                 <h2>${esc(title)}</h2>
                 <p class="muted">${body}</p>
                 <div class="form-actions">${actions}</div>
@@ -111,13 +111,13 @@ function statusGate(vendor) {
         suspended: 'This shop is on hold. Buyers can no longer see its listings. Contact support to ask what is needed to reopen it.'
     };
     return noticePage(`Welcome back, ${vendor.shop_name}`, bodies[vendor.status] || bodies.pending + note,
-        '<a class="clay-btn clay-btn-primary" href="/">Back to the marketplace</a>');
+        '<a class="btn btn-primary" href="/">Back to the marketplace</a>');
 }
 
 function notFound() {
     return noticePage('Nothing at this address',
         'The page you asked for is not part of the marketplace. Use the search box to find a listing, or start from the front page.',
-        '<a class="clay-btn clay-btn-primary" href="/">Front page</a>');
+        '<a class="btn btn-primary" href="/">Front page</a>');
 }
 
 async function render() {
@@ -153,8 +153,8 @@ async function render() {
             const next = encodeURIComponent(path);
             page.innerHTML = noticePage('Sign in to open your shop',
                 'Your listings and buyer enquiries are behind a shop sign-in: the shop name you applied with, your username and your password.',
-                `<a class="clay-btn clay-btn-primary" href="/sign-in?next=${next}">Sign in</a>
-                 <a class="clay-btn" href="/start-selling">Start selling instead</a>`);
+                `<a class="btn btn-primary" href="/sign-in?next=${next}">Sign in</a>
+                 <a class="btn" href="/start-selling">Start selling instead</a>`);
             return;
         }
         const gate = statusGate(vendor);

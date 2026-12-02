@@ -2,11 +2,11 @@
 // Posting something, or changing it afterwards. Pictures are uploaded into the
 // shop's own folder and kept as a list of URLs on the row.
 
-import { getOwnListing, saveListing } from '../api.js?v=19';
-import { uploadShopImage } from '../upload.js?v=19';
-import { go } from '../nav.js?v=19';
-import { esc, NIGERIAN_STATES } from '../format.js?v=19';
-import { icon } from '../icons.js?v=19';
+import { getOwnListing, saveListing } from '../api.js?v=20';
+import { uploadShopImage } from '../upload.js?v=20';
+import { go } from '../nav.js?v=20';
+import { esc, NIGERIAN_STATES } from '../format.js?v=20';
+import { icon } from '../icons.js?v=20';
 
 const MAX_PHOTOS = 6;
 
@@ -90,9 +90,9 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 </label>
 
                 <div>
-                    <p class="field" style="margin-bottom: 8px;">Photos (up to ${MAX_PHOTOS})</p>
-                    <div class="thumbs" id="photo-strip"></div>
-                    <input class="input" type="file" id="photo-file" accept="image/*" style="box-shadow:none;background:transparent;margin-top:12px;">
+                    <p class="field">Photos (up to ${MAX_PHOTOS})</p>
+                    <div class="thumbs photo-strip" id="photo-strip"></div>
+                    <input class="input" type="file" id="photo-file" accept="image/*">
                     <p class="small muted" id="photo-state"></p>
                 </div>
 
@@ -103,8 +103,8 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 </div>
 
                 <div class="form-actions">
-                    <button class="clay-btn clay-btn-primary" type="submit">${icon(editing ? 'check' : 'plus', { class: 'mk-ico-sm' })}${editing ? 'Save changes' : 'Put it on the board'}</button>
-                    <a class="clay-btn" href="/dashboard">Cancel</a>
+                    <button class="btn btn-primary" type="submit">${icon(editing ? 'check' : 'plus', { class: 'mk-ico-sm' })}${editing ? 'Save changes' : 'Put it on the board'}</button>
+                    <a class="btn" href="/dashboard">Cancel</a>
                     <span class="small muted" id="listing-state"></span>
                 </div>
             </form>
@@ -116,11 +116,10 @@ export async function renderListingForm(page, { vendor, categories, id }) {
 
     function drawPhotos() {
         strip.innerHTML = photos.map((src, index) => `
-            <span style="position: relative; display: inline-block;">
-                <span class="thumb is-active" style="display:block;cursor:default;"><img src="${esc(src)}" alt=""></span>
-                <button type="button" class="clay-btn clay-btn-sm" data-drop="${index}"
-                    style="position:absolute; top:-6px; right:-6px; width:28px; height:28px; padding:0; border-radius:50%; line-height:1;"
-                    aria-label="Remove photo">${icon('x', { class: 'mk-ico-sm' })}</button>
+            <span class="thumb-wrap">
+                <span class="thumb is-active"><img src="${esc(src)}" alt=""></span>
+                <button type="button" class="thumb-remove" data-drop="${index}"
+                    aria-label="Remove this photo">${icon('x')}</button>
             </span>`).join('');
         strip.querySelectorAll('[data-drop]').forEach(button => {
             button.addEventListener('click', () => {

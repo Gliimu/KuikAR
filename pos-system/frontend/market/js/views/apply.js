@@ -2,10 +2,10 @@
 // Opening a shop. The application is checked by Kuikar before the shop appears,
 // which is what makes the "Verified shop" badge on a listing worth anything.
 
-import { applyAsVendor } from '../api.js?v=19';
-import { go } from '../nav.js?v=19';
-import { esc, NIGERIAN_STATES } from '../format.js?v=19';
-import { icon } from '../icons.js?v=19';
+import { applyAsVendor } from '../api.js?v=20';
+import { go } from '../nav.js?v=20';
+import { esc, NIGERIAN_STATES } from '../format.js?v=20';
+import { icon } from '../icons.js?v=20';
 
 export async function renderApply(page) {
     page.innerHTML = `
@@ -69,14 +69,14 @@ export async function renderApply(page) {
                         <label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
                     </div>
 
-                    <label class="field" style="flex-direction: row; align-items: flex-start; gap: 10px;">
-                        <input type="checkbox" name="agree" required style="margin-top: 4px;">
+                    <label class="field field-check">
+                        <input type="checkbox" name="agree" required>
                         <span class="small">I will sell only what I am allowed to sell, and I understand Kuikar reviews
                             each application before the shop opens.</span>
                     </label>
 
                     <div class="form-actions">
-                        <button class="clay-btn clay-btn-primary" type="submit">${icon('store', { class: 'mk-ico-sm' })}Apply to open a shop</button>
+                        <button class="btn btn-primary" type="submit">${icon('store', { class: 'mk-ico-sm' })}Apply to open a shop</button>
                         <span class="small muted" id="apply-state"></span>
                     </div>
                 </form>
@@ -84,14 +84,14 @@ export async function renderApply(page) {
                 <div>
                     <div class="card">
                         <h3>${icon('check', { class: 'mk-ico-sm' })}What happens next</h3>
-                        <ol class="muted" style="padding-left: 20px; line-height: 1.9;">
+                        <ol class="muted steps">
                             <li>We check your name and phone against what you have written.</li>
                             <li>Your shop opens, and you sign in with the shop name, your username and this password.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
                             <li>Buyers send enquiries into your dashboard, and you reply however you like.</li>
                         </ol>
                     </div>
-                    <div class="card" style="margin-top: 20px;">
+                    <div class="card">
                         <h3>${icon('banknote', { class: 'mk-ico-sm' })}What we do not do yet</h3>
                         <p class="small muted">Money never passes through the marketplace today: no checkout, no fees,
                             no delivery. Agree prices and collection with the buyer directly. When selling for vendors
@@ -128,7 +128,7 @@ export async function renderApply(page) {
 
             page.innerHTML = `
                 <div class="wrap">
-                    <div class="card" style="max-width: 640px; margin: 30px auto;">
+                    <div class="card card-narrow">
                         <h2>Your application is with us</h2>
                         <p class="muted">We review applications during working hours. Sign in any time with these
                             details to see whether the shop has opened.</p>
@@ -137,8 +137,8 @@ export async function renderApply(page) {
                             Username: <strong>${esc(result.username)}</strong>
                         </div>
                         <div class="form-actions">
-                            <button class="clay-btn clay-btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in to check</button>
-                            <a class="clay-btn" href="/">Back to the board</a>
+                            <button class="btn btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in to check</button>
+                            <a class="btn" href="/">Back to the board</a>
                         </div>
                     </div>
                 </div>`;

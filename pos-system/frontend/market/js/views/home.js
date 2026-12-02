@@ -1,9 +1,9 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=19';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=19';
-import { icon } from '../icons.js?v=19';
+import { browseListings } from '../api.js?v=20';
+import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=20';
+import { icon } from '../icons.js?v=20';
 
 export async function renderHome(page, { categories }) {
     page.innerHTML = `
@@ -16,10 +16,10 @@ export async function renderHome(page, { categories }) {
             ${chips(categories)}
             <div class="section-head">
                 <h2>Fresh on the board</h2>
-                <a class="clay-btn clay-btn-sm" href="/search">${icon('search', { class: 'mk-ico-sm' })}See everything</a>
+                <a class="btn btn-sm" href="/search">${icon('search', { class: 'mk-ico-sm' })}See everything</a>
             </div>
             <div id="home-grid">${loadingGrid(8)}</div>
-            <div class="card" style="margin-top: 34px;">
+            <div class="card card-gap">
                 <h2>Selling something? Rent space free</h2>
                 <p class="muted">Kuikar is filling the marketplace first and charging later, so a shop costs nothing
                     to open today. Tell us who you are, we check you, then you can post goods and services.</p>
@@ -34,8 +34,8 @@ export async function renderHome(page, { categories }) {
                         Every shop gets an address buyers can return to.</span></li>
                 </ul>
                 <div class="form-actions">
-                    <a class="clay-btn clay-btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>
-                    <a class="clay-btn" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}I already have a shop</a>
+                    <a class="btn btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>
+                    <a class="btn" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}I already have a shop</a>
                 </div>
             </div>
         </div>`;
@@ -46,7 +46,7 @@ export async function renderHome(page, { categories }) {
         target.innerHTML = items.length
             ? listingGrid(items) + safetyStrip()
             : emptyBox('The board is being hung', 'No shop has posted a listing yet. Sellers can start today from the card below.',
-                '<a class="clay-btn clay-btn-primary" href="/start-selling">Be the first to sell</a>', 'package');
+                '<a class="btn btn-primary" href="/start-selling">Be the first to sell</a>', 'package');
     } catch (error) {
         target.innerHTML = errorBox(error.message || 'The listings could not be loaded.');
     }

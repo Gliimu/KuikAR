@@ -2,17 +2,17 @@
 // Shop sign-in. Same three boxes the business app asks for, so nobody has to
 // learn a second habit.
 
-import { signIn } from '../session.js?v=19';
-import { go } from '../nav.js?v=19';
-import { esc } from '../format.js?v=19';
-import { icon } from '../icons.js?v=19';
+import { signIn } from '../session.js?v=20';
+import { go } from '../nav.js?v=20';
+import { esc } from '../format.js?v=20';
+import { icon } from '../icons.js?v=20';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';
 
     page.innerHTML = `
         <div class="wrap">
-            <div class="card" style="max-width: 460px; margin: 30px auto;">
+            <div class="card card-narrow">
                 <h2>Shop sign-in</h2>
                 <p class="small muted">Use the shop name you applied with, your username and the password you chose.</p>
                 <form id="signin-form" class="form-grid">
@@ -26,12 +26,12 @@ export async function renderSignIn(page, { query }) {
                         <input class="input" name="password" type="password" required autocomplete="current-password">
                     </label>
                     <div class="form-actions">
-                        <button class="clay-btn clay-btn-primary" type="submit">${icon('user', { class: 'mk-ico-sm' })}Open my shop</button>
-                        <a class="clay-btn clay-btn-ghost" href="/start-selling">No shop yet</a>
+                        <button class="btn btn-primary" type="submit">${icon('user', { class: 'mk-ico-sm' })}Open my shop</button>
+                        <a class="btn btn-ghost" href="/start-selling">No shop yet</a>
                     </div>
                     <p class="small muted" id="signin-error"></p>
                 </form>
-                <p class="notice notice-trust" style="margin: 18px 0 0;">
+                <p class="notice notice-trust notice-final">
                     ${icon('shield-check', { class: 'mk-ico-sm' })}Kuikar never asks a shop for bank details or a
                     payment to stay open. Space on the board is free while the marketplace is growing.
                 </p>

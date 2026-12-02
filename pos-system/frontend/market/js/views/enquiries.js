@@ -3,11 +3,11 @@
 // the shop replies on the phone or email the buyer left, and this inbox is the
 // record that it happened.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=19';
-import { esc, timeAgo } from '../format.js?v=19';
-import { tabs } from './tabs.js?v=19';
-import { emptyBox } from './parts.js?v=19';
-import { icon } from '../icons.js?v=19';
+import { loadEnquiries, markEnquiry } from '../api.js?v=20';
+import { esc, timeAgo } from '../format.js?v=20';
+import { tabs } from './tabs.js?v=20';
+import { emptyBox } from './parts.js?v=20';
+import { icon } from '../icons.js?v=20';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
@@ -68,10 +68,10 @@ export async function renderEnquiries(page, { vendor, query }) {
                         </div>
                         <div>${STATUS_PILLS[item.status] || ''}</div>
                         <div class="row-actions">
-                            ${item.status === 'new' ? `<button class="clay-btn clay-btn-sm" type="button" data-act="read">${icon('check', { class: 'mk-ico-sm' })}Mark read</button>` : ''}
+                            ${item.status === 'new' ? `<button class="btn btn-sm" type="button" data-act="read">${icon('check', { class: 'mk-ico-sm' })}Mark read</button>` : ''}
                             ${item.status !== 'closed'
-                                ? `<button class="clay-btn clay-btn-sm clay-btn-ghost" type="button" data-act="close">${icon('x', { class: 'mk-ico-sm' })}Close</button>`
-                                : `<button class="clay-btn clay-btn-sm clay-btn-teal" type="button" data-act="read">${icon('inbox', { class: 'mk-ico-sm' })}Reopen</button>`}
+                                ? `<button class="btn btn-sm btn-ghost" type="button" data-act="close">${icon('x', { class: 'mk-ico-sm' })}Close</button>`
+                                : `<button class="btn btn-sm btn-teal" type="button" data-act="read">${icon('inbox', { class: 'mk-ico-sm' })}Reopen</button>`}
                         </div>
                     </div>`;
             }).join('');
