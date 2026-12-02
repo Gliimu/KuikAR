@@ -228,9 +228,13 @@ that is why backend writes must set `organization_id` in code.
 
 - One shared default password for all new users; replace with per-user invitations.
 - The Paystack webhook signature check is still disabled.
-- Migrations 008-013 are still pending on the live database, so the support chat columns,
-  payment notes, Port device list, item categories, the post-paid prices and the
-  manager-only branding guard only work once they are run in the Supabase SQL Editor.
+- Migrations 008–012 are applied on the live database (verified 2026-12-02 by reading the
+  new columns and tables through PostgREST: `platform_pages.in_footer`/`sort_order`,
+  `platform_queries`, `platform_messages.sender_role`/`sender_name`/`platform_read_at`,
+  `sales.payment_method`/`payment_note`, `device_sessions`,
+  `platform_settings.price_per_addon_member`). `GET /api/pricing` returns the post-paid
+  rates, so 012 landed too. Migration 013 cannot be checked this way — confirm with
+  `select tgname from pg_trigger where tgname = 'org_branding_guard';` in the SQL Editor.
 - `admin.<domain>` needs a hostname of its own pointing at the same frontend before the
   owner can reach the console in production; until then the console is only available on
   localhost, and the topbar "Platform console" link goes nowhere.
