@@ -1,13 +1,13 @@
 // pos.js
-import { state } from '../state.js?v=13';
-import { getItems, saveSale } from '../api.js?v=13';
-import { getSidebar } from '../layouts/sidebar.js?v=13';
-import { getTopbar } from '../layouts/topbar.js?v=13';
-import { printReceipt } from '../utils/print.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
-import { showModal } from '../utils/modal.js?v=13';
-import { getFooter } from '../layouts/footer.js?v=13';
-import { getItemCategories } from '../utils/categories.js?v=13';
+import { state } from '../state.js?v=14';
+import { getItems, saveSale } from '../api.js?v=14';
+import { getSidebar } from '../layouts/sidebar.js?v=14';
+import { getTopbar } from '../layouts/topbar.js?v=14';
+import { printReceipt } from '../utils/print.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { showModal } from '../utils/modal.js?v=14';
+import { getFooter } from '../layouts/footer.js?v=14';
+import { getItemCategories } from '../utils/categories.js?v=14';
 
 let cart = [];
 let currentCategory = 'all';
@@ -244,7 +244,7 @@ async function openCameraScanner() {
             <h3 style="margin-bottom: 10px; color: var(--text);">Scan barcode</h3>
             <video id="scanner-video" autoplay playsinline style="width: 100%; border-radius: 8px; background: #000;"></video>
             <p style="color: var(--text-muted); font-size: 13px; margin-top: 10px;">Point the camera at the item's barcode.</p>
-            <button id="scanner-cancel" style="width: 100%; margin-top: 10px; background: #6b7280;">Cancel</button>
+            <button type="button" id="scanner-cancel" class="btn" style="width: 100%; margin-top: 10px;">Cancel</button>
         </div>
     `;
     document.body.appendChild(overlay);

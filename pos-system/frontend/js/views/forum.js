@@ -1,10 +1,10 @@
 // forum.js
-import { state } from '../state.js?v=13';
-import { getSidebar } from '../layouts/sidebar.js?v=13';
-import { getTopbar } from '../layouts/topbar.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
-import { showModal } from '../utils/modal.js?v=13';
-import { cached, invalidate } from '../utils/cache.js?v=13';
+import { state } from '../state.js?v=14';
+import { getSidebar } from '../layouts/sidebar.js?v=14';
+import { getTopbar } from '../layouts/topbar.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { showModal } from '../utils/modal.js?v=14';
+import { cached, invalidate } from '../utils/cache.js?v=14';
 
 let messageSubscription = null;
 let allTeamMembers = [];
@@ -115,16 +115,7 @@ export async function renderForum(container) {
                 color: var(--text);
             }
             .send-btn {
-                padding: 12px 24px;
-                background: var(--button-bg, #0E5D52);
-                color: white;
-                border: none;
-                border-radius: 8px;
-                cursor: pointer;
-                font-weight: bold;
-            }
-            .send-btn:hover {
-                filter: brightness(0.92);
+                min-width: 96px;
             }
             .mention-dropdown {
                 position: absolute;
@@ -164,7 +155,7 @@ export async function renderForum(container) {
                     <div class="chat-input-area">
                         <div id="mention-dropdown" class="mention-dropdown"></div>
                         <input type="text" id="chat-input" class="chat-input" placeholder="Type a message... Use @ to mention someone">
-                        <button id="send-btn" class="send-btn">Send</button>
+                        <button id="send-btn" class="btn primary send-btn">Send</button>
                     </div>
                 </div>
             </main>

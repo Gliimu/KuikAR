@@ -1,17 +1,100 @@
 // pages.js
 // Renders the admin-editable content pages (terms, privacy, support, blog,
 // training and any page added from the admin console).
-import { state } from '../state.js?v=13';
-import { getSidebar } from '../layouts/sidebar.js?v=13';
-import { getTopbar } from '../layouts/topbar.js?v=13';
-import { getFooter } from '../layouts/footer.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
-import { showModal } from '../utils/modal.js?v=13';
-import { cached } from '../utils/cache.js?v=13';
+import { state } from '../state.js?v=14';
+import { getSidebar } from '../layouts/sidebar.js?v=14';
+import { getTopbar } from '../layouts/topbar.js?v=14';
+import { getFooter } from '../layouts/footer.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { showModal } from '../utils/modal.js?v=14';
+import { cached } from '../utils/cache.js?v=14';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Rates come from the platform settings so this page cannot drift away from what
+// the backend actually charges; these are used only if the backend is unreachable.
+const PRICING_FALLBACK = {
+    price_per_feature_member: 1000,
+    price_per_addon_member: 500,
+    min_monthly: 5000,
+    trial_days: 3,
+    features: {
+        analytics: { label: 'Analytics', group: 'basic' },
+        pos: { label: 'Point of Sale', group: 'basic' },
+        inventory: { label: 'Inventory', group: 'basic' },
+        management: { label: 'Management', group: 'addon' },
+        forum: { label: 'Forum', group: 'addon' },
+        port: { label: 'Port', group: 'addon' }
+    },
+    billing: { due_day: 28, grace_days: 3, days_per_month: 30, free_member_every: 9 }
+};
+
+async function loadPricing() {
+    try {
+        return await cached('kuikar:pricing', 30 * 60 * 1000, async () => {
+            const response = await fetch(`${BACKEND_URL}/api/pricing`);
+            if (!response.ok) throw new Error('pricing unavailable');
+            const data = await response.json();
+            if (!data?.price_per_feature_member) throw new Error('pricing incomplete');
+            return { ...PRICING_FALLBACK, ...data, billing: { ...PRICING_FALLBACK.billing, ...(data.billing || {}) } };
+        });
+    } catch (error) {
+        console.error('Error loading pricing:', error);
+        return null;
+    }
+}
+
+function ordinal(n) {
+    const words = { 1: 'st', 2: 'nd', 3: 'rd' };
+    return `${n}${words[n % 10] || 'th'}`;
+}
+
+async function billingCard() {
+    const p = await loadPricing() || PRICING_FALLBACK;
+    const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
+    const names = (group) => Object.values(p.features).filter(f => f.group === group).map(f => f.label).join(', ');
+    const b = p.billing;
+    return `
+        <div class="card" style="margin-top: 20px;">
+            <h3 style="margin-bottom: 6px;">What you pay for</h3>
+            <p class="muted small" style="margin-bottom: 16px;">
+                Charges are per person on your team, per month, and only for the days that person could use the feature.
+            </p>
+            <table class="bill-lines">
+                <tr>
+                    <td>Workspace — ${names('basic')}</td>
+                    <td>${naira(p.price_per_feature_member)} per member, per feature</td>
+                </tr>
+                <tr>
+                    <td>Add-ons — ${names('addon')}</td>
+                    <td>${naira(p.price_per_addon_member)} per member, per add-on</td>
+                </tr>
+                <tr>
+                    <td>Free members</td>
+                    <td>every ${ordinal(b.free_member_every)} member is not billed</td>
+                </tr>
+                <tr>
+                    <td>Monthly minimum</td>
+                    <td>${naira(p.min_monthly)}</td>
+                </tr>
+                <tr>
+                    <td>Trial</td>
+                    <td>${p.trial_days} days before billing starts</td>
+                </tr>
+            </table>
+
+            <h3 style="margin: 22px 0 6px;">When the bill is paid</h3>
+            <ul class="rule-list">
+                <li>KuikAR is post-paid: you use the app first and settle the bill after. The amount grows daily and closes on the ${ordinal(b.due_day)} of each month. Once it is paid, a fresh count starts the next day.</li>
+                <li>Usage after the due date is billed for ${b.grace_days} more days. If the bill is still unpaid then, selling stops — the Point of Sale, Port and Forum stay closed until it is settled.</li>
+                <li>A business that starts mid-month pays for the days it ran, counted against a ${b.days_per_month}-day month.</li>
+                <li>An add-on you switch off stops being charged on the next bill; the tab it opens closes once that bill is settled.</li>
+                <li>Payments are processed by Paystack. Cards, bank transfer and USSD are accepted.</li>
+            </ul>
+        </div>`;
+}
 
 export function renderInfoPage(container, { slug, navKey, heading }) {
     return renderPage(container, slug, navKey, heading);
@@ -20,18 +103,22 @@ export function renderInfoPage(container, { slug, navKey, heading }) {
 async function renderPage(container, slug, navKey, heading) {
     const user = state.user || { name: 'Guest', role: 'manager' };
     const isSupport = slug === 'support';
+    const isTerms = slug === 'terms';
 
     let content = isSupport
         ? 'Response time: within 24 hours.\nSupport hours: Monday - Friday, 9am - 6pm WAT.'
         : 'This page has not been written yet.';
-    const page = await cached(`kuikar:page:${slug}`, 5 * 60 * 1000, async () => {
-        const { data } = await supabase
-            .from('platform_pages')
-            .select('title, content')
-            .eq('slug', slug)
-            .maybeSingle();
-        return data || null;
-    });
+    const [page, billingHtml] = await Promise.all([
+        cached(`kuikar:page:${slug}`, 5 * 60 * 1000, async () => {
+            const { data } = await supabase
+                .from('platform_pages')
+                .select('title, content')
+                .eq('slug', slug)
+                .maybeSingle();
+            return data || null;
+        }),
+        isTerms ? billingCard().catch(() => '') : ''
+    ]);
     if (page) {
         content = page.content || content;
     }
@@ -52,6 +139,8 @@ async function renderPage(container, slug, navKey, heading) {
                 <div class="card prose-card">
                     <div class="prose">${esc(content)}</div>
                 </div>`}
+
+                ${billingHtml}
 
                 ${isSupport && signedIn ? `
                 <div class="card support-chat-card">

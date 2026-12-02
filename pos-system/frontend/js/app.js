@@ -1,12 +1,15 @@
 // app.js
 import './router.js';
-import { clearUser } from './state.js?v=13';
-import { supabase } from './config/supabaseClient.js?v=13';
+import { clearUser } from './state.js?v=14';
+import { supabase } from './config/supabaseClient.js?v=14';
+import { isAdminHost } from './utils/env.js?v=14';
 
 // Apply dark mode on initial load
 if (localStorage.getItem('darkMode') === 'true') {
     document.body.classList.add('dark-mode');
 }
+
+if (isAdminHost()) document.title = 'KuikAR — Platform Console';
 
 // Off-canvas navigation for phones and tablets. The sidebar itself is
 // rendered per view, so the toggle lives on <body> and CSS handles it.

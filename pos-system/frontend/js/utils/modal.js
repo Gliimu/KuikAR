@@ -21,7 +21,7 @@ export function showModal(message, title = "KuikAR") {
                     <h3 style="color: var(--text); margin: 0; font-size: 18px;">${title}</h3>
                 </div>
                 <p style="color: var(--text); font-size: 15px; margin-bottom: 25px; line-height: 1.5;">${message}</p>
-                <button id="modal-ok-btn" style="width: 100%; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">OK</button>
+                <button id="modal-ok-btn" class="dialog-btn" style="width: 100%; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">OK</button>
             </div>
         `;
 
@@ -64,8 +64,8 @@ export async function showConfirm(message, title = "KuikAR") {
                 </div>
                 <p style="color: var(--text); font-size: 15px; margin-bottom: 25px; line-height: 1.5;">${message}</p>
                 <div style="display: flex; gap: 10px;">
-                    <button id="modal-cancel-btn" style="flex: 1; padding: 12px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Cancel</button>
-                    <button id="modal-confirm-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Confirm</button>
+                    <button id="modal-cancel-btn" class="dialog-btn dialog-btn--ghost" style="flex: 1; padding: 12px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Cancel</button>
+                    <button id="modal-confirm-btn" class="dialog-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Confirm</button>
                 </div>
             </div>
         `;

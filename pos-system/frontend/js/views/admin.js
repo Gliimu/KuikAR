@@ -1,13 +1,13 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=13';
-import { getSidebar } from '../layouts/sidebar.js?v=13';
-import { getTopbar } from '../layouts/topbar.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
-import { showModal, showConfirm } from '../utils/modal.js?v=13';
-import { getFooter } from '../layouts/footer.js?v=13';
-import { invalidate } from '../utils/cache.js?v=13';
+import { state } from '../state.js?v=14';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=14';
+import { getTopbar } from '../layouts/topbar.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { showModal, showConfirm } from '../utils/modal.js?v=14';
+import { getFooter } from '../layouts/footer.js?v=14';
+import { invalidate } from '../utils/cache.js?v=14';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -90,6 +90,8 @@ const TABS = [
 ];
 
 let threadPolling = null;
+// The sidebar owns section switching; remembered so a re-render keeps the place.
+let activeSection = 'companies';
 
 function stopThreadPolling() {
     if (threadPolling) {
@@ -102,7 +104,6 @@ window.addEventListener('hashchange', stopThreadPolling);
 
 export async function renderAdmin(container) {
     const allowed = await isPlatformAdmin();
-    const user = state.user || { name: 'Guest', role: 'manager' };
 
     if (!allowed) {
         container.innerHTML = `
@@ -119,12 +120,13 @@ export async function renderAdmin(container) {
 
     container.innerHTML = `
         <div class="app-layout">
-            <aside class="sidebar">${getSidebar('admin', user.role, true)}</aside>
-            ${getTopbar('Platform Admin')}
+            <aside class="sidebar">${getConsoleSidebar(activeSection, TABS)}</aside>
+            ${getTopbar('Platform Console')}
             <main class="main-content">
                 <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox and public pages.</p>
 
-                <nav class="seg-tabs" id="admin-tabs">
+                <!-- Panel switching is driven from the console sidebar. -->
+                <nav class="seg-tabs" id="admin-tabs" hidden>
                     ${TABS.map((t, i) => `<button class="seg-btn ${i === 0 ? 'active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('')}
                 </nav>
 
@@ -302,6 +304,19 @@ export async function renderAdmin(container) {
         const btn = tabs.querySelector(`.seg-btn[data-tab="${key}"]`);
         if (btn) btn.click();
     }
+
+    // The console sidebar is the section picker; the hidden tab strip does the
+    // panel work so both entry points stay in sync.
+    document.querySelectorAll('.admin-nav').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            activeSection = link.dataset.tab;
+            document.querySelectorAll('.admin-nav').forEach(n => n.classList.toggle('active', n === link));
+            showTab(link.dataset.tab);
+        });
+    });
+
+    if (activeSection !== 'companies') showTab(activeSection);
 
     let orgs = [];
 

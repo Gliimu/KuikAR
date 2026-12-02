@@ -1,11 +1,51 @@
 // sidebar.js
-import { state } from '../state.js?v=13';
-import { brandingOf } from '../utils/theme.js?v=13';
+import { state } from '../state.js?v=14';
+import { brandingOf } from '../utils/theme.js?v=14';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const svg = (path) => `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${path}</svg>`;
+
+const ICONS = {
+    companies: '<path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><line x1="9" y1="10" x2="9" y2="10.01"></line><line x1="15" y1="10" x2="15" y2="10.01"></line><line x1="9" y1="14" x2="9" y2="14.01"></line><line x1="15" y1="14" x2="15" y2="14.01"></line>',
+    team: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
+    messages: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>',
+    queries: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
+    pricing: '<line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>',
+    pages: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>'
+};
+
+// The platform console has its own sidebar: only the sections an owner actually
+// administers, no business tabs. Items switch the panels already wired on
+// #admin-tabs, so each one carries its panel key.
+export function getConsoleSidebar(activeKey, sections) {
+    const brand = brandingOf(state.organization);
+    return `
+        <div class="sidebar-brand">
+            <img class="brand-logo" src="${esc(brand.logoUrl)}" alt="KuikAR">
+            <span class="brand-name">KuikAR</span>
+        </div>
+        <div class="nav-console-label">Platform console</div>
+
+        <div class="nav-section">Manage</div>
+        ${sections.map(s => `
+            <a class="nav-item admin-nav ${activeKey === s.key ? 'active' : ''}" href="#admin" data-tab="${s.key}">
+                ${svg(ICONS[s.key] || ICONS.pages)}
+                <span>${esc(s.label)}</span>
+            </a>`).join('')}
+
+        <div class="sidebar-footer">
+            <div class="nav-section">Signed in as</div>
+            <div class="nav-item" style="cursor: default;">
+                ${svg(ICONS.shield)}
+                <span>${esc(state.user?.name || 'Owner')}</span>
+            </div>
+        </div>
+    `;
+}
+
 export function getSidebar(activePage, userRole) {
-    const svg = (path) => `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${path}</svg>`;
     const brand = brandingOf(state.organization);
     const isAdmin = state.isPlatformAdmin;
     const has = (feature) => isAdmin || brand.features.includes(feature);

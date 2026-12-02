@@ -40,12 +40,10 @@ body.dark-mode .sidebar {
 }
 
 .brand-logo {
-    height: 38px;
-    max-width: 84px;
+    height: 34px;
+    max-width: 96px;
     object-fit: contain;
-    background: rgba(255, 255, 255, 0.92);
-    border-radius: 10px;
-    padding: 4px 6px;
+    border-radius: 9px;
 }
 
 .brand-name {
@@ -64,6 +62,15 @@ body.dark-mode .sidebar {
     text-transform: uppercase;
     color: rgba(185, 203, 198, 0.55);
     margin: 16px 0 8px 10px;
+}
+
+/* Console sidebar: marks the host as the platform tool, not a business app */
+.nav-console-label {
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--teal-300);
+    margin: -6px 0 14px 10px;
 }
 
 .nav-item {

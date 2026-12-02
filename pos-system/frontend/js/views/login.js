@@ -1,24 +1,28 @@
 // login.js
-import { setUser } from '../state.js?v=13';
-import { showModal } from '../utils/modal.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
+import { setUser } from '../state.js?v=14';
+import { showModal } from '../utils/modal.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { isAdminHost } from '../utils/env.js?v=14';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
 export function renderLogin(container) {
+    // admin.<domain> is the owner's console: the business is already known, so
+    // only the password really needs typing.
+    const onConsole = isAdminHost();
     container.innerHTML = `
         <div class="login-container">
             <div class="login-card">
                 <div class="login-header">
                     <img src="assets/logo.png" alt="KuikAR">
                     <h1>KuikAR</h1>
-                    <p>sign in to continue</p>
+                    <p>${onConsole ? 'platform console — sign in with your owner account' : 'sign in to continue'}</p>
                 </div>
                 
                 <form id="login-form" class="login-form">
                     <div class="input-group">
                         <label>Business name or code</label>
-                        <input type="text" id="business" class="login-input" placeholder="e.g. Gliimu Stores or 4821" required>
+                        <input type="text" id="business" class="login-input" placeholder="e.g. Gliimu Stores or 4821" value="${onConsole ? 'kuikar' : ''}" required>
                     </div>
                     <div class="input-group">
                         <label>Username</label>
@@ -32,8 +36,10 @@ export function renderLogin(container) {
                 </form>
                 
                 <div class="login-footer">
-                    Report to manager if you forget your password or want to sign in for the first time.
-                    <div style="margin-top: 12px;">New business? <a href="#signup" style="color: var(--primary);">Create an account</a></div>
+                    ${onConsole
+                        ? 'Everything here applies to every business running on KuikAR.'
+                        : 'Report to manager if you forget your password or want to sign in for the first time.'}
+                    ${onConsole ? '' : '<div style="margin-top: 12px;">New business? <a href="#signup" style="color: var(--primary);">Create an account</a></div>'}
                     <div style="margin-top: 8px;">Need help? <a href="#" id="login-support" style="color: var(--primary);">Contact support</a></div>
                 </div>
             </div>

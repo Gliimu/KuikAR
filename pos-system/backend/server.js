@@ -266,6 +266,7 @@ async function getBill(organizationId) {
       coverage_end: accrualEnd ? accrualEnd.toISOString() : windowStart.toISOString(),
       days_used: daysUsed,
       days_per_month: DAYS_PER_MONTH,
+      grace_days: BILL_GRACE_DAYS,
       amount_due: Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH),
       settled_through: paidThrough,
       state
@@ -1029,7 +1030,13 @@ app.get('/api/pricing', async (req, res) => {
       price_per_feature_member: settings.price_per_feature_member,
       price_per_addon_member: settings.price_per_addon_member,
       min_monthly: settings.min_monthly,
-      trial_days: settings.trial_days
+      trial_days: settings.trial_days,
+      billing: {
+        due_day: BILL_DUE_DAY,
+        grace_days: BILL_GRACE_DAYS,
+        days_per_month: DAYS_PER_MONTH,
+        free_member_every: FREE_MEMBER_EVERY
+      }
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

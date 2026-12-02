@@ -31,8 +31,8 @@ export function brandingOf(org) {
         code: o.code || '',
         features: [
             ...WORKSPACE_FEATURES,
-            // Legacy rows with no stored list keep the old behaviour (add-ons on).
-            ...(stored.length ? ADDON_FEATURES.filter(f => stored.includes(f)) : ADDON_FEATURES)
+            // An add-on only exists for a business once it is switched on.
+            ...ADDON_FEATURES.filter(f => stored.includes(f))
         ]
     };
 }

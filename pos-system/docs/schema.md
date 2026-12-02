@@ -38,11 +38,26 @@ displayed business name until the owner enters a real one.
 
 ## Branding
 
-Settings → Business Branding (managers/admins) edits name, app name, logo, brand color,
-button color, layout preset (classic/compact), receipt design (classic/minimal), and
-receipt address/phone. The logo is uploaded to `item_images` under `org/{id}/brand_*`.
+Settings → Business Branding is the manager's page: it edits name, app name, logo, brand
+color, button color, layout preset (classic/compact), receipt design (classic/minimal),
+and receipt address/phone. A staff `admin` keeps every other right but sees no branding
+card, and `migrations/013_manager_only_branding.sql` enforces the same rule in the
+database (a trigger rejects a branding-column change made by role `admin`, while
+`platform_admins` and the service-role backend pass through). The logo is uploaded to
+`item_images` under `org/{id}/brand_*`.
 The app applies the app name, logo, `--primary` (brand) and `--button-bg` (buttons) on
 load; receipts are rendered per tenant instead of using KuikAR's hardcoded details.
+KuikAR's own mark is `assets/logo.png` (256 px squircle with the white double-chevron) in
+the sidebar, login, modals and as `assets/favicon.png` (64 px) in the tab.
+
+## Buttons
+
+One hover everywhere: `global.css` styles `button[type="submit"]`, `button[type="button"]`,
+`.btn`, `.btn.primary/.ghost/.danger`, `.icon-btn` and `.checkout-btn`; `components.css`
+only resizes `form button[type="submit"]` (no colour, no ID selectors) so the shared hover
+still wins. Buttons built inline — modal OK/Cancel/Confirm, the delete and bill notices —
+carry `.dialog-btn` (`.dialog-btn--ghost` when transparent) and close icons `.dialog-close`.
+The Forum send button is `class="btn primary send-btn"` instead of its own colours.
 
 ## Features and tabs
 
@@ -56,8 +71,9 @@ explanation and a button to add or remove it. The Usage page also shows the work
 as included and the current add-ons.
 CSV export ships with Analytics and barcode scanning with Point of Sale, so neither is
 a separate feature. The sidebar groups tabs as Workspace / Add-ons / Platform (Support,
-Usage, Settings); the router redirects away from Management, Forum or Port when that
-add-on is off.
+Usage, Settings) and lists an add-on tab only while that add-on is switched on — an org
+row with no stored add-ons shows the workspace alone. The router redirects away from
+Management, Forum or Port when that add-on is off.
 
 ## Billing
 
@@ -86,6 +102,15 @@ free trial length is `trial_days` (3), overridable per company from the admin co
 Paystack never sees a member's real login address. `checkoutEmail()` rewrites it as
 `<user>@<business-slug>.kuikar` (e.g. `tosin@ramsy-stores.kuikar`) so the checkout page and
 receipt show the business rather than the internal `@ramsypos.app` account.
+
+Usage (`#payments`) shows only what is owed right now — amount, badge, window, due date
+and the Pay-now button — plus the add-on picker. The rate table and the billing rules
+live on the Terms of Usage page instead, built from the public `GET /api/pricing`, which
+returns the prices, the feature catalog with its `basic`/`addon` groups and a `billing`
+block (`due_day`, `grace_days`, `days_per_month`, `free_member_every`); `views/pages.js`
+falls back to the shipped defaults when the cold backend does not answer. Add-on cards sit
+in one row: three columns on a desktop, and on phones and tablets (under 900 px) a
+horizontally scrollable, snap-aligned row rather than a tall stack.
 
 ## Scanning
 
@@ -121,6 +146,17 @@ The Support page is the chat card (or the signed-out message form) with the admi
 text rendered as a separate card underneath it — contacts plus "Response time: within
 24 hours. / Support hours: Monday - Friday, 9am - 6pm WAT." — so there is no intro card
 above the chat and the hours stay editable from the pages editor.
+
+The console is reached at **`admin.<domain>`** (`utils/env.js`). On that host the sign-in
+card is labelled "platform console", the business field is prefilled with `kuikar` and the
+signup link is hidden; after signing in the router sends every hash to `#admin`, and
+anyone who is not in `platform_admins` is signed out with a message. The console has its
+own sidebar (`getConsoleSidebar`) listing only Companies, Team, Messages, Queries, Pricing
+and Pages & Footer — no business tabs, no Profile menu item — and the old tab strip stays
+in the DOM but hidden because it drives panel switching. On a business host `#admin`
+redirects to `#dashboard`, and the topbar link reads "Platform console" and points at
+`https://admin.<host>`. Local development (`localhost`, `127.0.0.1`) has no subdomains, so
+`#admin` keeps working there; `admin.localhost` also resolves for testing the console host.
 
 ## Profile pictures
 
@@ -182,14 +218,22 @@ that is why backend writes must set `organization_id` in code.
     rewrites the support page text. Run before deploying this batch: without it the
     Management page cannot add categories (the app falls back to the three defaults) and
     the Usage page has no add-on price.
+14. `migrations/013_manager_only_branding.sql` — `org_branding_guard` trigger on
+    `organizations`: a staff `admin` updating a branding column fails with "Only the
+    business manager can change brand settings". Add-ons (`enabled_features`) are not
+    blocked, so an admin can still buy or remove one. Nothing breaks before it runs — the
+    Settings page already hides the card from admins.
 
 ## Known gaps
 
 - One shared default password for all new users; replace with per-user invitations.
 - The Paystack webhook signature check is still disabled.
-- Migrations 008-012 are still pending on the live database, so the support chat columns,
-  payment notes, Port device list, item categories and the post-paid prices only work once
-  they are run in the Supabase SQL Editor.
+- Migrations 008-013 are still pending on the live database, so the support chat columns,
+  payment notes, Port device list, item categories, the post-paid prices and the
+  manager-only branding guard only work once they are run in the Supabase SQL Editor.
+- `admin.<domain>` needs a hostname of its own pointing at the same frontend before the
+  owner can reach the console in production; until then the console is only available on
+  localhost, and the topbar "Platform console" link goes nowhere.
 - Bills accrue per calendar window with no proration when features or members change
   mid-window: the whole window is priced at the counts on the day it is opened.
 - Post-paid ignores older prepaid rows except their `subscription_end_date`, so a business

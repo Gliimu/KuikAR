@@ -1,12 +1,12 @@
 // team.js
-import { state } from '../state.js?v=13';
-import { getSidebar } from '../layouts/sidebar.js?v=13';
-import { getTopbar } from '../layouts/topbar.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
-import { showModal, showConfirm } from '../utils/modal.js?v=13';
-import { getFooter } from '../layouts/footer.js?v=13';
-import { cached, invalidate } from '../utils/cache.js?v=13';
-import { invalidateCategories } from '../utils/categories.js?v=13';
+import { state } from '../state.js?v=14';
+import { getSidebar } from '../layouts/sidebar.js?v=14';
+import { getTopbar } from '../layouts/topbar.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { showModal, showConfirm } from '../utils/modal.js?v=14';
+import { getFooter } from '../layouts/footer.js?v=14';
+import { cached, invalidate } from '../utils/cache.js?v=14';
+import { invalidateCategories } from '../utils/categories.js?v=14';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com'; 
 
@@ -486,7 +486,7 @@ export async function renderTeam(container) {
 
         overlay.innerHTML = `
             <div style="background: var(--card-bg); padding: 30px; border-radius: 12px; width: 420px; max-width: 90%; position: relative; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-                <button id="cancel-delete" style="position: absolute; top: 15px; right: 15px; background: transparent; border: none; cursor: pointer; padding: 5px;">
+                <button id="cancel-delete" class="dialog-close" style="position: absolute; top: 15px; right: 15px; background: transparent; border: none; cursor: pointer; padding: 5px;">
                     <svg width="20" height="20" fill="none" stroke="var(--text-muted)" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
                 <div style="text-align: center;">
@@ -502,8 +502,8 @@ export async function renderTeam(container) {
                     <input type="password" id="delete-confirm-password" placeholder="Your password" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; background: var(--bg); color: var(--text); margin-bottom: 15px;">
                     <p id="delete-error" style="color: var(--danger); font-size: 13px; margin-bottom: 10px; display: none;"></p>
                     <div style="display: flex; gap: 10px;">
-                        <button id="cancel-delete-btn" style="flex: 1; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Cancel</button>
-                        <button id="confirm-delete-btn" style="flex: 1; padding: 12px; background: var(--danger); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Delete</button>
+                        <button id="cancel-delete-btn" class="dialog-btn" style="flex: 1; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Cancel</button>
+                        <button id="confirm-delete-btn" class="dialog-btn" style="flex: 1; padding: 12px; background: var(--danger); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Delete</button>
                     </div>
                 </div>
             </div>

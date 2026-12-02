@@ -1,6 +1,6 @@
 // footer.js
-import { state } from '../state.js?v=13';
-import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=13';
+import { state } from '../state.js?v=14';
+import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=14';
 
 const FIXED_SLUGS = ['terms', 'privacy', 'support', 'blog', 'training'];
 

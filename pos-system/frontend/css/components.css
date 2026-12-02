@@ -195,6 +195,10 @@ body.dark-mode .seg-tabs { border-color: var(--border); }
     box-shadow: 0 6px 16px rgba(8, 36, 32, 0.18);
 }
 
+/* The console keeps its tab strip hidden — its sidebar switches panels instead,
+   and display:flex would otherwise win over the hidden attribute. */
+.seg-tabs[hidden] { display: none; }
+
 .filter-btn {
     padding: 8px 14px;
     background: var(--card-bg);
@@ -229,7 +233,77 @@ body.dark-mode .seg-tabs { border-color: var(--border); }
 .filter-row #attendant-filter { max-width: 190px; }
 .filter-row #export-csv { margin-left: auto; flex: 0 0 auto; }
 
-/* Usage page: bill breakdown */
+/* Usage page: the running bill */
+.bill-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 28px;
+}
+
+.bill-amount {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--button-bg);
+    line-height: 1.1;
+}
+
+.bill-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 340px;
+}
+
+.bill-action .small { color: var(--text-muted); }
+.bill-action .small.urgent { color: var(--danger); }
+
+/* Usage page: add-on picker */
+.addon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.addon-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--card-solid);
+}
+
+.addon-card p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.addon-card .btn { margin-top: auto; align-self: flex-start; }
+
+/* Phones and tablets: keep the add-ons in one row and let the card scroll
+   sideways instead of stacking into a long page. */
+@media (max-width: 900px) {
+    .addon-grid {
+        display: flex;
+        gap: 14px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 8px;
+    }
+
+    .addon-card {
+        flex: 0 0 min(78%, 340px);
+        scroll-snap-align: start;
+    }
+}
+
+/* Bill breakdown (Terms of Usage page) */
 .bill-lines {
     width: 100%;
     border-collapse: collapse;
@@ -249,6 +323,21 @@ body.dark-mode .seg-tabs { border-color: var(--border); }
 }
 
 .bill-lines tr:last-child td { border-bottom: none; }
+
+/* Terms of Usage: billing rules listed under the rates */
+.rule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0;
+    padding-left: 20px;
+}
+
+.rule-list li {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+}
 
 /* Support page: admin contacts and hours sit under the chat card as plain text */
 .support-note-card {
@@ -458,32 +547,50 @@ body.dark-mode .login-input { background: rgba(0, 0, 0, 0.24); }
     line-height: 1.6;
 }
 
-/* One button scale inside forms: matched height, width follows the label. */
-form button[type="submit"],
-#add-item-form button[type="submit"],
-#add-member-form button[type="submit"],
-#edit-item-form button[type="submit"],
-#edit-member-form button[type="submit"],
-#update-password-form button[type="submit"] {
+/* One button scale inside forms: matched height, width follows the label.
+   Colours and the transition come from global.css so every submit button
+   darkens on hover the same way. */
+form button[type="submit"] {
     width: auto;
     align-self: flex-start;
     min-height: 40px;
     padding: 9px 18px;
     border: none;
     border-radius: 10px;
-    background-color: var(--button-bg);
-    color: white;
     font-size: 14.5px;
     font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.18s ease, transform 0.1s ease;
     margin-top: 4px;
 }
+
+form button[type="submit"]:hover { background-color: var(--primary-hover); }
+
+body.dark-mode form button[type="submit"]:hover { background-color: #106557; }
 
 .login-form button[type="submit"] {
     width: 100%;
     align-self: stretch;
+    box-shadow: 0 10px 26px rgba(8, 36, 32, 0.22);
 }
+
+/* =========================================
+   Dialog buttons built inline (modals, confirmations)
+   ========================================= */
+.dialog-btn {
+    transition: background-color 0.18s ease, filter 0.18s ease, transform 0.1s ease;
+}
+
+.dialog-btn:hover { filter: brightness(0.92); }
+.dialog-btn:active { transform: scale(0.985); }
+.dialog-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.dialog-btn--ghost:hover { background-color: rgba(14, 93, 82, 0.08) !important; }
+
+.dialog-close {
+    border-radius: 9px;
+    transition: background-color 0.18s ease;
+}
+
+.dialog-close:hover { background-color: rgba(14, 93, 82, 0.1) !important; }
 
 /* =========================================
    Support chat

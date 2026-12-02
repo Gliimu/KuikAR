@@ -1,13 +1,13 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=13';
-import { getSidebar } from '../layouts/sidebar.js?v=13';
-import { getTopbar } from '../layouts/topbar.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
-import { showModal } from '../utils/modal.js?v=13';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=13';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=13';
-import { getFooter } from '../layouts/footer.js?v=13';
-import { cached, invalidate } from '../utils/cache.js?v=13';
+import { state, setOrganization } from '../state.js?v=14';
+import { getSidebar } from '../layouts/sidebar.js?v=14';
+import { getTopbar } from '../layouts/topbar.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { showModal } from '../utils/modal.js?v=14';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=14';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=14';
+import { getFooter } from '../layouts/footer.js?v=14';
+import { cached, invalidate } from '../utils/cache.js?v=14';
 
 const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
 
@@ -91,14 +91,10 @@ export async function renderPayments(container) {
     ]);
 
     const bill = usage?.bill || null;
-    const featureLabels = { analytics: 'Analytics', pos: 'Point of Sale', inventory: 'Inventory', management: 'Management', forum: 'Forum', port: 'Port' };
-    const addonLabels = (usage?.features || []).filter(f => !WORKSPACE_FEATURES.includes(f) && featureLabels[f]).map(f => featureLabels[f]);
     const brand = brandingOf(state.organization);
-    const basicPrice = usage?.price_per_feature_member || 1000;
     const addonPrice = usage?.price_per_addon_member || 500;
     const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
     const day = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    const floorApplies = usage && usage.per_member * usage.billed_members < usage.min_monthly;
     const [billLabel, billTone] = ({
         trial: ['Trial', 'ok'],
         current: ['Accruing', 'ok'],
@@ -125,76 +121,37 @@ export async function renderPayments(container) {
                     `).join('')}
                 </div>` : ''}
 
-                <div class="two-col-even" style="margin-bottom: 20px;">
-                    <div class="card">
-                        <div class="card-head">
-                            <h3>Amount Due</h3>
-                            <span class="badge ${billTone}">${billLabel}</span>
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-head">
+                        <h3>Amount Due</h3>
+                        <span class="badge ${billTone}">${billLabel}</span>
+                    </div>
+                    ${bill ? `
+                        <div class="bill-hero">
+                            <div>
+                                <p class="bill-amount">${naira(bill.amount_due)}</p>
+                                <p class="muted small">
+                                    ${bill.state === 'trial'
+                                        ? `Your trial is running — billing starts on ${day(bill.window_start)}.`
+                                        : `Covers ${day(bill.window_start)} to ${day(bill.coverage_end)} · ${bill.days_used} of ${bill.days_per_month} days`}
+                                </p>
+                            </div>
+                            <div class="bill-action">
+                                <button class="btn primary" id="pay-bill" ${bill.amount_due ? '' : 'disabled'}>
+                                    ${bill.amount_due ? `Pay ${naira(bill.amount_due)}` : 'Nothing due yet'}
+                                </button>
+                                <p class="small ${bill.state === 'overdue' ? 'urgent' : ''}">
+                                    ${bill.state === 'overdue'
+                                        ? `Unpaid since ${day(bill.due_date)}. Selling stays paused until this bill is settled.`
+                                        : `Pay by ${day(bill.due_date)}. Use after that is billed for ${bill.grace_days ?? 3} more days, then selling pauses.`}
+                                </p>
+                            </div>
                         </div>
-                        ${bill ? `
-                            <p style="font-size: 32px; font-weight: bold; color: var(--button-bg); margin-bottom: 6px;">${naira(bill.amount_due)}</p>
-                            <p class="muted small">
-                                ${bill.state === 'trial'
-                                    ? `Your trial is running — billing starts on ${day(bill.window_start)}.`
-                                    : `Covers ${day(bill.window_start)} to ${day(bill.coverage_end)} · ${bill.days_used} of ${bill.days_per_month} days`}
-                            </p>
-                            <button class="btn primary" id="pay-bill" ${bill.amount_due ? '' : 'disabled'} style="margin-top: 16px;">
-                                ${bill.amount_due ? `Pay ${naira(bill.amount_due)}` : 'Nothing due yet'}
-                            </button>
-                            <p class="small" style="margin-top: 12px; color: ${bill.state === 'overdue' ? 'var(--danger)' : 'var(--text-muted)'};">
-                                ${bill.state === 'overdue'
-                                    ? `Unpaid since ${day(bill.due_date)}. Selling stays paused until this bill is settled.`
-                                    : `Pay by ${day(bill.due_date)}. Use after that is billed for 3 more days, then selling pauses.`}
-                            </p>
-                        ` : `<p class="muted">Bill unavailable right now. Reload this page in a moment.</p>`}
-                    </div>
-
-                    <div class="card">
-                        <h3 style="margin-bottom: 15px;">How this bill is built</h3>
-                        ${usage ? `
-                            <table class="bill-lines">
-                                <tr>
-                                    <td>Basic features — ${usage.basic_count} × ${naira(basicPrice)}</td>
-                                    <td>${naira(usage.basic_count * basicPrice)}</td>
-                                </tr>
-                                <tr>
-                                    <td>Add-ons — ${usage.addon_count} × ${naira(addonPrice)}</td>
-                                    <td>${naira(usage.addon_count * addonPrice)}</td>
-                                </tr>
-                                <tr>
-                                    <td>Per member</td>
-                                    <td>${naira(usage.per_member)}</td>
-                                </tr>
-                                <tr>
-                                    <td>${usage.billed_members} billed of ${usage.member_count} member${usage.member_count === 1 ? '' : 's'}${usage.free_members ? ` (${usage.free_members} free — every 9th person is not billed)` : ''}</td>
-                                    <td>${naira(usage.per_member * usage.billed_members)}</td>
-                                </tr>
-                                ${floorApplies ? `
-                                    <tr>
-                                        <td>Monthly minimum</td>
-                                        <td>${naira(usage.min_monthly)}</td>
-                                    </tr>` : ''}
-                                <tr>
-                                    <td>Full month rate</td>
-                                    <td>${naira(usage.monthly_total)}</td>
-                                </tr>
-                                ${bill && bill.state !== 'trial' ? `
-                                    <tr>
-                                        <td>Used ${bill.days_used} of ${bill.days_per_month} days</td>
-                                        <td>${naira(bill.amount_due)}</td>
-                                    </tr>` : ''}
-                            </table>
-                            <p class="muted small" style="margin-top: 14px;">
-                                <strong>Included:</strong> ${WORKSPACE_FEATURES.map(f => featureLabels[f]).join(', ')}
-                            </p>
-                            <p class="muted small" style="margin-top: 4px;">
-                                <strong>Add-ons:</strong> ${addonLabels.length ? addonLabels.join(', ') : 'None — choose extras below.'}
-                            </p>
-                            <p class="muted small" style="margin-top: 14px;">
-                                You are billed after using the app: the amount grows daily and closes on the 28th of each month. Once settled, a fresh count starts the next day.
-                            </p>
-                        ` : `<p class="muted">Pricing unavailable right now.</p>`}
-                    </div>
+                        <p class="muted small" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+                            How the amount is worked out — rates, free members, the monthly minimum and the billing window — is on the
+                            <a href="#terms" style="color: var(--primary); font-weight: 600;">Terms of Usage</a> page.
+                        </p>
+                    ` : `<p class="muted">Bill unavailable right now. Reload this page in a moment.</p>`}
                 </div>
 
                 <div class="card" style="margin-bottom: 20px;">
@@ -203,11 +160,11 @@ export async function renderPayments(container) {
                         Optional extras for your business. Each add-on adds ${naira(addonPrice)} per billed member per month
                         to the bill, and is only charged for the days you keep it on.
                     </p>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+                    <div class="addon-grid">
                         ${ADDON_CATALOG.map(a => {
                             const on = brand.features.includes(a.key);
                             return `
-                            <div style="border: 1px solid ${on ? 'var(--primary)' : 'var(--border)'}; border-radius: 13px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+                            <div class="addon-card" style="border-color: ${on ? 'var(--primary)' : 'var(--border)'};">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                                     <h4 style="margin: 0;">${a.label}</h4>
                                     ${on

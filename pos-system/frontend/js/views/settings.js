@@ -1,11 +1,11 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=13';
-import { getSidebar } from '../layouts/sidebar.js?v=13';
-import { getTopbar } from '../layouts/topbar.js?v=13';
-import { supabase } from '../config/supabaseClient.js?v=13';
-import { showModal } from '../utils/modal.js?v=13';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=13';
-import { getFooter } from '../layouts/footer.js?v=13';
+import { state, setOrganization } from '../state.js?v=14';
+import { getSidebar } from '../layouts/sidebar.js?v=14';
+import { getTopbar } from '../layouts/topbar.js?v=14';
+import { supabase } from '../config/supabaseClient.js?v=14';
+import { showModal } from '../utils/modal.js?v=14';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=14';
+import { getFooter } from '../layouts/footer.js?v=14';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -13,7 +13,9 @@ export async function renderSettings(container) {
     const user = state.user || { name: 'Guest', role: 'pos_attendant' };
     const org = state.organization;
     const brand = brandingOf(org);
-    const canBrand = state.isPlatformAdmin || user.role === 'admin';
+    // Branding belongs to the business owner (manager); staff admins keep their
+    // other rights but cannot restyle the app.
+    const canBrand = state.isPlatformAdmin || user.role === 'manager';
 
     const { data: { user: authUser } } = await supabase.auth.getUser();
     const { data: ownProfile } = await supabase

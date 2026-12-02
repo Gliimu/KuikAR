@@ -1,23 +1,24 @@
 // router.js
-import { renderLogin } from './views/login.js?v=13';
-import { renderDashboard } from './views/dashboard.js?v=13';
-import { renderPos } from './views/pos.js?v=13';
-import { renderInventory } from './views/inventory.js?v=13';
-import { renderTeam } from './views/team.js?v=13';
-import { renderSettings } from './views/settings.js?v=13';
-import { renderPayments } from './views/payments.js?v=13';
-import { renderInfoPage } from './views/pages.js?v=13';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=13';
-import { renderSignup } from './views/signup.js?v=13';
-import { renderAdmin } from './views/admin.js?v=13';
-import { renderProfile } from './views/profile.js?v=13';
-import { renderPort } from './views/port.js?v=13';
-import { renderDeviceLogin } from './views/device.js?v=13';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=13';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=13';
-import { supabase } from './config/supabaseClient.js?v=13';
-import { showModal } from './utils/modal.js?v=13';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=13';
+import { renderLogin } from './views/login.js?v=14';
+import { renderDashboard } from './views/dashboard.js?v=14';
+import { renderPos } from './views/pos.js?v=14';
+import { renderInventory } from './views/inventory.js?v=14';
+import { renderTeam } from './views/team.js?v=14';
+import { renderSettings } from './views/settings.js?v=14';
+import { renderPayments } from './views/payments.js?v=14';
+import { renderInfoPage } from './views/pages.js?v=14';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=14';
+import { renderSignup } from './views/signup.js?v=14';
+import { renderAdmin } from './views/admin.js?v=14';
+import { renderProfile } from './views/profile.js?v=14';
+import { renderPort } from './views/port.js?v=14';
+import { renderDeviceLogin } from './views/device.js?v=14';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=14';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=14';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=14';
+import { supabase } from './config/supabaseClient.js?v=14';
+import { showModal } from './utils/modal.js?v=14';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=14';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -172,8 +173,9 @@ async function router() {
         })());
 
         // Subscription only gates POS/Forum and the expiry notice, so the view
-        // must not wait on it (it can hit a cold backend for seconds).
-        const subscriptionJob = getSubscriptionStatus(userId).then(setSubscription);
+        // must not wait on it (it can hit a cold backend for seconds). The
+        // platform console never gates on a bill.
+        const subscriptionJob = isAdminHost() ? Promise.resolve() : getSubscriptionStatus(userId).then(setSubscription);
 
         // Platform admins can reach every feature and page, and are exempt
         // from subscription gates.
@@ -217,6 +219,26 @@ async function router() {
         await Promise.all(jobs);
 
         if (state.organizationId) applyBranding(state.organization);
+
+        // admin.<domain> is the KuikAR owner's console: only a platform admin
+        // signs in there, and only to the console itself.
+        if (isAdminHost()) {
+            if (!state.isPlatformAdmin) {
+                await supabase.auth.signOut();
+                clearUser();
+                await showModal('This console is for KuikAR owners. Use the business app to run your store.');
+                window.location.hash = '#login';
+                return;
+            }
+            if (path !== '#admin') {
+                window.location.hash = '#admin';
+                return;
+            }
+        } else if (path === '#admin' && !adminAllowedHere()) {
+            // On a business host the console is reached at its own address.
+            window.location.hash = '#dashboard';
+            return;
+        }
 
         // Hide pages whose feature is not enabled for this business
         const requiredFeature = FEATURE_ROUTES[path];
@@ -294,7 +316,7 @@ async function showBillDueModal(subscription) {
 
     overlay.innerHTML = `
         <div style="background: var(--card-bg); padding: 30px; border-radius: 12px; width: 420px; max-width: 90%; position: relative; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-            <button id="close-warning" style="position: absolute; top: 15px; right: 15px; background: transparent; border: none; cursor: pointer; padding: 5px;">
+            <button id="close-warning" class="dialog-close" style="position: absolute; top: 15px; right: 15px; background: transparent; border: none; cursor: pointer; padding: 5px;">
                 <svg width="20" height="20" fill="none" stroke="var(--text-muted)" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <div style="text-align: center;">
@@ -309,8 +331,8 @@ async function showBillDueModal(subscription) {
                         : `Pay by <strong>${dueDate}</strong>${daysLeft >= 0 ? ` (${daysLeft} day${daysLeft === 1 ? '' : 's'} left)` : ''}.`}
                 </p>
                 <div style="display: flex; gap: 10px;">
-                    <button id="renew-now-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Pay now</button>
-                    <button id="later-btn" style="flex: 1; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Later</button>
+                    <button id="renew-now-btn" class="dialog-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Pay now</button>
+                    <button id="later-btn" class="dialog-btn" style="flex: 1; padding: 12px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px;">Later</button>
                 </div>
             </div>
         </div>

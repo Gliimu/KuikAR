@@ -2,7 +2,8 @@
 // Shared page header: title on the left, avatar button with a Profile /
 // Sign out menu on the right. Click handling lives in app.js so every view
 // gets it without extra wiring.
-import { state } from '../state.js?v=13';
+import { state } from '../state.js?v=14';
+import { isAdminHost, adminOrigin } from '../utils/env.js?v=14';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -14,18 +15,19 @@ function initials(name) {
 
 export function getTopbar(title, { adminLink = false } = {}) {
     const user = state.user || { name: 'Guest' };
+    const onConsole = isAdminHost();
     return `
         <header class="topbar">
             <h2>${esc(title)}</h2>
             <div class="topbar-user">
-                ${adminLink ? '<a id="platform-admin-link" href="#admin" style="display: none; font-size: 13px; color: var(--primary); text-decoration: none;">Platform admin</a>' : ''}
+                ${adminLink && !onConsole ? `<a id="platform-admin-link" href="${esc(adminOrigin())}/#admin" style="display: none; font-size: 13px; color: var(--primary); text-decoration: none;">Platform console</a>` : ''}
                 <button type="button" class="user-menu-btn" aria-haspopup="menu" aria-expanded="false">
                     <span class="user-avatar" aria-hidden="true">${esc(initials(user.name))}</span>
                     <span class="user-menu-name">${esc(user.name)}</span>
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 <div class="user-menu" role="menu" hidden>
-                    <a class="user-menu-item" role="menuitem" href="#profile">Profile</a>
+                    ${onConsole ? '' : '<a class="user-menu-item" role="menuitem" href="#profile">Profile</a>'}
                     <button type="button" class="user-menu-item danger" role="menuitem" id="user-menu-signout">Sign out</button>
                 </div>
             </div>
