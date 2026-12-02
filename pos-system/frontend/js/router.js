@@ -1,24 +1,26 @@
 // router.js
-import { renderLogin } from './views/login.js?v=15';
-import { renderDashboard } from './views/dashboard.js?v=15';
-import { renderPos } from './views/pos.js?v=15';
-import { renderInventory } from './views/inventory.js?v=15';
-import { renderTeam } from './views/team.js?v=15';
-import { renderSettings } from './views/settings.js?v=15';
-import { renderPayments } from './views/payments.js?v=15';
-import { renderInfoPage } from './views/pages.js?v=15';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=15';
-import { renderSignup } from './views/signup.js?v=15';
-import { renderAdmin } from './views/admin.js?v=15';
-import { renderProfile } from './views/profile.js?v=15';
-import { renderPort } from './views/port.js?v=15';
-import { renderDeviceLogin } from './views/device.js?v=15';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=15';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=15';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=15';
-import { supabase } from './config/supabaseClient.js?v=15';
-import { showModal } from './utils/modal.js?v=15';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=15';
+import { renderLogin } from './views/login.js?v=16';
+import { renderDashboard } from './views/dashboard.js?v=16';
+import { renderPos } from './views/pos.js?v=16';
+import { renderInventory } from './views/inventory.js?v=16';
+import { renderTeam } from './views/team.js?v=16';
+import { renderSettings } from './views/settings.js?v=16';
+import { renderPayments } from './views/payments.js?v=16';
+import { renderInfoPage } from './views/pages.js?v=16';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=16';
+import { renderSignup } from './views/signup.js?v=16';
+import { renderAdmin } from './views/admin.js?v=16';
+import { renderProfile } from './views/profile.js?v=16';
+import { renderPort } from './views/port.js?v=16';
+import { renderDeviceLogin } from './views/device.js?v=16';
+import { renderSetPassword } from './views/set-password.js?v=16';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=16';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=16';
+import { loadSignInProfile } from './utils/profile.js?v=16';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=16';
+import { supabase } from './config/supabaseClient.js?v=16';
+import { showModal } from './utils/modal.js?v=16';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=16';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -41,7 +43,8 @@ const routes = {
     '#admin': renderAdmin,
     '#profile': renderProfile,
     '#port': renderPort,
-    '#device': renderDeviceLogin
+    '#device': renderDeviceLogin,
+    '#set-password': renderSetPassword
 };
 
 const FEATURE_ROUTES = {
@@ -52,6 +55,16 @@ const FEATURE_ROUTES = {
     '#forum': 'forum',
     '#port': 'port'
 };
+
+// True while the signed-in person is still sitting on a password someone else
+// handed them.
+function needsNewPassword(path) {
+    if (path === '#set-password' || !state.user?.mustChangePassword) return false;
+    try {
+        if (localStorage.getItem(DEVICE_KEY)) return false;
+    } catch { /* ignore */ }
+    return true;
+}
 
 let warningShown = false;
 
@@ -162,13 +175,9 @@ async function router() {
 
         jobs.push((async () => {
             if (state.user) return;
-            const { data: profile } = await supabase
-                .from('profiles')
-                .select('full_name, role, category, organization_id')
-                .eq('id', userId)
-                .single();
+            const profile = await loadSignInProfile(userId).catch(() => null);
             if (profile) {
-                setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
+                setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password);
             }
         })());
 
@@ -220,6 +229,15 @@ async function router() {
 
         if (state.organizationId) applyBranding(state.organization);
 
+        // Someone created with a handed-out password replaces it before the app
+        // opens. A till signed in from a Port QR code is exempt: interrupting a
+        // shift would strand the counter, and that device's access is already
+        // ended from the Port page.
+        if (needsNewPassword(path)) {
+            window.location.hash = '#set-password';
+            return;
+        }
+
         // admin.<domain> is the KuikAR owner's console: only a platform admin
         // signs in there, and only to the console itself.
         if (isAdminHost()) {
@@ -230,7 +248,7 @@ async function router() {
                 window.location.hash = '#login';
                 return;
             }
-            if (path !== '#admin') {
+            if (path !== '#admin' && path !== '#set-password') {
                 window.location.hash = '#admin';
                 return;
             }

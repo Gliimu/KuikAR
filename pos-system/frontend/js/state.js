@@ -1,5 +1,5 @@
 // state.js
-import { invalidate } from './utils/cache.js?v=15';
+import { invalidate } from './utils/cache.js?v=16';
 
 export const state = {
     user: null,
@@ -11,8 +11,8 @@ export const state = {
     footerLinks: []
 };
 
-export function setUser(name, role, category, organizationId) {
-    state.user = { name, role, category };
+export function setUser(name, role, category, organizationId, mustChangePassword) {
+    state.user = { name, role, category, mustChangePassword: !!mustChangePassword };
     state.organizationId = organizationId || null;
 }
 

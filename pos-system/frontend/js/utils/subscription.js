@@ -1,7 +1,7 @@
 // subscription.js
-import { supabase } from '../config/supabaseClient.js?v=15';
+import { supabase } from '../config/supabaseClient.js?v=16';
 
-const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
+import { BACKEND_URL } from '../config/backend.js?v=16';
 
 async function authHeader() {
   const { data: { session } } = await supabase.auth.getSession();

@@ -1,10 +1,11 @@
 // login.js
-import { setUser } from '../state.js?v=15';
-import { showModal } from '../utils/modal.js?v=15';
-import { supabase } from '../config/supabaseClient.js?v=15';
-import { isAdminHost } from '../utils/env.js?v=15';
+import { setUser } from '../state.js?v=16';
+import { showModal } from '../utils/modal.js?v=16';
+import { supabase } from '../config/supabaseClient.js?v=16';
+import { isAdminHost } from '../utils/env.js?v=16';
+import { loadSignInProfile } from '../utils/profile.js?v=16';
 
-const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
+import { BACKEND_URL } from '../config/backend.js?v=16';
 
 export function renderLogin(container) {
     // admin.<domain> is the owner's console: the business is already known, so
@@ -77,17 +78,14 @@ export function renderLogin(container) {
 
             if (error) throw error;
 
-            const { data: profile, error: profileError } = await supabase
-                .from('profiles')
-                .select('full_name, role, category, organization_id')
-                .eq('id', data.user.id)
-                .single();
+            const profile = await loadSignInProfile(data.user.id);
 
-            if (profileError) throw profileError;
+            setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password);
 
-            setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
-            
-            if (profile.role === 'manager' || profile.role === 'admin') {
+            // A password the manager handed out only works until it is replaced.
+            if (profile.must_change_password) {
+                window.location.hash = '#set-password';
+            } else if (profile.role === 'manager' || profile.role === 'admin') {
                 window.location.hash = '#dashboard';
             } else {
                 window.location.hash = '#pos';

@@ -1,14 +1,14 @@
 // team.js
-import { state } from '../state.js?v=15';
-import { getSidebar } from '../layouts/sidebar.js?v=15';
-import { getTopbar } from '../layouts/topbar.js?v=15';
-import { supabase } from '../config/supabaseClient.js?v=15';
-import { showModal, showConfirm } from '../utils/modal.js?v=15';
-import { getFooter } from '../layouts/footer.js?v=15';
-import { cached, invalidate } from '../utils/cache.js?v=15';
-import { invalidateCategories } from '../utils/categories.js?v=15';
+import { state } from '../state.js?v=16';
+import { getSidebar } from '../layouts/sidebar.js?v=16';
+import { getTopbar } from '../layouts/topbar.js?v=16';
+import { supabase } from '../config/supabaseClient.js?v=16';
+import { showModal, showConfirm } from '../utils/modal.js?v=16';
+import { getFooter } from '../layouts/footer.js?v=16';
+import { cached, invalidate } from '../utils/cache.js?v=16';
+import { invalidateCategories } from '../utils/categories.js?v=16';
 
-const BACKEND_URL = 'https://ramsypos-backend.onrender.com'; 
+import { BACKEND_URL } from '../config/backend.js?v=16';
 
 const TEAM_TTL = 5 * 60 * 1000;
 const teamKey = () => `kuikar:team:${state.organizationId || 'none'}`;
@@ -440,7 +440,7 @@ export async function renderTeam(container) {
         document.querySelectorAll('.reset-btn').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 const id = e.currentTarget.dataset.id;
-                if(await showConfirm('Reset this user\'s password to Kuikar4u&me?')) {
+                if(await showConfirm('Give this member a new password? It is shown once, and they choose their own the next time they sign in.')) {
                     try {
                         const response = await fetch(`${BACKEND_URL}/api/reset-password`, {
                             method: 'POST',

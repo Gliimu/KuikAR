@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=15';
-import { getSidebar } from '../layouts/sidebar.js?v=15';
-import { getTopbar } from '../layouts/topbar.js?v=15';
-import { supabase } from '../config/supabaseClient.js?v=15';
-import { showModal } from '../utils/modal.js?v=15';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=15';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=15';
-import { getFooter } from '../layouts/footer.js?v=15';
-import { cached, invalidate } from '../utils/cache.js?v=15';
+import { state, setOrganization } from '../state.js?v=16';
+import { getSidebar } from '../layouts/sidebar.js?v=16';
+import { getTopbar } from '../layouts/topbar.js?v=16';
+import { supabase } from '../config/supabaseClient.js?v=16';
+import { showModal } from '../utils/modal.js?v=16';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=16';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=16';
+import { getFooter } from '../layouts/footer.js?v=16';
+import { cached, invalidate } from '../utils/cache.js?v=16';
 
-const BACKEND_URL = 'https://ramsypos-backend.onrender.com';
+import { BACKEND_URL } from '../config/backend.js?v=16';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

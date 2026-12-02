@@ -9,7 +9,7 @@ business name or 4-digit business code plus a username and maps it to a namespac
 | Table | Key columns | Notes |
 |---|---|---|
 | `organizations` | id, name, slug, code, app_name, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. Every org defaults to KuikAR branding and the default feature set. |
-| `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id | One row per user. `job_title`/`department` are labels copied from `org_options`. |
+| `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id, must_change_password | One row per user. `job_title`/`department` are labels copied from `org_options`. `must_change_password` (migration 014) holds a member on `#set-password` until they replace the password their manager handed out. |
 | `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
 | `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others". |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. Post-paid bill payments land here as `plan = 'postpaid'` with `subscription_end_date` = the day the paid bill covers up to. |
@@ -35,6 +35,18 @@ accounts sign in unchanged. The sign-in form requires a business name or code;
 namespace. Every business gets a unique 4-digit `code` at signup; it is shown after
 signup, in Settings, and in the manager's "user created" message, and stands in as the
 displayed business name until the owner enters a real one.
+
+New and reset members do not share a starting password. `create-user`, the admin
+console's add-member route and `reset-password` each generate a random one-time
+password (`generateStarterPassword()`, lowercase letters and digits with the
+look-alike characters removed), return it once in the response, and set
+`profiles.must_change_password`. That account lands on `#set-password` — rendered
+instead of the app by the router, and by `login.js` right after sign-in — until
+`POST /api/set-password` replaces the password and clears the flag server-side. A
+phone signed in from a Port QR code is exempt so a till is never stopped mid-shift.
+`loadSignInProfile()` selects the new column and falls back to the old list if
+migration 014 has not been run, so sign-in never depends on it. Self-signup
+business owners choose their own password and are never flagged.
 
 ## Branding
 
@@ -88,9 +100,14 @@ frontend never hardcodes them.
 A bill window opens the day after the trial ends, or the day after the last paid bill was
 covered, and closes on the next 28th (`BILL_DUE_DAY`). `amount_due = full-month total ×
 days_used / 30`, where `days_used` stops counting at due date + 3 grace days because
-selling is blocked past that point. Paying (Paystack callback or webhook, deduped on
-`paystack_reference`) records coverage up to the window end, so the next count starts
-fresh the following day. `GET /api/usage` and `GET /api/subscription/:userId` both return
+selling is blocked past that point. Paying records coverage up to the window end, so the
+next count starts fresh the following day, deduped on `paystack_reference`. Both doors
+confirm the money actually moved: the browser return calls `GET /api/paystack/verify/:ref`,
+and `POST /api/paystack/webhook` first checks Paystack's `x-paystack-signature` (HMAC-SHA512
+over the raw request body, compared in constant time) and then re-verifies the reference with
+Paystack, crediting the bill from Paystack's own metadata and rejecting a paid amount that
+does not match the bill. An unsigned or wrongly signed post is refused with 401, so a
+hand-made "charge.success" cannot mark a business paid. `GET /api/usage` and `GET /api/subscription/:userId` both return
 the live `bill` object (window, due date, grace end, days used, amount due, state =
 `trial`/`current`/`due`/`overdue`).
 
@@ -225,11 +242,16 @@ that is why backend writes must set `organization_id` in code.
     business manager can change brand settings". Add-ons (`enabled_features`) are not
     blocked, so an admin can still buy or remove one. Nothing breaks before it runs — the
     Settings page already hides the card from admins.
+15. `migrations/014_first_login_password_change.sql` — `profiles.must_change_password`.
+    Safe to run at any time and safe to leave: existing accounts keep `false`, and the
+    frontend falls back to selecting without the column, so nobody is locked out either way.
+    Run it to switch on the one-time starter passwords.
 
 ## Known gaps
 
-- One shared default password for all new users; replace with per-user invitations.
-- The Paystack webhook signature check is still disabled.
+- Existing accounts created before 014 may still sit on the old shared password; nothing in
+  the database can tell which, so a manager who suspects one uses Reset password, which now
+  issues a random one and flags it.
 - Migrations 008–012 are applied on the live database (verified 2026-12-02 by reading the
   new columns and tables through PostgREST: `platform_pages.in_footer`/`sort_order`,
   `platform_queries`, `platform_messages.sender_role`/`sender_name`/`platform_read_at`,

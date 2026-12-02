@@ -1,4 +1,5 @@
 // server.js
+import crypto from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -8,7 +9,12 @@ dotenv.config();
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+// Paystack signs the raw request bytes, so keep them for the webhook check.
+app.use(express.json({
+  verify: (req, res, buf) => {
+    if (buf && buf.length) req.rawBody = buf;
+  }
+}));
 app.use(express.urlencoded({ extended: true })); // For Paystack webhook
 
 const supabaseAdmin = createClient(
@@ -95,7 +101,42 @@ function resolveRateLimited(ip) {
   return attempts.length > 20;
 }
 
-const DEFAULT_PASSWORD = 'Kuikar4u&me';
+// Every new member used to start with one shared word, which meant guessing it
+// once opened every business on the platform. Starter passwords are now
+// generated per account, shown to the manager once, and replaced by the member
+// on first sign-in. Look-alike characters are left out so one can be read over
+// the phone.
+const INVITE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+function generateStarterPassword() {
+  const group = () => Array.from(
+    { length: 5 },
+    () => INVITE_ALPHABET[crypto.randomInt(INVITE_ALPHABET.length)]
+  ).join('');
+  return `${group()}-${group()}-${group()}`;
+}
+
+// must_change_password (014) and job_title/department (007) may not be on the
+// live database yet, so retry without them rather than making member creation
+// depend on a migration landing first.
+const PROFILE_COLUMN_TRIALS = [
+  [],
+  ['must_change_password'],
+  ['must_change_password', 'job_title', 'department']
+];
+
+async function upsertProfile(row) {
+  let lastError = null;
+  for (const drop of PROFILE_COLUMN_TRIALS) {
+    const attempt = { ...row };
+    drop.forEach(column => delete attempt[column]);
+    const { error } = await supabaseAdmin.from('profiles').upsert(attempt, { onConflict: 'id' });
+    if (!error) return null;
+    lastError = error;
+    if (!/does not exist|Could not find the column/i.test(error.message || '')) return error;
+  }
+  return lastError;
+}
 
 // Feature catalog. Workspace features (group 'basic') are included in every
 // business; only add-ons are selectable. Pricing = enabled features x members
@@ -352,9 +393,10 @@ app.post('/api/create-user', async (req, res) => {
 
     const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}@ramsypos.app`;
 
+    const starterPassword = generateStarterPassword();
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: fakeEmail,
-      password: DEFAULT_PASSWORD,
+      password: starterPassword,
       email_confirm: true,
       user_metadata: {
         full_name: full_name,
@@ -369,23 +411,17 @@ app.post('/api/create-user', async (req, res) => {
     if (error) throw error;
 
     // The auth trigger may create the profile row without an org; make sure
-    // the new user belongs to the manager's organization. job_title/department
-    // need migration 007, so fall back if those columns are not there yet.
-    const profileRow = {
+    // the new user belongs to the manager's organization.
+    const profileError = await upsertProfile({
       id: data.user.id,
       full_name: full_name,
       role: role,
       category: category || 'all',
-      organization_id: organizationId
-    };
-    let { error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .upsert({ ...profileRow, job_title: jobTitle, department: dept }, { onConflict: 'id' });
-    if (profileError && /column .* does not exist|Could not find/i.test(profileError.message || '')) {
-      ({ error: profileError } = await supabaseAdmin
-        .from('profiles')
-        .upsert(profileRow, { onConflict: 'id' }));
-    }
+      organization_id: organizationId,
+      job_title: jobTitle,
+      department: dept,
+      must_change_password: true
+    });
 
     if (profileError) throw profileError;
 
@@ -409,8 +445,9 @@ app.post('/api/create-user', async (req, res) => {
     const businessNote = org.slug === DEFAULT_ORG_SLUG
       ? ''
       : `, business code: ${org.code}`;
-    res.status(200).json({ 
-      message: `User created! They can log in with username: ${localName}${businessNote} and password: ${DEFAULT_PASSWORD}` 
+    res.status(200).json({
+      starter_password: starterPassword,
+      message: `User created! They sign in with username: ${localName}${businessNote} and password: ${starterPassword}. This is shown once — they choose their own the first time they sign in.`
     });
   } catch (error) {
     console.error('Error creating user:', error);
@@ -440,16 +477,62 @@ app.post('/api/reset-password', async (req, res) => {
       return res.status(404).json({ error: 'User not found in your organization' });
     }
 
+    // A reset hands out a fresh one-time password for this member alone, never
+    // a word that works on other accounts.
+    const starterPassword = generateStarterPassword();
     const { error } = await supabaseAdmin.auth.admin.updateUserById(
       user_id,
-      { password: DEFAULT_PASSWORD }
+      { password: starterPassword }
     );
 
     if (error) throw error;
 
-    res.status(200).json({ message: `Password reset to default (${DEFAULT_PASSWORD})` });
+    const flagError = await upsertProfile({
+      id: user_id,
+      organization_id: target.organization_id,
+      must_change_password: true
+    });
+    if (flagError) console.warn('Could not flag the reset member for a new password:', flagError.message);
+
+    res.status(200).json({
+      starter_password: starterPassword,
+      message: `New password: ${starterPassword}. Pass it to them once — they choose their own the next time they sign in.`
+    });
   } catch (error) {
     console.error('Error resetting password:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// First sign-in after being created or reset: the member swaps the handed-out
+// password for their own. The flag is cleared here rather than in the browser,
+// so skipping the screen cannot leave an account on a one-time password.
+app.post('/api/set-password', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+
+  const { password } = req.body || {};
+  if (typeof password !== 'string' || password.length < 8) {
+    return res.status(400).json({ error: 'Use at least 8 characters' });
+  }
+
+  try {
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(
+      caller.user.id,
+      { password }
+    );
+    if (error) throw error;
+
+    const flagError = await upsertProfile({
+      id: caller.user.id,
+      organization_id: caller.profile.organization_id,
+      must_change_password: false
+    });
+    if (flagError) console.warn('Could not clear the change-password flag:', flagError.message);
+
+    res.status(200).json({ message: 'Password updated. Use it the next time you sign in.' });
+  } catch (error) {
+    console.error('Error setting password:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -687,43 +770,74 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
 });
 
 // Paystack Webhook (automatic confirmation)
+// Paystack signs every webhook with the secret this server also holds. Without
+// checking it, anyone who posts a well-shaped "charge.success" here could mark a
+// business's bill as paid without paying.
+function hasValidPaystackSignature(req) {
+  const signature = req.headers['x-paystack-signature'];
+  if (!signature || !PAYSTACK_SECRET_KEY || !req.rawBody) return false;
+  const expected = crypto.createHmac('sha512', PAYSTACK_SECRET_KEY).update(req.rawBody).digest('hex');
+  const received = Buffer.from(String(signature));
+  const wanted = Buffer.from(expected);
+  return received.length === wanted.length && crypto.timingSafeEqual(received, wanted);
+}
+
 app.post('/api/paystack/webhook', async (req, res) => {
+  if (!hasValidPaystackSignature(req)) {
+    console.warn('Rejected an unsigned or wrongly signed Paystack webhook');
+    return res.status(401).send('Invalid signature');
+  }
+
   const event = req.body;
+  if (event.event !== 'charge.success') return res.status(200).send('Event ignored');
 
-  // Verify the event (in production, you should verify the signature)
-  // const hash = crypto.createHmac('sha512', PAYSTACK_SECRET_KEY).update(JSON.stringify(req.body)).digest('hex');
-  // if (hash !== req.headers['x-paystack-signature']) return res.status(401).send('Unauthorized');
+  const reference = event.data?.reference;
+  if (!reference) return res.status(200).send('Event ignored');
 
-  if (event.event === 'charge.success') {
-    const data = event.data;
-    const metadata = data.metadata;
-    const userId = metadata.user_id;
-
-    try {
-      const { data: buyer } = await supabaseAdmin
-        .from('profiles')
-        .select('organization_id')
-        .eq('id', userId)
-        .single();
-
-      if (!buyer?.organization_id) {
-        throw new Error(`No organization found for user ${userId}`);
-      }
-
-      await recordBillPayment({
-        userId,
-        organizationId: buyer.organization_id,
-        metadata,
-        reference: data.reference
-      });
-
-      res.status(200).send('Webhook received');
-    } catch (error) {
-      console.error('Webhook error:', error);
-      res.status(500).send('Webhook error');
+  try {
+    // Never trust the numbers in the notification: ask Paystack what actually
+    // landed and credit the bill from their answer.
+    const verifyResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { 'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}` }
+    });
+    const verified = await verifyResponse.json();
+    if (!verifyResponse.ok || verified.data?.status !== 'success') {
+      console.warn(`Paystack did not confirm transaction ${reference}`);
+      return res.status(200).send('Payment not confirmed');
     }
-  } else {
-    res.status(200).send('Event ignored');
+
+    const tx = verified.data;
+    const metadata = tx.metadata || {};
+    const userId = metadata.user_id;
+    if (!userId) {
+      console.warn(`Transaction ${reference} carries no user id`);
+      return res.status(200).send('Payment not attributable');
+    }
+    if (metadata.amount && tx.amount !== Math.round(Number(metadata.amount) * 100)) {
+      console.warn(`Transaction ${reference} paid ${tx.amount} kobo against a bill of ${metadata.amount} naira`);
+      return res.status(200).send('Amount does not match the bill');
+    }
+
+    const { data: buyer } = await supabaseAdmin
+      .from('profiles')
+      .select('organization_id')
+      .eq('id', userId)
+      .single();
+
+    if (!buyer?.organization_id) throw new Error(`No organization found for user ${userId}`);
+
+    await recordBillPayment({
+      userId,
+      organizationId: buyer.organization_id,
+      metadata,
+      reference
+    });
+
+    res.status(200).send('Webhook received');
+  } catch (error) {
+    console.error('Webhook error:', error);
+    // 5xx makes Paystack retry, which is better than losing the notification.
+    res.status(500).send('Webhook error');
   }
 });
 
@@ -1228,9 +1342,10 @@ app.post('/api/admin/orgs/:id/members', async (req, res) => {
 
     const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}@ramsypos.app`;
 
+    const starterPassword = generateStarterPassword();
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: fakeEmail,
-      password: DEFAULT_PASSWORD,
+      password: starterPassword,
       email_confirm: true,
       user_metadata: {
         full_name,
@@ -1243,25 +1358,21 @@ app.post('/api/admin/orgs/:id/members', async (req, res) => {
     });
     if (error) throw error;
 
-    const profileRow = {
+    const profileError = await upsertProfile({
       id: data.user.id,
       full_name,
       role,
       category: category || 'all',
-      organization_id: organizationId
-    };
-    let { error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .upsert({ ...profileRow, job_title: jobTitle, department: dept }, { onConflict: 'id' });
-    if (profileError && /column .* does not exist|Could not find/i.test(profileError.message || '')) {
-      ({ error: profileError } = await supabaseAdmin
-        .from('profiles')
-        .upsert(profileRow, { onConflict: 'id' }));
-    }
+      organization_id: organizationId,
+      job_title: jobTitle,
+      department: dept,
+      must_change_password: true
+    });
     if (profileError) throw profileError;
 
     res.status(200).json({
-      message: `Member added. Sign in with username ${localName} and password: ${DEFAULT_PASSWORD}`
+      starter_password: starterPassword,
+      message: `Member added. Sign in with username ${localName} and password: ${starterPassword}. This is shown once.`
     });
   } catch (error) {
     console.error('Error adding member:', error);
