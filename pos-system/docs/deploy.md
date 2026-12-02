@@ -37,17 +37,17 @@ is what lets `utils/env.js` decide by hostname whether the app or the platform c
 being served:
 
 - `pos.kuikar.com` — the business app (live since 2026-12-02).
-- `admin.kuikar.com` — the KuikAR owner's console. Without this record the console only
-  opens on localhost, the topbar "Platform console" link goes nowhere, and the hostname has
-  no certificate at all, so the browser stops at a TLS error.
+- `admin.kuikar.com` — the KuikAR owner's console (attached 2026-12-02). Until this record
+  existed the console only opened on localhost, the topbar "Platform console" link went
+  nowhere, and the hostname had no certificate, so the browser stopped at a TLS error.
 
 `kuikar.com` and `www.kuikar.com` show the claymorphism landing page
 (`pos-system/frontend/landing/home.html`). `worker.js` recognises those two hostnames and
 answers every request with the landing page, except `/assets/` and `/landing/`, which it lets
-through so the page can load its own files. The landing file is deliberately **not** named
-`index.html`: asking the asset layer for a directory index returns a redirect to the directory,
-which would move the address bar to `kuikar.com/landing/`. Every reference inside the page is
-root-absolute, so it renders correctly at the bare apex.
+through so the page can load its own files. It asks the asset layer for **`/landing/home`**,
+the extensionless page key, because a request for `landing/home.html` or a directory index
+returns a canonicalizing redirect and would move the address bar off `kuikar.com`. Every
+reference inside the page is root-absolute, so it renders correctly at the bare apex.
 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.

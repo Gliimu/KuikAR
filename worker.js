@@ -5,10 +5,11 @@
 // to the landing page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
-// Deliberately not named index.html: the asset layer answers a request for a
-// directory index with a redirect to the directory, which would turn a visit to
-// kuikar.com into kuikar.com/landing/.
-const LANDING_PAGE = '/landing/home.html';
+// The clean page key, not `landing/home.html`: the asset layer answers a request
+// for a `.html` file or a directory index with a redirect to its canonical URL,
+// which would move the address bar off kuikar.com. The extensionless key returns
+// the same file with a 200.
+const LANDING_PAGE = '/landing/home';
 
 export default {
   async fetch(request, env) {
