@@ -1,11 +1,13 @@
 {
 	// The KuikAR frontend is plain files — no build step — so this Worker only
-	// serves the folder next door. Requests that match no file fall back to
+	// serves the folder below. Requests that match no file fall back to
 	// index.html, which keeps hash routes and any future path working.
+	// This config sits at the repository root because Cloudflare's build runs
+	// `wrangler deploy` from there, wherever the project root is set.
 	"name": "kuikar",
 	"compatibility_date": "2026-12-02",
 	"assets": {
-		"directory": "./frontend",
+		"directory": "./pos-system/frontend",
 		"not_found_handling": "single-page-application"
 	}
 }

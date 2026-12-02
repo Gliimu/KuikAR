@@ -5,7 +5,8 @@ and Supabase stays where it is. Nothing here needs a build step.
 
 ## Frontend
 
-One command, from `pos-system/` (config: `wrangler.jsonc`, assets: `frontend/`):
+One command, from the **repository root** (config: `wrangler.jsonc`, assets:
+`pos-system/frontend/`):
 
 ```
 npx --yes wrangler login     # once, opens the browser to authorise this machine
@@ -14,6 +15,11 @@ npx --yes wrangler deploy    # every batch afterwards
 
 `name` in `wrangler.jsonc` must equal the Worker's name in the dashboard — if the Worker
 was created under another name, rename it there or change that line.
+
+Pushing to `main` also deploys, through the Cloudflare build connected to this repository.
+That build must have **no build command** (there is nothing to compile) and runs
+`npx wrangler deploy` from the repo root, which is why `wrangler.jsonc` lives at the root
+and points down into `pos-system/frontend` rather than sitting beside the frontend.
 
 ## Hostnames
 
