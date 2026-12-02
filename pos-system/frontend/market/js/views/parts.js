@@ -1,8 +1,8 @@
 // parts.js
 // Markup shared by the marketplace pages.
 
-import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=21';
-import { icon } from '../icons.js?v=21';
+import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=22';
+import { icon } from '../icons.js?v=22';
 
 export function listingCard(listing) {
     const photo = firstImage(listing);

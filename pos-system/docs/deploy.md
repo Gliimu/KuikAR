@@ -108,6 +108,8 @@ there and re-run; do not edit the generated module.
 | Supabase → Authentication → URL Configuration | Site URL `https://pos.kuikar.com` | sign-in is password-based, so this only affects mail links |
 | Supabase → SQL Editor | run `migrations/014_first_login_password_change.sql` | until it runs, created members keep their handed-out password instead of being sent to `#set-password` |
 | Supabase → SQL Editor | run `migrations/015_marketplace.sql` | until it runs, every marketplace page answers "Could not find the table 'public.marketplace_listings' in the schema cache" and applications cannot be saved |
+| Supabase → SQL Editor | run `migrations/016_email_namespaces.sql` **right after** this batch deploys | login handles move from `@ramsypos.app` / `@kuikarvendor.app` to `@pos.kuikar.com` / `@shop.kuikar.com`. Code and data have to move together: a browser on the new domain cannot open an account still stored on the old one. Sessions already open are unaffected |
+| Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | the Terms, Privacy and Support pages tell buyers and staff to write there, and **nothing receives it today**: `kuikar.com` has no MX record at all. Routing is free on the plan this zone already uses |
 
 The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render
 service means editing that line — but only after the new `*.onrender.com` hostname actually

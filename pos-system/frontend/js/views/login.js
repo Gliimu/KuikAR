@@ -1,11 +1,11 @@
 // login.js
-import { setUser } from '../state.js?v=21';
-import { showModal } from '../utils/modal.js?v=21';
-import { supabase } from '../config/supabaseClient.js?v=21';
-import { isAdminHost } from '../utils/env.js?v=21';
-import { loadSignInProfile } from '../utils/profile.js?v=21';
+import { setUser } from '../state.js?v=22';
+import { showModal } from '../utils/modal.js?v=22';
+import { supabase } from '../config/supabaseClient.js?v=22';
+import { isAdminHost } from '../utils/env.js?v=22';
+import { loadSignInProfile } from '../utils/profile.js?v=22';
 
-import { BACKEND_URL } from '../config/backend.js?v=21';
+import { BACKEND_URL } from '../config/backend.js?v=22';
 
 export function renderLogin(container) {
     // admin.<domain> is the owner's console: the business is already known, so
@@ -69,7 +69,7 @@ export function renderLogin(container) {
             if (!lookup.ok) throw new Error(result.error || 'Business not found');
             if (result.namespace) localPart = `${result.namespace}.${rawUsername}`;
 
-            const fakeEmail = `${localPart}@ramsypos.app`;
+            const fakeEmail = `${localPart}@pos.kuikar.com`;
 
             const { data, error } = await supabase.auth.signInWithPassword({
                 email: fakeEmail,

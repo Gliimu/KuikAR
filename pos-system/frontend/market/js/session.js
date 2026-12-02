@@ -1,13 +1,15 @@
 // session.js
 // A vendor signs in the way a business signs into the app: shop name plus
-// username plus password. The account lives in its own @kuikarvendor.app
+// username plus password. The account lives in its own @shop.kuikar.com
 // namespace, so a marketplace vendor can never be mistaken for a member of a
-// business, and the two kinds of account cannot collide on a username.
+// business, and the two kinds of account cannot collide on a username. The
+// address is a handle, not a mailbox: the business app signs people in from
+// @pos.kuikar.com, and nothing is ever sent to either.
 
-import { supabase } from '/js/config/supabaseClient.js?v=21';
-import { resolveShop } from './api.js?v=21';
+import { supabase } from '/js/config/supabaseClient.js?v=22';
+import { resolveShop } from './api.js?v=22';
 
-const VENDOR_EMAIL_DOMAIN = '@kuikarvendor.app';
+const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 
 const VENDOR_FIELDS = 'id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, description, logo_url, status, review_note, created_at';
 

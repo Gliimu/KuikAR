@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=21';
-import { getCategories } from './api.js?v=21';
-import { esc } from './format.js?v=21';
-import { icon } from './icons.js?v=21';
-import { renderHome } from './views/home.js?v=21';
-import { renderResults } from './views/results.js?v=21';
-import { renderListing } from './views/listing.js?v=21';
-import { renderShop } from './views/shop.js?v=21';
-import { renderApply } from './views/apply.js?v=21';
-import { renderSignIn } from './views/sign-in.js?v=21';
-import { renderDashboard } from './views/dashboard.js?v=21';
-import { renderEnquiries } from './views/enquiries.js?v=21';
-import { renderShopDetails } from './views/shop-details.js?v=21';
-import { renderListingForm } from './views/listing-form.js?v=21';
+import { currentVendor, signOut } from './session.js?v=22';
+import { getCategories } from './api.js?v=22';
+import { esc } from './format.js?v=22';
+import { icon } from './icons.js?v=22';
+import { renderHome } from './views/home.js?v=22';
+import { renderResults } from './views/results.js?v=22';
+import { renderListing } from './views/listing.js?v=22';
+import { renderShop } from './views/shop.js?v=22';
+import { renderApply } from './views/apply.js?v=22';
+import { renderSignIn } from './views/sign-in.js?v=22';
+import { renderDashboard } from './views/dashboard.js?v=22';
+import { renderEnquiries } from './views/enquiries.js?v=22';
+import { renderShopDetails } from './views/shop-details.js?v=22';
+import { renderListingForm } from './views/listing-form.js?v=22';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -56,7 +56,7 @@ function header(vendor) {
     return `
         <header class="topbar">
             <a class="brand" href="/">
-                <img src="/assets/logo.png?v=21" alt="" width="38" height="38">
+                <img src="/assets/logo.png?v=22" alt="" width="38" height="38">
                 <span>Kuikar<span class="brand-tag">Marketplace</span></span>
             </a>
             <div class="top-search">

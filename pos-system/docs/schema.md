@@ -2,7 +2,9 @@
 
 Supabase project: `ertymkcoktyxgixgecjk`. Auth is username-based: the login form takes a
 business name or 4-digit business code plus a username and maps it to a namespaced
-`@ramsypos.app` address (internal-only domain, so existing users keep working).
+`@pos.kuikar.com` address. That address is a handle, not a mailbox — the hostname has no MX
+record, so nothing can be sent to it and no real email account is ever shadowed. Migration 016
+moved the accounts that were built under `@ramsypos.app`.
 
 ## Tables
 
@@ -32,8 +34,8 @@ readable and are left untouched.
 ## Logins
 
 Usernames are unique per business, not globally. Accounts are stored as
-`<business-slug>.<username>@ramsypos.app` (e.g. `gliimu-stores.tunde@ramsypos.app`);
-the default KuikAR tenant keeps the plain `<username>@ramsypos.app` form so existing
+`<business-slug>.<username>@pos.kuikar.com` (e.g. `gliimu-stores.tunde@pos.kuikar.com`);
+the default KuikAR tenant keeps the plain `<username>@pos.kuikar.com` form so existing
 accounts sign in unchanged. The sign-in form requires a business name or code;
 `POST /api/resolve-org` resolves it (exact name, slug, or 4-digit code) into the
 namespace. Every business gets a unique 4-digit `code` at signup; it is shown after
@@ -127,7 +129,7 @@ free trial length is `trial_days` (3), overridable per company from the admin co
 
 Paystack never sees a member's real login address. `checkoutEmail()` rewrites it as
 `<user>@<business-slug>.kuikar` (e.g. `tosin@ramsy-stores.kuikar`) so the checkout page and
-receipt show the business rather than the internal `@ramsypos.app` account.
+receipt show the business rather than the internal `@pos.kuikar.com` account.
 
 Usage (`#payments`) shows only what is owed right now — amount, badge, window, due date
 and the Pay-now button — plus the add-on picker. The rate table and the billing rules
@@ -206,7 +208,7 @@ consignment phase, deliberately deferred, and the application page says so in pl
 the board has sellers on it.
 
 Sign-in is the same trick as the business login, in its own namespace so the two can never
-collide: a shop account is `<shop-slug>.<username>@kuikarvendor.app`, and the sign-in form
+collide: a shop account is `<shop-slug>.<username>@shop.kuikar.com`, and the sign-in form
 takes the shop name (resolved by `POST /api/market/resolve-shop`, exact slug first, then a
 case-insensitive name match) plus the username and password chosen on the application form.
 A marketplace account has no `profiles` row, so `current_org_id()` returns null for it and it
@@ -297,6 +299,12 @@ that is why backend writes must set `organization_id` in code.
     Nothing in the business app depends on it, so it cannot break the POS; until it runs,
     every marketplace page reports that the table is missing and applications cannot be
     saved. Run it before `shop.kuikar.com` is advertised anywhere.
+17. `migrations/016_email_namespaces.sql` — renames the synthetic login domains: staff
+    `@ramsypos.app` → `@pos.kuikar.com`, shops `@kuikarvendor.app` → `@shop.kuikar.com`, and the
+    support address in the seeded page copy → `support@kuikar.com`. **Deploy the code and this
+    migration together**: a browser that builds `@pos.kuikar.com` cannot sign in to an account
+    still stored as `@ramsypos.app`. Open sessions are unaffected (tokens carry the user id), so
+    run it right after the deploy lands, when nobody is mid-sign-in.
 
 ## Known gaps
 

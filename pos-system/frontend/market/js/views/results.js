@@ -2,11 +2,11 @@
 // One page for every list of listings: a search, a category, or both with
 // filters. The address carries the state, so a filtered view can be shared.
 
-import { browseListings, PAGE_SIZE } from '../api.js?v=21';
-import { go } from '../nav.js?v=21';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=21';
-import { esc, NIGERIAN_STATES } from '../format.js?v=21';
-import { icon } from '../icons.js?v=21';
+import { browseListings, PAGE_SIZE } from '../api.js?v=22';
+import { go } from '../nav.js?v=22';
+import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=22';
+import { esc, NIGERIAN_STATES } from '../format.js?v=22';
+import { icon } from '../icons.js?v=22';
 
 export async function renderResults(page, { categories, categorySlug, query }) {
     const term = query.get('q') || '';

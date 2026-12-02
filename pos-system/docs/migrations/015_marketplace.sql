@@ -39,7 +39,7 @@ on conflict (slug) do nothing;
 
 -- 2. Vendors: the shops that rent space -------------------------------------
 -- user_id is the Supabase account the vendor signs in with, created by the
--- application route (it lives in its own @kuikarvendor.app namespace, so a
+-- application route (it lives in its own @shop.kuikar.com namespace, so a
 -- marketplace vendor can never be mistaken for a business member).
 -- status is the trust switch: only an approved shop appears on the board.
 

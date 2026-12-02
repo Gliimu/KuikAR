@@ -26,7 +26,7 @@ commit;
 
 -- Grant yourself platform admin (replace the username, run separately):
 --   insert into public.platform_admins (user_id)
---   select id from auth.users where email = 'yourusername@ramsypos.app'
+--   select id from auth.users where email = 'yourusername@pos.kuikar.com'
 --   on conflict do nothing;
 
 -- Verification:

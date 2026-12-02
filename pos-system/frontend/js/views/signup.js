@@ -1,9 +1,9 @@
 // signup.js
-import { setUser } from '../state.js?v=21';
-import { showModal } from '../utils/modal.js?v=21';
-import { supabase } from '../config/supabaseClient.js?v=21';
+import { setUser } from '../state.js?v=22';
+import { showModal } from '../utils/modal.js?v=22';
+import { supabase } from '../config/supabaseClient.js?v=22';
 
-import { BACKEND_URL } from '../config/backend.js?v=21';
+import { BACKEND_URL } from '../config/backend.js?v=22';
 
 export async function renderSignup(container) {
     let pricing = null;
@@ -79,7 +79,7 @@ export async function renderSignup(container) {
             if (!response.ok) throw new Error(result.error || 'Signup failed');
 
             const { data, error } = await supabase.auth.signInWithPassword({
-                email: `${result.slug}.${username}@ramsypos.app`,
+                email: `${result.slug}.${username}@pos.kuikar.com`,
                 password
             });
             if (error) throw error;

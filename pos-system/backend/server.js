@@ -68,9 +68,14 @@ function signupRateLimited(ip) {
 }
 
 // Usernames are unique per business: "tunde" in Gliimu Stores maps to
-// gliimu-stores.tunde@ramsypos.app. The default KuikAR tenant keeps the
+// gliimu-stores.tunde@pos.kuikar.com. The default KuikAR tenant keeps the
 // plain form so existing logins are untouched.
+//
+// This address is a login handle, never a mailbox: the hostname has no MX
+// record and nothing is sent to it. Migration 016 moved the accounts that were
+// built under @ramsypos.app.
 const DEFAULT_ORG_SLUG = 'kuikar';
+const STAFF_EMAIL_DOMAIN = '@pos.kuikar.com';
 
 function orgLoginLocalPart(slug, username) {
   return slug === DEFAULT_ORG_SLUG ? username : `${slug}.${username}`;
@@ -334,7 +339,7 @@ function checkoutEmail(userEmail, org) {
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'business';
-  // Login addresses are namespaced (slug.username@ramsypos.app); drop the prefix so
+  // Login addresses are namespaced (slug.username@pos.kuikar.com); drop the prefix so
   // the checkout reads "tosin@ramsy-stores.kuikar".
   for (const prefix of [label && `${label}.`, org?.code && `${org.code}.`]) {
     if (prefix && local.startsWith(prefix)) local = local.slice(prefix.length);
@@ -391,7 +396,7 @@ app.post('/api/create-user', async (req, res) => {
       return res.status(400).json({ error: 'Your account is not linked to a business' });
     }
 
-    const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}@ramsypos.app`;
+    const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}${STAFF_EMAIL_DOMAIN}`;
 
     const starterPassword = generateStarterPassword();
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
@@ -1017,7 +1022,7 @@ app.post('/api/signup', async (req, res) => {
     await seedOrgOptions(orgId);
 
     const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
-      email: `${orgLoginLocalPart(slug, uname)}@ramsypos.app`,
+      email: `${orgLoginLocalPart(slug, uname)}${STAFF_EMAIL_DOMAIN}`,
       password,
       email_confirm: true,
       user_metadata: {
@@ -1340,7 +1345,7 @@ app.post('/api/admin/orgs/:id/members', async (req, res) => {
       .single();
     if (!org) return res.status(404).json({ error: 'Organization not found' });
 
-    const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}@ramsypos.app`;
+    const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}${STAFF_EMAIL_DOMAIN}`;
 
     const starterPassword = generateStarterPassword();
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
@@ -1768,9 +1773,9 @@ app.post('/api/admin/orgs/:id/delete', async (req, res) => {
 // =========================================
 
 // Vendor accounts live in their own namespace. Keeping them out of
-// @ramsypos.app means a marketplace shop can never be typed into the business
+// @pos.kuikar.com means a marketplace shop can never be typed into the business
 // app's login and land somewhere it should not be.
-const VENDOR_EMAIL_DOMAIN = '@kuikarvendor.app';
+const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 
 // The two rate limiters above count one action; the marketplace has three
 // public endpoints worth guarding, so they share one helper.

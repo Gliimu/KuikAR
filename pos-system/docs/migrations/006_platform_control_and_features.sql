@@ -77,10 +77,10 @@ Your choices
 Managers can edit or delete business data from inside the app, or ask support to delete the account.
 
 Contact
-Questions about privacy: support@ramsypos.app.$p$),
+Questions about privacy: support@pos.kuikar.com.$p$),
 ('support', 'Contact Support', $s$We are here to help.
 
-Email: support@ramsypos.app
+Email: support@pos.kuikar.com
 WhatsApp: +234 800 000 0000
 Phone: +234 800 000 0000
 
