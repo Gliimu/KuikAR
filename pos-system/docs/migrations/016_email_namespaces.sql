@@ -17,18 +17,36 @@
 -- Sessions that are already signed in keep working either way, because the app
 -- authenticates by user id, not by this string — so the gap only affects
 -- someone signing in fresh. Do it when the shops are closed.
+--
+-- Applied in production on 2026-12-03, when the table held two accounts and no
+-- row was left on either old domain.
 
--- Pre-flight. The rename must not land on an address something already uses,
--- so stop instead of failing on the unique constraint halfway through.
+-- Pre-flight. Only a genuine clash is fatal: a legacy account whose new address
+-- is already taken would fail on the unique index halfway through. Renaming an
+-- empty set is fine, which keeps this file safe to run again after it has
+-- already done its job.
 do $$
 begin
   if exists (
-    select 1 from auth.users
-     where email like '%@pos.kuikar.com' or email like '%@shop.kuikar.com'
+    select 1 from auth.users legacy
+     where legacy.email like '%@ramsypos.app'
+       and exists (select 1 from auth.users taken
+                    where lower(taken.email) =
+                          lower(replace(legacy.email, '@ramsypos.app', '@pos.kuikar.com')))
   ) then
-    raise exception
-      'Accounts already exist at @pos.kuikar.com or @shop.kuikar.com. '
-      'Delete or rename them first, then run this file again.';
+    raise exception 'A staff account already exists at the new address of a legacy one. '
+                    'Delete or merge the pair, then run this file again.';
+  end if;
+
+  if exists (
+    select 1 from auth.users legacy
+     where legacy.email like '%@kuikarvendor.app'
+       and exists (select 1 from auth.users taken
+                    where lower(taken.email) =
+                          lower(replace(legacy.email, '@kuikarvendor.app', '@shop.kuikar.com')))
+  ) then
+    raise exception 'A shop account already exists at the new address of a legacy one. '
+                    'Delete or merge the pair, then run this file again.';
   end if;
 end $$;
 
