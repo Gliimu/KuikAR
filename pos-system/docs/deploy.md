@@ -21,6 +21,14 @@ That build must have **no build command** (there is nothing to compile) and runs
 `npx wrangler deploy` from the repo root, which is why `wrangler.jsonc` lives at the root
 and points down into `pos-system/frontend` rather than sitting beside the frontend.
 
+**If a push does not deploy**, the Cloudflare GitHub App probably cannot see this repository.
+It is limited to selected repositories, and a new repo is not added automatically — check
+[the installation](https://github.com/settings/installations/180228042) lists `Gliimu/KuikAR`.
+The symptom is exact: the Worker's Settings → Builds says *"This project is disconnected from
+your Git account"*, GitHub shows no check run on the commit, and the site keeps serving the
+last published version. Adding the repository clears it within a minute; nothing else about
+the build (root `/`, deploy command, branch `main`) needs changing.
+
 ## Hostnames
 
 Custom domains need an **exact** hostname match (no wildcards), and Cloudflare creates the
@@ -35,7 +43,9 @@ being served:
 `kuikar.com` and `www.kuikar.com` show the claymorphism landing page (`pos-system/frontend/landing/`).
 `worker.js` recognises those two hostnames and answers every request with the landing page,
 except `/assets/` and `/landing/`, which it lets through so the page can load its own files.
-Add both as custom domains, otherwise `kuikar.com` keeps serving the app.
+Both hostnames are already connected to the Worker, so the landing page needs a deploy and
+nothing else. Until `worker.js` is actually published, the apex serves the app instead — the
+deployed Worker is static-assets-only and has no script to route by hostname.
 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.
