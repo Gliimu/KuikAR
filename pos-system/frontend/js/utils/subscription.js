@@ -1,7 +1,7 @@
 // subscription.js
-import { supabase } from '../config/supabaseClient.js?v=17';
+import { supabase } from '../config/supabaseClient.js?v=18';
 
-import { BACKEND_URL } from '../config/backend.js?v=17';
+import { BACKEND_URL } from '../config/backend.js?v=18';
 
 async function authHeader() {
   const { data: { session } } = await supabase.auth.getSession();

@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=17';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=17';
-import { getTopbar } from '../layouts/topbar.js?v=17';
-import { supabase } from '../config/supabaseClient.js?v=17';
-import { showModal, showConfirm } from '../utils/modal.js?v=17';
-import { getFooter } from '../layouts/footer.js?v=17';
-import { invalidate } from '../utils/cache.js?v=17';
+import { state } from '../state.js?v=18';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=18';
+import { getTopbar } from '../layouts/topbar.js?v=18';
+import { supabase } from '../config/supabaseClient.js?v=18';
+import { showModal, showConfirm } from '../utils/modal.js?v=18';
+import { getFooter } from '../layouts/footer.js?v=18';
+import { invalidate } from '../utils/cache.js?v=18';
 
-import { BACKEND_URL } from '../config/backend.js?v=17';
+import { BACKEND_URL } from '../config/backend.js?v=18';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -86,6 +86,7 @@ const TABS = [
     { key: 'messages', label: 'Messages' },
     { key: 'queries', label: 'Queries' },
     { key: 'pricing', label: 'Pricing' },
+    { key: 'market', label: 'Marketplace' },
     { key: 'pages', label: 'Pages & Footer' }
 ];
 
@@ -123,7 +124,7 @@ export async function renderAdmin(container) {
             <aside class="sidebar">${getConsoleSidebar(activeSection, TABS)}</aside>
             ${getTopbar('Platform Console')}
             <main class="main-content">
-                <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox and public pages.</p>
+                <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox, the marketplace and public pages.</p>
 
                 <!-- Panel switching is driven from the console sidebar. -->
                 <nav class="seg-tabs" id="admin-tabs" hidden>
@@ -278,6 +279,123 @@ export async function renderAdmin(container) {
                     </div>
                 </section>
 
+                <section class="admin-panel hidden" data-panel="market">
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="stat-strip" id="market-stats" style="margin-bottom: 0;">
+                            <p class="muted">Loading...</p>
+                        </div>
+                    </div>
+
+                    <div class="seg-tabs" id="market-subtabs">
+                        <button class="seg-btn active" data-mtab="vendors">Shops</button>
+                        <button class="seg-btn" data-mtab="listings">Listings</button>
+                        <button class="seg-btn" data-mtab="categories">Categories</button>
+                    </div>
+
+                    <div class="mk-panel" data-mpanel="vendors">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Vendor shops</h3>
+                                <button class="btn ghost sm" id="refresh-market-vendors">Refresh</button>
+                            </div>
+                            <div class="filter-row" id="market-vendor-filters">
+                                <button class="filter-btn active" data-status="pending">Pending</button>
+                                <button class="filter-btn" data-status="approved">Approved</button>
+                                <button class="filter-btn" data-status="suspended">Suspended</button>
+                                <button class="filter-btn" data-status="rejected">Rejected</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Shop</th>
+                                            <th>Owner</th>
+                                            <th>Contact</th>
+                                            <th>Board</th>
+                                            <th>Applied</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="market-vendors-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                Approval is the only gate: an approved shop may post freely. A suspended or rejected
+                                shop has its listings taken down with it.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mk-panel hidden" data-mpanel="listings">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Listings</h3>
+                                <button class="btn ghost sm" id="refresh-market-listings">Refresh</button>
+                            </div>
+                            <div class="filter-row" id="market-listing-filters">
+                                <button class="filter-btn active" data-status="live">On the board</button>
+                                <button class="filter-btn" data-status="removed">Taken down</button>
+                                <button class="filter-btn" data-status="sold">Sold</button>
+                            </div>
+                            <form class="inline-form" id="market-listing-search" style="margin-bottom: 14px;">
+                                <label>Search<input type="text" id="market-listing-q" placeholder="title or description"></label>
+                                <button type="submit" class="btn ghost sm">Search</button>
+                            </form>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Listing</th>
+                                            <th>Shop</th>
+                                            <th>Price</th>
+                                            <th>Views</th>
+                                            <th>Posted</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="market-listings-table"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mk-panel hidden" data-mpanel="categories">
+                        <div class="two-col">
+                            <div class="card">
+                                <div class="card-head">
+                                    <h3>Categories</h3>
+                                    <button class="btn ghost sm" id="refresh-market-categories">Refresh</button>
+                                </div>
+                                <div class="table-wrap">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Name</th>
+                                                <th>Address</th>
+                                                <th>Order</th>
+                                                <th style="text-align: right;">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="market-categories-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <h3 style="margin-bottom: 16px;">Add a category</h3>
+                                <form id="market-category-form" class="stack-form">
+                                    <label>Name<input type="text" id="mk-cat-name" placeholder="e.g. Building materials" required></label>
+                                    <label>Address (slug)<input type="text" id="mk-cat-slug" placeholder="built from the name"></label>
+                                    <label>Order<input type="number" id="mk-cat-order" value="100" style="width: 120px;"></label>
+                                    <button type="submit" class="btn primary">Add category</button>
+                                </form>
+                                <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                    The marketplace browse page shows active categories only, in this order.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 ${getFooter()}
             </main>
         </div>
@@ -298,6 +416,7 @@ export async function renderAdmin(container) {
             loadThreads();
             if (activeThreadOrg) openThread(activeThreadOrg);
         }
+        if (btn.dataset.tab === 'market') loadMarket();
     });
 
     function showTab(key) {
@@ -835,6 +954,299 @@ export async function renderAdmin(container) {
             await loadPages();
             document.getElementById('page-slug').value = created.slug;
             fillPage();
+        } catch (error) {
+            await showModal(error.message);
+        }
+    });
+
+    // ---------- Marketplace moderation ----------
+
+    // The board has its own host in production and a folder locally, so the
+    // links are built from where the console itself is running.
+    const MARKET_ORIGIN = location.hostname.endsWith('kuikar.com')
+        ? 'https://shop.kuikar.com'
+        : `${location.origin}/market`;
+
+    let marketVendorStatus = 'pending';
+    let marketListingStatus = 'live';
+
+    async function promptNote(title, label, confirmText) {
+        return new Promise((resolve) => {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal-card">
+                    <h3 style="margin-bottom: 6px;">${esc(title)}</h3>
+                    <p class="muted" style="font-size: 13px; margin-bottom: 12px;">The vendor sees this note on their dashboard.</p>
+                    <label style="display: block; margin-bottom: 12px;">${esc(label)}
+                        <textarea id="mk-note-body" rows="3" maxlength="500" style="width: 100%;"></textarea>
+                    </label>
+                    <div class="modal-actions">
+                        <button class="btn ghost" id="mk-note-cancel">Cancel</button>
+                        <button class="btn primary" id="mk-note-send">${esc(confirmText)}</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(overlay);
+            const close = (value) => { overlay.remove(); resolve(value); };
+            overlay.querySelector('#mk-note-cancel').addEventListener('click', () => close(null));
+            overlay.querySelector('#mk-note-send').addEventListener('click', () => close(overlay.querySelector('#mk-note-body').value.trim()));
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+        });
+    }
+
+    async function loadMarketStats() {
+        const strip = document.getElementById('market-stats');
+        try {
+            const s = await api('/api/admin/market/stats');
+            const stat = (label, value) => `
+                <div class="stat">
+                    <h3>${label}</h3>
+                    <div class="stat-value">${value}</div>
+                </div>`;
+            strip.innerHTML = [
+                stat('Awaiting approval', s.pending_vendors),
+                stat('Approved shops', s.approved_vendors),
+                stat('Live listings', s.live_listings),
+                stat('New enquiries', s.new_enquiries)
+            ].join('<div class="stat-divider"></div>');
+        } catch (error) {
+            strip.innerHTML = `<p class="muted">${esc(error.message)}</p>`;
+        }
+    }
+
+    const VENDOR_BADGES = {
+        pending: '<span class="badge">Pending</span>',
+        approved: '<span class="badge ok">Approved</span>',
+        rejected: '<span class="badge off">Rejected</span>',
+        suspended: '<span class="badge off">Suspended</span>'
+    };
+
+    async function loadMarketVendors() {
+        const tbody = document.getElementById('market-vendors-table');
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { vendors } = await api(`/api/admin/market/vendors?status=${marketVendorStatus}`);
+            if (!vendors.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="muted" style="padding: 20px;">No ${marketVendorStatus} shops.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = vendors.map(v => {
+                const shop = v.shop_slug
+                    ? `<a href="${MARKET_ORIGIN}/shop/${encodeURIComponent(v.shop_slug)}" target="_blank" rel="noopener">${esc(v.shop_name)}</a>`
+                    : esc(v.shop_name);
+                const actions = [
+                    v.status !== 'approved' ? `<button class="btn primary sm mk-approve" data-id="${v.id}">Approve</button>` : '',
+                    v.status === 'approved' ? `<button class="btn ghost sm mk-suspend" data-id="${v.id}">Suspend</button>` : '',
+                    v.status === 'pending' ? `<button class="btn danger sm mk-reject" data-id="${v.id}">Reject</button>` : '',
+                    (v.status === 'rejected' || v.status === 'suspended') ? `<button class="btn ghost sm mk-reopen" data-id="${v.id}">Reopen</button>` : ''
+                ].join('');
+                return `
+                    <tr>
+                        <td>
+                            <div>${shop} ${VENDOR_BADGES[v.status] || ''}</div>
+                            <div class="muted small">${esc(v.category || 'No category')} · ${esc([v.city, v.state].filter(Boolean).join(', ') || 'Location not given')}</div>
+                            ${v.review_note ? `<div class="muted small">Note: ${esc(v.review_note)}</div>` : ''}
+                        </td>
+                        <td>${esc(v.owner_name)}<div class="muted small">@${esc(v.shop_slug || v.username)}</div></td>
+                        <td>
+                            <div>${esc(v.phone)}</div>
+                            <div class="muted small">${esc(v.email || '')}</div>
+                        </td>
+                        <td>${v.live_listings} live<div class="muted small">${v.open_enquiries} open ${v.open_enquiries === 1 ? 'enquiry' : 'enquiries'}</div></td>
+                        <td class="muted small">${new Date(v.created_at).toLocaleDateString()}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>
+                    </tr>`;
+            }).join('');
+
+            const decide = async (id, status, note) => {
+                try {
+                    await api(`/api/admin/market/vendors/${id}/status`, {
+                        method: 'POST',
+                        body: JSON.stringify({ status, note })
+                    });
+                    await Promise.all([loadMarketVendors(), loadMarketStats()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+
+            tbody.querySelectorAll('.mk-approve').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
+            tbody.querySelectorAll('.mk-reopen').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
+            tbody.querySelectorAll('.mk-suspend').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                if (!(await showConfirm('Suspend this shop? Its listings come down too.', 'Suspend shop'))) return;
+                const note = await promptNote('Why is the shop suspended?', 'Reason shown to the vendor', 'Suspend');
+                if (note === null) return;
+                await decide(id, 'suspended', note);
+            }));
+            tbody.querySelectorAll('.mk-reject').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                const note = await promptNote('Reject this application?', 'Reason shown to the vendor', 'Reject');
+                if (note === null) return;
+                await decide(id, 'rejected', note);
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    async function loadMarketListings() {
+        const tbody = document.getElementById('market-listings-table');
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        const q = document.getElementById('market-listing-q').value.trim();
+        try {
+            const params = new URLSearchParams({ status: marketListingStatus });
+            if (q) params.set('q', q);
+            const { listings } = await api(`/api/admin/market/listings?${params}`);
+            if (!listings.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Nothing here.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = listings.map(l => {
+                const vendor = l.marketplace_vendors || {};
+                const category = l.marketplace_categories || {};
+                const price = l.price_type === 'on_request' ? 'On request' : `₦${Number(l.price || 0).toLocaleString()}`;
+                return `
+                    <tr>
+                        <td>
+                            <a href="${MARKET_ORIGIN}/l/${l.id}" target="_blank" rel="noopener">${esc(l.title)}</a>
+                            <div class="muted small">${esc(category.name || 'Uncategorised')} · ${esc(l.kind === 'service' ? 'service' : 'goods')}${l.condition ? ` · ${esc(l.condition)}` : ''}</div>
+                        </td>
+                        <td>${esc(vendor.shop_name || '—')}${vendor.status === 'approved' ? '' : ' <span class="badge off">not approved</span>'}</td>
+                        <td>${price}</td>
+                        <td>${l.views || 0}</td>
+                        <td class="muted small">${new Date(l.created_at).toLocaleDateString()}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">
+                            ${l.status === 'live'
+                                ? `<button class="btn danger sm mk-takedown" data-id="${l.id}">Take down</button>`
+                                : `<button class="btn ghost sm mk-putback" data-id="${l.id}">Put back</button>`}
+                        </div></td>
+                    </tr>`;
+            }).join('');
+
+            const setStatus = async (id, status) => {
+                try {
+                    await api(`/api/admin/market/listings/${id}/status`, {
+                        method: 'POST',
+                        body: JSON.stringify({ status })
+                    });
+                    await Promise.all([loadMarketListings(), loadMarketStats()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+            tbody.querySelectorAll('.mk-takedown').forEach(b => b.addEventListener('click', async (e) => {
+                if (!(await showConfirm('Take this listing off the board?', 'Remove listing'))) return;
+                await setStatus(e.currentTarget.dataset.id, 'removed');
+            }));
+            tbody.querySelectorAll('.mk-putback').forEach(b => b.addEventListener('click', (e) => setStatus(e.currentTarget.dataset.id, 'live')));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    async function loadMarketCategories() {
+        const tbody = document.getElementById('market-categories-table');
+        tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { categories } = await api('/api/admin/market/categories');
+            if (!categories.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">No categories yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = categories.map(c => `
+                <tr>
+                    <td>${esc(c.name)}${c.active ? '' : ' <span class="badge">hidden</span>'}</td>
+                    <td class="muted small">/${esc(c.slug)}</td>
+                    <td>${c.sort_order}</td>
+                    <td><div class="row-actions" style="justify-content: flex-end;">
+                        <button class="btn ghost sm mk-cat-toggle" data-id="${c.id}">${c.active ? 'Hide' : 'Show'}</button>
+                    </div></td>
+                </tr>`).join('');
+
+            tbody.querySelectorAll('.mk-cat-toggle').forEach(b => b.addEventListener('click', async (e) => {
+                const row = categories.find(c => String(c.id) === e.currentTarget.dataset.id);
+                if (!row) return;
+                try {
+                    await api('/api/admin/market/categories', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            id: row.id,
+                            slug: row.slug,
+                            name: row.name,
+                            sort_order: row.sort_order,
+                            active: !row.active
+                        })
+                    });
+                    await loadMarketCategories();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    function loadMarket() {
+        loadMarketStats();
+        loadMarketVendors();
+        loadMarketListings();
+        loadMarketCategories();
+    }
+
+    // The marketplace panel keeps its own sub-tab strip: the console's global
+    // handler answers only for #admin-tabs, so these buttons are wired here.
+    const marketSubtabs = document.getElementById('market-subtabs');
+    marketSubtabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        marketSubtabs.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.mk-panel').forEach(p => {
+            p.classList.toggle('hidden', p.dataset.mpanel !== btn.dataset.mtab);
+        });
+    });
+
+    document.getElementById('market-vendor-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        marketVendorStatus = btn.dataset.status;
+        document.querySelectorAll('#market-vendor-filters .filter-btn')
+            .forEach(b => b.classList.toggle('active', b === btn));
+        loadMarketVendors();
+    });
+
+    document.getElementById('market-listing-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        marketListingStatus = btn.dataset.status;
+        document.querySelectorAll('#market-listing-filters .filter-btn')
+            .forEach(b => b.classList.toggle('active', b === btn));
+        loadMarketListings();
+    });
+
+    document.getElementById('market-listing-search').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadMarketListings();
+    });
+    document.getElementById('refresh-market-vendors').addEventListener('click', loadMarketVendors);
+    document.getElementById('refresh-market-listings').addEventListener('click', loadMarketListings);
+    document.getElementById('refresh-market-categories').addEventListener('click', loadMarketCategories);
+
+    document.getElementById('market-category-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            await api('/api/admin/market/categories', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: document.getElementById('mk-cat-name').value.trim(),
+                    slug: document.getElementById('mk-cat-slug').value.trim(),
+                    sort_order: Number(document.getElementById('mk-cat-order').value) || 0
+                })
+            });
+            e.target.reset();
+            document.getElementById('mk-cat-order').value = 100;
+            await loadMarketCategories();
         } catch (error) {
             await showModal(error.message);
         }

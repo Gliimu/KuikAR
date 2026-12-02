@@ -1,0 +1,48 @@
+// session.js
+// A vendor signs in the way a business signs into the app: shop name plus
+// username plus password. The account lives in its own @kuikarvendor.app
+// namespace, so a marketplace vendor can never be mistaken for a member of a
+// business, and the two kinds of account cannot collide on a username.
+
+import { supabase } from '/js/config/supabaseClient.js?v=18';
+import { resolveShop } from './api.js?v=18';
+
+const VENDOR_EMAIL_DOMAIN = '@kuikarvendor.app';
+
+const VENDOR_FIELDS = 'id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, description, logo_url, status, review_note, created_at';
+
+export async function currentVendor() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+
+    const { data: vendor, error } = await supabase
+        .from('marketplace_vendors')
+        .select(VENDOR_FIELDS)
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+    if (error) throw error;
+    return vendor;
+}
+
+export async function signIn(shop, username, password) {
+    const rawName = String(username || '').toLowerCase().replace(/\s+/g, '');
+    const resolved = await resolveShop(shop);
+    const localPart = resolved.namespace ? `${resolved.namespace}.${rawName}` : rawName;
+
+    const { error } = await supabase.auth.signInWithPassword({
+        email: `${localPart}${VENDOR_EMAIL_DOMAIN}`,
+        password
+    });
+    if (error) throw new Error('Shop name, username or password is not right');
+
+    const vendor = await currentVendor();
+    if (!vendor) {
+        await supabase.auth.signOut();
+        throw new Error('No marketplace shop is linked to that login yet');
+    }
+    return vendor;
+}
+
+export async function signOut() {
+    await supabase.auth.signOut();
+}

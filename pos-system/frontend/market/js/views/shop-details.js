@@ -1,0 +1,102 @@
+// shop-details.js
+// The shop's own card: what buyers see at the top of its page.
+
+import { saveShopDetails } from '../api.js?v=18';
+import { uploadShopImage } from '../upload.js?v=18';
+import { go } from '../nav.js?v=18';
+import { esc, NIGERIAN_STATES } from '../format.js?v=18';
+import { tabs } from './tabs.js?v=18';
+
+export async function renderShopDetails(page, { vendor }) {
+    page.innerHTML = `
+        <div class="wrap">
+            <div class="page-head">
+                <h1>Shop details</h1>
+                <p class="muted">This is the page buyers land on when they click your name on a listing.</p>
+            </div>
+            ${tabs('shop')}
+
+            <div class="split">
+                <form class="card form-grid" id="shop-form">
+                    <label class="field">Shop name
+                        <input class="input" name="shop_name" required maxlength="80" value="${esc(vendor.shop_name)}">
+                    </label>
+                    <label class="field">Tell buyers about the shop
+                        <textarea class="input box" name="description" maxlength="1000">${esc(vendor.description || '')}</textarea>
+                    </label>
+                    <div class="form-two">
+                        <label class="field">State
+                            <select class="input" name="state">
+                                <option value="">Not stated</option>
+                                ${NIGERIAN_STATES.map(s => `<option value="${esc(s)}"${s === vendor.state ? ' selected' : ''}>${esc(s)}</option>`).join('')}
+                            </select>
+                        </label>
+                        <label class="field">Town or city
+                            <input class="input" name="city" maxlength="60" value="${esc(vendor.city || '')}">
+                        </label>
+                    </div>
+                    <div class="form-two">
+                        <label class="field">Phone buyers may see
+                            <input class="input" name="phone" maxlength="24" value="${esc(vendor.phone || '')}">
+                        </label>
+                        <label class="field">Email
+                            <input class="input" name="email" type="email" maxlength="120" value="${esc(vendor.email || '')}">
+                        </label>
+                    </div>
+                    <label class="field">Main line of business
+                        <input class="input" name="category" maxlength="60" value="${esc(vendor.category || '')}">
+                    </label>
+                    <div class="form-actions">
+                        <button class="clay-btn clay-btn-primary" type="submit">Save changes</button>
+                        <span class="small muted" id="shop-state"></span>
+                    </div>
+                </form>
+
+                <div class="card">
+                    <h3>Shop logo</h3>
+                    <p class="small muted">Square pictures look best. It appears beside your shop name.</p>
+                    <div id="logo-preview" style="margin-bottom: 14px;">
+                        ${vendor.logo_url
+                            ? `<img src="${esc(vendor.logo_url)}" alt="" width="88" height="88" style="border-radius: 24px; object-fit: cover; box-shadow: var(--shadow-soft);">`
+                            : '<span class="muted small">No logo yet.</span>'}
+                    </div>
+                    <input class="input" type="file" id="logo-file" accept="image/*" style="box-shadow:none;background:transparent;">
+                    <p class="small muted" id="logo-state"></p>
+                </div>
+            </div>
+        </div>`;
+
+    const form = document.getElementById('shop-form');
+    const state = document.getElementById('shop-state');
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        state.textContent = 'Saving...';
+        try {
+            const fields = new FormData(form);
+            await saveShopDetails(vendor.id, Object.fromEntries(fields));
+            state.textContent = 'Saved.';
+            go('/dashboard/shop');
+        } catch (error) {
+            button.disabled = false;
+            state.textContent = error.message || 'That did not save.';
+        }
+    });
+
+    const fileInput = document.getElementById('logo-file');
+    fileInput.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        const note = document.getElementById('logo-state');
+        note.textContent = 'Uploading...';
+        try {
+            const url = await uploadShopImage(vendor.id, file);
+            await saveShopDetails(vendor.id, { logo_url: url });
+            go('/dashboard/shop');
+        } catch (error) {
+            note.textContent = error.message || 'That picture did not upload.';
+        }
+    });
+}

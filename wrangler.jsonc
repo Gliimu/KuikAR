@@ -3,8 +3,9 @@
 	// serves the folder below. Requests that match no file fall back to
 	// index.html, which keeps hash routes and the clean page paths (/terms)
 	// working.
-	// worker.js picks the landing page for kuikar.com and leaves every other
-	// host (pos., admin.) to the static files, so it runs before the assets.
+	// worker.js picks the landing page for kuikar.com and the marketplace shell
+	// for shop.kuikar.com and leaves every other host (pos., admin.) to the
+	// static files, so it runs before the assets.
 	// This config sits at the repository root because Cloudflare's build runs
 	// `wrangler deploy` from there, wherever the project root is set.
 	"name": "kuikar",

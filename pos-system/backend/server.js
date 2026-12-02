@@ -1763,6 +1763,439 @@ app.post('/api/admin/orgs/:id/delete', async (req, res) => {
   res.json({ message: `Deleted ${org.name || org.slug}` });
 });
 
+// =========================================
+// MARKETPLACE (shop.kuikar.com)
+// =========================================
+
+// Vendor accounts live in their own namespace. Keeping them out of
+// @ramsypos.app means a marketplace shop can never be typed into the business
+// app's login and land somewhere it should not be.
+const VENDOR_EMAIL_DOMAIN = '@kuikarvendor.app';
+
+// The two rate limiters above count one action; the marketplace has three
+// public endpoints worth guarding, so they share one helper.
+function limited(store, ip, windowMs, max) {
+  const now = Date.now();
+  const hits = (store.get(ip) || []).filter(t => now - t < windowMs);
+  hits.push(now);
+  store.set(ip, hits);
+  return hits.length > max;
+}
+
+const marketApplyAttempts = new Map();
+const marketShopAttempts = new Map();
+const marketEnquiryAttempts = new Map();
+const marketViewAttempts = new Map();
+
+function clientIp(req) {
+  return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip;
+}
+
+function isUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || ''));
+}
+
+async function uniqueShopSlug(base) {
+  let slug = base;
+  let suffix = 1;
+  while (true) {
+    const { data: taken } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .select('id')
+      .eq('shop_slug', slug)
+      .maybeSingle();
+    if (!taken) return slug;
+    suffix += 1;
+    slug = `${base}-${suffix}`;
+  }
+}
+
+// A vendor signs in with shop name + username + password, so the shop's slug
+// is part of its login identity and is never shown as "taken" on its own.
+app.post('/api/market/resolve-shop', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(marketShopAttempts, ip, 10 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'Too many lookups. Try again in a few minutes.' });
+  }
+
+  const given = String(req.body?.shop || '').trim().toLowerCase();
+  if (!given) return res.status(400).json({ error: 'Type your shop name' });
+
+  const bySlug = given.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  const { data: bySlugRow } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('shop_slug, shop_name')
+    .eq('shop_slug', bySlug)
+    .maybeSingle();
+
+  let found = bySlugRow;
+  if (!found) {
+    // Typing the shop's display name is the natural thing to do, so accept it
+    // as well as the slug the account was built from.
+    const { data: rows } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .select('shop_slug, shop_name')
+      .ilike('shop_name', given)
+      .limit(1);
+    found = rows?.[0] || null;
+  }
+
+  if (!found) return res.status(404).json({ error: 'No shop by that name' });
+  res.json({ namespace: found.shop_slug, shop_name: found.shop_name });
+});
+
+// Opening a shop. The account is created straight away but the shop stays
+// invisible until a platform admin approves it.
+app.post('/api/market/apply', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(marketApplyAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'Too many applications from this address. Try again later.' });
+  }
+
+  const { shop_name, owner_name, phone, email, state, city, category, description } = req.body || {};
+  const username = String(req.body?.username || '').toLowerCase().replace(/\s+/g, '');
+  const password = String(req.body?.password || '');
+
+  // A filled hidden field is a bot, not a person. Answer as if it worked so a
+  // script learns nothing.
+  if (req.body?.company_website) {
+    return res.json({ message: 'Application received', username, shop_name });
+  }
+
+  if (!shop_name || !owner_name || !phone || !state || !username || !password) {
+    return res.status(400).json({ error: 'Shop name, your name, phone, state, username and password are all needed' });
+  }
+  if (String(shop_name).trim().length < 2) {
+    return res.status(400).json({ error: 'That shop name is too short' });
+  }
+  if (!/^[0-9+()\s-]{7,24}$/.test(String(phone).trim())) {
+    return res.status(400).json({ error: 'That phone number does not look right' });
+  }
+  if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+    return res.status(400).json({ error: 'Username can only use letters, numbers, dots, dashes and underscores' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email))) {
+    return res.status(400).json({ error: 'That email address does not look right' });
+  }
+
+  let createdUserId = null;
+  try {
+    const baseSlug = String(shop_name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'shop';
+    const slug = await uniqueShopSlug(baseSlug);
+
+    const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
+      email: `${slug}.${username}${VENDOR_EMAIL_DOMAIN}`,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: owner_name, shop_name, marketplace_vendor: true }
+    });
+    if (userError) throw userError;
+    createdUserId = created.user.id;
+
+    const { error: rowError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .insert({
+        user_id: createdUserId,
+        shop_slug: slug,
+        username,
+        shop_name: String(shop_name).trim(),
+        owner_name: String(owner_name).trim(),
+        phone: String(phone).trim(),
+        email: email ? String(email).trim() : null,
+        city: city ? String(city).trim() : null,
+        state: String(state).trim(),
+        category: category ? String(category).trim() : null,
+        description: String(description || '').trim().slice(0, 1000),
+        status: 'pending'
+      });
+    if (rowError) throw rowError;
+
+    res.json({
+      message: 'Application received. We review shops during working hours.',
+      shop_name: String(shop_name).trim(),
+      username,
+      shop_slug: slug
+    });
+  } catch (error) {
+    if (createdUserId) {
+      try { await supabaseAdmin.auth.admin.deleteUser(createdUserId); } catch (e) { /* ignore cleanup errors */ }
+    }
+    console.error('Marketplace apply error:', error);
+    const taken = /already registered|already exists|duplicate/i.test(error.message || '');
+    if (taken) return res.status(400).json({ error: 'That username is already used by this shop. Pick another, or sign in.' });
+    res.status(500).json({ error: 'That application could not be sent. Try again.' });
+  }
+});
+
+// The one thing a stranger may write to the database: an enquiry. It goes
+// through here rather than straight at PostgREST so it can be rate limited and
+// so a bot cannot invent a vendor_id.
+app.post('/api/market/enquiry', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(marketEnquiryAttempts, ip, 60 * 60 * 1000, 10)) {
+    return res.status(429).json({ error: 'You have sent several messages already. Try again later.' });
+  }
+
+  const { listing_id, name, contact, message } = req.body || {};
+  if (req.body?.company_website) return res.json({ message: 'Sent' });
+
+  const buyerName = String(name || '').trim();
+  const buyerContact = String(contact || '').trim();
+  const note = String(message || '').trim();
+
+  if (!isUuid(listing_id)) return res.status(400).json({ error: 'That listing reference is not right' });
+  if (!buyerName || buyerName.length > 80) return res.status(400).json({ error: 'Leave your name' });
+  if (buyerContact.length < 3 || buyerContact.length > 120) {
+    return res.status(400).json({ error: 'Leave a phone number or email the shop can answer' });
+  }
+  if (note.length > 2000) return res.status(400).json({ error: 'That message is too long' });
+
+  const { data: listing } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select('id, title, status, vendor_id, marketplace_vendors ( shop_name, status )')
+    .eq('id', listing_id)
+    .maybeSingle();
+
+  if (!listing || listing.status !== 'live') {
+    return res.status(404).json({ error: 'That listing is no longer on the board' });
+  }
+  if (listing.marketplace_vendors?.status !== 'approved') {
+    return res.status(404).json({ error: 'That shop is not open right now' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('marketplace_enquiries')
+    .insert({
+      listing_id: listing.id,
+      vendor_id: listing.vendor_id,
+      buyer_name: buyerName,
+      buyer_contact: buyerContact,
+      message: note
+    });
+  if (error) {
+    console.error('Marketplace enquiry error:', error);
+    return res.status(500).json({ error: 'Your message was not sent. Try again.' });
+  }
+
+  res.json({ message: 'Sent', shop_name: listing.marketplace_vendors.shop_name });
+});
+
+// View counts are a courtesy to the seller, so they are cheap and forgiving.
+app.post('/api/market/view', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(marketViewAttempts, ip, 10 * 60 * 1000, 120)) return res.json({ ok: true });
+
+  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Bad listing id' });
+
+  const { data: listing } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select('id, views')
+    .eq('id', req.body.id)
+    .eq('status', 'live')
+    .maybeSingle();
+  if (!listing) return res.json({ ok: true });
+
+  await supabaseAdmin
+    .from('marketplace_listings')
+    .update({ views: (listing.views || 0) + 1 })
+    .eq('id', listing.id);
+
+  res.json({ ok: true });
+});
+
+// ---------- Marketplace moderation, from the platform console ----------
+
+app.get('/api/admin/market/vendors', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = ['pending', 'approved', 'rejected', 'suspended'].includes(req.query.status)
+    ? req.query.status
+    : null;
+
+  let query = supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, shop_slug, shop_name, username, owner_name, phone, email, city, state, category, description, logo_url, status, review_note, created_at');
+  if (status) query = query.eq('status', status);
+  const { data: vendors, error } = await query.order('created_at', { ascending: false }).limit(300);
+  if (error) return res.status(500).json({ error: error.message });
+
+  // Tallying in memory is enough at this size and avoids a per-row request.
+  const { data: listings } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select('vendor_id, status');
+  const { data: enquiries } = await supabaseAdmin
+    .from('marketplace_enquiries')
+    .select('vendor_id, status');
+
+  const tally = (rows, key, filter) => (rows || []).reduce((acc, row) => {
+    if (filter && !filter(row)) return acc;
+    acc[row[key]] = (acc[row[key]] || 0) + 1;
+    return acc;
+  }, {});
+
+  const live = tally(listings, 'vendor_id', row => row.status === 'live');
+  const open = tally(enquiries, 'vendor_id', row => row.status !== 'closed');
+
+  res.json({
+    vendors: (vendors || []).map(vendor => ({
+      ...vendor,
+      live_listings: live[vendor.id] || 0,
+      open_enquiries: open[vendor.id] || 0
+    }))
+  });
+});
+
+app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = String(req.body?.status || '');
+  if (!['approved', 'rejected', 'suspended', 'pending'].includes(status)) {
+    return res.status(400).json({ error: 'That shop status is not one we know' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .update({
+      status,
+      review_note: String(req.body?.note || '').slice(0, 500),
+      reviewed_by: caller.user.id,
+      reviewed_at: new Date().toISOString()
+    })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  // A shop that closes takes its board with it, so nothing keeps selling from
+  // a suspended or rejected vendor.
+  if (status !== 'approved') {
+    await supabaseAdmin
+      .from('marketplace_listings')
+      .update({ status: 'removed' })
+      .eq('vendor_id', req.params.id)
+      .eq('status', 'live');
+  }
+
+  res.json({ message: `Shop marked ${status}` });
+});
+
+app.get('/api/admin/market/listings', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = ['live', 'sold', 'removed'].includes(req.query.status) ? req.query.status : null;
+  // Commas and parentheses would change the PostgREST filter, a percent would
+  // act as a wildcard: both are dropped rather than escaped.
+  const term = String(req.query.q || '').replace(/[,%()]/g, ' ').trim();
+
+  let query = supabaseAdmin
+    .from('marketplace_listings')
+    .select('id, title, description, price, price_type, kind, condition, city, state, status, views, created_at, images, marketplace_vendors ( id, shop_name, shop_slug, status ), marketplace_categories ( slug, name )');
+  if (status) query = query.eq('status', status);
+  if (term) query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
+
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ listings: data || [] });
+});
+
+app.post('/api/admin/market/listings/:id/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = String(req.body?.status || '');
+  if (!['live', 'removed'].includes(status)) {
+    return res.status(400).json({ error: 'Only live or taken down' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('marketplace_listings')
+    .update({ status })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: status === 'live' ? 'Listing put back' : 'Listing taken down' });
+});
+
+app.get('/api/admin/market/categories', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('marketplace_categories')
+    .select('id, slug, name, sort_order, active')
+    .order('sort_order');
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ categories: data || [] });
+});
+
+app.post('/api/admin/market/categories', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const name = String(req.body?.name || '').trim();
+  if (!name) return res.status(400).json({ error: 'A category needs a name' });
+
+  const slug = String(req.body?.slug || '').trim()
+    || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+  const row = {
+    slug,
+    name,
+    sort_order: Number.isFinite(Number(req.body?.sort_order)) ? Number(req.body.sort_order) : 0,
+    active: req.body?.active !== false
+  };
+  if (req.body?.id) row.id = Number(req.body.id);
+
+  const { error } = await supabaseAdmin
+    .from('marketplace_categories')
+    .upsert(row, row.id ? { onConflict: 'id' } : { onConflict: 'slug' });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: row.id ? 'Category updated' : 'Category added' });
+});
+
+app.get('/api/admin/market/stats', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const count = async (table, filters) => {
+    let query = supabaseAdmin.from(table).select('id', { count: 'exact', head: true });
+    for (const [key, value] of Object.entries(filters || {})) query = query.eq(key, value);
+    const { count: total } = await query;
+    return total || 0;
+  };
+
+  res.json({
+    pending_vendors: await count('marketplace_vendors', { status: 'pending' }),
+    approved_vendors: await count('marketplace_vendors', { status: 'approved' }),
+    live_listings: await count('marketplace_listings', { status: 'live' }),
+    new_enquiries: await count('marketplace_enquiries', { status: 'new' })
+  });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

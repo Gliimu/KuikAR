@@ -52,6 +52,14 @@ reference inside the page is root-absolute, so it renders correctly at the bare 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.
 
+`shop.kuikar.com` is the marketplace (`pos-system/frontend/market/home.html`). The code is
+ready and `worker.js` recognises the hostname, but the hostname is **not attached yet** — that
+custom-domain click is still to be made. Until it is, the marketplace only runs locally: the
+Worker serves `index.html` (the business app) for the unrecognised host. Same trick as the
+landing page: every extensionless path gets the `/market/home` shell, and a path with a file
+extension goes to the asset layer, which is how `/market/market.css` and `/market/js/*.js`
+load. Marketplace routes never contain a dot, so the rule cannot swallow one.
+
 Because `run_worker_first` is on, **every** request now runs the Worker before the files are
 served — including each CSS, JS and image fetch. The Workers free plan covers 100,000 requests
 a day, which is far more than this app makes, but it is the reason the plan is no longer pure
@@ -66,6 +74,7 @@ static hosting.
 | Paystack → Webhooks | `https://<backend host>/api/paystack/webhook`, with the signing secret the same value as Render's `PAYSTACK_SECRET_KEY` | bills settle even if the browser never returns; the endpoint now answers **401** to anything whose HMAC it cannot match |
 | Supabase → Authentication → URL Configuration | Site URL `https://pos.kuikar.com` | sign-in is password-based, so this only affects mail links |
 | Supabase → SQL Editor | run `migrations/014_first_login_password_change.sql` | until it runs, created members keep their handed-out password instead of being sent to `#set-password` |
+| Supabase → SQL Editor | run `migrations/015_marketplace.sql` | until it runs, every marketplace page answers "Could not find the table 'public.marketplace_listings' in the schema cache" and applications cannot be saved |
 
 The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render
 service means editing that line — but only after the new `*.onrender.com` hostname actually
@@ -79,6 +88,9 @@ answers: a renamed service keeps serving its old hostname until its next success
    Content pages open at their own path (`/terms`, `/about-kuikar`), never `/#terms`.
 3. `https://kuikar.com` shows the landing page, not the sign-in screen.
 4. `https://admin.kuikar.com` signs a platform admin into the console and signs out anybody else.
-5. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.
-6. On a phone: the sidebar is a scrollable strip of names at the top (no hamburger), the footer
+   The console's **Marketplace** section lists applications, listings and categories.
+5. `https://shop.kuikar.com` shows the marketplace board, `/start-selling` takes an application,
+   and a signed-in shop sees its own dashboard.
+6. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.
+7. On a phone: the sidebar is a scrollable strip of names at the top (no hamburger), the footer
    offers **Get the app**, and a tenant with an uploaded logo shows that logo in the tab.

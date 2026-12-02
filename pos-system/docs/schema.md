@@ -20,6 +20,10 @@ business name or 4-digit business code plus a username and maps it to a namespac
 | `platform_messages` | id, organization_id, body, created_at, read_at | Operator → manager notices, shown on the Usage page. |
 | `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
+| `marketplace_categories` | id, slug, name, sort_order, active | What the board is chopped into. Seeded with 14 categories; read-only to anybody, edited from the console. |
+| `marketplace_vendors` | id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, logo_url, status (`pending`/`approved`/`rejected`/`suspended`), review_note, reviewed_by | One shop per person. Approval belongs to KuikAR alone: a trigger blocks a vendor from changing their own `status`, `user_id` or `shop_slug`. |
+| `marketplace_listings` | id, vendor_id, category_id, title, description, kind (`goods`/`service`), condition, price_type (`fixed`/`negotiable`/`on_request`), price, city, state, images (jsonb), status (`live`/`sold`/`removed`), views | The board itself. Only an approved shop may post; live listings are world-readable, the rest only to their vendor. |
+| `marketplace_enquiries` | id, listing_id, vendor_id, buyer_name, buyer_contact, message, status (`new`/`read`/`closed`), vendor_reply | Buyer → shop messages. **No INSERT policy**: the only way in is `POST /api/market/enquiry`, so a bot cannot invent a `vendor_id`. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
 and storage RLS enforces it (migration 003). Older objects at the bucket root remain
@@ -174,8 +178,12 @@ The console is reached at **`admin.kuikar.com`**, beside the app at `pos.kuikar.
 field is prefilled with `kuikar` and the signup link is hidden; after signing in the router
 sends every hash to `#admin`, and anyone who is not in `platform_admins` is signed out with
 a message. The console has its own sidebar (`getConsoleSidebar`) listing only Companies,
-Team, Messages, Queries, Pricing and Pages & Footer — no business tabs, no Profile menu item
-— and the old tab strip stays in the DOM but hidden because it drives panel switching. On a
+Team, Messages, Queries, Pricing, Marketplace and Pages & Footer — no business tabs, no
+Profile menu item — and the old tab strip stays in the DOM but hidden because it drives
+panel switching. Marketplace is three panels of its own — Shops (approve, reject, suspend,
+with the reason the vendor sees), Listings (search, take down, put back) and Categories
+(hide, show, reorder, add) — under a strip of counts for what is waiting and what is live.
+On a
 business host `#admin` redirects to `#dashboard`, and the topbar link reads "Platform
 console" and points at `adminOrigin()`, which drops the app's own label so
 `pos.kuikar.com` links to `admin.kuikar.com` rather than `admin.pos.kuikar.com`. Local
@@ -187,6 +195,38 @@ development (`localhost`, `127.0.0.1`) has no subdomains, so `#admin` keeps work
 Anyone can upload a picture in Settings → My Profile (`org/{id}/avatars/{user}_*` in
 `item_images`, stored as `profiles.avatar_url`). Avatars show beside forum messages and
 in the Management team list so actions are attributable at a glance.
+
+## Marketplace (`shop.kuikar.com`)
+
+A separate audience from the POS tenants: shops rent space on the board and deal with their
+buyers directly. Nothing about money, delivery or checkout exists yet — that is the
+consignment phase, deliberately deferred, and the application page says so in plain words.
+
+**Space is free.** There is no market price column and no billing hook; rent comes later, once
+the board has sellers on it.
+
+Sign-in is the same trick as the business login, in its own namespace so the two can never
+collide: a shop account is `<shop-slug>.<username>@kuikarvendor.app`, and the sign-in form
+takes the shop name (resolved by `POST /api/market/resolve-shop`, exact slug first, then a
+case-insensitive name match) plus the username and password chosen on the application form.
+A marketplace account has no `profiles` row, so `current_org_id()` returns null for it and it
+cannot see a business's data; a business account has no `marketplace_vendors` row, so
+`current_market_vendor_id()` returns null for it and it cannot moderate the board.
+
+Four routes are public and go through the backend, each rate limited per IP and each with the
+`company_website` honeypot: `apply` (5/hour, creates the auth user and a `pending` shop, and
+deletes the auth user again if the row insert fails), `resolve-shop` (20/10 min),
+`enquiry` (10/hour) and `view` (120/10 min, read-then-write because the bundled
+postgrest-js has no `.increment()`). Everything else — browsing, searching, a shop's own
+listings and enquiries — reads and writes Postgres straight through PostgREST under RLS, the
+same way the business app does.
+
+Suspension is not just a badge: marking a shop `rejected` or `suspended` from the console also
+sets its `live` listings to `removed`, so a closed shop cannot keep selling from an old link.
+
+Storage shares the public `item_images` bucket under `market/{vendor_id}/...`, with its own
+insert/delete policies (section 8 of migration 015). The business path `org/{id}/...` and its
+policies are untouched.
 
 ## Tenant isolation
 
@@ -251,6 +291,12 @@ that is why backend writes must set `organization_id` in code.
     Safe to run at any time and safe to leave: existing accounts keep `false`, and the
     frontend falls back to selecting without the column, so nobody is locked out either way.
     Run it to switch on the one-time starter passwords.
+16. `migrations/015_marketplace.sql` — the four `marketplace_*` tables, the 14 seeded
+    categories, `current_market_vendor_id()` / `current_market_vendor_approved()`, the
+    `market_vendor_guard` trigger, RLS for the board and `market/{vendor_id}/` storage.
+    Nothing in the business app depends on it, so it cannot break the POS; until it runs,
+    every marketplace page reports that the table is missing and applications cannot be
+    saved. Run it before `shop.kuikar.com` is advertised anywhere.
 
 ## Known gaps
 

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- market/home.html — the KuikAR Marketplace shell served at shop.kuikar.com.
+     The Worker answers every path on that host with this file (requested by its
+     clean asset key, so the address bar never changes), and market/js/main.js
+     decides which page the path means. Every URL below is root-absolute because
+     the file is read from paths several levels deep. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuikar Marketplace</title>
+    <meta name="description" content="Buy and sell goods and services across Nigeria. Shops rent space free while the marketplace is growing, and every seller is checked by Kuikar before their shop opens.">
+    <link rel="icon" href="/assets/favicon.png?v=18">
+    <link rel="apple-touch-icon" href="/assets/logo.png?v=18">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/market/market.css?v=18">
+</head>
+<body>
+    <div class="clay-blobs" aria-hidden="true">
+        <span class="blob blob-a"></span>
+        <span class="blob blob-b"></span>
+        <span class="blob blob-c"></span>
+    </div>
+
+    <div id="market-root"></div>
+
+    <script type="module" src="/market/js/main.js?v=18"></script>
+</body>
+</html>

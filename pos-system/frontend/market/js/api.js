@@ -1,0 +1,222 @@
+// api.js
+// Every read the marketplace needs goes straight to Postgres through the anon
+// key, exactly like the business app reads items and sales: migration 015's
+// row-level policies decide what a stranger can see, so there is no public
+// "listing" endpoint to keep in step. Anything a stranger could spam (an
+// enquiry, an application) or that has to create an account goes through the
+// backend instead, where it can be rate limited.
+
+import { supabase } from '/js/config/supabaseClient.js?v=18';
+import { BACKEND_URL } from '/js/config/backend.js?v=18';
+
+export const PAGE_SIZE = 24;
+
+// The shop is embedded with !inner, so a listing whose vendor is no longer
+// approved simply stops appearing rather than showing a broken seller card.
+const LISTING_SELECT = `
+    id, title, description, kind, condition, price_type, price, city, state,
+    images, views, status, created_at, category_id,
+    marketplace_categories ( slug, name ),
+    marketplace_vendors!inner ( shop_slug, shop_name, city, state )
+`;
+
+function cleanTerm(term) {
+    // Commas split PostgREST filters and % is its wildcard, so neither may
+    // survive from a buyer's search box.
+    return String(term || '').replace(/[,%()]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export async function getCategories() {
+    const { data, error } = await supabase
+        .from('marketplace_categories')
+        .select('id, slug, name')
+        .eq('active', true)
+        .order('sort_order');
+    if (error) throw error;
+    return data || [];
+}
+
+export async function browseListings(params = {}) {
+    const { term, categoryId, kind, state, maxPrice, sort = 'newest', offset = 0 } = params;
+
+    let query = supabase
+        .from('marketplace_listings')
+        .select(LISTING_SELECT)
+        .eq('status', 'live');
+
+    const needle = cleanTerm(term);
+    if (needle) query = query.or(`title.ilike.%${needle}%,description.ilike.%${needle}%`);
+    if (categoryId) query = query.eq('category_id', categoryId);
+    if (kind) query = query.eq('kind', kind);
+    if (state) query = query.eq('state', state);
+    if (maxPrice) query = query.lte('price', Number(maxPrice));
+
+    if (sort === 'price_low') query = query.order('price', { ascending: true, nullsFirst: false });
+    else if (sort === 'price_high') query = query.order('price', { ascending: false, nullsFirst: false });
+    else query = query.order('created_at', { ascending: false });
+
+    const { data, error } = await query.range(offset, offset + PAGE_SIZE);
+    if (error) throw error;
+
+    const items = data || [];
+    return { items: items.slice(0, PAGE_SIZE), hasMore: items.length > PAGE_SIZE };
+}
+
+export async function getListing(id) {
+    const { data, error } = await supabase
+        .from('marketplace_listings')
+        .select(LISTING_SELECT)
+        .eq('id', id)
+        .maybeSingle();
+    if (error) throw error;
+    return data;
+}
+
+export async function getRelated(listing) {
+    if (!listing?.category_id) return [];
+    const { data, error } = await supabase
+        .from('marketplace_listings')
+        .select(LISTING_SELECT)
+        .eq('status', 'live')
+        .eq('category_id', listing.category_id)
+        .neq('id', listing.id)
+        .order('created_at', { ascending: false })
+        .limit(4);
+    if (error) throw error;
+    return data || [];
+}
+
+export async function getShop(slug) {
+    const { data: vendor, error } = await supabase
+        .from('marketplace_vendors')
+        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, status')
+        .eq('shop_slug', slug)
+        .eq('status', 'approved')
+        .maybeSingle();
+    if (error) throw error;
+    if (!vendor) return null;
+
+    const { data: listings, error: listError } = await supabase
+        .from('marketplace_listings')
+        .select(LISTING_SELECT)
+        .eq('status', 'live')
+        .eq('vendor_id', vendor.id)
+        .order('created_at', { ascending: false })
+        .limit(48);
+    if (listError) throw listError;
+
+    return { vendor, listings: listings || [] };
+}
+
+// ---------- Writes that must pass through the backend ----------
+
+async function post(path, body) {
+    const res = await fetch(`${BACKEND_URL}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+    return data;
+}
+
+export function sendEnquiry(payload) {
+    return post('/api/market/enquiry', payload);
+}
+
+export function applyAsVendor(payload) {
+    return post('/api/market/apply', payload);
+}
+
+export function resolveShop(shop) {
+    return post('/api/market/resolve-shop', { shop });
+}
+
+export function countView(id) {
+    // A view is a nicety, never worth an error message on the page.
+    post('/api/market/view', { id }).catch(() => {});
+}
+
+// ---------- Vendor dashboard (PostgREST under the 015 vendor policies) ----------
+
+export async function loadVendorListings(vendorId) {
+    const { data, error } = await supabase
+        .from('marketplace_listings')
+        .select('id, title, kind, condition, price_type, price, city, state, images, status, views, created_at, category_id')
+        .eq('vendor_id', vendorId)
+        .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+}
+
+export async function getOwnListing(id, vendorId) {
+    const { data, error } = await supabase
+        .from('marketplace_listings')
+        .select('id, title, description, kind, condition, price_type, price, city, state, images, status, category_id')
+        .eq('id', id)
+        .eq('vendor_id', vendorId)
+        .maybeSingle();
+    if (error) throw error;
+    return data;
+}
+
+export async function saveListing(row) {
+    const { data, error } = await supabase
+        .from('marketplace_listings')
+        .upsert(row, { onConflict: 'id' })
+        .select('id')
+        .single();
+    if (error) throw error;
+    return data;
+}
+
+export async function setListingStatus(id, vendorId, status) {
+    const { error } = await supabase
+        .from('marketplace_listings')
+        .update({ status })
+        .eq('id', id)
+        .eq('vendor_id', vendorId);
+    if (error) throw error;
+}
+
+export async function removeListing(id, vendorId) {
+    const { error } = await supabase
+        .from('marketplace_listings')
+        .delete()
+        .eq('id', id)
+        .eq('vendor_id', vendorId);
+    if (error) throw error;
+}
+
+export async function loadEnquiries(vendorId) {
+    const { data, error } = await supabase
+        .from('marketplace_enquiries')
+        .select(`
+            id, listing_id, buyer_name, buyer_contact, message, status,
+            vendor_reply, created_at,
+            marketplace_listings ( id, title, status )
+        `)
+        .eq('vendor_id', vendorId)
+        .order('created_at', { ascending: false })
+        .limit(200);
+    if (error) throw error;
+    return data || [];
+}
+
+export async function markEnquiry(id, vendorId, patch) {
+    const { error } = await supabase
+        .from('marketplace_enquiries')
+        .update(patch)
+        .eq('id', id)
+        .eq('vendor_id', vendorId);
+    if (error) throw error;
+}
+
+export async function saveShopDetails(vendorId, patch) {
+    const { error } = await supabase
+        .from('marketplace_vendors')
+        .update(patch)
+        .eq('id', vendorId);
+    if (error) throw error;
+}
