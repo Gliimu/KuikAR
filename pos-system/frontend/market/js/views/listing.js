@@ -1,9 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=18';
-import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid } from './parts.js?v=18';
-import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=18';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=19';
+import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid } from './parts.js?v=19';
+import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=19';
+import { icon } from '../icons.js?v=19';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -21,18 +22,20 @@ export async function renderListing(page, { id }) {
     if (!listing || listing.status !== 'live') {
         page.innerHTML = `<div class="wrap">${emptyBox('This listing is gone',
             'The shop has sold it, taken it down, or Kuikar has removed it. The shop may still have other things on.',
-            '<a class="clay-btn clay-btn-primary" href="/">Back to the board</a>')}</div>`;
+            '<a class="clay-btn clay-btn-primary" href="/">Back to the board</a>', 'box')}</div>`;
         return;
     }
 
     const shop = listing.marketplace_vendors || {};
     const images = parseImages(listing.images);
     const specs = [
-        listing.kind === 'service' ? 'Service' : 'Goods',
-        listing.kind === 'goods' && listing.condition ? CONDITION_LABELS[listing.condition] : null,
-        listing.marketplace_categories?.name,
-        place(listing),
-        `${listing.views || 0} views`
+        { glyph: listing.kind === 'service' ? 'wrench' : 'package', text: listing.kind === 'service' ? 'Service' : 'Goods' },
+        listing.kind === 'goods' && listing.condition
+            ? { glyph: 'badge-check', text: CONDITION_LABELS[listing.condition] } : null,
+        listing.marketplace_categories?.name ? { glyph: 'tag', text: listing.marketplace_categories.name } : null,
+        { glyph: 'map-pin', text: place(listing) },
+        { glyph: 'clock', text: `Posted ${timeAgo(listing.created_at)}` },
+        { glyph: 'eye', text: `${listing.views || 0} views` }
     ].filter(Boolean);
 
     page.innerHTML = `
@@ -43,7 +46,8 @@ export async function renderListing(page, { id }) {
                         <div class="gallery-main" id="gallery-main">
                             ${images.length
                                 ? `<img src="${esc(images[0])}" alt="">`
-                                : `<span class="placeholder" style="font-size:64px;font-weight:900;color:rgba(38,51,50,.2)">${esc(initials(shop.shop_name || listing.title))}</span>`}
+                                : `<span class="placeholder" style="font-size:64px;font-weight:900;color:var(--ink-ghost)">${esc(initials(shop.shop_name || listing.title))}</span>
+                                   <span class="no-photo">${icon('camera', { class: 'mk-ico-sm' })}The shop did not add a photo</span>`}
                         </div>
                         ${images.length > 1 ? `<div class="thumbs">
                             ${images.map((src, i) => `<button class="thumb${i === 0 ? ' is-active' : ''}" type="button" data-src="${esc(src)}" aria-label="Photo ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}
@@ -51,7 +55,7 @@ export async function renderListing(page, { id }) {
                     </div>
                     <div class="card" style="margin-top: 20px;">
                         <h2>${esc(listing.title)}</h2>
-                        <ul class="spec-list">${specs.map(s => `<li class="pill">${esc(s)}</li>`).join('')}</ul>
+                        <ul class="spec-list">${specs.map(s => `<li class="pill">${icon(s.glyph, { class: 'mk-ico-sm' })}${esc(s.text)}</li>`).join('')}</ul>
                         <div class="listing-description"></div>
                     </div>
                 </div>
@@ -60,17 +64,17 @@ export async function renderListing(page, { id }) {
                     <div class="card seller-card">
                         <p class="price-line">${esc(priceLabel(listing))}</p>
                         <h3>${esc(shop.shop_name || 'Kuikar shop')}</h3>
-                        <p class="small muted">${verifiedPill()} <span class="pill">${esc(place(listing))}</span></p>
+                        <p class="small muted">${verifiedPill()} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
                         <p class="small muted">Posted ${esc(timeAgo(listing.created_at))}</p>
                         <dl>
-                            <dt>Shop</dt><dd><a href="/shop/${esc(shop.shop_slug || '')}">See everything</a></dd>
+                            <dt>Shop</dt><dd><a href="/shop/${esc(shop.shop_slug || '')}">${icon('store', { class: 'mk-ico-sm' })}See everything</a></dd>
                             <dt>Selling</dt><dd>${esc(listing.kind === 'service' ? 'a service' : 'goods')}</dd>
                         </dl>
                     </div>
 
                     <div class="card" style="margin-top: 20px;">
-                        <h3>Ask about this</h3>
-                        <p class="small muted">The shop gets your message in its dashboard and replies on the contact you leave. Nothing is paid here.</p>
+                        <h3>${icon('message-square')}Ask about this</h3>
+                        <p class="small muted">The shop gets your message in its dashboard and replies on the contact you leave.</p>
                         <form id="enquiry-form" class="form-grid" autocomplete="on">
                             <label class="field">Your name
                                 <input class="input" name="name" required maxlength="80" placeholder="Who is asking?">
@@ -84,8 +88,14 @@ export async function renderListing(page, { id }) {
                             <div class="honeypot" aria-hidden="true">
                                 <label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
                             </div>
+                            <div class="notice notice-warn">
+                                ${icon('triangle-alert', { class: 'mk-ico-sm' })}
+                                <strong>Pay only after you have seen it.</strong> Kuikar never collects money for a
+                                listing, so anyone asking you to send a deposit, a delivery charge or a release fee
+                                first is not us.
+                            </div>
                             <div class="form-actions">
-                                <button class="clay-btn clay-btn-primary" type="submit">Send enquiry</button>
+                                <button class="clay-btn clay-btn-primary" type="submit">${icon('send', { class: 'mk-ico-sm' })}Send enquiry</button>
                                 <span class="small muted" id="enquiry-state"></span>
                             </div>
                         </form>
@@ -127,7 +137,7 @@ export async function renderListing(page, { id }) {
                 message: fields.get('message'),
                 company_website: fields.get('company_website')
             });
-            form.innerHTML = '<div class="notice notice-teal">Sent. The shop can see your message and will reply on the contact you left.</div>';
+            form.innerHTML = `<div class="notice notice-trust">${icon('check', { class: 'mk-ico-sm' })}Sent. The shop can see your message and will reply on the contact you left.</div>`;
         } catch (error) {
             state.textContent = '';
             button.disabled = false;

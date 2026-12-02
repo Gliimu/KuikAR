@@ -2,9 +2,10 @@
 // Opening a shop. The application is checked by Kuikar before the shop appears,
 // which is what makes the "Verified shop" badge on a listing worth anything.
 
-import { applyAsVendor } from '../api.js?v=18';
-import { go } from '../nav.js?v=18';
-import { esc, NIGERIAN_STATES } from '../format.js?v=18';
+import { applyAsVendor } from '../api.js?v=19';
+import { go } from '../nav.js?v=19';
+import { esc, NIGERIAN_STATES } from '../format.js?v=19';
+import { icon } from '../icons.js?v=19';
 
 export async function renderApply(page) {
     page.innerHTML = `
@@ -75,14 +76,14 @@ export async function renderApply(page) {
                     </label>
 
                     <div class="form-actions">
-                        <button class="clay-btn clay-btn-primary" type="submit">Apply to open a shop</button>
+                        <button class="clay-btn clay-btn-primary" type="submit">${icon('store', { class: 'mk-ico-sm' })}Apply to open a shop</button>
                         <span class="small muted" id="apply-state"></span>
                     </div>
                 </form>
 
                 <div>
                     <div class="card">
-                        <h3>What happens next</h3>
+                        <h3>${icon('check', { class: 'mk-ico-sm' })}What happens next</h3>
                         <ol class="muted" style="padding-left: 20px; line-height: 1.9;">
                             <li>We check your name and phone against what you have written.</li>
                             <li>Your shop opens, and you sign in with the shop name, your username and this password.</li>
@@ -91,7 +92,7 @@ export async function renderApply(page) {
                         </ol>
                     </div>
                     <div class="card" style="margin-top: 20px;">
-                        <h3>What we do not do yet</h3>
+                        <h3>${icon('banknote', { class: 'mk-ico-sm' })}What we do not do yet</h3>
                         <p class="small muted">Money never passes through the marketplace today: no checkout, no fees,
                             no delivery. Agree prices and collection with the buyer directly. When selling for vendors
                             and delivering is ready, we will tell you here.</p>
@@ -131,12 +132,12 @@ export async function renderApply(page) {
                         <h2>Your application is with us</h2>
                         <p class="muted">We review applications during working hours. Sign in any time with these
                             details to see whether the shop has opened.</p>
-                        <div class="notice notice-teal">
-                            Shop name: <strong>${esc(result.shop_name)}</strong><br>
+                        <div class="notice notice-trust">
+                            ${icon('shield-check', { class: 'mk-ico-sm' })}Shop name: <strong>${esc(result.shop_name)}</strong><br>
                             Username: <strong>${esc(result.username)}</strong>
                         </div>
                         <div class="form-actions">
-                            <button class="clay-btn clay-btn-primary" type="button" id="go-sign-in">Sign in to check</button>
+                            <button class="clay-btn clay-btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in to check</button>
                             <a class="clay-btn" href="/">Back to the board</a>
                         </div>
                     </div>

@@ -2,10 +2,11 @@
 // Posting something, or changing it afterwards. Pictures are uploaded into the
 // shop's own folder and kept as a list of URLs on the row.
 
-import { getOwnListing, saveListing } from '../api.js?v=18';
-import { uploadShopImage } from '../upload.js?v=18';
-import { go } from '../nav.js?v=18';
-import { esc, NIGERIAN_STATES } from '../format.js?v=18';
+import { getOwnListing, saveListing } from '../api.js?v=19';
+import { uploadShopImage } from '../upload.js?v=19';
+import { go } from '../nav.js?v=19';
+import { esc, NIGERIAN_STATES } from '../format.js?v=19';
+import { icon } from '../icons.js?v=19';
 
 const MAX_PHOTOS = 6;
 
@@ -95,8 +96,14 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                     <p class="small muted" id="photo-state"></p>
                 </div>
 
+                <div class="notice notice-warn">
+                    ${icon('triangle-alert', { class: 'mk-ico-sm' })}
+                    Say what the buyer gets and where they collect it. Photos of the actual item, not a stock image,
+                    are what makes a shop worth writing to.
+                </div>
+
                 <div class="form-actions">
-                    <button class="clay-btn clay-btn-primary" type="submit">${editing ? 'Save changes' : 'Put it on the board'}</button>
+                    <button class="clay-btn clay-btn-primary" type="submit">${icon(editing ? 'check' : 'plus', { class: 'mk-ico-sm' })}${editing ? 'Save changes' : 'Put it on the board'}</button>
                     <a class="clay-btn" href="/dashboard">Cancel</a>
                     <span class="small muted" id="listing-state"></span>
                 </div>
@@ -113,7 +120,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 <span class="thumb is-active" style="display:block;cursor:default;"><img src="${esc(src)}" alt=""></span>
                 <button type="button" class="clay-btn clay-btn-sm" data-drop="${index}"
                     style="position:absolute; top:-6px; right:-6px; width:28px; height:28px; padding:0; border-radius:50%; line-height:1;"
-                    aria-label="Remove photo">&times;</button>
+                    aria-label="Remove photo">${icon('x', { class: 'mk-ico-sm' })}</button>
             </span>`).join('');
         strip.querySelectorAll('[data-drop]').forEach(button => {
             button.addEventListener('click', () => {

@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/* Local preview: node tools/serve.mjs [--shop|--landing] [port]  →  http://127.0.0.1:4173
+   Dev only. Mirrors worker.js closely enough to catch the two things that are
+   invisible when opening files in a browser: a wrong Content-Type on a module,
+   and a path that the Worker would have sent to a shell instead of a file. */
+import { createServer } from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend');
+const args = process.argv.slice(2);
+const SHELLS = {
+    '--shop': '/market/home.html',
+    '--landing': '/landing/home.html'
+};
+const shell = SHELLS[args.find((arg) => arg in SHELLS) || ''] || '/index.html';
+const PORT = Number(args.find((arg) => !(arg in SHELLS))) || 4173;
+
+const TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.json': 'application/json',
+    '.webmanifest': 'application/manifest+json',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.woff2': 'font/woff2',
+    '.ico': 'image/x-icon'
+};
+
+/* A path ending in a file name is a file; anything else is a route. The width
+   matches worker.js, so a `.webmanifest` is not mistaken for a route here. */
+const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
+
+createServer((req, res) => {
+    const path = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
+    const target = resolve(ROOT, '.' + path);
+    // Anything outside the frontend folder is a miss, never a read.
+    const inside = target === ROOT || target.startsWith(ROOT + sep);
+    const wantsFile = FILE_PATH.test(path);
+    if (inside && wantsFile && existsSync(target) && statSync(target).isFile()) {
+        res.writeHead(200, {
+            'Content-Type': TYPES[extname(target)] || 'application/octet-stream',
+            'Cache-Control': 'no-store'
+        });
+        createReadStream(target).pipe(res);
+        return;
+    }
+    if (wantsFile) {
+        /* A missing asset answers 404 rather than with the shell. Cloudflare would
+           fall back to HTML here, which is exactly the silent failure that makes a
+           module import look like working code. */
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(`404 ${path}`);
+        console.log(`MISS ${path}`);
+        return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    createReadStream(resolve(ROOT, '.' + shell)).pipe(res);
+}).listen(PORT, '127.0.0.1', () => {
+    console.log(`serving ${ROOT} as ${shell} → http://127.0.0.1:${PORT}`);
+});

@@ -3,14 +3,16 @@
 // the shop replies on the phone or email the buyer left, and this inbox is the
 // record that it happened.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=18';
-import { esc, timeAgo } from '../format.js?v=18';
-import { tabs } from './tabs.js?v=18';
+import { loadEnquiries, markEnquiry } from '../api.js?v=19';
+import { esc, timeAgo } from '../format.js?v=19';
+import { tabs } from './tabs.js?v=19';
+import { emptyBox } from './parts.js?v=19';
+import { icon } from '../icons.js?v=19';
 
 const STATUS_PILLS = {
-    new: '<span class="pill pill-service">New</span>',
-    read: '<span class="pill pill-new">Waiting on you</span>',
-    closed: '<span class="pill">Closed</span>'
+    new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
+    read: `<span class="pill pill-live">${icon('clock', { class: 'mk-ico-sm' })}Waiting on you</span>`,
+    closed: `<span class="pill">${icon('check', { class: 'mk-ico-sm' })}Closed</span>`
 };
 
 export async function renderEnquiries(page, { vendor, query }) {
@@ -43,33 +45,33 @@ export async function renderEnquiries(page, { vendor, query }) {
                 : 'Reply on the contact the buyer left. Closing an enquiry only keeps your own list tidy.';
 
             if (!rows.length) {
-                target.innerHTML = `
-                    <div class="empty">
-                        <h3>${all.length ? 'Nothing in this filter' : 'No enquiries yet'}</h3>
-                        <p>${all.length ? 'Use the chips above to see the rest.' : 'When a buyer sends a message on one of your listings it lands here.'}</p>
-                    </div>`;
+                target.innerHTML = emptyBox(
+                    all.length ? 'Nothing in this filter' : 'No enquiries yet',
+                    all.length ? 'Use the chips above to see the rest.' : 'When a buyer sends a message on one of your listings it lands here.',
+                    '', 'inbox');
                 return;
             }
 
             target.innerHTML = rows.map(item => {
                 const listing = item.marketplace_listings;
+                const glyph = /@/.test(item.buyer_contact || '') ? 'mail' : 'phone';
                 const contact = /@/.test(item.buyer_contact || '')
                     ? `<a href="mailto:${esc(item.buyer_contact)}">${esc(item.buyer_contact)}</a>`
                     : `<a href="tel:${esc(String(item.buyer_contact).replace(/[^0-9+]/g, ''))}">${esc(item.buyer_contact)}</a>`;
                 return `
                     <div class="row enquiry" data-id="${esc(item.id)}">
                         <div class="enquiry-body">
-                            <p class="row-title">${esc(item.buyer_name)} &middot; ${contact}</p>
+                            <p class="row-title">${esc(item.buyer_name)} &middot; ${icon(glyph, { class: 'mk-ico-sm' })}${contact}</p>
                             <p class="row-sub">${listing ? `On <a href="/l/${esc(listing.id)}">${esc(listing.title)}</a> &middot; ` : ''}${esc(timeAgo(item.created_at))}</p>
                             <p class="enquiry-text">${esc(item.message || 'No message written.')}</p>
                             ${item.vendor_reply ? `<p class="enquiry-text muted">Your note: ${esc(item.vendor_reply)}</p>` : ''}
                         </div>
                         <div>${STATUS_PILLS[item.status] || ''}</div>
                         <div class="row-actions">
-                            ${item.status === 'new' ? '<button class="clay-btn clay-btn-sm" type="button" data-act="read">Mark read</button>' : ''}
+                            ${item.status === 'new' ? `<button class="clay-btn clay-btn-sm" type="button" data-act="read">${icon('check', { class: 'mk-ico-sm' })}Mark read</button>` : ''}
                             ${item.status !== 'closed'
-                                ? '<button class="clay-btn clay-btn-sm clay-btn-ghost" type="button" data-act="close">Close</button>'
-                                : '<button class="clay-btn clay-btn-sm clay-btn-teal" type="button" data-act="read">Reopen</button>'}
+                                ? `<button class="clay-btn clay-btn-sm clay-btn-ghost" type="button" data-act="close">${icon('x', { class: 'mk-ico-sm' })}Close</button>`
+                                : `<button class="clay-btn clay-btn-sm clay-btn-teal" type="button" data-act="read">${icon('inbox', { class: 'mk-ico-sm' })}Reopen</button>`}
                         </div>
                     </div>`;
             }).join('');

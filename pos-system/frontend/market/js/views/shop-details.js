@@ -1,11 +1,12 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails } from '../api.js?v=18';
-import { uploadShopImage } from '../upload.js?v=18';
-import { go } from '../nav.js?v=18';
-import { esc, NIGERIAN_STATES } from '../format.js?v=18';
-import { tabs } from './tabs.js?v=18';
+import { saveShopDetails } from '../api.js?v=19';
+import { uploadShopImage } from '../upload.js?v=19';
+import { go } from '../nav.js?v=19';
+import { esc, NIGERIAN_STATES } from '../format.js?v=19';
+import { tabs } from './tabs.js?v=19';
+import { icon } from '../icons.js?v=19';
 
 export async function renderShopDetails(page, { vendor }) {
     page.innerHTML = `
@@ -36,7 +37,7 @@ export async function renderShopDetails(page, { vendor }) {
                         </label>
                     </div>
                     <div class="form-two">
-                        <label class="field">Phone buyers may see
+                        <label class="field">Your phone (for Kuikar to reach you)
                             <input class="input" name="phone" maxlength="24" value="${esc(vendor.phone || '')}">
                         </label>
                         <label class="field">Email
@@ -46,14 +47,18 @@ export async function renderShopDetails(page, { vendor }) {
                     <label class="field">Main line of business
                         <input class="input" name="category" maxlength="60" value="${esc(vendor.category || '')}">
                     </label>
+                    <div class="notice notice-trust" style="margin-bottom: 0;">
+                        ${icon('shield-check', { class: 'mk-ico-sm' })}Buyers reach you through the enquiry form on
+                        your listings, so your phone and email are not printed on your shop page.
+                    </div>
                     <div class="form-actions">
-                        <button class="clay-btn clay-btn-primary" type="submit">Save changes</button>
+                        <button class="clay-btn clay-btn-primary" type="submit">${icon('check', { class: 'mk-ico-sm' })}Save changes</button>
                         <span class="small muted" id="shop-state"></span>
                     </div>
                 </form>
 
                 <div class="card">
-                    <h3>Shop logo</h3>
+                    <h3>${icon('camera', { class: 'mk-ico-sm' })}Shop logo</h3>
                     <p class="small muted">Square pictures look best. It appears beside your shop name.</p>
                     <div id="logo-preview" style="margin-bottom: 14px;">
                         ${vendor.logo_url

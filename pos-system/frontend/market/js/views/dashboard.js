@@ -2,15 +2,17 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=18';
-import { go } from '../nav.js?v=18';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=18';
-import { tabs } from './tabs.js?v=18';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=19';
+import { go } from '../nav.js?v=19';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=19';
+import { tabs } from './tabs.js?v=19';
+import { emptyBox } from './parts.js?v=19';
+import { icon } from '../icons.js?v=19';
 
 const STATUS_PILLS = {
-    live: '<span class="pill pill-new">On the board</span>',
-    sold: '<span class="pill pill-sold">Marked sold</span>',
-    removed: '<span class="pill">Taken down</span>'
+    live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
+    sold: `<span class="pill pill-sold">${icon('box', { class: 'mk-ico-sm' })}Marked sold</span>`,
+    removed: `<span class="pill">${icon('eye-off', { class: 'mk-ico-sm' })}Taken down</span>`
 };
 
 export async function renderDashboard(page, { vendor }) {
@@ -22,9 +24,14 @@ export async function renderDashboard(page, { vendor }) {
                     have marked sold or taken down.</p>
             </div>
             ${tabs('listings')}
+            <div class="notice notice-trust">
+                ${icon('shield-check', { class: 'mk-ico-sm' })}
+                Kuikar never collects money from a buyer for you. Take payment when you hand the item over —
+                a shop that asks for a deposit first is the one buyers walk away from.
+            </div>
             <div class="section-head">
                 <h2>Your listings</h2>
-                <a class="clay-btn clay-btn-sm clay-btn-primary" href="/dashboard/new">Post something new</a>
+                <a class="clay-btn clay-btn-sm clay-btn-primary" href="/dashboard/new">${icon('plus', { class: 'mk-ico-sm' })}Post something new</a>
             </div>
             <div id="listing-rows" class="rows"><p class="muted">Loading&hellip;</p></div>
         </div>`;
@@ -35,12 +42,9 @@ export async function renderDashboard(page, { vendor }) {
         try {
             const listings = await loadVendorListings(vendor.id);
             if (!listings.length) {
-                target.innerHTML = `
-                    <div class="empty">
-                        <h3>Nothing posted yet</h3>
-                        <p>Post your first good or service and it appears on the marketplace immediately.</p>
-                        <a class="clay-btn clay-btn-primary" href="/dashboard/new">Post something new</a>
-                    </div>`;
+                target.innerHTML = emptyBox('Nothing posted yet',
+                    'Post your first good or service and it appears on the marketplace immediately.',
+                    '<a class="clay-btn clay-btn-primary" href="/dashboard/new">Post something new</a>', 'package');
                 return;
             }
 
@@ -52,13 +56,13 @@ export async function renderDashboard(page, { vendor }) {
                     </div>
                     <div>${STATUS_PILLS[item.status] || ''}</div>
                     <div class="row-actions">
-                        <a class="clay-btn clay-btn-sm" href="/dashboard/edit/${esc(item.id)}">Edit</a>
+                        <a class="clay-btn clay-btn-sm" href="/dashboard/edit/${esc(item.id)}">${icon('pencil', { class: 'mk-ico-sm' })}Edit</a>
                         ${item.status === 'live'
-                            ? `<button class="clay-btn clay-btn-sm" type="button" data-act="sold">Mark sold</button>
-                               <button class="clay-btn clay-btn-sm clay-btn-ghost" type="button" data-act="down">Take down</button>`
-                            : `<button class="clay-btn clay-btn-sm clay-btn-teal" type="button" data-act="live">Put back</button>`}
-                        <a class="clay-btn clay-btn-sm clay-btn-ghost" href="/l/${esc(item.id)}" data-reload>View</a>
-                        <button class="clay-btn clay-btn-sm clay-btn-ghost" type="button" data-act="delete">Delete</button>
+                            ? `<button class="clay-btn clay-btn-sm" type="button" data-act="sold">${icon('check', { class: 'mk-ico-sm' })}Mark sold</button>
+                               <button class="clay-btn clay-btn-sm clay-btn-ghost" type="button" data-act="down">${icon('eye-off', { class: 'mk-ico-sm' })}Take down</button>`
+                            : `<button class="clay-btn clay-btn-sm clay-btn-teal" type="button" data-act="live">${icon('check', { class: 'mk-ico-sm' })}Put back</button>`}
+                        <a class="clay-btn clay-btn-sm clay-btn-ghost" href="/l/${esc(item.id)}" data-reload>${icon('external-link', { class: 'mk-ico-sm' })}View</a>
+                        <button class="clay-btn clay-btn-sm clay-btn-ghost" type="button" data-act="delete">${icon('trash-2', { class: 'mk-ico-sm' })}Delete</button>
                     </div>
                 </div>`).join('');
 

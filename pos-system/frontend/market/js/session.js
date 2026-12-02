@@ -4,8 +4,8 @@
 // namespace, so a marketplace vendor can never be mistaken for a member of a
 // business, and the two kinds of account cannot collide on a username.
 
-import { supabase } from '/js/config/supabaseClient.js?v=18';
-import { resolveShop } from './api.js?v=18';
+import { supabase } from '/js/config/supabaseClient.js?v=19';
+import { resolveShop } from './api.js?v=19';
 
 const VENDOR_EMAIL_DOMAIN = '@kuikarvendor.app';
 

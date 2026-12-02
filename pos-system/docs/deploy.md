@@ -65,6 +65,27 @@ served — including each CSS, JS and image fetch. The Workers free plan covers 
 a day, which is far more than this app makes, but it is the reason the plan is no longer pure
 static hosting.
 
+## Checking the work before you push
+
+Four scripts in the repo root's `tools/` folder, run with plain `node` (no install step). They
+catch the mistakes that are invisible when you open a file in a browser.
+
+| Command | What it answers |
+|---|---|
+| `node tools/check-links.mjs` | does every `href`/`src` in the HTML and JS point at a file that exists |
+| `node tools/check-order.mjs` | does any CSS rule silently override an earlier one it should not |
+| `node tools/serve.mjs --shop 4173` | serve the marketplace locally, routing paths the way the Worker does |
+| `node tools/probe.mjs --shop 4173` | after that server is up: ask it for every asset and route, and print any wrong content type |
+
+`--shop` serves the marketplace, `--landing` the kuikar.com page, and no flag the business app.
+A missing file with an extension answers **404** here rather than falling back to the app shell
+the way Cloudflare does, because a module that quietly returns HTML is the hardest thing to
+notice in a browser.
+
+Icons are not hand-written. `tools/icons/` holds the SVG sources (lucide, ISC) and
+`node tools/build-icons.mjs` regenerates `frontend/market/js/icons.js` from them. Add a file
+there and re-run; do not edit the generated module.
+
 ## Things that remember the old address
 
 | Where | Setting | Why it matters |

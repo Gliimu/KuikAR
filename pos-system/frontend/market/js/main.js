@@ -5,19 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=18';
-import { getCategories } from './api.js?v=18';
-import { esc } from './format.js?v=18';
-import { renderHome } from './views/home.js?v=18';
-import { renderResults } from './views/results.js?v=18';
-import { renderListing } from './views/listing.js?v=18';
-import { renderShop } from './views/shop.js?v=18';
-import { renderApply } from './views/apply.js?v=18';
-import { renderSignIn } from './views/sign-in.js?v=18';
-import { renderDashboard } from './views/dashboard.js?v=18';
-import { renderEnquiries } from './views/enquiries.js?v=18';
-import { renderShopDetails } from './views/shop-details.js?v=18';
-import { renderListingForm } from './views/listing-form.js?v=18';
+import { currentVendor, signOut } from './session.js?v=19';
+import { getCategories } from './api.js?v=19';
+import { esc } from './format.js?v=19';
+import { icon } from './icons.js?v=19';
+import { renderHome } from './views/home.js?v=19';
+import { renderResults } from './views/results.js?v=19';
+import { renderListing } from './views/listing.js?v=19';
+import { renderShop } from './views/shop.js?v=19';
+import { renderApply } from './views/apply.js?v=19';
+import { renderSignIn } from './views/sign-in.js?v=19';
+import { renderDashboard } from './views/dashboard.js?v=19';
+import { renderEnquiries } from './views/enquiries.js?v=19';
+import { renderShopDetails } from './views/shop-details.js?v=19';
+import { renderListingForm } from './views/listing-form.js?v=19';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -47,23 +48,25 @@ async function categories() {
 
 function header(vendor) {
     const account = vendor
-        ? `<a class="clay-btn clay-btn-sm" href="/dashboard">${esc(vendor.shop_name)}</a>
-           <a class="clay-btn clay-btn-sm clay-btn-ghost" href="/sign-out">Sign out</a>`
-        : `<a class="clay-btn clay-btn-sm clay-btn-ghost" href="/sign-in">Shop sign-in</a>
-           <a class="clay-btn clay-btn-sm clay-btn-primary" href="/start-selling">Start selling</a>`;
+        ? `<a class="clay-btn clay-btn-sm" href="/dashboard">${icon('store', { class: 'mk-ico-sm' })}${esc(vendor.shop_name)}</a>
+           <a class="clay-btn clay-btn-sm clay-btn-ghost" href="/sign-out">${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
+        : `<a class="clay-btn clay-btn-sm clay-btn-ghost" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}Shop sign-in</a>
+           <a class="clay-btn clay-btn-sm clay-btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>`;
 
     return `
         <header class="topbar">
             <a class="brand" href="/">
-                <img src="/assets/logo.png?v=18" alt="" width="38" height="38">
+                <img src="/assets/logo.png?v=19" alt="" width="38" height="38">
                 <span>Kuikar<span class="brand-tag">Marketplace</span></span>
             </a>
             <div class="top-search">
                 <form class="search-form" id="market-search" action="/search" method="get">
                     <input class="search-input" type="search" name="q" placeholder="What are you looking for?"
                         aria-label="Search the marketplace">
-                    <button class="clay-btn clay-btn-sm clay-btn-teal" type="submit">Search</button>
+                    <button class="clay-btn clay-btn-sm clay-btn-teal" type="submit">${icon('search', { class: 'mk-ico-sm' })}Search</button>
                 </form>
+                <p class="search-hint" aria-hidden="true">${icon('search', { class: 'mk-ico-sm' })}Press
+                    <kbd>/</kbd> to search from anywhere</p>
             </div>
             <nav class="top-actions">${account}</nav>
         </header>`;
@@ -72,6 +75,11 @@ function header(vendor) {
 function footer() {
     return `
         <footer class="footer">
+            <ul class="footer-trust">
+                <li>${icon('shield-check', { class: 'mk-ico-sm' })}Every shop is checked by Kuikar before it opens</li>
+                <li>${icon('banknote', { class: 'mk-ico-sm' })}Kuikar does not take payment on your listing</li>
+                <li>${icon('message-square', { class: 'mk-ico-sm' })}Enquiries go straight to the shop</li>
+            </ul>
             <span>&copy; ${new Date().getFullYear()} Kuikar</span>
             <nav class="footer-links">
                 <a href="https://kuikar.com">About Kuikar</a>
@@ -194,5 +202,18 @@ document.addEventListener('submit', event => {
 });
 
 window.addEventListener('popstate', render);
+
+// "/" jumps to the search box, the way every other board the buyer already uses
+// behaves. Typing in a field must not steal the key, so the target is checked.
+document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    const el = document.activeElement;
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    const box = document.querySelector('#market-search input[name="q"]');
+    if (!box) return;
+    event.preventDefault();
+    box.focus();
+    box.select();
+});
 
 render();

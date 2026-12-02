@@ -15,8 +15,9 @@ const MARKET_PAGE = '/market/home';
 
 // Every marketplace route is extensionless (/search, /l/<id>, /shop/<slug>,
 // /dashboard/enquiries), so a path ending in a file name is one of the market's
-// own modules or a shared image and goes straight to the asset layer.
-const FILE_PATH = /\.[a-z0-9]{1,8}$/i;
+// own modules or a shared image and goes straight to the asset layer. Twelve
+// characters so a longer suffix such as `.webmanifest` still counts as a file.
+const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 
 export default {
   async fetch(request, env) {
