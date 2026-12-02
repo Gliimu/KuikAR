@@ -32,11 +32,18 @@ being served:
 - `admin.kuikar.com` — the KuikAR owner's console. Without this record the console only
   opens on localhost and the topbar "Platform console" link goes nowhere.
 
-`kuikar.com` itself serves nothing yet; a redirect rule to `pos.kuikar.com` is the cheap
-answer, since a custom domain would need its own exact match.
+`kuikar.com` and `www.kuikar.com` show the claymorphism landing page (`pos-system/frontend/landing/`).
+`worker.js` recognises those two hostnames and answers every request with the landing page,
+except `/assets/` and `/landing/`, which it lets through so the page can load its own files.
+Add both as custom domains, otherwise `kuikar.com` keeps serving the app.
 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.
+
+Because `run_worker_first` is on, **every** request now runs the Worker before the files are
+served — including each CSS, JS and image fetch. The Workers free plan covers 100,000 requests
+a day, which is far more than this app makes, but it is the reason the plan is no longer pure
+static hosting.
 
 ## Things that remember the old address
 
@@ -56,6 +63,10 @@ answers: a renamed service keeps serving its old hostname until its next success
 
 1. Hard refresh (Ctrl+F5) — `?v=N` covers module imports, but the tab can still hold an old
    `index.html`.
-2. `https://pos.kuikar.com` signs in, `#payments` shows a bill, `#terms` shows the rate table.
-3. `https://admin.kuikar.com` signs a platform admin into the console and signs out anybody else.
-4. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.
+2. `https://pos.kuikar.com` signs in, `/payments` shows a bill, `/terms` shows the rate table.
+   Content pages open at their own path (`/terms`, `/about-kuikar`), never `/#terms`.
+3. `https://kuikar.com` shows the landing page, not the sign-in screen.
+4. `https://admin.kuikar.com` signs a platform admin into the console and signs out anybody else.
+5. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.
+6. On a phone: the sidebar is a scrollable strip of names at the top (no hamburger), the footer
+   offers **Get the app**, and a tenant with an uploaded logo shows that logo in the tab.

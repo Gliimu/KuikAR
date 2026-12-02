@@ -277,85 +277,79 @@ body.dark-mode .topbar {
 }
 
 /* =========================================
-   Mobile navigation
+   Phone navigation: the sidebar becomes a
+   horizontal strip above the topbar, so
+   there is no drawer and no toggle to open it
    ========================================= */
-.nav-toggle {
-    display: none;
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 90;
-    width: 42px;
-    height: 42px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--glass-strong);
-    backdrop-filter: blur(8px);
-    color: var(--text);
-    cursor: pointer;
-    box-shadow: var(--shadow);
-}
-
-.nav-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(5, 16, 14, 0.5);
-    backdrop-filter: blur(2px);
-    z-index: 75;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-}
-
 @media (max-width: 900px) {
     .app-layout {
         grid-template-columns: 1fr;
-        grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+        grid-template-rows: auto var(--topbar-height) minmax(0, 1fr);
     }
 
     .sidebar {
-        position: fixed;
+        grid-row: 1;
+        position: sticky;
         top: 0;
-        left: 0;
-        bottom: 0;
-        width: min(84vw, 300px);
-        grid-row: auto;
-        transform: translateX(-104%);
-        transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
-        z-index: 80;
+        z-index: 60;
+        flex-direction: row;
+        align-items: center;
+        width: 100%;
+        height: auto;
+        padding: 6px 8px;
+        gap: 2px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        border-right: 0;
+        border-bottom: 1px solid rgba(124, 196, 184, 0.14);
+        transform: none;
     }
 
-    body.sidebar-open .sidebar {
-        transform: translateX(0);
-        box-shadow: 40px 0 80px rgba(0, 0, 0, 0.4);
+    .sidebar::-webkit-scrollbar { display: none; }
+
+    .sidebar-brand {
+        margin: 0 6px 0 0;
+        padding: 0 8px 0 2px;
+        border-bottom: 0;
+        border-right: 1px solid rgba(124, 196, 184, 0.16);
+        flex-shrink: 0;
     }
 
-    .nav-toggle { display: inline-flex; }
+    .brand-logo { height: 26px; max-width: 64px; }
+    .brand-name { font-size: 15px; }
 
-    /* The drawer covers the toggle so the brand sits at the very top. */
-    body.sidebar-open .nav-toggle { display: none; }
+    .sidebar .nav-section,
+    .sidebar .nav-console-label,
+    .sidebar .nav-user { display: none; }
 
-    .nav-backdrop { display: block; }
-    body.sidebar-open .nav-backdrop {
-        opacity: 1;
-        pointer-events: auto;
+    .sidebar-footer {
+        margin: 0;
+        padding: 0;
+        display: contents;
     }
 
-    body.sidebar-open { overflow: hidden; }
+    .nav-item {
+        flex-shrink: 0;
+        padding: 8px 10px;
+        margin: 0;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .nav-item.active::before { display: none; }
 
     .topbar {
-        grid-row: 1;
-        padding-left: 64px;
+        grid-row: 2;
+        padding-left: 14px;
         padding-right: 14px;
     }
 
     .topbar h2 { font-size: 16px; }
 
     .main-content {
-        grid-row: 2;
+        grid-row: 3;
         padding: 16px 14px 28px;
     }
 

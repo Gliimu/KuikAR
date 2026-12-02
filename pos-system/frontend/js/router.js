@@ -1,26 +1,26 @@
 // router.js
-import { renderLogin } from './views/login.js?v=16';
-import { renderDashboard } from './views/dashboard.js?v=16';
-import { renderPos } from './views/pos.js?v=16';
-import { renderInventory } from './views/inventory.js?v=16';
-import { renderTeam } from './views/team.js?v=16';
-import { renderSettings } from './views/settings.js?v=16';
-import { renderPayments } from './views/payments.js?v=16';
-import { renderInfoPage } from './views/pages.js?v=16';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=16';
-import { renderSignup } from './views/signup.js?v=16';
-import { renderAdmin } from './views/admin.js?v=16';
-import { renderProfile } from './views/profile.js?v=16';
-import { renderPort } from './views/port.js?v=16';
-import { renderDeviceLogin } from './views/device.js?v=16';
-import { renderSetPassword } from './views/set-password.js?v=16';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=16';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=16';
-import { loadSignInProfile } from './utils/profile.js?v=16';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=16';
-import { supabase } from './config/supabaseClient.js?v=16';
-import { showModal } from './utils/modal.js?v=16';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=16';
+import { renderLogin } from './views/login.js?v=17';
+import { renderDashboard } from './views/dashboard.js?v=17';
+import { renderPos } from './views/pos.js?v=17';
+import { renderInventory } from './views/inventory.js?v=17';
+import { renderTeam } from './views/team.js?v=17';
+import { renderSettings } from './views/settings.js?v=17';
+import { renderPayments } from './views/payments.js?v=17';
+import { renderInfoPage } from './views/pages.js?v=17';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=17';
+import { renderSignup } from './views/signup.js?v=17';
+import { renderAdmin } from './views/admin.js?v=17';
+import { renderProfile } from './views/profile.js?v=17';
+import { renderPort } from './views/port.js?v=17';
+import { renderDeviceLogin } from './views/device.js?v=17';
+import { renderSetPassword } from './views/set-password.js?v=17';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=17';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=17';
+import { loadSignInProfile } from './utils/profile.js?v=17';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=17';
+import { supabase } from './config/supabaseClient.js?v=17';
+import { showModal } from './utils/modal.js?v=17';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=17';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -55,6 +55,37 @@ const FEATURE_ROUTES = {
     '#forum': 'forum',
     '#port': 'port'
 };
+
+// A page opens at a clean one-segment path: /terms, /about-kuikar. Deeper paths
+// would resolve the app's relative asset URLs against the wrong folder, and the
+// folder names below are real files, not page names.
+const RESERVED_PATHS = ['assets', 'css', 'js', 'landing'];
+const ROUTE_SLUGS = Object.keys(routes)
+    .filter(key => key.startsWith('#'))
+    .map(key => key.slice(1));
+
+function pathRoute() {
+    if (window.location.hash) return null;
+    const match = window.location.pathname.match(/^\/([a-z0-9][a-z0-9-]*)$/);
+    const slug = match?.[1];
+    if (!slug || RESERVED_PATHS.includes(slug)) return null;
+    return ROUTE_SLUGS.includes(slug) ? `#${slug}` : `#page/${slug}`;
+}
+
+function isPublicPage(path) {
+    return path === '#terms' || path === '#privacy' || path === '#support' || path.startsWith('#page/');
+}
+
+// A redirect issued from a clean page path moves back to the root first, so
+// the address never reads /terms#dashboard.
+function navigate(hash) {
+    if (window.location.pathname === '/' || window.location.pathname === '') {
+        window.location.hash = hash;
+        return;
+    }
+    history.replaceState(null, '', `/${hash}`);
+    router();
+}
 
 // True while the signed-in person is still sitting on a password someone else
 // handed them.
@@ -151,7 +182,7 @@ async function expireDevice(message) {
     await supabase.auth.signOut();
     clearUser();
     await showModal(message);
-    window.location.hash = '#login';
+    navigate('#login');
     return true;
 }
 
@@ -159,8 +190,19 @@ async function router() {
     const app = document.getElementById('app');
 
     const { data: { session } } = await supabase.auth.getSession();
-    const rawHash = window.location.hash || '#login';
+    const rawHash = pathRoute() || window.location.hash || '#login';
     const path = rawHash.split('?')[0];
+    // The footer's install link is handled on click, so a stray #install-app
+    // address (someone copied it) falls back to the normal landing behaviour.
+    if (path === '#install-app') {
+        window.location.replace('/#login');
+        return;
+    }
+    // A hash link followed from a clean page path leaves that path behind so
+    // the address never reads /terms#dashboard.
+    if (rawHash === window.location.hash && window.location.pathname !== '/') {
+        history.replaceState(null, '', `/${rawHash}`);
+    }
 
     if (session) {
         // A phone signed in through a QR code is sent back to the sign-in
@@ -234,7 +276,7 @@ async function router() {
         // shift would strand the counter, and that device's access is already
         // ended from the Port page.
         if (needsNewPassword(path)) {
-            window.location.hash = '#set-password';
+            navigate('#set-password');
             return;
         }
 
@@ -245,16 +287,16 @@ async function router() {
                 await supabase.auth.signOut();
                 clearUser();
                 await showModal('This console is for KuikAR owners. Use the business app to run your store.');
-                window.location.hash = '#login';
+                navigate('#login');
                 return;
             }
             if (path !== '#admin' && path !== '#set-password') {
-                window.location.hash = '#admin';
+                navigate('#admin');
                 return;
             }
         } else if (path === '#admin' && !adminAllowedHere()) {
             // On a business host the console is reached at its own address.
-            window.location.hash = '#dashboard';
+            navigate('#dashboard');
             return;
         }
 
@@ -263,7 +305,7 @@ async function router() {
         if (requiredFeature && !state.isPlatformAdmin) {
             const features = brandingOf(state.organization).features;
             if (!features.includes(requiredFeature)) {
-                window.location.hash = features.includes('pos') ? '#pos' : '#settings';
+                navigate(features.includes('pos') ? '#pos' : '#settings');
                 return;
             }
         }
@@ -272,16 +314,16 @@ async function router() {
         if (['#pos', '#port', '#forum'].includes(path) && !state.isPlatformAdmin) {
             await subscriptionJob;
             if (!isSubscriptionActive(state.subscriptionData)) {
-                window.location.hash = '#payments';
+                navigate('#payments');
                 return;
             }
         }
 
         if (path === '#login' || path === '/' || path === '#signup') {
             if (state.user && (state.user.role === 'manager' || state.user.role === 'admin')) {
-                window.location.hash = '#dashboard';
+                navigate('#dashboard');
             } else {
-                window.location.hash = '#pos';
+                navigate('#pos');
             }
             return;
         }
@@ -297,8 +339,10 @@ async function router() {
         }
     } else {
         clearUser();
-        if (!['#login', '/', '#signup', '#device'].includes(path)) {
-            window.location.hash = '#login';
+        // Info pages are public: a signed-out visitor can read the terms or
+        // leave a support message without an account.
+        if (!['#login', '/', '#signup', '#device'].includes(path) && !isPublicPage(path)) {
+            navigate('#login');
             return;
         }
     }
@@ -362,7 +406,7 @@ async function showBillDueModal(subscription) {
     document.getElementById('later-btn').addEventListener('click', () => overlay.remove());
     document.getElementById('renew-now-btn').addEventListener('click', () => {
         overlay.remove();
-        window.location.hash = '#payments';
+        navigate('#payments');
     });
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) overlay.remove();
@@ -377,6 +421,6 @@ supabase.auth.onAuthStateChange((event, session) => {
         localStorage.removeItem(DEVICE_KEY);
         try { sessionStorage.removeItem('kuikar:deviceCheck'); } catch { /* ignore */ }
         clearUser();
-        window.location.hash = '#login';
+        navigate('#login');
     }
 });

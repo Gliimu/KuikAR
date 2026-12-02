@@ -1,11 +1,11 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=16';
-import { getSidebar } from '../layouts/sidebar.js?v=16';
-import { getTopbar } from '../layouts/topbar.js?v=16';
-import { supabase } from '../config/supabaseClient.js?v=16';
-import { showModal } from '../utils/modal.js?v=16';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=16';
-import { getFooter } from '../layouts/footer.js?v=16';
+import { state, setOrganization } from '../state.js?v=17';
+import { getSidebar } from '../layouts/sidebar.js?v=17';
+import { getTopbar } from '../layouts/topbar.js?v=17';
+import { supabase } from '../config/supabaseClient.js?v=17';
+import { showModal } from '../utils/modal.js?v=17';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=17';
+import { getFooter } from '../layouts/footer.js?v=17';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,7 +39,7 @@ export async function renderSettings(container) {
                     <div class="card" style="grid-column: 1 / -1;">
                         <h3 style="margin-bottom: 20px;">Personal details</h3>
                         <form id="profile-form" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
-                            <img id="avatar-preview" src="${esc(ownProfile?.avatar_url || 'assets/logo.png')}" alt="avatar" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--bg); border: 1px solid var(--border);">
+                            <img id="avatar-preview" src="${esc(ownProfile?.avatar_url || '/assets/logo.png')}" alt="avatar" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--bg); border: 1px solid var(--border);">
                             <div style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 220px;">
                                 <input type="text" id="profile-name" placeholder="Your full name" value="${esc(ownProfile?.full_name || user.name)}">
                                 <input type="file" id="profile-avatar" accept="image/*">

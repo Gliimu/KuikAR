@@ -1,0 +1,30 @@
+// install.js
+// "Get the app": the site is installable (manifest.webmanifest), so Chrome and
+// Edge offer to add it to the Home Screen or desktop. iOS has no prompt API, so
+// iPhone users get the Safari steps instead.
+
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+});
+
+window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+});
+
+export function promptInstall() {
+    if (deferredPrompt) {
+        // Must run inside the click gesture, before any await.
+        const choice = deferredPrompt.prompt();
+        choice.finally(() => { deferredPrompt = null; });
+        return;
+    }
+    import('./modal.js?v=17').then(({ showModal }) => {
+        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        return showModal(ios
+            ? 'Add KuikAR to your Home Screen: tap the Share button in Safari, then choose "Add to Home Screen".'
+            : 'Open this site in Chrome or Edge, then choose "Install app" or "Add to Home Screen" from the browser menu.');
+    });
+}

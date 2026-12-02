@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=16';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=16';
-import { getTopbar } from '../layouts/topbar.js?v=16';
-import { supabase } from '../config/supabaseClient.js?v=16';
-import { showModal, showConfirm } from '../utils/modal.js?v=16';
-import { getFooter } from '../layouts/footer.js?v=16';
-import { invalidate } from '../utils/cache.js?v=16';
+import { state } from '../state.js?v=17';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=17';
+import { getTopbar } from '../layouts/topbar.js?v=17';
+import { supabase } from '../config/supabaseClient.js?v=17';
+import { showModal, showConfirm } from '../utils/modal.js?v=17';
+import { getFooter } from '../layouts/footer.js?v=17';
+import { invalidate } from '../utils/cache.js?v=17';
 
-import { BACKEND_URL } from '../config/backend.js?v=16';
+import { BACKEND_URL } from '../config/backend.js?v=17';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -273,7 +273,7 @@ export async function renderAdmin(container) {
                                 </label>
                                 <button type="submit" class="btn primary">Create page</button>
                             </form>
-                            <p class="muted" style="font-size: 12px; margin-top: 12px;">Pages appear in the footer for every business. The link opens at <code>#page/&lt;slug&gt;</code>.</p>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">Pages appear in the footer for every business. The link opens at <code>/&lt;slug&gt;</code>.</p>
                         </div>
                     </div>
                 </section>

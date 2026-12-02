@@ -1,11 +1,11 @@
 // login.js
-import { setUser } from '../state.js?v=16';
-import { showModal } from '../utils/modal.js?v=16';
-import { supabase } from '../config/supabaseClient.js?v=16';
-import { isAdminHost } from '../utils/env.js?v=16';
-import { loadSignInProfile } from '../utils/profile.js?v=16';
+import { setUser } from '../state.js?v=17';
+import { showModal } from '../utils/modal.js?v=17';
+import { supabase } from '../config/supabaseClient.js?v=17';
+import { isAdminHost } from '../utils/env.js?v=17';
+import { loadSignInProfile } from '../utils/profile.js?v=17';
 
-import { BACKEND_URL } from '../config/backend.js?v=16';
+import { BACKEND_URL } from '../config/backend.js?v=17';
 
 export function renderLogin(container) {
     // admin.<domain> is the owner's console: the business is already known, so
@@ -15,7 +15,7 @@ export function renderLogin(container) {
         <div class="login-container">
             <div class="login-card">
                 <div class="login-header">
-                    <img src="assets/logo.png" alt="KuikAR">
+                    <img src="/assets/logo.png" alt="KuikAR">
                     <h1>KuikAR</h1>
                     <p>${onConsole ? 'platform console — sign in with your owner account' : 'sign in to continue'}</p>
                 </div>

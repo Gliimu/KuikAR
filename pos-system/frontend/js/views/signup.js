@@ -1,9 +1,9 @@
 // signup.js
-import { setUser } from '../state.js?v=16';
-import { showModal } from '../utils/modal.js?v=16';
-import { supabase } from '../config/supabaseClient.js?v=16';
+import { setUser } from '../state.js?v=17';
+import { showModal } from '../utils/modal.js?v=17';
+import { supabase } from '../config/supabaseClient.js?v=17';
 
-import { BACKEND_URL } from '../config/backend.js?v=16';
+import { BACKEND_URL } from '../config/backend.js?v=17';
 
 export async function renderSignup(container) {
     let pricing = null;
@@ -18,7 +18,7 @@ export async function renderSignup(container) {
         <div class="login-container">
             <div class="login-card">
                 <div class="login-header">
-                    <img src="assets/logo.png" alt="KuikAR">
+                    <img src="/assets/logo.png" alt="KuikAR">
                     <h1>Create your business</h1>
                     <p>Start a ${pricing ? pricing.trial_days : 3}-day free trial</p>
                 </div>

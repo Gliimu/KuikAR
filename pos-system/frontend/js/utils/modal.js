@@ -17,7 +17,7 @@ export function showModal(message, title = "KuikAR") {
         overlay.innerHTML = `
             <div style="background: var(--glass-strong); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); padding: 28px; border-radius: 16px; width: 400px; max-width: 90%; box-shadow: var(--shadow-lg); text-align: center;">
                 <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px;">
-                    <img src="assets/logo.png" style="height: 30px; border-radius: 8px;">
+                    <img src="/assets/logo.png" style="height: 30px; border-radius: 8px;">
                     <h3 style="color: var(--text); margin: 0; font-size: 18px;">${title}</h3>
                 </div>
                 <p style="color: var(--text); font-size: 15px; margin-bottom: 25px; line-height: 1.5;">${message}</p>
@@ -59,7 +59,7 @@ export async function showConfirm(message, title = "KuikAR") {
         overlay.innerHTML = `
             <div style="background: var(--glass-strong); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); padding: 28px; border-radius: 16px; width: 400px; max-width: 90%; box-shadow: var(--shadow-lg); text-align: center;">
                 <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px;">
-                    <img src="assets/logo.png" style="height: 30px; border-radius: 8px;">
+                    <img src="/assets/logo.png" style="height: 30px; border-radius: 8px;">
                     <h3 style="color: var(--text); margin: 0; font-size: 18px;">${title}</h3>
                 </div>
                 <p style="color: var(--text); font-size: 15px; margin-bottom: 25px; line-height: 1.5;">${message}</p>

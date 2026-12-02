@@ -1,0 +1,15 @@
+{
+  "name": "KuikAR",
+  "short_name": "KuikAR",
+  "description": "Point of sale, inventory and analytics for businesses.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0E5D52",
+  "theme_color": "#0E5D52",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

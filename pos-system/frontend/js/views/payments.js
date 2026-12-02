@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=16';
-import { getSidebar } from '../layouts/sidebar.js?v=16';
-import { getTopbar } from '../layouts/topbar.js?v=16';
-import { supabase } from '../config/supabaseClient.js?v=16';
-import { showModal } from '../utils/modal.js?v=16';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=16';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=16';
-import { getFooter } from '../layouts/footer.js?v=16';
-import { cached, invalidate } from '../utils/cache.js?v=16';
+import { state, setOrganization } from '../state.js?v=17';
+import { getSidebar } from '../layouts/sidebar.js?v=17';
+import { getTopbar } from '../layouts/topbar.js?v=17';
+import { supabase } from '../config/supabaseClient.js?v=17';
+import { showModal } from '../utils/modal.js?v=17';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=17';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=17';
+import { getFooter } from '../layouts/footer.js?v=17';
+import { cached, invalidate } from '../utils/cache.js?v=17';
 
-import { BACKEND_URL } from '../config/backend.js?v=16';
+import { BACKEND_URL } from '../config/backend.js?v=17';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -149,7 +149,7 @@ export async function renderPayments(container) {
                         </div>
                         <p class="muted small" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
                             How the amount is worked out — rates, free members, the monthly minimum and the billing window — is on the
-                            <a href="#terms" style="color: var(--primary); font-weight: 600;">Terms of Usage</a> page.
+                            <a href="/terms" style="color: var(--primary); font-weight: 600;">Terms of Usage</a> page.
                         </p>
                     ` : `<p class="muted">Bill unavailable right now. Reload this page in a moment.</p>`}
                 </div>

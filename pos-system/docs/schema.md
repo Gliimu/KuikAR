@@ -60,7 +60,12 @@ database (a trigger rejects a branding-column change made by role `admin`, while
 The app applies the app name, logo, `--primary` (brand) and `--button-bg` (buttons) on
 load; receipts are rendered per tenant instead of using KuikAR's hardcoded details.
 KuikAR's own mark is `assets/logo.png` (256 px squircle with the white double-chevron) in
-the sidebar, login, modals and as `assets/favicon.png` (64 px) in the tab.
+the sidebar, login, modals and as `assets/favicon.png` (64 px) in the tab. A tenant that
+uploads a logo also replaces the tab icon: `applyBranding` rewrites `link[rel=icon]` and
+`link[rel=apple-touch-icon]` to that logo, so a branded business never shows KuikAR's mark
+in the tab. `manifest.webmanifest` (+ `assets/icon-192.png`, `assets/icon-512.png`) makes
+the app installable; the footer's **Get the app** link triggers the browser prompt, or the
+manual Home Screen steps when the browser offers no prompt (iOS).
 
 ## Buttons
 
@@ -260,9 +265,16 @@ that is why backend writes must set `organization_id` in code.
   rates, so 012 landed too. Migration 013 cannot be checked this way — confirm with
   `select tgname from pg_trigger where tgname = 'org_branding_guard';` in the SQL Editor.
 - The app is live at `pos.kuikar.com` (Cloudflare Worker, deployed on every push to
-  `main`). `admin.kuikar.com` still needs its own custom domain on the same Worker before
-  the owner can reach the console in production; until then the console is only available
-  on localhost, and the topbar "Platform console" link goes nowhere. See `docs/deploy.md`.
+  `main`). `admin.kuikar.com` and `kuikar.com` (the landing page) still need their own
+  custom domains on the same Worker; until then the console is only available on localhost,
+  the topbar "Platform console" link goes nowhere, and `kuikar.com` serves the app.
+  See `docs/deploy.md`.
+- Content pages answer at one-segment clean paths (`/terms`, `/about-kuikar`); the Worker
+  falls back to `index.html` and `router.js` maps the name back onto a hash route, so old
+  `/#terms` links still work. Deeper paths are deliberately not used — the app's relative
+  asset URLs would resolve against the wrong folder and the page would lose its stylesheet.
+- On a phone the sidebar is a sticky, horizontally scrollable strip of names under the
+  brand row. The hamburger drawer is gone: it only ever opened a copy of the same links.
 - Bills accrue per calendar window with no proration when features or members change
   mid-window: the whole window is priced at the counts on the day it is opened.
 - Post-paid ignores older prepaid rows except their `subscription_end_date`, so a business

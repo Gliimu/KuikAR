@@ -7,6 +7,7 @@
 export const WORKSPACE_FEATURES = ['analytics', 'pos', 'inventory'];
 export const ADDON_FEATURES = ['management', 'forum', 'port'];
 export const ALL_FEATURES = [...WORKSPACE_FEATURES, ...ADDON_FEATURES];
+export const DEFAULT_LOGO = '/assets/logo.png';
 
 export const DEFAULT_FOOTER_LINKS = [
     { slug: 'terms', title: 'Terms of Usage' },
@@ -21,7 +22,7 @@ export function brandingOf(org) {
     return {
         name: o.name || codeName,
         appName: o.app_name || o.name || codeName,
-        logoUrl: o.logo_url || 'assets/logo.png',
+        logoUrl: o.logo_url || DEFAULT_LOGO,
         primaryColor: o.primary_color || '#0E5D52',
         buttonColor: o.button_color || '#0E5D52',
         layout: o.layout || 'classic',
@@ -37,6 +38,16 @@ export function brandingOf(org) {
     };
 }
 
+function setLink(rel, href) {
+    let link = document.querySelector(`link[rel="${rel}"]`);
+    if (!link) {
+        link = document.createElement('link');
+        link.rel = rel;
+        document.head.appendChild(link);
+    }
+    if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+}
+
 export function applyBranding(org) {
     const b = brandingOf(org);
     document.title = b.appName;
@@ -44,4 +55,10 @@ export function applyBranding(org) {
     document.documentElement.style.setProperty('--button-bg', b.buttonColor);
     document.body.classList.remove('layout-classic', 'layout-compact');
     document.body.classList.add(`layout-${b.layout}`);
+    // The tab icon follows the uploaded logo; an unchanged tenant keeps the
+    // smaller KuikAR favicon.
+    if (b.logoUrl !== DEFAULT_LOGO) {
+        setLink('icon', b.logoUrl);
+        setLink('apple-touch-icon', b.logoUrl);
+    }
 }
