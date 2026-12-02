@@ -1,10 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=20';
-import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid } from './parts.js?v=20';
-import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=20';
-import { icon } from '../icons.js?v=20';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=21';
+import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid } from './parts.js?v=21';
+import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=21';
+import { icon } from '../icons.js?v=21';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 

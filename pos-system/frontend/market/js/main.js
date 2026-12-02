@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=20';
-import { getCategories } from './api.js?v=20';
-import { esc } from './format.js?v=20';
-import { icon } from './icons.js?v=20';
-import { renderHome } from './views/home.js?v=20';
-import { renderResults } from './views/results.js?v=20';
-import { renderListing } from './views/listing.js?v=20';
-import { renderShop } from './views/shop.js?v=20';
-import { renderApply } from './views/apply.js?v=20';
-import { renderSignIn } from './views/sign-in.js?v=20';
-import { renderDashboard } from './views/dashboard.js?v=20';
-import { renderEnquiries } from './views/enquiries.js?v=20';
-import { renderShopDetails } from './views/shop-details.js?v=20';
-import { renderListingForm } from './views/listing-form.js?v=20';
+import { currentVendor, signOut } from './session.js?v=21';
+import { getCategories } from './api.js?v=21';
+import { esc } from './format.js?v=21';
+import { icon } from './icons.js?v=21';
+import { renderHome } from './views/home.js?v=21';
+import { renderResults } from './views/results.js?v=21';
+import { renderListing } from './views/listing.js?v=21';
+import { renderShop } from './views/shop.js?v=21';
+import { renderApply } from './views/apply.js?v=21';
+import { renderSignIn } from './views/sign-in.js?v=21';
+import { renderDashboard } from './views/dashboard.js?v=21';
+import { renderEnquiries } from './views/enquiries.js?v=21';
+import { renderShopDetails } from './views/shop-details.js?v=21';
+import { renderListingForm } from './views/listing-form.js?v=21';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -56,7 +56,7 @@ function header(vendor) {
     return `
         <header class="topbar">
             <a class="brand" href="/">
-                <img src="/assets/logo.png?v=20" alt="" width="38" height="38">
+                <img src="/assets/logo.png?v=21" alt="" width="38" height="38">
                 <span>Kuikar<span class="brand-tag">Marketplace</span></span>
             </a>
             <div class="top-search">
@@ -104,13 +104,15 @@ function noticePage(title, body, actions = '') {
 
 function statusGate(vendor) {
     if (vendor.status === 'approved') return null;
+    // Whatever the reason, it is written by a person in the console, so it is
+    // shown under every state — a rejection without it leaves the shop guessing.
     const note = vendor.review_note ? `<p class="small muted">${esc(vendor.review_note)}</p>` : '';
     const bodies = {
-        pending: 'We are checking your application. Approved shops can post listings, and we email you when the shop opens.',
+        pending: 'We are checking your application. Approved shops can post listings. Nothing is emailed to you: come back with these same details to see whether the shop has opened.',
         rejected: 'We could not approve this shop. If you think that is a mistake, write to support with your shop name.',
         suspended: 'This shop is on hold. Buyers can no longer see its listings. Contact support to ask what is needed to reopen it.'
     };
-    return noticePage(`Welcome back, ${vendor.shop_name}`, bodies[vendor.status] || bodies.pending + note,
+    return noticePage(`Welcome back, ${vendor.shop_name}`, (bodies[vendor.status] || bodies.pending) + note,
         '<a class="btn btn-primary" href="/">Back to the marketplace</a>');
 }
 

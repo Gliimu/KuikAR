@@ -3,11 +3,11 @@
 // the shop replies on the phone or email the buyer left, and this inbox is the
 // record that it happened.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=20';
-import { esc, timeAgo } from '../format.js?v=20';
-import { tabs } from './tabs.js?v=20';
-import { emptyBox } from './parts.js?v=20';
-import { icon } from '../icons.js?v=20';
+import { loadEnquiries, markEnquiry } from '../api.js?v=21';
+import { esc, timeAgo } from '../format.js?v=21';
+import { tabs } from './tabs.js?v=21';
+import { emptyBox } from './parts.js?v=21';
+import { icon } from '../icons.js?v=21';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
@@ -62,7 +62,7 @@ export async function renderEnquiries(page, { vendor, query }) {
                     <div class="row enquiry" data-id="${esc(item.id)}">
                         <div class="enquiry-body">
                             <p class="row-title">${esc(item.buyer_name)} &middot; ${icon(glyph, { class: 'mk-ico-sm' })}${contact}</p>
-                            <p class="row-sub">${listing ? `On <a href="/l/${esc(listing.id)}">${esc(listing.title)}</a> &middot; ` : ''}${esc(timeAgo(item.created_at))}</p>
+                            <p class="row-sub">${listing ? `On <a href="/l/${esc(listing.id)}">${esc(listing.title)}</a> &middot; ` : 'About a listing you have since deleted &middot; '}${esc(timeAgo(item.created_at))}</p>
                             <p class="enquiry-text">${esc(item.message || 'No message written.')}</p>
                             ${item.vendor_reply ? `<p class="enquiry-text muted">Your note: ${esc(item.vendor_reply)}</p>` : ''}
                         </div>

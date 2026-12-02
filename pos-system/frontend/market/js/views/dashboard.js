@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=20';
-import { go } from '../nav.js?v=20';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=20';
-import { tabs } from './tabs.js?v=20';
-import { emptyBox } from './parts.js?v=20';
-import { icon } from '../icons.js?v=20';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=21';
+import { go } from '../nav.js?v=21';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=21';
+import { tabs } from './tabs.js?v=21';
+import { emptyBox } from './parts.js?v=21';
+import { icon } from '../icons.js?v=21';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -59,7 +59,7 @@ export async function renderDashboard(page, { vendor }) {
                         <a class="btn btn-sm" href="/dashboard/edit/${esc(item.id)}">${icon('pencil', { class: 'mk-ico-sm' })}Edit</a>
                         ${item.status === 'live'
                             ? `<button class="btn btn-sm" type="button" data-act="sold">${icon('check', { class: 'mk-ico-sm' })}Mark sold</button>
-                               <button class="btn btn-sm btn-ghost" type="button" data-act="down">${icon('eye-off', { class: 'mk-ico-sm' })}Take down</button>`
+                               <button class="btn btn-sm btn-ghost" type="button" data-act="removed">${icon('eye-off', { class: 'mk-ico-sm' })}Take down</button>`
                             : `<button class="btn btn-sm btn-teal" type="button" data-act="live">${icon('check', { class: 'mk-ico-sm' })}Put back</button>`}
                         <a class="btn btn-sm btn-ghost" href="/l/${esc(item.id)}" data-reload>${icon('external-link', { class: 'mk-ico-sm' })}View</a>
                         <button class="btn btn-sm btn-ghost" type="button" data-act="delete">${icon('trash-2', { class: 'mk-ico-sm' })}Delete</button>
