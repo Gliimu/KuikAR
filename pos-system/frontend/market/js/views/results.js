@@ -2,12 +2,16 @@
 // One page for every list of listings: a search, a category, or both with
 // filters. The address carries the state, so a filtered view can be shared.
 
-import { browseListings, PAGE_SIZE } from '../api.js?v=34';
-import { go } from '../nav.js?v=34';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=34';
-import { esc, NIGERIAN_STATES } from '../format.js?v=34';
-import { setRegion } from '../prefs.js?v=34';
-import { icon } from '../icons.js?v=34';
+import { browseListings, PAGE_SIZE } from '../api.js?v=35';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=35';
+import { esc, naira } from '../format.js?v=35';
+import { icon } from '../icons.js?v=35';
+
+// What the bar's Filter sheet can set, in the words a buyer would use for each. The chips are
+// removable, and each one writes through the same [data-param] switch the sheet uses, so there is
+// one set of filters on this board rather than a second row of controls that could disagree.
+const KIND_LABELS = { goods: 'Goods only', service: 'Services only' };
+const SORT_LABELS = { price_low: 'Price: low to high', price_high: 'Price: high to low' };
 
 export async function renderResults(page, { categories, categorySlug, query }) {
     const term = query.get('q') || '';
@@ -25,37 +29,27 @@ export async function renderResults(page, { categories, categorySlug, query }) {
         : 'Everything on the board';
     const scope = `${category ? category.name : term ? 'Live listings matching your words' : 'Every live listing'}${state ? ` in ${state}` : ''}`;
 
+    const applied = [
+        kind && ['kind', KIND_LABELS[kind] || kind],
+        state && ['state', `In ${state}`],
+        max && ['max', `Up to ${naira(max) || max}`],
+        SORT_LABELS[sort] && ['sort', SORT_LABELS[sort]]
+    ].filter(Boolean);
+
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
                 <h1>${esc(title)}</h1>
-                <p class="muted">${esc(scope)} from every shop, newest first.</p>
+                <p class="muted">${esc(scope)} from every shop, ${SORT_LABELS[sort] ? SORT_LABELS[sort].toLowerCase() : 'newest first'}.</p>
             </div>
-            <form class="filters" id="result-filters" autocomplete="off">
-                <label class="field">Kind
-                    <select class="input" name="kind">
-                        <option value="">Goods and services</option>
-                        <option value="goods"${kind === 'goods' ? ' selected' : ''}>Goods only</option>
-                        <option value="service"${kind === 'service' ? ' selected' : ''}>Services only</option>
-                    </select>
-                </label>
-                <label class="field">State
-                    <select class="input" name="state">
-                        <option value="">Anywhere</option>
-                        ${NIGERIAN_STATES.map(s => `<option value="${esc(s)}"${s === state ? ' selected' : ''}>${esc(s)}</option>`).join('')}
-                    </select>
-                </label>
-                <label class="field">Max price (₦)
-                    <input class="input" type="number" min="0" step="500" name="max" value="${esc(max)}" placeholder="No limit">
-                </label>
-                <label class="field">Sort by
-                    <select class="input" name="sort">
-                        <option value="newest"${sort === 'newest' ? ' selected' : ''}>Newest</option>
-                        <option value="price_low"${sort === 'price_low' ? ' selected' : ''}>Price: low to high</option>
-                        <option value="price_high"${sort === 'price_high' ? ' selected' : ''}>Price: high to low</option>
-                    </select>
-                </label>
-            </form>
+            ${applied.length ? `
+                <div class="now-filters">
+                    <span class="now-title">${icon('filter', { class: 'mk-ico-sm' })}Filtered by</span>
+                    ${applied.map(([key, label]) => `
+                        <button class="now-chip" type="button" data-param="${key}" data-value=""
+                                aria-label="Stop filtering by ${esc(label)}">${esc(label)}${icon('x', { class: 'mk-ico-sm' })}</button>`).join('')}
+                    <button class="btn btn-sm btn-ghost" type="button" data-clear-filters>Clear all</button>
+                </div>` : ''}
             <div id="result-grid">${loadingGrid(9)}</div>
             <div class="center feed-more" id="result-more"></div>
         </div>`;
@@ -76,7 +70,7 @@ export async function renderResults(page, { categories, categorySlug, query }) {
                 ? listingGrid(collected)
                 : emptyBox('Nothing matches yet',
                     'Try a wider search: fewer filters, a different spelling, or the whole category.',
-                    '<a class="btn" href="/search">Clear the filters</a>', 'search');
+                    '<button class="btn" type="button" data-clear-filters>Clear the filters</button>', 'search');
             more.innerHTML = (hasMore
                 ? `<button class="btn" id="load-more" type="button">${icon('chevron-down', { class: 'mk-ico-sm' })}Show 24 more</button>`
                 : (collected.length ? '<p class="small muted">That is everything for now.</p>' : ''))
@@ -93,19 +87,4 @@ export async function renderResults(page, { categories, categorySlug, query }) {
     }
 
     await load(true);
-
-    // A filter change rewrites the address, so the page stays shareable. The state is the one
-    // filter the bar also carries, so it is saved as the buyer's area as well: the two
-    // controls must never disagree about what "the board" means.
-    document.getElementById('result-filters').addEventListener('change', event => {
-        const next = new URLSearchParams();
-        if (term) next.set('q', term);
-        for (const [key, value] of new FormData(event.target.form)) {
-            if (value) next.set(key, value);
-        }
-        setRegion(next.get('state') || '');
-        const search = next.toString();
-        const base = categorySlug ? `/c/${categorySlug}` : '/search';
-        go(`${base}${search ? '?' + search : ''}`);
-    });
 }

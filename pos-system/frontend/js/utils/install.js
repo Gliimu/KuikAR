@@ -21,7 +21,7 @@ export function promptInstall() {
         choice.finally(() => { deferredPrompt = null; });
         return;
     }
-    import('./modal.js?v=34').then(({ showModal }) => {
+    import('./modal.js?v=35').then(({ showModal }) => {
         const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
         return showModal(ios
             ? 'Add KuikAR to your Home Screen: tap the Share button in Safari, then choose "Add to Home Screen".'

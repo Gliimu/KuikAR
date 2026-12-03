@@ -1,5 +1,5 @@
 // profile.js
-import { supabase } from '../config/supabaseClient.js?v=34';
+import { supabase } from '../config/supabaseClient.js?v=35';
 
 // must_change_password only exists once migration 014 has been run. Sign-in
 // cannot depend on that having happened, so the narrower select is the fallback

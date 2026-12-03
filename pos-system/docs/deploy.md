@@ -36,32 +36,58 @@ Two looks live in this folder, deliberately:
   **every colour in `market.css` must be a `var(--…)`** — one hard-coded hex and the style is
   wrong in one of the two modes. `home.html` sets the theme from storage in a small inline script
   before the stylesheet loads, so a night reader never sees a white flash.
-  The bar is **two rows**, both sticky: `.head-row` reads left to right **mark + "Kuikar",
-  categories drawer, location, theme, `Sell`/`Post a listing`, account**, and `.head-find` holds
-  the search field with its labelled `Search` button (`.search-go`) plus the trending row
-  (`.find-hot` — the five busiest departments from `getPopularCategories()`, each a link to
-  `/c/<slug>`). The sliding search sheet this replaced is gone deliberately: a field nobody can see
-  until they press an icon is a search box most buyers never find, and one more row in a sticky bar
-  is cheaper than that. `/` focuses the field from anywhere, and because the trending row wraps
-  under the field below ~1100px, `--head-h` — which everything pinned beneath the bar clears itself
+  The bar is **one row plus a row that opens**. `.head-row` reads left to right **mark + "Kuikar",
+  categories drawer, `Filter`, then search / theme / `Account`**, and `.head-find` — hidden until
+  `show-search` — holds the same search field with its labelled `Search` button (`.search-go`) and
+  the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`).
+  The always-visible search row and the `Sell` chip were both removed on purpose: a sticky bar that
+  is two rows tall on every page buys height nobody uses, and a shop cannot be opened from the bar
+  of a board whose sign-in path already says so — "Open a shop" now sits in the account panel.
+  `Account` is the one solid colour in the bar (`btn-primary`, the shop's own name once signed in)
+  because it is where a returning seller goes; everything else on that row stays translucent.
+  `Filter` carries a `.btn-count` badge with the number of filters the page is honouring, since a
+  buyer cannot see them from the list. `/` opens the row and focuses the field, and a `?q=` in the
+  address arrives with it already open, so a shared search link is not an empty box. Because the
+  row can appear and disappear, `--head-h` — which everything pinned beneath the bar clears itself
   by — is written by a `ResizeObserver` on the bar rather than measured once.
   The categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`,
   opened by `show-drawer` on `<html>`), and outside the bar the brand mark is inline SVG coloured
-  only by `--mark-fill` and `--mark-line`. The tab icon follows the theme the same way:
+  only by `--mark-fill` and `--mark-line`. Each department row carries a second, narrower door:
+  `SUB_CATEGORIES` lists four to six plain words per department and `subLinks()` turns them into
+  `/c/<slug>?q=<word>` links, revealed in place by hovering the row, by focus, or by pressing the
+  row's own `chevron-down` (`[data-sub-toggle]`, `aria-expanded`). They expand **inside** the drawer
+  rather than flying out beside it because `.drawer-list` scrolls vertically, which forces
+  `overflow-x` to `auto` and would clip a sideways panel. A department is a wide door — a buyer after
+  a phone charger should not have to read fourteen listings in Phones and Gadgets — but the
+  categories are database rows with no parent column, so these words live here, not in the table;
+  a department a platform admin adds later simply gets no sub-list, which is the honest answer.
+  The tab icon follows the theme the same way:
   `home.html` keeps `data-light`/`data-dark` on each `link[rel=icon]` and `setTheme()` rewrites the
   `href`.
-  Two overlays belong to the bar rather than to any page, and they are mutually exclusive —
-  opening one puts the other away, Escape closes and hands focus back to the button that opened it:
+  Three overlays belong to the bar rather than to any page — `show-drawer`, `show-account`,
+  `show-region` — and the search row (`show-search`) is a fourth. Opening any one puts the others
+  away, Escape closes them in that order and hands focus back to the button that opened it:
   - **`show-account`** paints `accountMenu()`, a two-column panel (your shop, or your way in, beside
     a Help centre column) with a foot line reading `region · English · ₦` and the button into the
     sheet. It is written inside `.head-actions` so a keyboard reaches it in order, but positioned by
     the bar and opened below it, on `--paper` rather than glass because it holds sentences. Only
     things this board really does are listed: there is no order to track and nothing to refund.
-  - **`show-region`** slides `regionSheet()` in from the right — country (one, and it says so),
-    a searchable list of the 37 states, language (English, with the others named as unwritten), and
-    the money prices are read in. It is painted into a host appended to `document.body`, not into
+  - **`show-region`** slides `regionSheet()` in from the right. It is the **filter sheet** now, and
+    the only place a buyer narrows the board: what they are looking for (goods / services), a
+    searchable list of the 37 states, a highest price, and the order — above country (one, and it
+    says so), language (English, with the others named as unwritten) and the money prices are read
+    in. Every filter row is a `[data-param]` button, and `setParam()` writes it into the address
+    rather than into a form, so a filtered board is still a link that can be sent to somebody; the
+    same `data-param` switch is what the removable `.now-chip` rows on the results page use, so the
+    sheet and the page can never disagree. Choosing a filter repaints the board underneath through
+    `render(true)`, which keeps the overlays open — a buyer narrowing six times should not have to
+    reopen the sheet six times — and `Show listings` is the explicit way out. `[data-region-max]`
+    posts on `change` rather than on each keystroke, since a price typed one digit at a time would
+    otherwise reload the list five times.
+    It is painted into a host appended to `document.body`, not into
     the bar, because the bar's own `backdrop-filter` would make it the containing block for a
-    `position: fixed` panel. `js/prefs.js` owns those three choices: they are stored per device, not
+    `position: fixed` panel. `js/prefs.js` owns the region, language and currency choices: they are
+    stored per device, not
     per shop, and a non-naira amount is always indicative, fetched rather than hard-coded, with the
     naira figure one hover away (`moneyNote()` in the field's `title` and `.price-alt` on the
     listing page).

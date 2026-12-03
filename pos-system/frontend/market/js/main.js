@@ -5,23 +5,23 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=34';
-import { getCategories, getPopularCategories } from './api.js?v=34';
-import { esc } from './format.js?v=34';
-import { icon } from './icons.js?v=34';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=34';
-import { renderHome } from './views/home.js?v=34';
-import { renderResults } from './views/results.js?v=34';
-import { renderListing } from './views/listing.js?v=34';
-import { renderShop } from './views/shop.js?v=34';
-import { renderApply } from './views/apply.js?v=34';
-import { renderSignIn } from './views/sign-in.js?v=34';
-import { renderDashboard } from './views/dashboard.js?v=34';
-import { renderEnquiries } from './views/enquiries.js?v=34';
-import { renderShopDetails } from './views/shop-details.js?v=34';
-import { renderListingForm } from './views/listing-form.js?v=34';
-import { renderSupport } from './views/support.js?v=34';
-import { drawer, accountMenu, regionSheet, supportFab } from './views/parts.js?v=34';
+import { currentVendor, signOut } from './session.js?v=35';
+import { getCategories, getPopularCategories } from './api.js?v=35';
+import { esc } from './format.js?v=35';
+import { icon } from './icons.js?v=35';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=35';
+import { renderHome } from './views/home.js?v=35';
+import { renderResults } from './views/results.js?v=35';
+import { renderListing } from './views/listing.js?v=35';
+import { renderShop } from './views/shop.js?v=35';
+import { renderApply } from './views/apply.js?v=35';
+import { renderSignIn } from './views/sign-in.js?v=35';
+import { renderDashboard } from './views/dashboard.js?v=35';
+import { renderEnquiries } from './views/enquiries.js?v=35';
+import { renderShopDetails } from './views/shop-details.js?v=35';
+import { renderListingForm } from './views/listing-form.js?v=35';
+import { renderSupport } from './views/support.js?v=35';
+import { drawer, accountMenu, regionSheet, supportFab } from './views/parts.js?v=35';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -49,6 +49,7 @@ const root = document.getElementById('market-root');
 const DRAWER_CLASS = 'show-drawer';
 const ACCOUNT_CLASS = 'show-account';
 const SHEET_CLASS = 'show-region';
+const SEARCH_CLASS = 'show-search';
 
 /* The brand mark, drawn here instead of loaded as a picture so it can take the two
    colours the theme sets: by day a near-black tile punched out of the white glass with
@@ -181,6 +182,10 @@ const setAccount = (open, restoreFocus = false) =>
     setOpen(ACCOUNT_CLASS, open, '[data-account-toggle]', null, restoreFocus);
 const setSheet = (open, restoreFocus = false) =>
     setOpen(SHEET_CLASS, open, '[data-region-toggle]', '#market-region .sheet-close', restoreFocus);
+// The field is the one panel that lives in the bar itself, so opening it only moves focus:
+// there is no close button, and the switch that opened it is the thing focus goes back to.
+const setSearch = (open, restoreFocus = false) =>
+    setOpen(SEARCH_CLASS, open, '[data-search-toggle]', '.search-input', restoreFocus);
 
 // A phone bar carries glyphs, so every word here is inside a .btn-label and the media
 // queries in market.css decide when the row has no room left for one.
@@ -194,29 +199,40 @@ function header(vendor) {
     // The term stays in the box, so a search result page still shows what was
     // searched for rather than an empty field over filtered results.
     const params = new URLSearchParams(window.location.search);
-    const term = params.get('q') || '';
     // A filter on the page you are looking at wins over the saved one: a shared
-    // "things in Lagos" link should show Lagos in the bar, not the area on this device.
-    const area = params.get('state') || getRegion() || 'All Nigeria';
-    const sellHref = vendor ? '/dashboard/new' : '/start-selling';
+    // "things in Lagos" link should count Lagos, not the area on this device.
+    const area = params.get('state') || getRegion() || '';
+    // The switch is called Filter because it opens kind, area, price and order — the state's name
+    // was only ever one of the four. How many of them are set is the thing a buyer cannot see from
+    // the list itself, so it rides on the button.
+    const filters = [area, params.get('kind'), params.get('max'),
+    params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''].filter(Boolean).length;
 
     const drawerBtn = `<button class="icon-btn drawer-btn" type="button" data-drawer-toggle
                 aria-expanded="${document.documentElement.classList.contains(DRAWER_CLASS)}"
                 aria-controls="market-drawer"
                 aria-label="Categories">${icon('drawer')}<span class="btn-label">Categories</span></button>`;
 
-    // Jiji keeps a location switch on the bar and the board answers to it; here it is the
-    // same control as the region sheet, so one button carries both jobs.
-    const regionBtn = `<button class="icon-btn region-btn" type="button" data-region-toggle
+    // Jiji keeps its funnel on the bar beside the departments, and the board answers to it; here it
+    // opens the same sheet the account panel's foot button does, so one control carries both jobs.
+    const filterBtn = `<button class="icon-btn filter-btn" type="button" data-region-toggle
                 aria-expanded="${document.documentElement.classList.contains(SHEET_CLASS)}"
                 aria-controls="market-region"
-                aria-label="Region and language, currently ${esc(area)}">${icon('globe')}<span class="btn-label">${esc(area)}</span>${icon('chevron-down', { class: 'mk-ico-sm caret' })}</button>`;
+                aria-label="Filters${filters ? `, ${filters} active` : ''}">${icon('filter')}<span class="btn-label">Filter</span>${filters
+                    ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>`;
 
-    const accountBtn = `<button class="icon-btn account-btn" type="button" data-account-toggle
+    const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
+                aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
+                aria-controls="market-find"
+                aria-label="Search the marketplace">${icon('search')}<span class="btn-label">Search</span></button>`;
+
+    // The one solid colour the bar carries is where you go for your own things: the shop that was
+    // signed in, or the way in. A shop's name is long, so it is clipped rather than wrapped.
+    const accountBtn = `<button class="btn btn-sm btn-primary account-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="market-account"
                 aria-label="${vendor ? `Your account: ${esc(vendor.shop_name)}` : 'Account and help'}"
-                ${vendor ? `title="${esc(vendor.shop_name)}"` : ''}>${icon('user')}<span class="btn-label">${esc(vendor ? vendor.shop_name : 'Account')}</span>${icon('chevron-down', { class: 'mk-ico-sm caret' })}</button>`;
+                ${vendor ? `title="${esc(vendor.shop_name)}"` : ''}>${icon('user', { class: 'mk-ico-sm' })}<span class="btn-label">${esc(vendor ? vendor.shop_name : 'Account')}</span>${icon('chevron-down', { class: 'mk-ico-sm caret' })}</button>`;
 
     return `
         <header class="topbar">
@@ -225,21 +241,19 @@ function header(vendor) {
                     ${mark()}<span>Kuikar</span>
                 </a>
                 ${drawerBtn}
+                ${filterBtn}
                 <div class="head-actions">
-                    ${regionBtn}
+                    ${searchBtn}
                     <button class="icon-btn" type="button" data-theme-toggle
                         aria-label="${themeLabel(current)}">${icon(themeGlyph(current))}</button>
-                    <a class="btn btn-sm btn-primary" href="${sellHref}"
-                        title="${vendor ? 'Post a new listing' : 'Open a shop and start selling'}">
-                        ${icon('plus', { class: 'mk-ico-sm' })}<span class="btn-label">${vendor ? 'Post a listing' : 'Sell'}</span></a>
                     ${accountBtn}
                     ${accountMenu(vendor)}
                 </div>
             </div>
-            <div class="head-find">
+            <div class="head-find" id="market-find">
                 <form class="search-form" id="market-search" action="/search" method="get">
                     <span class="search-lead">${icon('search')}</span>
-                    <input class="search-input" type="search" name="q" value="${esc(term)}"
+                    <input class="search-input" type="search" name="q" value="${esc(params.get('q') || '')}"
                         placeholder="What are you looking for?" aria-label="Search the marketplace" autocomplete="off">
                     <button class="search-go" type="submit">${icon('search', { class: 'mk-ico-sm' })}<span>Search</span></button>
                 </form>
@@ -320,31 +334,47 @@ function notFound() {
         '<a class="btn btn-primary" href="/">Front page</a>');
 }
 
-// Both the saved area and the address have to agree, so choosing one is a single function:
-// write the preference, rewrite the query, and let the router repaint.
-function applyRegion(state) {
-    setRegion(state);
+// One function writes every filter, because the bar, the sheet and the chips on a results page all
+// change the same four keys. An area is the one preference as well as a query, so it is saved too:
+// the two must never disagree about what "the board" means. The address is rewritten rather than
+// remembered only in the page, so a filtered board stays a link worth sending.
+function setParam(name, value) {
+    if (name === 'state') setRegion(value);
     const url = new URL(window.location.href);
     const boardPages = url.pathname === '/' || url.pathname === '/search' || url.pathname.startsWith('/c/');
-    url.searchParams.delete('state');
-    if (state) url.searchParams.set('state', state);
+    url.searchParams.delete(name);
+    if (value) url.searchParams.set(name, value);
     // An area is a filter, and a filter belongs on the list: from a listing page, a shop, or
     // the sign-in screen the choice takes the buyer to the results, exactly as tapping a
     // location on Jiji does. Clearing it from the plain board puts the board back.
-    if (!boardPages || (state && url.pathname === '/')) url.pathname = '/search';
-    if (!state && url.pathname === '/search' && !url.search) url.pathname = '/';
+    if (!boardPages || (value && url.pathname === '/')) url.pathname = '/search';
+    if (!url.searchParams.toString() && url.pathname === '/search') url.pathname = '/';
     window.history.pushState({}, '', url);
-    render();
+    // The sheet stays open across choices — a buyer setting a price and an area is one visit,
+    // not two — and the panels are repainted to match the address render() just rewrote.
+    render(true);
 }
 
-async function render() {
+// The word a buyer typed is not a filter, so it survives: this clears the four switches, and the
+// search box still has its own way of being emptied.
+const FILTER_KEYS = ['kind', 'state', 'max', 'sort'];
+
+function clearFilters() {
+    const url = new URL(window.location.href);
+    for (const key of FILTER_KEYS) url.searchParams.delete(key);
+    if (!url.searchParams.toString() && url.pathname === '/search') url.pathname = '/';
+    setRegion('');
+    window.history.pushState({}, '', url);
+    render(true);
+}
+
+async function render(keepOverlays) {
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     const matched = ROUTES.map(entry => [entry[0].exec(path), entry[1]]).find(pair => pair[0]);
-    // A panel left open over the page you have just left is covering the new one, so
-    // every navigation puts all three away before the bar is rebuilt.
-    setDrawer(false);
-    setAccount(false);
-    setSheet(false);
+    // A panel left open over the page you have just left is covering the new one, so a real
+    // navigation puts all four away before the bar is rebuilt. A filter chosen inside a panel is
+    // not a navigation: that panel is asked to stay where the hand already is.
+    if (!keepOverlays) closeAll();
     const categorySlug = /^\/c\/([a-z0-9-]+)$/.exec(path)?.[1] || '';
 
     let vendor = null;
@@ -359,6 +389,14 @@ async function render() {
     const isSupport = /^\/support$/.test(path);
     root.innerHTML = header(vendor) + '<div id="market-page"></div>'
         + (isSupport ? '' : supportFab()) + footer();
+    // A term in the address means the field has something to show, so the panel is already open on
+    // arrival at a set of results rather than folded behind its own icon. The class is written here
+    // instead of through setSearch(), which would take the caret into the field and away from the
+    // list the buyer came to read.
+    if (!keepOverlays) {
+        document.documentElement.classList.toggle(SEARCH_CLASS,
+            !!new URLSearchParams(window.location.search).get('q'));
+    }
     measureHead();
     // Painted from the bar rather than from a view: the panels belong to every page,
     // including the ones that show no board and the ones that never reach a view.
@@ -463,6 +501,7 @@ document.addEventListener('click', event => {
         if (except !== DRAWER_CLASS) setDrawer(false);
         if (except !== ACCOUNT_CLASS) setAccount(false);
         if (except !== SHEET_CLASS) setSheet(false);
+        if (except !== SEARCH_CLASS) setSearch(false);
     };
 
     if (event.target.closest('[data-drawer-toggle]')) {
@@ -475,10 +514,28 @@ document.addEventListener('click', event => {
         setDrawer(false, true);
         return;
     }
+    // A department's sub-lists are reached by hover on a mouse and by this switch on a thumb,
+    // which is why the row cannot simply navigate: the buyer wants to see what is inside it first.
+    const subToggle = event.target.closest('[data-sub-toggle]');
+    if (subToggle) {
+        const item = subToggle.closest('.drawer-item');
+        const open = !item.classList.contains('is-open');
+        item.classList.toggle('is-open', open);
+        subToggle.setAttribute('aria-expanded', String(open));
+        return;
+    }
     if (event.target.closest('[data-account-toggle]')) {
         const open = !opened.contains(ACCOUNT_CLASS);
         closeOthers(ACCOUNT_CLASS);
         setAccount(open);
+        return;
+    }
+    if (event.target.closest('[data-search-toggle]')) {
+        const open = !opened.contains(SEARCH_CLASS);
+        closeOthers(SEARCH_CLASS);
+        // Opening hands the caret to the field; closing takes it back to the switch, because the
+        // field it was in has just been put away.
+        setSearch(open, !open);
         return;
     }
     if (event.target.closest('[data-region-toggle]')) {
@@ -493,30 +550,40 @@ document.addEventListener('click', event => {
         setSheet(false, true);
         return;
     }
-    const stateRow = event.target.closest('[data-region-state]');
-    if (stateRow) {
-        applyRegion(stateRow.dataset.regionState);
-        setSheet(false);
+    // Every filter row carries the key it changes and the value it sets, so the bar's sheet and the
+    // chips on a results page go through one branch. An empty value means "stop filtering".
+    const paramRow = event.target.closest('[data-param]');
+    if (paramRow) {
+        setParam(paramRow.dataset.param, paramRow.dataset.value || '');
+        return;
+    }
+    if (event.target.closest('[data-clear-filters]')) {
+        clearFilters();
+        return;
+    }
+    // The sheet holds four choices, so it stays open while they are made and this is the way out.
+    if (event.target.closest('[data-region-done]')) {
+        setSheet(false, true);
         return;
     }
     // The board itself offers the way out of a saved area, so a buyer who narrowed the front
     // page to one state and found it empty is never looking at a dead end.
     if (event.target.closest('[data-region-clear]')) {
-        applyRegion('');
+        setParam('state', '');
         return;
     }
     const moneyRow = event.target.closest('[data-region-currency]');
     if (moneyRow) {
         setCurrency(moneyRow.dataset.regionCurrency);
         if (getCurrency() === 'NGN') {
-            render();
+            render(true);
             return;
         }
         // The money is chosen before the number exists, so the wait is spent fetching it and
         // a failure puts the board back to naira rather than leaving a price unconverted.
         loadRates().then(ok => {
             if (!ok) setCurrency('NGN');
-            render();
+            render(true);
         });
         return;
     }
@@ -533,6 +600,15 @@ document.addEventListener('click', event => {
     theme.setAttribute('aria-label', themeLabel(next));
 });
 
+// A price limit is typed, not tapped, so it commits when the field is left rather than on every
+// keystroke — the board would otherwise reload itself against each digit.
+document.addEventListener('change', event => {
+    const box = event.target.closest('[data-region-max]');
+    if (!box) return;
+    const value = box.value.trim();
+    setParam('max', value && Number(value) >= 0 ? value : '');
+});
+
 // The state list is thirty-seven names, so the box above it filters what is already in the
 // panel instead of asking anything of the server. "All Nigeria" is never filtered away: a
 // reader who types the wrong spelling still needs the row that puts the whole board back.
@@ -540,19 +616,19 @@ document.addEventListener('input', event => {
     const box = event.target.closest('[data-state-filter]');
     if (!box) return;
     const needle = box.value.trim().toLowerCase();
-    for (const row of document.querySelectorAll('#market-region [data-region-state]')) {
-        if (!row.dataset.regionState) continue;
-        row.hidden = !!needle && !row.dataset.regionState.toLowerCase().includes(needle);
+    for (const row of document.querySelectorAll('#market-region [data-param="state"]')) {
+        if (!row.dataset.value) continue;
+        row.hidden = !!needle && !row.dataset.value.toLowerCase().includes(needle);
     }
 });
 
 window.addEventListener('popstate', render);
 
-// "/" drops the caret into the field, the way every other board the buyer already uses
-// behaves, and the field is on the page whether or not it has been asked for. Typing in a
+// "/" opens the field and drops the caret into it, the way every other board the buyer already
+// behaves, and the panel stays open only as long as it is the thing being used. Typing in a
 // field must not steal the key, so the target is checked. Escape answers the smallest thing
-// open: the caret steps out of the box, then the account menu, then the sheet, then the
-// category panel.
+// open: the caret steps out of the box, then the account menu, then the sheet, then the search,
+// then the category panel.
 document.addEventListener('keydown', event => {
     const box = root.querySelector('.search-input');
     if (event.key === 'Escape') {
@@ -568,6 +644,10 @@ document.addEventListener('keydown', event => {
             setSheet(false, true);
             return;
         }
+        if (document.documentElement.classList.contains(SEARCH_CLASS)) {
+            setSearch(false, true);
+            return;
+        }
         if (document.documentElement.classList.contains(DRAWER_CLASS)) {
             setDrawer(false, true);
             return;
@@ -578,6 +658,7 @@ document.addEventListener('keydown', event => {
     if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
     event.preventDefault();
     closeAll();
+    setSearch(true);
     box?.focus();
     box?.select();
 });
@@ -586,6 +667,7 @@ function closeAll() {
     setDrawer(false);
     setAccount(false);
     setSheet(false);
+    setSearch(false);
 }
 
 // A returning reader who left the board reading dollars should not have to ask twice, so the

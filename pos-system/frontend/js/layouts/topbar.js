@@ -2,8 +2,8 @@
 // Shared page header: title on the left, avatar button with a Profile /
 // Sign out menu on the right. Click handling lives in app.js so every view
 // gets it without extra wiring.
-import { state } from '../state.js?v=34';
-import { isAdminHost, adminOrigin } from '../utils/env.js?v=34';
+import { state } from '../state.js?v=35';
+import { isAdminHost, adminOrigin } from '../utils/env.js?v=35';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

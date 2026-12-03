@@ -287,12 +287,13 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* ---------- Top bar ---------- */
 
-/* Two rows, both sticky, both on the same sheet of glass: the controls on top, the field
-   under them. Jumia and Temu both spend a line on search rather than hiding it, because a
-   board you cannot search in one tap is a list. The bar is wider than the board under it, and
-   its height is measured rather than guessed so anything that hangs beneath it still lands in
-   the right place. The blur is what makes it glass rather than a white band — listings pass
-   under it and come through as colour, not as detail. */
+/* One row of controls on a sheet of glass, with the field behind its own switch: the row is the
+   bar's standing height, and asking for search grows the bar downward instead of replacing it. The
+   bar is wider than the board under it, and its height is measured rather than guessed so anything
+   that hangs beneath it still lands in the right place — including the account panel and the filter
+   sheet, which are anchored to whatever the bar measures at the moment they open. The blur is what
+   makes it glass rather than a white band — listings pass under it and come through as colour, not
+   as detail. */
 .topbar {
     position: sticky;
     top: 0;
@@ -314,8 +315,8 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     .topbar { background: var(--head-tint); }
 }
 
-/* The name comes first, then the panel switch beside it: the bar opens with who you are
-   looking at, and the categories are the second thing a buyer reaches for. */
+/* The name comes first, then the two ways into the board: the departments and the filters. Both are
+   reading tools, so they stay with the name rather than with the switches at the end of the row. */
 .head-row {
     display: flex;
     align-items: center;
@@ -324,11 +325,12 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     padding: 10px 0;
 }
 
-.drawer-btn { flex: none; }
+.drawer-btn,
+.filter-btn { flex: none; }
 
-/* The three switches sit at the end of the row. The account panel is written inside this group,
-   in the order a keyboard reaches them, but it is positioned by the bar rather than by the group:
-   a panel that opened here would land on top of the search field. */
+/* Three switches at the end of the row: search, lights, account. The account panel is written inside
+   this group, in the order a keyboard reaches them, but it is positioned by the bar rather than by
+   the group: a panel that opened here would land on top of the search field. */
 .head-actions {
     flex: none;
     display: flex;
@@ -338,12 +340,12 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 }
 
 /* A shop called "Mama Nkechi Natural Hair & Beauty Supplies" is a link to a dashboard, not a
-   headline, and it now sits in the same group as the area and the theme switches, so its name is
-   clipped rather than allowed to push the row over the edge. Direct children only: the account
-   panel hangs in this group too and must be allowed to say a whole sentence. */
-.head-actions > .btn { max-width: 11rem; }
+   headline, so its name is clipped rather than allowed to push the row over the edge. Direct
+   children only: the account panel hangs in this group too and must be allowed to say a whole
+   sentence. The button is the bar's only solid colour, so it is also the only one that has to hold
+   the same height as the switches beside it. */
+.head-actions > .btn { max-width: 11rem; min-height: 34px; }
 
-.region-btn,
 .account-btn { max-width: 12rem; }
 
 .head-actions > .btn .btn-label,
@@ -385,8 +387,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .topbar .mark-tile { fill: var(--head-ink); stroke: var(--head-ink); }
 .topbar .mark-arrow { stroke: var(--head-tint); }
 
-/* Search, lights, filters: controls, not destinations, so none of the three carries
-   a frame or a word — the glyph and the colour alone say what each one is. */
+/* Categories, filters, search, lights: switches rather than destinations, so none of them carries a
+   frame or a fill. A glyph does the identifying and a quiet word — hidden on a phone, where the
+   glyph is enough — says what the row is for. */
 .icon-btn {
     display: inline-flex;
     align-items: center;
@@ -421,29 +424,46 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .topbar .icon-btn[aria-expanded="true"],
 .topbar .icon-btn[aria-pressed="true"] { color: var(--head-ink); background: var(--head-wash); }
 
-/* A board you cannot search in one tap is a list, so the field is on the page rather than
-   behind an icon: 1688 spends the whole top of its page on one, and Temu gives it a line of its
-   own under the controls. Here it keeps that line, and what the shops are posting most sits
-   beside it. The strip wraps under the field when a screen runs out of room. */
+/* The field waits behind a magnifier and opens as a block of its own under the controls: big enough
+   to type into, with what the shops are posting most sitting beside it, and gone the moment it is not
+   wanted. It is centred under the row rather than spanning it, so it reads as one moderate panel and
+   not as a second bar. The strip wraps under the field when a screen runs out of room. */
 .head-find {
-    display: flex;
+    display: none;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px clamp(12px, 2vw, 22px);
+    max-width: 780px;
+    margin: 0 auto;
     padding: 0 0 12px;
 }
 
-/* The two buttons that open something carry a caret while their word is readable, so a menu is
-   telling before it is tapped. */
-.region-btn,
-.account-btn { flex: none; }
+:root.show-search .head-find { display: flex; }
 
-.region-btn .caret,
+/* The button that opens a menu carries a caret while its word is readable, so a menu is telling
+   before it is tapped. */
 .account-btn .caret {
     width: 13px;
     height: 13px;
     margin-left: -3px;
-    opacity: 0.55;
+    opacity: 0.6;
+}
+
+/* How many filters are set, on the switch that sets them. A buyer who came in from a shared link has
+   to know the list is short before they read it, and the number has to be undoable from the bar. */
+.btn-count {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--head-chip-2);
+    color: var(--head-ink);
+    font-size: var(--fs-11);
+    font-weight: 700;
+    line-height: 1;
 }
 
 /* The field is the widest thing on the bar, deliberately: Jumia's is a 49px pill with a
@@ -586,9 +606,11 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     color: var(--head-ink);
 }
 
-/* Selling is the loudest thing the bar can hold, so it is the one solid colour on it — the house
-   green, the same action colour the page uses everywhere else, with white through the word.
-   A day bar of white glass has no need of an inverted chip any more: the CTA is the contrast. */
+/* Where you go for your own things is the loudest thing the bar can hold, so it is the one solid
+   colour on it — the house green, the same action colour the page uses everywhere else, with white
+   through the word. Selling is not on the bar at all: a board with nothing on it does not need a
+   button asking for listings, and the way in sits inside this panel. A day bar of white glass has no
+   need of an inverted chip either — the CTA is the contrast. */
 .topbar .head-actions > .btn-primary {
     background: var(--head-cta);
     border-color: var(--head-cta);
@@ -988,15 +1010,37 @@ select.input {
    button off the screen and the heading never scrolls away. */
 .drawer-list { flex: 1 1 auto; overflow-y: auto; }
 
+/* A department is a wide door, so each row carries the things inside it. The list scrolls inside the
+   panel, which decides the shape: a sub-list that flew out sideways would be cut off by the panel's
+   own edge, so it opens in place under its row. Three ways in, because the panel is read three ways —
+   a mouse hovering the row, a keyboard reaching anything inside it, a thumb pressing the switch that
+   only a thumb needs. */
+.drawer-item { border-bottom: 1px solid var(--rule); }
+
+.drawer-row {
+    display: flex;
+    align-items: center;
+}
+
 .drawer-link {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 11px 18px;
-    border-bottom: 1px solid var(--rule);
     color: var(--ink-2);
     font-size: var(--fs-14);
     transition: color var(--t), background var(--t);
+}
+
+/* A department called "Phones and Gadgets" is a door, not a headline: the row keeps its height and
+   the switch keeps its place when a name has to be cut. */
+.drawer-link > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .drawer-link:hover { color: var(--ink); background: var(--paper-2); text-decoration: none; }
@@ -1016,6 +1060,49 @@ select.input {
 
 .drawer-link:hover .mk-ico,
 .drawer-link.is-active .mk-ico { color: inherit; }
+
+/* The switch is quiet on purpose: on a mouse the list is already opening under the row, and it exists
+   for the screens that have no hover to borrow. */
+.sub-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-right: 10px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color var(--t), background var(--t);
+}
+
+.sub-toggle:hover { color: var(--ink); background: var(--paper-2); }
+.sub-toggle .mk-ico { width: 15px; height: 15px; transition: transform var(--t); }
+.drawer-item.is-open .sub-toggle .mk-ico { transform: rotate(180deg); }
+
+/* Two columns under the row's label, indented to the same line so the sub-list reads as belonging to
+   the department above it rather than as more departments. */
+.drawer-sub {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px 12px;
+    padding: 4px 18px 12px 44px;
+    background: var(--paper-2);
+}
+
+.drawer-item:hover .drawer-sub,
+.drawer-item:focus-within .drawer-sub,
+.drawer-item.is-open .drawer-sub { display: grid; }
+
+.drawer-sub-link {
+    padding: 5px 0;
+    color: var(--ink-2);
+    font-size: var(--fs-13);
+}
+
+.drawer-sub-link:hover { color: var(--accent); text-decoration: underline; }
 
 /* ---------- The account panel ---------- */
 
@@ -1119,13 +1206,15 @@ select.input {
 .acct-signout { grid-column: 1 / -1; margin-top: 4px; }
 .acct-signout .btn-ghost:hover { color: var(--warn); background: var(--warn-3); }
 
-/* ---------- The region, language and money panel ---------- */
+/* ---------- The filter sheet ---------- */
 
-/* Temu puts country, language and currency behind one gear at the foot of its account menu,
-   and the panel that opens is a right-hand sheet rather than a dropdown because thirty-seven
-   Nigerian states will not fit in a menu. It is built like the category panel for the same
-   reason the bar cannot hold it: a panel inside the blurred bar would be positioned by the
-   bar, so this is painted into a host on <body> and opened with a class on <html>. */
+/* The bar's funnel opens this. It holds what the board can be narrowed by — kind, area, price, order
+   — above the Temu choices of language and money that used to be the whole panel. It is a right-hand
+   sheet rather than a dropdown because thirty-seven Nigerian states will not fit in a menu, and it is
+   built like the category panel for the same reason the bar cannot hold it: a panel inside the blurred
+   bar would be positioned by the bar, so this is painted into a host on <body> and opened with a class
+   on <html>. A choice applies as it is made and the sheet stays where the hand is, so setting an area,
+   a price and an order is one visit rather than three. */
 .sheet-scrim {
     position: fixed;
     inset: 0;
@@ -1280,6 +1369,28 @@ select.input {
 
 .state-row.is-on { background: var(--accent-3); color: var(--accent); font-weight: 600; }
 .state-row.is-on .mk-ico { color: inherit; }
+
+/* Kind and order are three choices each, so they get the same rows without the scroll box that
+   thirty-seven state names need. */
+.pick-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+}
+
+/* A filter sheet is worked in more than one section at a time — an area, a price, an order — so the
+   way out of it is part of it: clearing is offered only when something is set, and leaving is a
+   button rather than a hunt for the scrim. */
+.sheet-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--rule);
+}
+
+.sheet-foot .sheet-note { margin: 0; }
 
 /* The chosen money takes the accent the way a chosen department does, and its symbol moves into
    a filled box so the row can be found by shape alone. */
@@ -1467,16 +1578,53 @@ select.input {
 
 /* ---------- Filters ---------- */
 
-.filters {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
-    gap: 14px;
-    padding: 16px;
-    margin: 0 0 24px;
-    background: var(--paper-2);
+/* The filters a buyer is inside, written on the page they apply to. The sheet is the only place they
+   can be set, so the ones in force have to be readable where the short list is — and each chip
+   removes its own filter through the same switch the sheet's rows use, so there is one set of
+   controls on this board rather than two that can disagree. */
+.now-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+    margin: 0 0 22px;
     border: 1px solid var(--rule);
     border-radius: var(--r-2);
+    background: var(--paper-2);
 }
+
+.now-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+.now-title .mk-ico { width: 14px; height: 14px; }
+
+.now-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--rule-2);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-13);
+    cursor: pointer;
+    transition: border-color var(--t), color var(--t);
+}
+
+.now-chip:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.now-chip .mk-ico { width: 13px; height: 13px; color: var(--ink-3); }
+.now-chip:hover .mk-ico { color: inherit; }
 
 /* ---------- The board ---------- */
 
@@ -1907,32 +2055,34 @@ select.input {
 
 /* ---------- Narrow screens ---------- */
 
-/* Nothing has to be hidden at a desktop width any more: the field left the row, so the words on
-   the switches — the state you are looking at, the shop you are signed into — fit alongside the
-   sell button. A long shop name is clipped rather than dropped, because it is the name of the
-   business, not decoration. */
+/* Nothing has to be hidden at a desktop width: the field lives behind its own switch now, so the
+   words on the two reading tools — Categories and Filter — fit in the row beside the account button.
+   A long shop name is clipped rather than dropped, because it is the name of the business. */
 @media (max-width: 900px) {
     .split { grid-template-columns: minmax(0, 1fr); }
     .head-row { gap: 10px; }
-    /* The panel switch keeps its word above this line because "Categories" is a better
-       invitation than a glyph nobody knows; a phone bar has no room for both. Sell keeps its
-       word at every width — it is the one thing the board is trying to get somebody to do. */
+    /* Below this line a phone bar has no room for a word and a glyph both: Categories and Filter fall
+       back to the drawer and funnel marks, with the number of filters still riding on the funnel. The
+       account button keeps its word at every width, because a shop's own name is the thing its owner
+       looks for. */
     .head-actions > .icon-btn .btn-label,
     .head-actions > .icon-btn .caret,
-    .drawer-btn .btn-label { display: none; }
+    .drawer-btn .btn-label,
+    .filter-btn .btn-label { display: none; }
     .head-actions > .icon-btn,
     .drawer-btn { width: 34px; padding: 0; }
+    .filter-btn { padding: 0 7px; }
     /* Pinning a row beneath a bar that is itself the whole navigation on a phone
        spends half the screen on furniture. */
     .chips { position: static; }
-    /* The strip takes the whole line and the trending row drops under it, which is the shape
-       Jumia and Jiji both settle on: the field never shares its row with anything. */
+    /* The panel gives the field the whole line and the trending row drops under it, which is the
+       shape Jumia and Jiji both settle on: the field never shares its row with anything. */
     .search-form { flex: 1 1 100%; max-width: none; }
     .find-hot { flex: 1 1 100%; }
 }
 
-/* The bar is two rows by design and stays two rows: what gives here is the space around them, so
-   the field keeps a full row's width and the trending chips scroll instead of wrapping. */
+/* What gives here is the space around the row: the field keeps a full line of its own inside the
+   panel when it is open, and a sub-category list stops trying to be two columns in a 300px drawer. */
 @media (max-width: 620px) {
     .head-actions { gap: 2px; }
     .icon-btn { padding: 0 7px; }
@@ -1940,6 +2090,7 @@ select.input {
     .mk-mark { width: 30px; height: 30px; }
     /* A panel wider than this on a 360px phone leaves no board to close it onto. */
     .drawer { width: min(300px, 86vw); }
+    .drawer-sub { grid-template-columns: minmax(0, 1fr); }
     .sheet { width: min(360px, 94vw); }
     /* Two columns of help links at this width turn every entry into two wrapped lines, so the
        panel reads as one column with the divider turned sideways. */
@@ -1960,7 +2111,7 @@ select.input {
     .wrap { padding-top: 16px; padding-bottom: 48px; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 22px 12px; }
     .card { padding: 16px; }
-    .filters { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    .now-filters { gap: 6px; padding: 10px 12px; }
     .row-actions { width: 100%; }
     .carousel-slide { min-height: 190px; padding: 20px var(--gut) 54px; }
     .carousel-slide h2 { font-size: var(--fs-20); letter-spacing: 0; }
@@ -1969,7 +2120,7 @@ select.input {
 }
 
 /* The last thing to give is the word on the submit: at this width the magnifier inside a 48px
-   field is unmistakable, and the sell button is the only labelled action left in the row. */
+   field is unmistakable, and the account button is the only labelled action left in the row. */
 @media (max-width: 460px) {
     .search-go { width: 36px; padding: 0; justify-content: center; }
     .search-go span { display: none; }
@@ -1981,6 +2132,7 @@ select.input {
     .head-actions { gap: 0; }
     .head-actions > .icon-btn,
     .drawer-btn { width: 30px; min-width: 30px; }
+    .filter-btn { padding: 0 5px; }
 }
 
 /* ---------- Reduced motion ---------- */

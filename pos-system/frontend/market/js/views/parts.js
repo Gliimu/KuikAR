@@ -2,9 +2,9 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=34';
-import { icon } from '../icons.js?v=34';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=34';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=35';
+import { icon } from '../icons.js?v=35';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=35';
 
 export function listingCard(listing) {
     const photo = firstImage(listing);
@@ -82,9 +82,49 @@ const CAT_ICONS = {
 
 const catGlyph = slug => icon(CAT_ICONS[slug] || 'tag', { class: 'mk-ico-sm' });
 
+/* A department is too wide a door: a buyer looking for a phone charger should not have to read
+   fourteen listings in Phones and Gadgets to find it. The departments are rows in the database and
+   have no parent column, so these names are written here rather than stored — they are words the
+   board already searches for, and each one is a category plus that word in the search box. A
+   category a platform admin adds later simply gets no sub-list, which is the honest answer. */
+const SUB_CATEGORIES = {
+    'phones-gadgets': ['iPhones', 'Android phones', 'Tablets', 'Smartwatches', 'Chargers and cables'],
+    computers: ['Laptops', 'Desktops', 'Monitors', 'Printers and scanners', 'Hard drives and USB'],
+    'home-appliances': ['Refrigerators', 'Freezers', 'Washing machines', 'Air conditioners', 'Generators', 'Blenders and fans'],
+    'fashion-beauty': ['Shoes and sneakers', 'Bags and wallets', 'Wigs and extensions', 'Men\'s clothing', 'Children\'s wear'],
+    'food-drinks': ['Fresh produce', 'Cooking oil and staples', 'Drinks and beverages', 'Frozen foods', 'Snacks'],
+    'building-materials': ['Cement and sand', 'Tiles and flooring', 'Pipes and fittings', 'Electrical wires', 'Paints and finishes'],
+    'auto-transport': ['Cars', 'Motorcycles and tricycles', 'Tyres and rims', 'Batteries', 'Oils and fluids', 'Spare parts'],
+    'office-supplies': ['Chairs and desks', 'Printers and toner', 'Paper and files', 'Stationery'],
+    'farming-agriculture': ['Poultry', 'Fish and seafood', 'Goats and sheep', 'Feed and vaccines', 'Farm tools'],
+    industrial: ['Welding machines', 'Compressors and pumps', 'Metal and steel', 'Workshop tools'],
+    'health-medical': ['Medicine and supplements', 'First aid', 'Wheelchairs and crutches', 'Sanitary wear'],
+    'baby-kids': ['Diapers and wipes', 'Baby clothes', 'Cribs and cots', 'Toys', 'Strollers and carriers'],
+    services: ['Tailors and fashion designers', 'Plumbers', 'Electricians', 'Photographers', 'Movers', 'Cleaners', 'Mechanics'],
+    other: ['Odds and ends', 'Second-hand lots', 'Bulk and wholesale', 'Cartons and pallets']
+};
+
+const subLinks = slug => SUB_CATEGORIES[slug]
+    ?.map(name => `<a class="drawer-sub-link" href="/c/${esc(slug)}?q=${encodeURIComponent(name)}">${esc(name)}</a>`)
+    .join('') || '';
+
+/* The list opens three ways, because the panel is read on all three: a mouse hovering the row, a
+   keyboard reaching the sub-category switch, and a thumb that has neither and presses the switch. */
 export function drawer(categories, activeSlug) {
-    const row = (href, label, glyph = '', active = false) =>
-        `<a class="drawer-link${active ? ' is-active' : ''}" href="${href}">${glyph}${esc(label)}</a>`;
+    const item = ({ href, label, glyph, slug, active }) => {
+        const subs = subLinks(slug);
+        const link = `<a class="drawer-link${active ? ' is-active' : ''}" href="${href}">${glyph}<span>${esc(label)}</span></a>`;
+        if (!subs) return `<div class="drawer-item">${link}</div>`;
+        return `
+            <div class="drawer-item">
+                <div class="drawer-row">
+                    ${link}
+                    <button class="sub-toggle" type="button" data-sub-toggle aria-expanded="false"
+                            aria-label="Sub-categories in ${esc(label)}">${icon('chevron-down', { class: 'mk-ico-sm' })}</button>
+                </div>
+                <div class="drawer-sub">${subs}</div>
+            </div>`;
+    };
     return `
         <div class="drawer-scrim" data-drawer-close></div>
         <aside class="drawer" id="market-drawer" aria-label="Categories">
@@ -94,8 +134,11 @@ export function drawer(categories, activeSlug) {
                         aria-label="Close the category list">${icon('x')}</button>
             </div>
             <div class="drawer-list">
-                ${row('/', 'All listings', icon('layout-grid', { class: 'mk-ico-sm' }), !activeSlug)}
-                ${categories.map(cat => row(`/c/${esc(cat.slug)}`, cat.name, catGlyph(cat.slug), cat.slug === activeSlug)).join('')}
+                ${item({ href: '/', label: 'All listings', glyph: icon('layout-grid', { class: 'mk-ico-sm' }), slug: '', active: !activeSlug })}
+                ${categories.map(cat => item({
+                    href: `/c/${esc(cat.slug)}`, label: cat.name, glyph: catGlyph(cat.slug),
+                    slug: cat.slug, active: cat.slug === activeSlug
+                })).join('')}
             </div>
         </aside>`;
 }
@@ -146,50 +189,91 @@ export function accountMenu(vendor) {
             </div>
             <div class="acct-foot">
                 <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}${esc(chosen)} · English · ${esc(CURRENCIES.find(c => c.code === getCurrency()).symbol)}</span>
-                <button class="btn btn-sm" type="button" data-region-toggle>${icon('settings', { class: 'mk-ico-sm' })}Region and language</button>
+                <button class="btn btn-sm" type="button" data-region-toggle>${icon('filter', { class: 'mk-ico-sm' })}Filters, region and money</button>
             </div>
             ${vendor ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
         </div>`;
 }
 
-/* Temu's panel, kept to what this board can actually honour: one country, the part of it
-   you want to see, one language today, and a money to read prices in. A search box is
-   offered for the states because thirty-seven names do not fit in a column, and because a
-   buyer from Borno types "Borno" rather than hunting. */
+/* Temu's panel, kept to what this board can actually honour. It is the filter sheet now, and the
+   only place a buyer narrows the board: kind, area, price and order sit above the money and language
+   choices so that one button answers "change what I am shown". A search box is offered for the states
+   because thirty-seven names do not fit in a column, and because a buyer from Borno types "Borno"
+   rather than hunting. Every choice is written into the address by main.js, so a filtered board is
+   still a link that can be sent to somebody. */
+const KINDS = [
+    ['', 'Goods and services', 'layout-grid'],
+    ['goods', 'Goods only', 'box'],
+    ['service', 'Services only', 'wrench']
+];
+
+const SORTS = [
+    ['newest', 'Newest first', 'clock'],
+    ['price_low', 'Price: low to high', 'arrow-left'],
+    ['price_high', 'Price: high to low', 'arrow-up-right']
+];
+
 export function regionSheet() {
-    const region = getRegion();
+    const params = new URLSearchParams(window.location.search);
+    // The page you are looking at wins over the saved area, so the sheet never shows a choice
+    // the board is not honouring.
+    const region = params.get('state') || getRegion();
+    const kind = params.get('kind') || '';
+    const max = params.get('max') || '';
+    const sort = params.get('sort') || 'newest';
     const currency = getCurrency();
+    const active = !!region || !!kind || !!max || sort !== 'newest';
+
     const stateRow = name => `
         <button class="state-row${name === region ? ' is-on' : ''}" type="button"
-                data-region-state="${esc(name)}">${icon('map-pin', { class: 'mk-ico-sm' })}<span>${esc(name)}</span></button>`;
+                data-param="state" data-value="${esc(name)}">${icon('map-pin', { class: 'mk-ico-sm' })}<span>${esc(name)}</span></button>`;
+    const pick = (key, value, label, glyph, isOn) => `
+        <button class="state-row${isOn ? ' is-on' : ''}" type="button"
+                data-param="${key}" data-value="${esc(value)}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></button>`;
     const moneyRow = ({ code, symbol, name }) => `
         <button class="money-row${code === currency ? ' is-on' : ''}" type="button"
                 data-region-currency="${code}"><span class="money-sym">${esc(symbol)}</span><span>${esc(name)}</span></button>`;
     return `
         <div class="sheet-scrim" data-region-close></div>
-        <aside class="sheet" id="market-region" aria-label="Region and language">
+        <aside class="sheet" id="market-region" aria-label="Filters, region and language">
             <div class="sheet-head">
-                <p class="sheet-title">Region and language</p>
+                <p class="sheet-title">Filter the board</p>
                 <button class="icon-btn sheet-close" type="button" data-region-close
-                        aria-label="Close region settings">${icon('x')}</button>
+                        aria-label="Close the filters">${icon('x')}</button>
             </div>
             <div class="sheet-body">
                 <section class="sheet-sec">
-                    <p class="sheet-label">Country and region</p>
-                    <p class="sheet-static">${icon('globe', { class: 'mk-ico-sm' })}Nigeria</p>
-                    <p class="sheet-note">Every shop on this board is in Nigeria, so there is nothing to change here yet.</p>
+                    <p class="sheet-label">What you are looking for</p>
+                    <div class="pick-list">
+                        ${KINDS.map(([value, label, glyph]) =>
+        pick('kind', value, label, glyph, kind === value)).join('')}
+                    </div>
                 </section>
                 <section class="sheet-sec">
                     <p class="sheet-label">Show listings from</p>
+                    <p class="sheet-static">${icon('globe', { class: 'mk-ico-sm' })}Nigeria — every shop on this board is here</p>
                     <label class="state-search">
                         ${icon('search', { class: 'mk-ico-sm' })}
                         <input class="input" type="search" placeholder="Search a state" aria-label="Search the state list"
                             data-state-filter autocomplete="off">
                     </label>
                     <div class="state-list" data-state-list>
-                        <button class="state-row${region ? '' : ' is-on'}" type="button"
-                                data-region-state="">${icon('layout-grid', { class: 'mk-ico-sm' })}<span>All Nigeria</span></button>
+                        ${pick('state', '', 'All Nigeria', 'layout-grid', !region)}
                         ${NIGERIAN_STATES.map(stateRow).join('')}
+                    </div>
+                </section>
+                <section class="sheet-sec">
+                    <p class="sheet-label">Highest price</p>
+                    <input class="input" type="number" min="0" step="500" placeholder="No limit"
+                        value="${esc(max)}" aria-label="Maximum price in naira" data-region-max>
+                    <p class="sheet-note">A limit hides anything priced above it. A shop that wrote
+                        "price on request" gave no number, so it is hidden by a limit rather than guessed at.</p>
+                </section>
+                <section class="sheet-sec">
+                    <p class="sheet-label">Order the listings by</p>
+                    <div class="pick-list">
+                        ${SORTS.map(([value, label, glyph]) =>
+        pick('sort', value === 'newest' ? '' : value, label, glyph, sort === value)).join('')}
                     </div>
                 </section>
                 <section class="sheet-sec">
@@ -209,6 +293,12 @@ export function regionSheet() {
                                 : 'That rate could not be fetched, so prices are back in naira.'}
                     </p>
                 </section>
+            </div>
+            <div class="sheet-foot">
+                ${active
+                    ? '<button class="btn btn-sm btn-ghost" type="button" data-clear-filters>Clear all filters</button>'
+                    : '<span class="sheet-note">Nothing is filtered right now.</span>'}
+                <button class="btn btn-sm btn-primary" type="button" data-region-done>Show listings</button>
             </div>
         </aside>`;
 }

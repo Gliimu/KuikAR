@@ -1,15 +1,15 @@
 // pages.js
 // Renders the admin-editable content pages (terms, privacy, support, blog,
 // training and any page added from the admin console).
-import { state } from '../state.js?v=34';
-import { getSidebar } from '../layouts/sidebar.js?v=34';
-import { getTopbar } from '../layouts/topbar.js?v=34';
-import { getFooter } from '../layouts/footer.js?v=34';
-import { supabase } from '../config/supabaseClient.js?v=34';
-import { showModal } from '../utils/modal.js?v=34';
-import { cached } from '../utils/cache.js?v=34';
+import { state } from '../state.js?v=35';
+import { getSidebar } from '../layouts/sidebar.js?v=35';
+import { getTopbar } from '../layouts/topbar.js?v=35';
+import { getFooter } from '../layouts/footer.js?v=35';
+import { supabase } from '../config/supabaseClient.js?v=35';
+import { showModal } from '../utils/modal.js?v=35';
+import { cached } from '../utils/cache.js?v=35';
 
-import { BACKEND_URL } from '../config/backend.js?v=34';
+import { BACKEND_URL } from '../config/backend.js?v=35';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
