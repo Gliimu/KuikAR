@@ -4,14 +4,15 @@
    one corner. This is a board of other people's goods, and a buyer scanning forty
    listings needs the furniture to disappear — so the vocabulary here is a hairline
    rule, one accent, generous white space and a serif only where a thing is being
-   named or priced. No shadows, no gradients, no glass, no grain.
+   named or priced. No shadows, no gradients, no grain.
 
    Self-contained on purpose: it does not import landing.css or the app's css/, so
    a redesign of either cannot break a shop page.
 
-   The one place the board is allowed to speak for itself is the bar across the top,
-   which wears the landing page's amber — see the --head-* tokens. Everywhere else the
-   rule holds: a hairline, one accent, and no colour that is not carrying a meaning. */
+   The one place the board is allowed to speak for itself is the bar across the top: the
+   house green, laid as translucent glass so the listings scroll behind it — see the
+   --head-* tokens. It is the only blurred surface on the page. Everywhere else the rule
+   holds: a hairline, one accent, and no colour that is not carrying a meaning. */
 
 :root {
     /* ---- Paper: the only surfaces are white and one warm tint ---- */
@@ -42,19 +43,28 @@
        teal used at night, where white-on-green fails contrast ---- */
     --on-accent: #ffffff;
 
-    /* ---- The bar: the one surface on this board that wears a colour of its own —
-       the landing page's amber. Konga fills its bar with a hue and keeps everything on
-       it a single second colour, and that is the shape copied here. What is *not*
-       copied is white text: #f5a623 against white is 2.03:1, so the content is ink and
-       the amber stays bright, which is how the logo itself pairs the two. ---- */
-    --head-bg: #f5a623;
-    --head-ink: #191d1c;
-    --head-ink-2: #4a3a12;
-    --head-wash: rgba(25, 29, 28, 0.09);
-    --head-line: rgba(25, 29, 28, 0.18);
+    /* ---- The bar: the house green, laid over the board as glass rather than as a
+       band. Jiji runs a 56px bar with four things on it and keeps search out of it
+       altogether; 1688 spends its whole top on one large field. This takes the first
+       and puts the second behind an icon: the bar is thin, translucent, and the board
+       shows through it while it scrolls. --head-tint is that same green at full
+       strength — for the chevrons, for a browser that cannot blur, and for the
+       phone's own chrome. At 0.85 over pure white the composite is #32756c, which
+       still gives white labels 5.37:1, so the glass never costs legibility. ---- */
+    --head-tint: #0e5d52;
+    --head-bg: rgba(14, 93, 82, 0.85);
+    --head-blur: blur(16px) saturate(1.5);
+    --head-ink: #ffffff;
+    --head-ink-2: rgba(255, 255, 255, 0.86);
+    --head-wash: rgba(255, 255, 255, 0.14);
+    --head-line: rgba(255, 255, 255, 0.18);
     --head-field: #ffffff;
     --head-field-ink: #191d1c;
-    --head-field-line: rgba(25, 29, 28, 0.22);
+    --head-field-line: rgba(25, 29, 28, 0.18);
+    /* A chip on glass is cut *into* it, not laid on top: a white wash would lighten the
+       bar and steal contrast from the white word inside it, so the chip goes darker. */
+    --head-chip: rgba(6, 34, 30, 0.30);
+    --head-chip-2: rgba(6, 34, 30, 0.46);
 
     /* ---- The mark: a tile and a line, the pair turned over at night so the same
        drawing works on both papers without a second file ---- */
@@ -131,16 +141,20 @@
 
     --on-accent: #07211c;
 
-    /* The bar keeps its hue at night and loses its light: the same amber read at
-       dusk, deep enough that the board under it stays the quieter surface. */
-    --head-bg: #6b4d0d;
-    --head-ink: #f7f1e3;
-    --head-ink-2: #d8ceb6;
-    --head-wash: rgba(247, 241, 227, 0.11);
-    --head-line: rgba(247, 241, 227, 0.16);
+    /* The bar keeps its hue at night and loses its light: the same green read at dusk,
+       deep enough that the board under it stays the quieter surface. */
+    --head-tint: #0b3b34;
+    --head-bg: rgba(11, 59, 52, 0.85);
+    --head-blur: blur(16px) saturate(1.35);
+    --head-ink: #f2efe6;
+    --head-ink-2: rgba(242, 239, 230, 0.82);
+    --head-wash: rgba(242, 239, 230, 0.13);
+    --head-line: rgba(242, 239, 230, 0.18);
     --head-field: #171a19;
     --head-field-ink: #eceee9;
-    --head-field-line: rgba(247, 241, 227, 0.24);
+    --head-field-line: rgba(242, 239, 230, 0.24);
+    --head-chip: rgba(3, 20, 17, 0.42);
+    --head-chip-2: rgba(3, 20, 17, 0.58);
 
     --mark-fill: #000000;
     --mark-line: #ffffff;
@@ -260,10 +274,11 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* ---------- Top bar ---------- */
 
-/* Two zones, one row: the name and the panel switch at the left, the field and the
-   switches at the right. The bar is wider than the board under it; the field is what
-   makes it wrap on a phone, and the header's height is measured rather than guessed so
-   anything that hangs beneath it still lands in the right place. */
+/* One row, one height, and it is a thin one: the field is no longer in the bar, so the
+   row never needs a second line on a phone. The bar is wider than the board under it, and
+   its height is measured rather than guessed so anything that hangs beneath it still lands
+   in the right place. The blur is what makes it glass rather than a green band — listings
+   pass under it and come through as colour, not as detail. */
 .topbar {
     position: sticky;
     top: 0;
@@ -272,19 +287,26 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     margin: 0 auto;
     padding: 0 clamp(var(--gut), 4vw, 54px);
     background: var(--head-bg);
+    -webkit-backdrop-filter: var(--head-blur);
+    backdrop-filter: var(--head-blur);
     border-bottom: 1px solid var(--head-line);
     color: var(--head-ink);
 }
 
-/* The switch that opens the category panel comes first — the eye starts at the left
-   edge and that is where the panel arrives — then the name. Everything else is pushed to
-   the right, so the field sits with the controls it is used beside. */
+/* Where blur is unavailable, glass is not: the bar goes solid instead of turning into a
+   window with nothing behind it. */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .topbar, .head-search { background: var(--head-tint); }
+}
+
+/* The name comes first, then the panel switch beside it: the bar opens with who you are
+   looking at, and the categories are the second thing a buyer reaches for. */
 .head-row {
     display: flex;
     align-items: center;
     gap: clamp(10px, 2vw, 22px);
     min-height: 44px;
-    padding: 12px 0;
+    padding: 10px 0;
 }
 
 .drawer-btn { flex: none; }
@@ -294,6 +316,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     display: flex;
     align-items: center;
     gap: 4px;
+    margin-left: auto;
 }
 
 /* A shop called "Mama Nkechi Natural Hair & Beauty Supplies" is a link to a dashboard,
@@ -326,11 +349,11 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .mark-tile { fill: var(--mark-fill); stroke: var(--mark-line); }
 .mark-arrow { fill: none; stroke: var(--mark-line); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* A white tile on amber is two lights arguing, so in the bar the mark is knocked out
-   instead: an ink squircle with the chevrons left the colour of the bar itself. It is the
-   logo's own pairing turned over, and it needs no second drawing. */
+/* On the glass the mark is the logo rather than an inversion of it: a light tile with the
+   chevrons in the bar's own green. That works in both themes because --head-ink is the
+   lightest colour the bar owns — white by day, warm white at night. */
 .topbar .mark-tile { fill: var(--head-ink); stroke: var(--head-ink); }
-.topbar .mark-arrow { stroke: var(--head-bg); }
+.topbar .mark-arrow { stroke: var(--head-tint); }
 
 /* Search, lights, filters: controls, not destinations, so none of the three carries
    a frame or a word — the glyph and the colour alone say what each one is. */
@@ -360,28 +383,51 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .icon-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-3); }
 .icon-btn .mk-ico { width: 17px; height: 17px; }
 
-/* Teal on amber would be a third colour in a two-colour bar, so a switch here marks
-   itself with ink alone: quieter until you are on it, then solid, with the same wash
-   a hover feels like rather than a filled box. */
+/* No third colour in a glass bar: a switch marks itself with the lightest thing the bar
+   owns — quieter until you are on it, then solid on a wash. */
 .topbar .icon-btn { color: var(--head-ink-2); }
 
 .topbar .icon-btn:hover,
-.topbar .icon-btn[aria-expanded="true"] { color: var(--head-ink); background: var(--head-wash); }
+.topbar .icon-btn[aria-expanded="true"],
+.topbar .icon-btn[aria-pressed="true"] { color: var(--head-ink); background: var(--head-wash); }
 
-/* A marketplace you cannot search from its front page is a list. The field is always
-   there, capped so it stays a box rather than a banner, and the auto margin is what
-   carries it across to the switches. Its button sits inside the frame, so the pair
-   reads as one control rather than a box and a stray glyph. */
+/* A marketplace you cannot search is a list, but the field does not have to live in the bar
+   to be available. 1688 gives one field the whole top of its page; here the field takes the
+   whole bar when it is asked for and is nowhere until then. It is a sheet of the same glass,
+   laid over the row. It travels in from the left rather than the right even though the icon
+   sits on the right: a hidden box pushed a bar's width past the page still counts as content,
+   and the board would grow a sideways scrollbar for a field nobody can see. Overflow to the
+   left of a page is unreachable, so it costs nothing. */
 .head-search {
-    flex: 0 1 420px;
-    min-width: 0;
-    margin-left: auto;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 clamp(var(--gut), 4vw, 54px);
+    background: var(--head-bg);
+    -webkit-backdrop-filter: var(--head-blur);
+    backdrop-filter: var(--head-blur);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform var(--t), visibility 0s linear var(--t);
 }
 
+:root.show-search .head-search {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--t);
+}
+
+/* The field fills the sheet, its button sits inside the frame so the pair reads as one
+   control, and the close is outside it — a thing you dismiss, not a thing you submit. */
 .search-form {
     position: relative;
     display: block;
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
 }
 
 .search-go {
@@ -404,10 +450,11 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .search-go:hover { color: var(--accent); background: var(--accent-3); }
 .search-go .mk-ico { width: 17px; height: 17px; }
+.search-x { flex: none; }
 
-/* On the bar, controls keep the paper they use everywhere else — a field is a place you
-   type, and it stays that colour in both themes. Only the frame changes, since a rule
-   tuned for white paper all but vanishes on amber. */
+/* On the bar, the field keeps the paper it uses everywhere else — a place you type stays
+   that colour in both themes. Only the frame changes, since a rule tuned for white paper
+   all but disappears once it is laid on green. */
 .topbar .search-input {
     background: var(--head-field);
     color: var(--head-field-ink);
@@ -417,16 +464,19 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .topbar .search-input::placeholder { color: var(--ink-3); }
 .topbar .search-input:hover { border-color: var(--head-ink); }
 
-/* Sign in is the loudest thing the bar can hold, so it takes the same knockout as the
-   mark: ink behind, the bar's own amber through the word. A shop's own button stays a
-   paper chip and signing out stays a word, because neither is the point of the visit. */
+/* Sign in is the loudest thing the bar can hold, so it is the one solid light chip on it,
+   with the bar's own green through the word. A shop's button is a cut in the glass and
+   signing out is a word, because neither is the point of a buyer's visit. */
 .topbar .head-actions .btn {
-    background: var(--head-field);
-    border-color: var(--head-field-line);
-    color: var(--head-field-ink);
+    background: var(--head-chip);
+    border-color: var(--head-line);
+    color: var(--head-ink);
 }
 
-.topbar .head-actions .btn:hover { border-color: var(--head-ink); }
+.topbar .head-actions .btn:hover {
+    background: var(--head-chip-2);
+    border-color: var(--head-ink);
+}
 
 .topbar .head-actions .btn-ghost {
     background: none;
@@ -443,17 +493,17 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .topbar .head-actions .btn-primary {
     background: var(--head-ink);
     border-color: var(--head-ink);
-    color: var(--head-bg);
+    color: var(--head-tint);
 }
 
 .topbar .head-actions .btn-primary:hover {
     background: var(--head-ink-2);
     border-color: var(--head-ink-2);
-    color: var(--head-bg);
+    color: var(--head-tint);
 }
 
-/* A teal ring is invisible against amber where it matters most — the outline a keyboard
-   reader follows around the bar. */
+/* The bar's own green is what everything else on it is made of, so a focus ring has to be
+   the one colour that is not green: light, and it reads on every surface in the row. */
 .topbar :focus-visible { outline-color: var(--head-ink); }
 
 /* ---------- Fields ---------- */
@@ -1322,22 +1372,23 @@ select.input {
 @media (max-width: 900px) {
     .split { grid-template-columns: minmax(0, 1fr); }
     .head-row { gap: 10px; }
-    /* Below this width even a short account button crowds the field, so every word in
+    /* Below this width even a short account button crowds the row, so every word in
        the right-hand group goes and only the glyphs stay. */
     .head-actions .btn-label { display: none; }
     .head-actions .btn { width: 34px; padding: 0; }
+    /* The panel switch keeps its word above this line because "Categories" is a better
+       invitation than a glyph nobody knows; a phone bar has no room for both. */
+    .drawer-btn .btn-label { display: none; }
     /* Pinning a row beneath a bar that is itself the whole navigation on a phone
        spends half the screen on furniture. */
     .chips { position: static; }
 }
 
-/* Under 620 the field stops sharing its line: a search box 180px wide is not worth the
-   name it would have to be squeezed for, so the switch and the name keep the first row,
-   the controls stay at its right end, and the search takes the second row full width. */
+/* The row never wraps now: the field that used to force a second line lives behind an
+   icon and covers the bar instead of joining it, so one line of controls is all there is
+   at every width. */
 @media (max-width: 620px) {
-    .head-row { flex-wrap: wrap; }
-    .head-search { order: 4; flex: 1 0 100%; margin-left: 0; }
-    .head-actions { margin-left: auto; gap: 2px; }
+    .head-actions { gap: 2px; }
     .icon-btn { padding: 0 7px; }
     .brand { gap: 8px; font-size: var(--fs-15); }
     .mk-mark { width: 30px; height: 30px; }
@@ -1356,8 +1407,8 @@ select.input {
     .carousel-slide h2 { font-size: var(--fs-20); letter-spacing: 0; }
 }
 
-/* Four glyphs and a name share 420px, so the controls close ranks. The name keeps its
-   word: with the search on its own row there is room for it even at 320. */
+/* Name, panel switch, three glyphs: none of them may be given a second line, so at this
+   width the controls close ranks and the brand word shortens to nothing more than itself. */
 @media (max-width: 420px) {
     .head-actions { gap: 0; }
     .icon-btn,

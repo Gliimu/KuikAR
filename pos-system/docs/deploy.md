@@ -10,26 +10,42 @@ Two looks live in this folder, deliberately:
 - `pos-system/frontend/landing/` is the **claymorphism** marketing page at `kuikar.com` —
   soft, rounded, lit from one corner.
 - `pos-system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
-  one teal accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients, glass
-  or grain. The one coloured surface is the **top bar**, which wears the landing page's amber as
-  a solid band: the `--head-*` tokens (`--head-bg`, `--head-ink`, `--head-ink-2`, `--head-wash`,
-  `--head-line`, `--head-field`, `--head-field-ink`, `--head-field-line`) carry it, day being
-  `#f5a623` with **ink** content and night a deepened `#6b4d0d` with warm-white content. Ink and
-  not white on the bright amber is deliberate — white on `#f5a623` is 2.03:1 and fails contrast,
-  while ink on it is 8.40:1 — so the mark is knocked out as an ink tile with amber chevrons
-  (`.topbar .mark-tile` / `.topbar .mark-arrow`), the primary account button is an ink chip with
-  the bar's own amber for its word, and the search field and the shop chip keep their usual
-  `--head-field` paper. Nothing in the bar may use `--accent`: teal on amber is a third colour.
-  `home.html`'s `meta name=theme-color` and `setTheme()` publish `--head-bg`, read from the token
-  rather than repeated, so a phone's address bar matches the header in both modes.
+  one teal accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients
+  or grain. The one coloured surface is the **top bar**, which wears the house green as
+  **translucent glass**: `--head-bg` is `rgba(14, 93, 82, .85)` under
+  `backdrop-filter: blur(16px) saturate(1.5)`, so the board scrolls away behind it, and an
+  `@supports` block drops both the bar and the search sheet to the opaque `--head-tint` where a
+  browser cannot blur. The `--head-*` tokens (`--head-tint`, `--head-bg`, `--head-blur`,
+  `--head-ink`, `--head-ink-2`, `--head-wash`, `--head-line`, `--head-field`,
+  `--head-field-ink`, `--head-field-line`, `--head-chip`, `--head-chip-2`) carry it, day being
+  `#0e5d52` with **white** content and night a deeper `#0b3b34` with warm-white content. White
+  is affordable on green where it never was on amber: `#0e5d52` at 0.85 over paper composites to
+  `#32756c`, which still gives white labels **5.37:1** (7.76:1 solid), while the same glass over
+  `#f5a623` scored 2.03:1 and failed. A chip knocked into the glass is **darker** than the bar
+  (`--head-chip`) rather than a white wash, because lightening the surface steals contrast from
+  the white word inside it; only `Sign in` is a solid light chip with the bar's green through its
+  letters. The mark keeps its shape — a light tile with `--head-tint` chevrons
+  (`.topbar .mark-tile` / `.topbar .mark-arrow`) — and no control in the bar introduces a third
+  colour, so none of them uses `--accent`. `home.html`'s `meta name=theme-color` and `setTheme()`
+  publish `--head-tint`, read from the token rather than repeated: a phone's own chrome cannot be
+  translucent, so it takes the opaque version of the same green.
   Source Serif 4 sets headings and prices; the interface itself runs on the system
   sans stack. It also has a **night mode**: the moon/sun button in the bar writes `data-theme` on
   `<html>`, and `market.css` answers with a second set of the same colour tokens. Because of that,
   **every colour in `market.css` must be a `var(--…)`** — one hard-coded hex and the style is
   wrong in one of the two modes. `home.html` sets the theme from storage in a small inline script
   before the stylesheet loads, so a night reader never sees a white flash. The bar reads, left to
-  right: **categories drawer button, mark + "Kuikar", search field, theme toggle, account**. The
-  categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`, painted
+  right: **mark + "Kuikar", categories drawer button, then search / theme / account** — one line at
+  every width, because the search no longer takes room in it. `[data-search-toggle]` puts
+  `show-search` on `<html>` and a second sheet of the same glass (`.head-search`, absolutely
+  positioned over the row) slides across, focusing the box and selecting whatever term the address
+  already carries; the icon keeps `aria-pressed` while a query is live, since the page itself prints
+  "Results for …". Escape steps the caret out of the box first and hides the sheet only on the
+  second press, a click outside the bar closes it, `/` opens it from anywhere, and `render()` always
+  closes it. Opening one of the two overlays puts the other away. The sheet travels in from the
+  left deliberately: a hidden box pushed a bar's width past the page still counts as content, and
+  the board would grow a sideways scrollbar for a field nobody can see.
+  The categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`, painted
   into `document.body` so a route change repaints rather than rebuilds it, opened by the class
   `show-drawer` on `<html>`), and outside the bar the brand mark is inline SVG coloured only by
   `--mark-fill` and `--mark-line`, so it turns over to a black tile with a white line at night.

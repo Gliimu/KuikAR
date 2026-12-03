@@ -5,21 +5,21 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=31';
-import { getCategories } from './api.js?v=31';
-import { esc } from './format.js?v=31';
-import { icon } from './icons.js?v=31';
-import { renderHome } from './views/home.js?v=31';
-import { renderResults } from './views/results.js?v=31';
-import { renderListing } from './views/listing.js?v=31';
-import { renderShop } from './views/shop.js?v=31';
-import { renderApply } from './views/apply.js?v=31';
-import { renderSignIn } from './views/sign-in.js?v=31';
-import { renderDashboard } from './views/dashboard.js?v=31';
-import { renderEnquiries } from './views/enquiries.js?v=31';
-import { renderShopDetails } from './views/shop-details.js?v=31';
-import { renderListingForm } from './views/listing-form.js?v=31';
-import { drawer } from './views/parts.js?v=31';
+import { currentVendor, signOut } from './session.js?v=32';
+import { getCategories } from './api.js?v=32';
+import { esc } from './format.js?v=32';
+import { icon } from './icons.js?v=32';
+import { renderHome } from './views/home.js?v=32';
+import { renderResults } from './views/results.js?v=32';
+import { renderListing } from './views/listing.js?v=32';
+import { renderShop } from './views/shop.js?v=32';
+import { renderApply } from './views/apply.js?v=32';
+import { renderSignIn } from './views/sign-in.js?v=32';
+import { renderDashboard } from './views/dashboard.js?v=32';
+import { renderEnquiries } from './views/enquiries.js?v=32';
+import { renderShopDetails } from './views/shop-details.js?v=32';
+import { renderListingForm } from './views/listing-form.js?v=32';
+import { drawer } from './views/parts.js?v=32';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -44,6 +44,11 @@ const root = document.getElementById('market-root');
 // route; the panel itself sits outside #market-root and is repainted, not rebuilt.
 const DRAWER_CLASS = 'show-drawer';
 
+// Whether the search field is slid over the bar. Same reason for the same place: the bar
+// is rebuilt on every route, and a field a buyer is typing into must survive the repaint
+// that the "/" key, a click, or a route change can trigger around it.
+const SEARCH_CLASS = 'show-search';
+
 /* The brand mark, drawn here instead of loaded as a picture so it can take the two
    colours the theme sets: by day a white tile with a black line and black arrows, at
    night the same tile turned over to black with a white line. market/img/mark-*.svg is
@@ -62,11 +67,12 @@ function setTheme(theme, remember) {
     document.documentElement.dataset.theme = theme;
     const tint = document.querySelector('meta[name="theme-color"]');
     if (tint) {
-        // The phone's own chrome takes the header's colour, read from the token instead
-        // of repeated here, so an address bar can never disagree with the bar below it.
+        // The phone's own chrome takes the bar's green — the opaque version of it, since a
+        // translucent colour means nothing to an address bar. Read from the token rather
+        // than repeated here, so the two can never disagree about which green is meant.
         tint.setAttribute('content',
-            getComputedStyle(document.documentElement).getPropertyValue('--head-bg').trim()
-            || (theme === 'dark' ? '#6b4d0d' : '#f5a623'));
+            getComputedStyle(document.documentElement).getPropertyValue('--head-tint').trim()
+            || (theme === 'dark' ? '#0b3b34' : '#0e5d52'));
     }
     // The tab icon is the same mark as the one in the bar, so it follows the board
     // rather than the operating system — a night reader never gets a white tile.
@@ -159,6 +165,29 @@ function setDrawer(open, restoreFocus = false) {
     }
 }
 
+// The field is not in the bar until it is asked for, so opening it moves focus rather than
+// moving the layout: the sheet covers the row it slides over, and the caret lands on the
+// term that is already there, selected, ready to be typed over.
+let searchReturn = null;
+
+function setSearch(open, restoreFocus = false) {
+    document.documentElement.classList.toggle(SEARCH_CLASS, open);
+    const btn = root.querySelector('[data-search-toggle]');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+    if (open) {
+        searchReturn = document.activeElement;
+        const box = root.querySelector('.search-input');
+        box?.focus();
+        box?.select();
+    } else if (restoreFocus) {
+        const back = searchReturn && searchReturn !== document.body && searchReturn.isConnected
+            ? searchReturn
+            : btn;
+        back?.focus();
+        searchReturn = null;
+    }
+}
+
 // The glyph is the mode you are in, so the button never has to be read to be
 // understood: a sun means the board is currently dark.
 const themeGlyph = theme => (theme === 'dark' ? 'sun' : 'moon');
@@ -179,36 +208,48 @@ function header(vendor) {
 
     const current = document.documentElement.dataset.theme || 'light';
     const drawerOn = document.documentElement.classList.contains(DRAWER_CLASS);
+    const searchOn = document.documentElement.classList.contains(SEARCH_CLASS);
     // The term stays in the box, so a search result page still shows what was
     // searched for rather than an empty field over filtered results.
     const term = new URLSearchParams(window.location.search).get('q') || '';
 
-    // The departments now live in a panel that slides off the left edge, so the button
-    // that opens it is the first thing in the bar — before the name, where the eye
-    // starts — and it is on every page, because a listing is one tap from its category.
+    // The departments live in a panel that slides off the left edge, and it sits next to the
+    // name rather than leading the bar: who you are looking at comes first, what it sells
+    // second. Jiji keeps its bar to four things; so does this.
     const drawerBtn = `<button class="icon-btn drawer-btn" type="button" data-drawer-toggle
                 aria-expanded="${drawerOn}" aria-controls="market-drawer"
-                aria-label="Categories">${icon('drawer')}</button>`;
+                aria-label="Categories">${icon('drawer')}<span class="btn-label">Categories</span></button>`;
+
+    // Search is an icon until it is a field. A query already in the address marks the icon
+    // as holding something — the words themselves stay on the page, where the results heading
+    // says them — so the bar never has to be open to show what you are looking at.
+    const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
+                aria-expanded="${searchOn}" aria-controls="market-search"${term ? ' aria-pressed="true"' : ''}
+                aria-label="${term ? `Search the marketplace, currently “${esc(term)}”` : 'Search the marketplace'}"
+                ${term ? `title="${esc(term)}"` : ''}>${icon('search')}</button>`;
 
     return `
         <header class="topbar">
             <div class="head-row">
-                ${drawerBtn}
                 <a class="brand" href="/" aria-label="Kuikar">
                     ${mark()}<span>Kuikar</span>
                 </a>
-                <div class="head-search">
-                    <form class="search-form" id="market-search" action="/search" method="get">
-                        <input class="search-input" type="search" name="q" value="${esc(term)}"
-                            placeholder="What are you looking for?" aria-label="Search the marketplace">
-                        <button class="search-go" type="submit" aria-label="Search">${icon('search')}</button>
-                    </form>
-                </div>
+                ${drawerBtn}
                 <div class="head-actions">
+                    ${searchBtn}
                     <button class="icon-btn" type="button" data-theme-toggle
                         aria-label="${themeLabel(current)}">${icon(themeGlyph(current))}</button>
                     ${account}
                 </div>
+            </div>
+            <div class="head-search">
+                <form class="search-form" id="market-search" action="/search" method="get">
+                    <input class="search-input" type="search" name="q" value="${esc(term)}"
+                        placeholder="What are you looking for?" aria-label="Search the marketplace">
+                    <button class="search-go" type="submit" aria-label="Search">${icon('search')}</button>
+                </form>
+                <button class="icon-btn search-x" type="button" data-search-close
+                    aria-label="Close search">${icon('x')}</button>
             </div>
         </header>`;
 }
@@ -259,7 +300,7 @@ function statusGate(vendor) {
 
 function notFound() {
     return noticePage('Nothing at this address',
-        'The page you asked for is not part of the marketplace. Use the search box at the top of the page to find a listing, or start from the front page.',
+        'The page you asked for is not part of the marketplace. Use the search icon in the bar to find a listing, or start from the front page.',
         '<a class="btn btn-primary" href="/">Front page</a>');
 }
 
@@ -267,8 +308,10 @@ async function render() {
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     const matched = ROUTES.map(entry => [entry[0].exec(path), entry[1]]).find(pair => pair[0]);
     // A panel left open over the page you have just left is covering the new one, so
-    // every navigation puts it away before the bar is rebuilt.
+    // every navigation puts it away before the bar is rebuilt. The search sheet goes with
+    // it: the term it held is now in the address and printed in the page heading.
     setDrawer(false);
+    setSearch(false);
     const categorySlug = /^\/c\/([a-z0-9-]+)$/.exec(path)?.[1] || '';
 
     let vendor = null;
@@ -365,12 +408,33 @@ document.addEventListener('submit', event => {
 document.addEventListener('click', event => {
     const toggle = event.target.closest('[data-drawer-toggle]');
     if (toggle) {
-        setDrawer(!document.documentElement.classList.contains(DRAWER_CLASS));
+        const open = !document.documentElement.classList.contains(DRAWER_CLASS);
+        // Two overlays at once is one too many: the panel would sit over the field the
+        // buyer was typing into, so calling one door puts the other away first.
+        if (open) setSearch(false);
+        setDrawer(open);
         return;
     }
     if (event.target.closest('[data-drawer-close]')) {
         setDrawer(false, true);
         return;
+    }
+    const search = event.target.closest('[data-search-toggle]');
+    if (search) {
+        const open = !document.documentElement.classList.contains(SEARCH_CLASS);
+        if (open) setDrawer(false);
+        setSearch(open);
+        return;
+    }
+    if (event.target.closest('[data-search-close]')) {
+        setSearch(false, true);
+        return;
+    }
+    // The sheet covers the bar instead of dimming the board behind it, so nothing tells a
+    // buyer the page is still reachable. A click out there is the request to put it away.
+    if (document.documentElement.classList.contains(SEARCH_CLASS)
+        && !event.target.closest('.topbar')) {
+        setSearch(false);
     }
     const theme = event.target.closest('[data-theme-toggle]');
     if (!theme) return;
@@ -382,26 +446,34 @@ document.addEventListener('click', event => {
 
 window.addEventListener('popstate', render);
 
-// "/" lands the caret in the search box from anywhere, the way every other board the
-// buyer already uses behaves. Typing in a field must not steal the key, so the target
-// is checked. Escape answers the biggest thing on the screen first: an open panel goes
-// away, and only then does the caret step out of the box without clearing what was typed.
+// "/" brings up the search field from anywhere, the way every other board the buyer
+// already uses behaves — and, since the field is not on the page until asked for, the key
+// opens it and drops the caret in. Typing in a field must not steal the key, so the target
+// is checked. Escape answers the smallest thing first: the caret steps out of the box
+// without hiding the words in it, then the field goes, then the panel.
 document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && document.documentElement.classList.contains(DRAWER_CLASS)) {
-        setDrawer(false, true);
-        return;
-    }
     const box = root.querySelector('.search-input');
-    if (!box) return;
-    if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        const el = document.activeElement;
-        if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
-        event.preventDefault();
-        box.focus();
-        box.select();
-        return;
+    const onSearch = box && document.activeElement === box;
+    if (event.key === 'Escape') {
+        if (onSearch) {
+            box.blur();
+            return;
+        }
+        if (document.documentElement.classList.contains(SEARCH_CLASS)) {
+            setSearch(false, true);
+            return;
+        }
+        if (document.documentElement.classList.contains(DRAWER_CLASS)) {
+            setDrawer(false, true);
+            return;
+        }
     }
-    if (event.key === 'Escape' && document.activeElement === box) box.blur();
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    const el = document.activeElement;
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    event.preventDefault();
+    setDrawer(false);
+    setSearch(true);
 });
 
 render();
