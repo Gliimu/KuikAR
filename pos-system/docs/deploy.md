@@ -64,13 +64,11 @@ reference inside the page is root-absolute, so it renders correctly at the bare 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.
 
-`shop.kuikar.com` is the marketplace (`pos-system/frontend/market/home.html`). The code is
-ready and `worker.js` recognises the hostname, but the hostname is **not attached yet** — that
-custom-domain click is still to be made. Until it is, the marketplace only runs locally: the
-Worker serves `index.html` (the business app) for the unrecognised host. Same trick as the
-landing page: every extensionless path gets the `/market/home` shell, and a path with a file
-extension goes to the asset layer, which is how `/market/market.css` and `/market/js/*.js`
-load. Marketplace routes never contain a dot, so the rule cannot swallow one.
+`shop.kuikar.com` is the marketplace (`pos-system/frontend/market/home.html`), attached
+2026-12-03 and verified: every extensionless route answers the shell and every file answers its
+own content type. Same trick as the landing page: every extensionless path gets the `/market/home`
+shell, and a path with a file extension goes to the asset layer, which is how `/market/market.css`
+and `/market/js/*.js` load. Marketplace routes never contain a dot, so the rule cannot swallow one.
 
 Because `run_worker_first` is on, **every** request now runs the Worker before the files are
 served — including each CSS, JS and image fetch. The Workers free plan covers 100,000 requests

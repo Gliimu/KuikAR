@@ -328,26 +328,6 @@ select.input {
 
 .steps li + li { margin-top: 2px; }
 
-.search-hint {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 7px 0 0;
-    font-size: var(--fs-12);
-    color: var(--ink-3);
-}
-
-.search-hint kbd {
-    font-family: var(--font-ui);
-    font-size: var(--fs-12);
-    font-weight: 600;
-    padding: 0 5px;
-    border: 1px solid var(--rule-2);
-    border-radius: var(--r);
-    background: var(--paper-2);
-    color: var(--ink-2);
-}
-
 /* ---------- Page frame ---------- */
 
 .wrap { max-width: var(--page-max); margin: 0 auto; padding: 22px var(--gut) 64px; }
@@ -892,7 +872,6 @@ select.input {
     .grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 22px 12px; }
     .card { padding: 16px; }
     .filters { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-    .search-hint { display: none; }
     .row-actions { width: 100%; }
 }
 

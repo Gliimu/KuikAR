@@ -1,9 +1,9 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=22';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=22';
-import { icon } from '../icons.js?v=22';
+import { browseListings } from '../api.js?v=23';
+import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=23';
+import { icon } from '../icons.js?v=23';
 
 export async function renderHome(page, { categories }) {
     page.innerHTML = `

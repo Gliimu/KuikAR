@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=22';
-import { getCategories } from './api.js?v=22';
-import { esc } from './format.js?v=22';
-import { icon } from './icons.js?v=22';
-import { renderHome } from './views/home.js?v=22';
-import { renderResults } from './views/results.js?v=22';
-import { renderListing } from './views/listing.js?v=22';
-import { renderShop } from './views/shop.js?v=22';
-import { renderApply } from './views/apply.js?v=22';
-import { renderSignIn } from './views/sign-in.js?v=22';
-import { renderDashboard } from './views/dashboard.js?v=22';
-import { renderEnquiries } from './views/enquiries.js?v=22';
-import { renderShopDetails } from './views/shop-details.js?v=22';
-import { renderListingForm } from './views/listing-form.js?v=22';
+import { currentVendor, signOut } from './session.js?v=23';
+import { getCategories } from './api.js?v=23';
+import { esc } from './format.js?v=23';
+import { icon } from './icons.js?v=23';
+import { renderHome } from './views/home.js?v=23';
+import { renderResults } from './views/results.js?v=23';
+import { renderListing } from './views/listing.js?v=23';
+import { renderShop } from './views/shop.js?v=23';
+import { renderApply } from './views/apply.js?v=23';
+import { renderSignIn } from './views/sign-in.js?v=23';
+import { renderDashboard } from './views/dashboard.js?v=23';
+import { renderEnquiries } from './views/enquiries.js?v=23';
+import { renderShopDetails } from './views/shop-details.js?v=23';
+import { renderListingForm } from './views/listing-form.js?v=23';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -56,7 +56,7 @@ function header(vendor) {
     return `
         <header class="topbar">
             <a class="brand" href="/">
-                <img src="/assets/logo.png?v=22" alt="" width="38" height="38">
+                <img src="/assets/logo.png?v=23" alt="" width="38" height="38">
                 <span>Kuikar<span class="brand-tag">Marketplace</span></span>
             </a>
             <div class="top-search">
@@ -65,8 +65,6 @@ function header(vendor) {
                         aria-label="Search the marketplace">
                     <button class="btn btn-sm btn-teal" type="submit">${icon('search', { class: 'mk-ico-sm' })}Search</button>
                 </form>
-                <p class="search-hint" aria-hidden="true">${icon('search', { class: 'mk-ico-sm' })}Press
-                    <kbd>/</kbd> to search from anywhere</p>
             </div>
             <nav class="top-actions">${account}</nav>
         </header>`;
