@@ -233,64 +233,53 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     border-bottom: 1px solid var(--rule);
 }
 
-/* The two control groups hold the ends and the masthead is placed on the middle of
-   the row instead of being squeezed between them: in normal flow the name drifts
-   left by half the difference in width of the two sides, which on a phone is
-   noticeable. Out of flow it sits where the eye expects it. */
+/* Name on the left, search in the middle, switches on the right — the arrangement a
+   shopper meets on every board they already use. The field takes the room the two ends
+   leave and caps itself, so it sits centrally without being pinned there. */
 .head-row {
-    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: clamp(10px, 2vw, 22px);
     min-height: 44px;
     padding: 12px 0;
 }
 
 .head-actions {
+    flex: 1 1 0;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 4px;
 }
 
 /* A shop called "Mama Nkechi Natural Hair & Beauty Supplies" is a link to a
-   dashboard, not a headline, so the name is clipped rather than allowed to shove
-   the masthead off the middle of the bar. */
+   dashboard, not a headline, so the name is clipped rather than allowed to squeeze
+   the search field out of the middle. */
 .head-actions .btn { max-width: 11rem; }
 .head-actions .btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .filters-btn { flex: none; }
 
+/* Capitals, sized to sit beside the mark rather to headline the bar. The last three
+   letters wear the brand teal, which is what tells the two halves of the name apart.
+   The two ends take the same share of the row, which is what puts the field on the
+   true middle rather than on the middle of whatever is left over. */
 .brand {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    flex: 1 1 0;
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     font-family: var(--font-display);
-    font-size: var(--fs-20);
+    font-size: var(--fs-17);
     font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.1;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
 }
 
 .brand:hover { text-decoration: none; }
 .brand img { border-radius: var(--r-sm); }
-
-/* The name is split where the product is: Kui over kAR. Both lines carry the same
-   size and the second wears the brand teal, so the stack reads as one lockup rather
-   than a word that ran out of room on the bar. */
-.brand > span {
-    display: block;
-    line-height: 1.02;
-}
-
-.brand-tail {
-    display: block;
-    color: var(--accent);
-}
+.brand-tail { color: var(--accent); }
 
 /* Search, lights, filters: controls, not destinations, so none of the three carries
    a frame or a word — the glyph and the colour alone say what each one is. */
@@ -320,14 +309,22 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .icon-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-3); }
 .icon-btn .mk-ico { width: 17px; height: 17px; }
 
-/* The field only exists while it is being used. It opens onto a shelf under the
-   row, centred like the masthead above it, and nothing slides. */
-.head-search { display: none; padding: 0 0 14px; }
-.topbar.is-search .head-search { display: block; }
-.topbar.is-search .search-form { max-width: 620px; margin: 0 auto; }
+/* A marketplace you cannot search from its front page is a list. The field is the
+   middle column, so it is always there, and its button sits inside the frame so the
+   pair reads as one control rather than a box and a stray glyph. */
+.head-search {
+    flex: 0 1 620px;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+}
 
-/* The field carries its own button, so the shelf reads as one control. */
-.search-form { position: relative; display: block; }
+.search-form {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 620px;
+}
 
 .search-go {
     position: absolute;
@@ -1112,17 +1109,38 @@ select.input {
 
 /* ---------- Narrow screens ---------- */
 
+/* A vendor's shop name is the widest thing in the bar, and every pixel of it past the
+   masthead pulls the search field off the middle — 110px of drift at laptop width. So
+   the shop and sign-out buttons keep their glyph here, which is what keeps the two ends
+   even; the tooltip and the accessible name still say the words. Sign in keeps its,
+   because a first-time buyer has nothing else to go on. */
+@media (max-width: 1500px) {
+    .head-actions .btn:not(.btn-primary) .btn-label { display: none; }
+    .head-actions .btn:not(.btn-primary) { width: 34px; padding: 0; }
+}
+
 @media (max-width: 900px) {
     .split { grid-template-columns: minmax(0, 1fr); }
-    .head-row { gap: 8px; }
-    /* Below this width a shop's full name and the masthead cannot both hold the
-       bar, so the account buttons keep their glyph and give up the word — which the
-       tooltip and the accessible name still say. */
+    .head-row { gap: 10px; }
+    /* Below this width even a short account button crowds the field, so every word in
+       the right-hand group goes and only the glyphs stay. */
     .head-actions .btn-label { display: none; }
     .head-actions .btn { width: 34px; padding: 0; }
-    /* The bar stays on one row at every width now, but pinning the tabs beneath it
+    /* The bar stays on one row down to 620px, but pinning the tabs beneath it
        would still spend half a phone screen on furniture. */
     .chips { position: static; }
+}
+
+/* Under 620 the field stops sharing its line: a search box 180px wide is not worth
+   the name it would have to be squeezed for, so the name and the switches keep the
+   first row and the search gets the second, full width. */
+@media (max-width: 620px) {
+    .head-row { flex-wrap: wrap; justify-content: space-between; }
+    .head-search { order: 3; flex: 1 0 100%; }
+    .head-actions { gap: 2px; }
+    .icon-btn { padding: 0 7px; }
+    .brand { gap: 8px; font-size: var(--fs-15); }
+    .brand img { width: 30px; height: 30px; }
 }
 
 @media (max-width: 560px) {
@@ -1134,29 +1152,15 @@ select.input {
     .row-actions { width: 100%; }
     .carousel-slide { min-height: 190px; padding: 20px var(--gut) 54px; }
     .carousel-slide h2 { font-size: var(--fs-20); letter-spacing: 0; }
-    /* Three zones have to fit in 360px: the buttons close their padding and the
-       masthead shrinks with the row. Each control still says what it is, because
-       the word was never the only place that meaning lived. */
-    .head-actions { gap: 2px; }
-    .icon-btn { padding: 0 7px; }
-    .brand { gap: 8px; font-size: var(--fs-15); }
-    .brand img { width: 30px; height: 30px; }
 }
 
-/* Below 420 the row is out of room: four glyphs and a centred masthead have to share
-   420px, and a signed-in shop needs all four buttons, so the controls close ranks. */
+/* Four glyphs and a name share 420px, so the controls close ranks. The name keeps its
+   word: with the search on its own row there is room for it even at 320. */
 @media (max-width: 420px) {
     .head-actions { gap: 0; }
     .icon-btn,
     .filters-btn,
     .head-actions .btn { width: 30px; min-width: 30px; padding: 0; }
-}
-
-/* Two-line or not, the name is the last thing with room to live at 320, so the mark
-   holds the middle alone there and the word returns at 351. */
-@media (max-width: 350px) {
-    .brand { gap: 0; }
-    .brand > span { display: none; }
 }
 
 /* ---------- Reduced motion ---------- */

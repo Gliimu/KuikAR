@@ -1,9 +1,9 @@
 // signup.js
-import { setUser } from '../state.js?v=27';
-import { showModal } from '../utils/modal.js?v=27';
-import { supabase } from '../config/supabaseClient.js?v=27';
+import { setUser } from '../state.js?v=28';
+import { showModal } from '../utils/modal.js?v=28';
+import { supabase } from '../config/supabaseClient.js?v=28';
 
-import { BACKEND_URL } from '../config/backend.js?v=27';
+import { BACKEND_URL } from '../config/backend.js?v=28';
 
 export async function renderSignup(container) {
     let pricing = null;

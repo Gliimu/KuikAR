@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=27';
-import { getCategories } from './api.js?v=27';
-import { esc } from './format.js?v=27';
-import { icon } from './icons.js?v=27';
-import { renderHome } from './views/home.js?v=27';
-import { renderResults } from './views/results.js?v=27';
-import { renderListing } from './views/listing.js?v=27';
-import { renderShop } from './views/shop.js?v=27';
-import { renderApply } from './views/apply.js?v=27';
-import { renderSignIn } from './views/sign-in.js?v=27';
-import { renderDashboard } from './views/dashboard.js?v=27';
-import { renderEnquiries } from './views/enquiries.js?v=27';
-import { renderShopDetails } from './views/shop-details.js?v=27';
-import { renderListingForm } from './views/listing-form.js?v=27';
+import { currentVendor, signOut } from './session.js?v=28';
+import { getCategories } from './api.js?v=28';
+import { esc } from './format.js?v=28';
+import { icon } from './icons.js?v=28';
+import { renderHome } from './views/home.js?v=28';
+import { renderResults } from './views/results.js?v=28';
+import { renderListing } from './views/listing.js?v=28';
+import { renderShop } from './views/shop.js?v=28';
+import { renderApply } from './views/apply.js?v=28';
+import { renderSignIn } from './views/sign-in.js?v=28';
+import { renderDashboard } from './views/dashboard.js?v=28';
+import { renderEnquiries } from './views/enquiries.js?v=28';
+import { renderShopDetails } from './views/shop-details.js?v=28';
+import { renderListingForm } from './views/listing-form.js?v=28';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -66,8 +66,9 @@ function setTheme(theme, remember) {
 
 setTheme(document.documentElement.dataset.theme || 'light', false);
 
-// The sticky category strip hangs from --head-h, and the bar grows when a search
-// opens its shelf, so the number is measured rather than guessed.
+// The sticky category strip hangs from --head-h, and the bar grows to a second row
+// once the search field needs its own line, so the number is measured rather than
+// guessed.
 let headWatch = null;
 
 function measureHead() {
@@ -114,37 +115,35 @@ function header(vendor, hasTabs) {
     const term = new URLSearchParams(window.location.search).get('q') || '';
 
     // Only the board pages hang the tabs, so only they get the switch: a button
-    // that reveals nothing on a listing page is worse than no button. The funnel
-    // is the shape a shopper already reads as "narrow this down", and it cannot be
-    // mistaken for the four squares on the All tab.
+    // that reveals nothing on a listing page is worse than no button. Its glyph is
+    // the one the All tab already wears, because pressing it brings that row of tabs
+    // — the board itself — into view.
     const filters = hasTabs
         ? `<button class="icon-btn filters-btn" type="button" data-filters-toggle
                 aria-expanded="${filtersOn}" aria-controls="market-chips"
-                aria-label="Category tabs">${icon('filter')}</button>`
-        : '<span class="head-slot"></span>';
+                aria-label="Category tabs">${icon('layout-grid')}</button>`
+        : '';
 
     return `
         <header class="topbar">
             <div class="head-row">
-                ${filters}
                 <a class="brand" href="/" aria-label="Kuikar">
-                    <img src="/assets/logo.png?v=27" alt="" width="38" height="38">
+                    <img src="/assets/logo.png?v=28" alt="" width="38" height="38">
                     <span>Kui<span class="brand-tail">kAR</span></span>
                 </a>
+                <div class="head-search">
+                    <form class="search-form" id="market-search" action="/search" method="get">
+                        <input class="search-input" type="search" name="q" value="${esc(term)}"
+                            placeholder="What are you looking for?" aria-label="Search the marketplace">
+                        <button class="search-go" type="submit" aria-label="Search">${icon('search')}</button>
+                    </form>
+                </div>
                 <div class="head-actions">
-                    <button class="icon-btn" type="button" data-search-toggle
-                        aria-expanded="false" aria-label="Search the marketplace">${icon('search')}</button>
+                    ${filters}
                     <button class="icon-btn" type="button" data-theme-toggle
                         aria-label="${themeLabel(current)}">${icon(themeGlyph(current))}</button>
                     ${account}
                 </div>
-            </div>
-            <div class="head-search">
-                <form class="search-form" id="market-search" action="/search" method="get">
-                    <input class="search-input" type="search" name="q" value="${esc(term)}"
-                        placeholder="What are you looking for?" aria-label="Search the marketplace">
-                    <button class="search-go" type="submit" aria-label="Search">${icon('search')}</button>
-                </form>
             </div>
         </header>`;
 }
@@ -195,7 +194,7 @@ function statusGate(vendor) {
 
 function notFound() {
     return noticePage('Nothing at this address',
-        'The page you asked for is not part of the marketplace. Use the search icon at the top of the page to find a listing, or start from the front page.',
+        'The page you asked for is not part of the marketplace. Use the search box at the top of the page to find a listing, or start from the front page.',
         '<a class="btn btn-primary" href="/">Front page</a>');
 }
 
@@ -285,34 +284,14 @@ document.addEventListener('submit', event => {
     render();
 });
 
-// The three controls in the bar, kept at document level because render() replaces
-// the bar on every route. Each retouches what is already there instead of calling
+// The two switches in the bar, kept at document level because render() replaces the
+// bar on every route. Each retouches what is already there instead of calling
 // render(), which would re-fetch the vendor session and jump the page to the top.
-
-// The field only exists while it is being used: the bar keeps its single row and
-// the masthead stays centred, and a search opens a shelf under it.
-function toggleSearch(force) {
-    const bar = root.querySelector('.topbar');
-    const button = bar && bar.querySelector('[data-search-toggle]');
-    if (!button) return;
-    const open = force === undefined ? !bar.classList.contains('is-search') : force;
-    bar.classList.toggle('is-search', open);
-    button.setAttribute('aria-expanded', String(open));
-    if (!open) return;
-    const box = bar.querySelector('.search-input');
-    box.focus();
-    box.select();
-}
-
 document.addEventListener('click', event => {
     const filters = event.target.closest('[data-filters-toggle]');
     if (filters) {
         const on = document.documentElement.classList.toggle(FILTER_CLASS);
         filters.setAttribute('aria-expanded', String(on));
-        return;
-    }
-    if (event.target.closest('[data-search-toggle]')) {
-        toggleSearch();
         return;
     }
     const theme = event.target.closest('[data-theme-toggle]');
@@ -323,27 +302,23 @@ document.addEventListener('click', event => {
     theme.setAttribute('aria-label', themeLabel(next));
 });
 
-// Escape gives back the strip of page the field took, and puts the caret where the
-// hand already is.
-document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    const bar = root.querySelector('.topbar.is-search');
-    if (!bar) return;
-    toggleSearch(false);
-    bar.querySelector('[data-search-toggle]').focus();
-});
-
 window.addEventListener('popstate', render);
 
-// "/" opens the search and lands in it, the way every other board the buyer already
-// uses behaves. Typing in a field must not steal the key, so the target is checked.
+// "/" lands the caret in the search box from anywhere, the way every other board the
+// buyer already uses behaves. Typing in a field must not steal the key, so the target
+// is checked, and Escape steps out of the box without clearing what was typed.
 document.addEventListener('keydown', event => {
-    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
-    const el = document.activeElement;
-    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
-    if (!root.querySelector('.search-input')) return;
-    event.preventDefault();
-    toggleSearch(true);
+    const box = root.querySelector('.search-input');
+    if (!box) return;
+    if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const el = document.activeElement;
+        if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+        event.preventDefault();
+        box.focus();
+        box.select();
+        return;
+    }
+    if (event.key === 'Escape' && document.activeElement === box) box.blur();
 });
 
 render();
