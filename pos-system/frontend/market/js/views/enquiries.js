@@ -3,11 +3,11 @@
 // the shop replies on the phone or email the buyer left, and this inbox is the
 // record that it happened.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=35';
-import { esc, timeAgo } from '../format.js?v=35';
-import { tabs } from './tabs.js?v=35';
-import { emptyBox } from './parts.js?v=35';
-import { icon } from '../icons.js?v=35';
+import { loadEnquiries, markEnquiry } from '../api.js?v=36';
+import { esc, timeAgo } from '../format.js?v=36';
+import { tabs } from './tabs.js?v=36';
+import { emptyBox } from './parts.js?v=36';
+import { icon } from '../icons.js?v=36';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
@@ -71,7 +71,7 @@ export async function renderEnquiries(page, { vendor, query }) {
                             ${item.status === 'new' ? `<button class="btn btn-sm" type="button" data-act="read">${icon('check', { class: 'mk-ico-sm' })}Mark read</button>` : ''}
                             ${item.status !== 'closed'
                                 ? `<button class="btn btn-sm btn-ghost" type="button" data-act="close">${icon('x', { class: 'mk-ico-sm' })}Close</button>`
-                                : `<button class="btn btn-sm btn-teal" type="button" data-act="read">${icon('inbox', { class: 'mk-ico-sm' })}Reopen</button>`}
+                                : `<button class="btn btn-sm btn-accent" type="button" data-act="read">${icon('inbox', { class: 'mk-ico-sm' })}Reopen</button>`}
                         </div>
                     </div>`;
             }).join('');

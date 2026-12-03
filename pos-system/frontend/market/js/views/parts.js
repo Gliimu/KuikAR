@@ -2,31 +2,58 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=35';
-import { icon } from '../icons.js?v=35';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=35';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=36';
+import { icon } from '../icons.js?v=36';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=36';
+import { isSaved, shortlistCount } from '../shortlist.js?v=36';
 
+/* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
+   beside it rather than inside it — a button in a link is not something a browser or a screen reader
+   can be asked to guess the meaning of. */
 export function listingCard(listing) {
     const photo = firstImage(listing);
     const shop = listing.marketplace_vendors || {};
     const note = moneyNote(listing.price);
     return `
-        <a class="listing" href="/l/${esc(listing.id)}">
-            <div class="listing-photo">
-                ${photo
-                    ? `<img src="${esc(photo)}" alt="" loading="lazy">`
-                    : `<span class="placeholder">${esc(initials(shop.shop_name || listing.title))}</span>
-                       <span class="no-photo">${icon('camera', { class: 'mk-ico-sm' })}No photo</span>`}
-                ${listing.kind === 'service' ? `<div class="listing-flags"><span class="pill pill-service">Service</span></div>` : ''}
-            </div>
-            <div class="listing-body">
-                <p class="listing-price"${note ? ` title="${esc(note)}"` : ''}>${esc(priceLabel(listing))}</p>
-                <p class="listing-title">${esc(listing.title)}</p>
-                <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'Kuikar shop')}</p>
-                <p class="listing-meta">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</p>
-                <p class="listing-meta">${icon('clock', { class: 'mk-ico-sm' })}${esc(timeAgo(listing.created_at))}</p>
-            </div>
-        </a>`;
+        <div class="listing">
+            <a class="listing-hit" href="/l/${esc(listing.id)}">
+                <div class="listing-photo">
+                    ${photo
+                        ? `<img src="${esc(photo)}" alt="" loading="lazy">`
+                        : `<span class="placeholder">${esc(initials(shop.shop_name || listing.title))}</span>
+                           <span class="no-photo">${icon('camera', { class: 'mk-ico-sm' })}No photo</span>`}
+                    ${listing.kind === 'service' ? `<div class="listing-flags"><span class="pill pill-service">Service</span></div>` : ''}
+                </div>
+                <div class="listing-body">
+                    <p class="listing-price"${note ? ` title="${esc(note)}"` : ''}>${esc(priceLabel(listing))}</p>
+                    <p class="listing-title">${esc(listing.title)}</p>
+                    <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'Kuikar shop')}</p>
+                    <p class="listing-meta">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</p>
+                    <p class="listing-meta">${icon('clock', { class: 'mk-ico-sm' })}${esc(timeAgo(listing.created_at))}</p>
+                </div>
+            </a>
+            ${saveButton(listing)}
+        </div>`;
+}
+
+export function saveButton(listing) {
+    const kept = isSaved(listing.id);
+    return `
+        <button class="save-btn" type="button" data-save="${esc(listing.id)}"
+                data-title="${esc(listing.title || '')}" aria-pressed="${kept}"
+                title="${kept ? 'On your shortlist' : 'Keep on your shortlist'}"
+                aria-label="${kept ? 'Take off your shortlist: ' : 'Keep on your shortlist: '}${esc(listing.title || 'this listing')}">${icon('bookmark')}</button>`;
+}
+
+/* The same bookmark a card carries, given words, because a listing page has room to say what pressing
+   it does: it keeps the item on this device, and reserves nothing. */
+export function keepRow(listing) {
+    const kept = isSaved(listing.id);
+    return `
+        <button class="btn btn-sm keep-row${kept ? ' btn-primary' : ''}" type="button" data-save="${esc(listing.id)}"
+                data-title="${esc(listing.title || '')}" aria-pressed="${kept}">
+            ${icon('bookmark', { class: 'mk-ico-sm' })}${kept ? 'On your shortlist' : 'Keep on your shortlist'}
+        </button>`;
 }
 
 export function firstImage(listing) {
@@ -174,14 +201,15 @@ export function accountMenu(vendor) {
     const row = ([href, label, glyph]) =>
         `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
-    // The saved region is readable here as one line, with the sheet's own button beside it,
-    // so a buyer who only ever opens this panel can still find where money is decided.
+    // The saved region is readable here as one line. Narrowing the board is the bar's own job, so the
+    // button beside it is the one thing a buyer looks for when something on the page confused them.
     const chosen = getRegion() || 'Nigeria';
     return `
         <div class="acct" id="market-account" aria-label="Account and help">
             <div class="acct-col">
                 <p class="acct-title">${vendor ? 'Your shop' : 'Your visit'}</p>
                 ${shop.map(row).join('')}
+                <a class="acct-link" href="/shortlist">${icon('shopping-cart', { class: 'mk-ico-sm' })}<span>Your shortlist</span></a>
             </div>
             <div class="acct-col">
                 <p class="acct-title">Help centre</p>
@@ -189,7 +217,7 @@ export function accountMenu(vendor) {
             </div>
             <div class="acct-foot">
                 <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}${esc(chosen)} · English · ${esc(CURRENCIES.find(c => c.code === getCurrency()).symbol)}</span>
-                <button class="btn btn-sm" type="button" data-region-toggle>${icon('filter', { class: 'mk-ico-sm' })}Filters, region and money</button>
+                <a class="btn btn-sm" href="/support">${icon('life-buoy', { class: 'mk-ico-sm' })}Support</a>
             </div>
             ${vendor ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
         </div>`;
@@ -303,14 +331,16 @@ export function regionSheet() {
         </aside>`;
 }
 
-/* Temu floats a support tab; Jumia buries the same links under the account row. The board
-   does both, because they answer different moments: the tab is for a buyer already stuck on
-   a listing page, and the panel opens onto the /support page rather than trying to hold the
-   answers inside the bar. */
-export function supportFab() {
+/* Temu floats a tab that follows you down the page; this one carries the list rather than the help,
+   because help is now two clicks deep in a panel a buyer has already opened once, while the shortlist is
+   the thing you are building as you scroll. The count only appears when there is one — a zero on a
+   button advertises an empty feature. */
+export function cartFab() {
+    const count = shortlistCount();
     return `
-        <a class="fab" href="/support" aria-label="Support and help centre">
-            ${icon('life-buoy')}<span>Support</span>
+        <a class="cart-fab" href="/shortlist" title="Your shortlist"
+           aria-label="Your shortlist${count ? `, ${count} kept` : ''}">
+            ${icon('shopping-cart')}${count ? `<span class="cart-count" aria-hidden="true">${count > 99 ? '99+' : count}</span>` : ''}
         </a>`;
 }
 

@@ -5,28 +5,31 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=35';
-import { getCategories, getPopularCategories } from './api.js?v=35';
-import { esc } from './format.js?v=35';
-import { icon } from './icons.js?v=35';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=35';
-import { renderHome } from './views/home.js?v=35';
-import { renderResults } from './views/results.js?v=35';
-import { renderListing } from './views/listing.js?v=35';
-import { renderShop } from './views/shop.js?v=35';
-import { renderApply } from './views/apply.js?v=35';
-import { renderSignIn } from './views/sign-in.js?v=35';
-import { renderDashboard } from './views/dashboard.js?v=35';
-import { renderEnquiries } from './views/enquiries.js?v=35';
-import { renderShopDetails } from './views/shop-details.js?v=35';
-import { renderListingForm } from './views/listing-form.js?v=35';
-import { renderSupport } from './views/support.js?v=35';
-import { drawer, accountMenu, regionSheet, supportFab } from './views/parts.js?v=35';
+import { currentVendor, signOut } from './session.js?v=36';
+import { getCategories, getPopularCategories } from './api.js?v=36';
+import { esc } from './format.js?v=36';
+import { icon } from './icons.js?v=36';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=36';
+import { renderHome } from './views/home.js?v=36';
+import { renderResults } from './views/results.js?v=36';
+import { renderListing } from './views/listing.js?v=36';
+import { renderShop } from './views/shop.js?v=36';
+import { renderApply } from './views/apply.js?v=36';
+import { renderSignIn } from './views/sign-in.js?v=36';
+import { renderDashboard } from './views/dashboard.js?v=36';
+import { renderEnquiries } from './views/enquiries.js?v=36';
+import { renderShopDetails } from './views/shop-details.js?v=36';
+import { renderListingForm } from './views/listing-form.js?v=36';
+import { renderSupport } from './views/support.js?v=36';
+import { renderShortlist } from './views/shortlist.js?v=36';
+import { clearShortlist, toggleSaved } from './shortlist.js?v=36';
+import { drawer, accountMenu, regionSheet, cartFab } from './views/parts.js?v=36';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
     [/^\/search$/, () => ({ view: renderResults })],
     [/^\/support$/, () => ({ view: renderSupport })],
+    [/^\/shortlist$/, () => ({ view: renderShortlist })],
     [/^\/c\/([a-z0-9-]+)$/, m => ({ view: renderResults, categorySlug: m[1] })],
     [/^\/l\/([0-9a-f-]{36})$/, m => ({ view: renderListing, id: m[1] })],
     [/^\/shop\/([a-z0-9-]+)$/, m => ({ view: renderShop, slug: m[1] })],
@@ -213,14 +216,17 @@ function header(vendor) {
                 aria-controls="market-drawer"
                 aria-label="Categories">${icon('drawer')}<span class="btn-label">Categories</span></button>`;
 
-    // Jiji keeps its funnel on the bar beside the departments, and the board answers to it; here it
-    // opens the same sheet the account panel's foot button does, so one control carries both jobs.
+    // Jiji keeps its funnel on the bar beside the departments, and the board answers to it: one sheet
+    // for kind, area, price, order, money and language, opened from here and nowhere else.
     const filterBtn = `<button class="icon-btn filter-btn" type="button" data-region-toggle
                 aria-expanded="${document.documentElement.classList.contains(SHEET_CLASS)}"
                 aria-controls="market-region"
                 aria-label="Filters${filters ? `, ${filters} active` : ''}">${icon('filter')}<span class="btn-label">Filter</span>${filters
                     ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>`;
 
+    // The three reading tools are one group — departments, filters, search — so the magnifier sits with
+    // the other two rather than at the end of the row with the switches. It opens the field underneath,
+    // starting at the same left edge it was pressed from.
     const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
                 aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
                 aria-controls="market-find"
@@ -242,8 +248,8 @@ function header(vendor) {
                 </a>
                 ${drawerBtn}
                 ${filterBtn}
+                ${searchBtn}
                 <div class="head-actions">
-                    ${searchBtn}
                     <button class="icon-btn" type="button" data-theme-toggle
                         aria-label="${themeLabel(current)}">${icon(themeGlyph(current))}</button>
                     ${accountBtn}
@@ -384,11 +390,11 @@ async function render(keepOverlays) {
         console.warn('Vendor session lookup failed:', error);
     }
 
-    // The floating tab would only compete with the page it covers on the page that answers
-    // it, so Support is the one route that does not get it.
-    const isSupport = /^\/support$/.test(path);
+    // The round tab is a way to the shortlist, so the shortlist itself is the one page that does not
+    // carry it — a button pointing at the page you are standing on reads as a bug.
+    const isShortlist = path === '/shortlist';
     root.innerHTML = header(vendor) + '<div id="market-page"></div>'
-        + (isSupport ? '' : supportFab()) + footer();
+        + (isShortlist ? '' : cartFab()) + footer();
     // A term in the address means the field has something to show, so the panel is already open on
     // arrival at a set of results rather than folded behind its own icon. The class is written here
     // instead of through setSearch(), which would take the caret into the field and away from the
@@ -564,6 +570,33 @@ document.addEventListener('click', event => {
     // The sheet holds four choices, so it stays open while they are made and this is the way out.
     if (event.target.closest('[data-region-done]')) {
         setSheet(false, true);
+        return;
+    }
+    /* Keeping a listing is the one action on the board that changes nothing but this device, so it is
+       answered where it was pressed: the disc changes, the round tab's count changes, and only the
+       shortlist page — which is nothing but that list — is worth rebuilding. */
+    const keep = event.target.closest('[data-save]');
+    if (keep) {
+        const on = toggleSaved(keep.dataset.save, keep.dataset.title || '');
+        if (keep.classList.contains('save-btn')) {
+            keep.setAttribute('aria-pressed', String(on));
+            keep.setAttribute('title', on ? 'On your shortlist' : 'Keep on your shortlist');
+            keep.setAttribute('aria-label',
+                `${on ? 'Take off your shortlist: ' : 'Keep on your shortlist: '}${keep.dataset.title || 'this listing'}`);
+        } else if (keep.classList.contains('keep-row')) {
+            // The worded version says what it did, so the word has to change with it.
+            keep.className = `btn btn-sm keep-row${on ? ' btn-primary' : ''}`;
+            keep.setAttribute('aria-pressed', String(on));
+            keep.innerHTML = `${icon('bookmark', { class: 'mk-ico-sm' })}${on ? 'On your shortlist' : 'Keep on your shortlist'}`;
+        }
+        const tab = root.querySelector('.cart-fab');
+        if (tab) tab.outerHTML = cartFab();
+        if (window.location.pathname === '/shortlist') render();
+        return;
+    }
+    if (event.target.closest('[data-clear-shortlist]')) {
+        clearShortlist();
+        render();
         return;
     }
     // The board itself offers the way out of a saved area, so a buyer who narrowed the front

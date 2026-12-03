@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=35';
-import { BACKEND_URL } from '/js/config/backend.js?v=35';
+import { supabase } from '/js/config/supabaseClient.js?v=36';
+import { BACKEND_URL } from '/js/config/backend.js?v=36';
 
 export const PAGE_SIZE = 24;
 
@@ -83,6 +83,19 @@ export async function getPopularCategories(limit = 5) {
         .sort((a, b) => b[1] - a[1])
         .slice(0, limit)
         .map(([id]) => id);
+}
+
+/* One read for a list of ids a buyer kept. Status is not filtered here: a shortlist has to be able to
+   say "this one came down" rather than quietly drop the row the buyer is looking for. The row-level
+   policy still decides what a stranger may read at all. */
+export async function getListings(ids) {
+    if (!ids.length) return [];
+    const { data, error } = await supabase
+        .from('marketplace_listings')
+        .select(LISTING_SELECT)
+        .in('id', ids);
+    if (error) throw error;
+    return data || [];
 }
 
 export async function getListing(id) {

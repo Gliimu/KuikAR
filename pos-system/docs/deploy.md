@@ -10,8 +10,13 @@ Two looks live in this folder, deliberately:
 - `pos-system/frontend/landing/` is the **claymorphism** marketing page at `kuikar.com` —
   soft, rounded, lit from one corner.
 - `pos-system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
-  one teal accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients
-  or grain. The one surface that is not flat paper is the **top bar**, which is **neutral
+  one amber accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients
+  or grain. The accent is **two tokens, not one**: `--accent` is the marigold fill (`#f5a623`)
+  and `--accent-ink` is the readable amber (`#b45309`, lighter at night) for anything a person has
+  to read — a word, a border, an outline. White on `#f5a623` measures 2.03:1, so a single accent
+  token forces either an unreadable button or an unreadable label. `--on-accent` is the near-black
+  ink that sits on the fill. `--warn` was pulled redder (`#9b3220`) at the same time so a warning
+  still reads as something other than the brand. The one surface that is not flat paper is the **top bar**, which is **neutral
   translucent glass**: `--head-bg` is `rgba(255, 255, 255, .82)` by day and
   `rgba(14, 17, 16, .8)` at night, under `backdrop-filter: blur(18px) saturate(1.6)`, so the
   board scrolls away behind it, and an `@supports` block drops the bar to the opaque
@@ -37,9 +42,13 @@ Two looks live in this folder, deliberately:
   wrong in one of the two modes. `home.html` sets the theme from storage in a small inline script
   before the stylesheet loads, so a night reader never sees a white flash.
   The bar is **one row plus a row that opens**. `.head-row` reads left to right **mark + "Kuikar",
-  categories drawer, `Filter`, then search / theme / `Account`**, and `.head-find` — hidden until
+  categories drawer, `Filter`, search, then theme / `Account`** — the two reading tools sit together
+  on the left, and only the theme and the account stay on the right, where a thumb has to reach them
+  on a phone. `.head-find` — hidden until
   `show-search` — holds the same search field with its labelled `Search` button (`.search-go`) and
-  the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`).
+  the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`), and it
+  opens **left-aligned under the bar** rather than centred, because the button that opened it is the
+  third thing from the left and a panel that appears over there reads as a different control.
   The always-visible search row and the `Sell` chip were both removed on purpose: a sticky bar that
   is two rows tall on every page buys height nobody uses, and a shop cannot be opened from the bar
   of a board whose sign-in path already says so — "Open a shop" now sits in the account panel.
@@ -68,11 +77,16 @@ Two looks live in this folder, deliberately:
   `show-region` — and the search row (`show-search`) is a fourth. Opening any one puts the others
   away, Escape closes them in that order and hands focus back to the button that opened it:
   - **`show-account`** paints `accountMenu()`, a two-column panel (your shop, or your way in, beside
-    a Help centre column) with a foot line reading `region · English · ₦` and the button into the
-    sheet. It is written inside `.head-actions` so a keyboard reaches it in order, but positioned by
+    a Help centre column) with a foot line reading `region · English · ₦` and the button into
+    `/support`. It is written inside `.head-actions` so a keyboard reaches it in order, but positioned by
     the bar and opened below it, on `--paper` rather than glass because it holds sentences. Only
     things this board really does are listed: there is no order to track and nothing to refund.
-  - **`show-region`** slides `regionSheet()` in from the right. It is the **filter sheet** now, and
+    The foot button used to be the filter sheet; a buyer who has just opened the account panel is
+    thinking about their own business, not about narrowing the board, so `Support` lives there now
+    and `Filter` stays where it is — in the bar, next to Categories.
+  - **`show-region`** slides `regionSheet()` in from the **left**, under the categories drawer's own
+    edge: both of the panels you read a board with open on the same side, and the right edge stays
+    clear for the account panel. It is the **filter sheet** now, and
     the only place a buyer narrows the board: what they are looking for (goods / services), a
     searchable list of the 37 states, a highest price, and the order — above country (one, and it
     says so), language (English, with the others named as unwritten) and the money prices are read
@@ -92,8 +106,22 @@ Two looks live in this folder, deliberately:
     naira figure one hover away (`moneyNote()` in the field's `title` and `.price-alt` on the
     listing page).
   Help itself lives at **`/support`** (`js/views/support.js`), not inside the bar: four how-to
-  cards, the device settings, an FAQ and a report-a-shop route, reached by the floating `Support`
-  tab (`.fab`) that every other page carries.
+  cards, the device settings, an FAQ and a report-a-shop route, reached from the account panel's
+  foot. The round button that used to float bottom-right was that Support link; it is now
+  **`cartFab()`**, the shortlist.
+  It is a cart in shape only, because this board takes no money: `js/shortlist.js` keeps
+  `{ id, title }` rows in `localStorage['market-shortlist']`, newest first and capped at 60, and
+  `/shortlist` (`js/views/shortlist.js`) reads them back through `getListings()` so a listing the
+  shop took down is named as gone rather than dropped. `js/views/parts.js` gives the two controls —
+  `saveButton()` is the disc on a card and `keepRow()` the button on the listing page. A card is a
+  wrapper with a stretched `.listing-hit` anchor so that button can sit above a whole-card link
+  without nesting an interactive element in another.
+  The front page **carousel** carries a photograph in each slide (`market/img/carousel-*.jpg`,
+  generated, cropped by the height of the sentence beside it rather than setting it) and the listing
+  cards read `images` from the row. A real seller's pictures go to the `item_images` bucket under
+  `market/<vendor id>/` through `js/upload.js`; the two demo shops' photos are static files in
+  `market/img/listings/` instead, wired in by `migrations/017_demo_listing_photos.sql`, because
+  those rows were created as data and have no seller session behind them.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business
@@ -192,6 +220,7 @@ or `node_modules` is involved. Re-run it after changing the tile radius or the c
 | Supabase → SQL Editor | run `migrations/014_first_login_password_change.sql` | until it runs, created members keep their handed-out password instead of being sent to `#set-password` |
 | Supabase → SQL Editor | run `migrations/015_marketplace.sql` | until it runs, every marketplace page answers "Could not find the table 'public.marketplace_listings' in the schema cache" and applications cannot be saved |
 | Supabase → SQL Editor | run `migrations/016_email_namespaces.sql` **right after** this batch deploys | login handles move from `@ramsypos.app` / `@kuikarvendor.app` to `@pos.kuikar.com` / `@shop.kuikar.com`. Code and data have to move together: a browser on the new domain cannot open an account still stored on the old one. Sessions already open are unaffected |
+| Supabase → SQL Editor | run `migrations/017_demo_listing_photos.sql` **after** this batch deploys | the two demo shops' listings point at `/market/img/listings/*.jpg`, which only exists once the files are served; run early and the cards simply show the shop's initials |
 | Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | the Terms, Privacy and Support pages tell buyers and staff to write there, and **nothing receives it today**: `kuikar.com` has no MX record at all. Routing is free on the plan this zone already uses |
 
 The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render

@@ -1,10 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=35';
-import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid } from './parts.js?v=35';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=35';
-import { icon } from '../icons.js?v=35';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=36';
+import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid, keepRow } from './parts.js?v=36';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=36';
+import { icon } from '../icons.js?v=36';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -73,6 +73,7 @@ export async function renderListing(page, { id }) {
                             <dt>Shop</dt><dd><a href="/shop/${esc(shop.shop_slug || '')}">${icon('store', { class: 'mk-ico-sm' })}See everything</a></dd>
                             <dt>Selling</dt><dd>${esc(listing.kind === 'service' ? 'a service' : 'goods')}</dd>
                         </dl>
+                        ${keepRow(listing)}
                     </div>
 
                     <div class="card">

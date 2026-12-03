@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=35';
-import { go } from '../nav.js?v=35';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=35';
-import { tabs } from './tabs.js?v=35';
-import { emptyBox } from './parts.js?v=35';
-import { icon } from '../icons.js?v=35';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=36';
+import { go } from '../nav.js?v=36';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=36';
+import { tabs } from './tabs.js?v=36';
+import { emptyBox } from './parts.js?v=36';
+import { icon } from '../icons.js?v=36';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -60,7 +60,7 @@ export async function renderDashboard(page, { vendor }) {
                         ${item.status === 'live'
                             ? `<button class="btn btn-sm" type="button" data-act="sold">${icon('check', { class: 'mk-ico-sm' })}Mark sold</button>
                                <button class="btn btn-sm btn-ghost" type="button" data-act="removed">${icon('eye-off', { class: 'mk-ico-sm' })}Take down</button>`
-                            : `<button class="btn btn-sm btn-teal" type="button" data-act="live">${icon('check', { class: 'mk-ico-sm' })}Put back</button>`}
+                            : `<button class="btn btn-sm btn-accent" type="button" data-act="live">${icon('check', { class: 'mk-ico-sm' })}Put back</button>`}
                         <a class="btn btn-sm btn-ghost" href="/l/${esc(item.id)}" data-reload>${icon('external-link', { class: 'mk-ico-sm' })}View</a>
                         <button class="btn btn-sm btn-ghost" type="button" data-act="delete">${icon('trash-2', { class: 'mk-ico-sm' })}Delete</button>
                     </div>

@@ -1,42 +1,54 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=35';
-import { esc } from '../format.js?v=35';
-import { getRegion } from '../prefs.js?v=35';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=35';
-import { icon } from '../icons.js?v=35';
+import { browseListings } from '../api.js?v=36';
+import { esc } from '../format.js?v=36';
+import { getRegion } from '../prefs.js?v=36';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=36';
+import { icon } from '../icons.js?v=36';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
+// Each slide carries a picture of the kind of thing on the board rather than a stock
+// smile, so the image says "goods and services" and never names a shop or a price.
 const SLIDES = [
     {
         kicker: 'For sellers',
         title: 'Rent space free while the board fills',
-        body: 'One form, checked by a person, then your listings are live. Kuikar takes no rent and no commission today.',
-        link: ['/start-selling', 'Open a shop']
+        body: 'One form, checked by a person, then your listings go live. No rent and no commission today.',
+        link: ['/start-selling', 'Open a shop'],
+        img: '/market/img/carousel-selling.jpg?v=36',
+        alt: 'Empty market crates and basins stacked ready for goods'
     },
     {
         kicker: 'For buyers',
         title: 'Every shop is checked before it opens',
-        body: 'Look for the tick, then deal with the shop yourself. Kuikar holds no money and never asks you for a deposit.',
-        link: ['/search', 'Browse the board']
+        body: 'Look for the tick, then deal with the shop yourself. Kuikar holds no money and never asks for a deposit.',
+        link: ['/search', 'Browse the board'],
+        img: '/market/img/carousel-verified.jpg?v=36',
+        alt: 'A stall of household goods laid out on a table'
     },
     {
         kicker: 'Not only goods',
         title: 'Tailors, plumbers and photographers list too',
-        body: 'A service gets the same shop page, the same enquiry inbox and the same search as a box of tomatoes.',
-        link: ['/c/services', 'See services']
+        body: 'A service gets the same shop page, the same enquiry inbox and the same search as a crate of tomatoes.',
+        link: ['/c/services', 'See services'],
+        img: '/market/img/carousel-services.jpg?v=36',
+        alt: 'A sewing machine and folded cloth in a small workshop'
     }
 ];
 
 function board() {
-    const slides = SLIDES.map(slide => `
+    // The first slide is what the board opens on, so it is fetched at once; the other two are off
+    // the edge of the track and can wait until a swipe brings them near.
+    const slides = SLIDES.map((slide, n) => `
         <article class="carousel-slide">
             <p class="carousel-kicker">${esc(slide.kicker)}</p>
             <h2>${esc(slide.title)}</h2>
             <p class="muted">${esc(slide.body)}</p>
             <a class="carousel-link" href="${esc(slide.link[0])}">${esc(slide.link[1])}${icon('arrow-up-right', { class: 'mk-ico-sm' })}</a>
+            <span class="carousel-photo"><img src="${esc(slide.img)}" alt="${esc(slide.alt)}" width="1200" height="800"
+                loading="${n === 0 ? 'eager' : 'lazy'}"${n === 0 ? ' fetchpriority="high"' : ''}></span>
         </article>`).join('');
 
     return `

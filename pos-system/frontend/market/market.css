@@ -12,8 +12,8 @@
    The one place the board is allowed to speak for itself is the bar across the top: paper
    white by day, ink black at night, laid as translucent glass so the listings scroll behind
    it — see the --head-* tokens. It is the only blurred surface on the page, and the house
-   green survives on it only where a colour has a job: the sell button, the chosen money, the
-   focus ring. Everywhere else the rule holds: a hairline, one accent, and no colour that is
+   amber survives on it only where a colour has a job: the account CTA, the chosen money, the
+   search submit. Everywhere else the rule holds: a hairline, one accent, and no colour that is
    not carrying a meaning. */
 
 :root {
@@ -31,19 +31,28 @@
     --rule: #e2e0d9;
     --rule-2: #c6c3ba;
 
-    /* ---- Accent: the house teal, used for action and for assurance ---- */
-    --accent: #0e5d52;
-    --accent-2: #0a4a41;
-    --accent-3: #eaf1ef;
+    /* ---- Accent: the house amber, and the one problem it carries ----
+       #f5a623 is the mark's own colour and the bar's old background. It is a *fill*: white on it
+       is 2.03:1 and the amber laid as 13px type on white paper is the same 2.03:1, so the accent
+       can be a background or a stroke but never both. --accent is therefore the marigold used to
+       fill a button, a dot, a chosen money chip; --accent-ink is the same hue taken down to
+       #b45309, which is 5.0:1 on paper and can be the colour of a word. -- */
+    --accent: #f5a623;
+    --accent-2: #e0931b;
+    --accent-3: #fdf3e2;
+    --accent-ink: #b45309;
+    --accent-ink-2: #8c3f06;
 
-    /* ---- Warning: the only other hue, and only on a problem ---- */
-    --warn: #8a3a26;
-    --warn-2: #b0503a;
-    --warn-3: #fbf2ee;
+    /* ---- Warning: the only other hue, and only on a problem. Pulled redder than the brick it
+       used to be: with the accent back in the orange family, a deposit warning and a chosen chip
+       have to be told apart at a glance. ---- */
+    --warn: #9b3220;
+    --warn-2: #c04a35;
+    --warn-3: #fdf1ee;
 
-    /* ---- Text on the accent: white on teal by day, near-black on the lighter
-       teal used at night, where white-on-green fails contrast ---- */
-    --on-accent: #ffffff;
+    /* ---- Text on the accent: the amber is bright enough to hold near-black, which is how it
+       reads as the same orange the landing page and the mark use. ---- */
+    --on-accent: #241a05;
 
     /* ---- The bar: paper itself, held up as glass, so the board scrolls away behind it.
        Jumia and Temu both run a white header with the search on its own line under the
@@ -52,7 +61,7 @@
        white at full strength: for the chevrons, for a browser that cannot blur, and for the
        phone's own chrome. The numbers were checked where the glass is thinnest, over a mid
        photo (composite #eaeaea) rather than over white: ink on it is 13.4:1, the quieter ink
-       5.1:1, and the green action 6.4:1. -- */
+       5.1:1, and the amber CTA holds its own dark ink at 8.4:1. -- */
     --head-tint: #ffffff;
     --head-bg: rgba(255, 255, 255, 0.82);
     --head-blur: blur(18px) saturate(1.6);
@@ -67,11 +76,12 @@
        alpha, so the word inside it stays the dark one. */
     --head-chip: rgba(25, 29, 28, 0.05);
     --head-chip-2: rgba(25, 29, 28, 0.10);
-    /* Green is the only colour left with a job on the bar: the one action the board needs
-       from a visitor, and the mark of a chosen option. */
-    --head-cta: #0e5d52;
-    --head-cta-2: #0a4a41;
-    --head-cta-ink: #ffffff;
+    /* Amber is the only colour left with a job on the bar: the one action the board needs
+       from a visitor, and the mark of a chosen option. It is the fill, so it carries its own
+       near-black rather than white — 8.4:1 against 2.0:1. */
+    --head-cta: #f5a623;
+    --head-cta-2: #e0931b;
+    --head-cta-ink: #241a05;
 
     /* ---- The mark: a tile and a line, the pair turned over at night so the same
        drawing works on both papers without a second file ---- */
@@ -124,7 +134,7 @@
 
 /* The toggle in the bar writes data-theme on <html>; every colour below is a
    token, so nothing else has to know the theme exists. Dark paper is the same
-   warm-neutral family as light paper — a blue-black next to a teal accent reads
+   warm-neutral family as light paper — a blue-black next to an amber accent reads
    as a different brand. */
 :root[data-theme="dark"] {
     --paper: #171a19;
@@ -138,17 +148,21 @@
     --rule: #2f3532;
     --rule-2: #434a46;
 
-    --accent: #3d9c88;
-    --accent-2: #57b39f;
-    --accent-3: #16302b;
+    /* Night keeps the same marigold as a fill — it is bright enough to sit on dark paper at
+       8.9:1 — and lifts the ink accent to a pale amber so a coloured word stays readable. */
+    --accent: #f5a623;
+    --accent-2: #ffbc55;
+    --accent-3: #3a2b12;
+    --accent-ink: #f0b45a;
+    --accent-ink-2: #ffcd85;
 
     --warn: #d08a6e;
     --warn-2: #e0a187;
     --warn-3: #33211b;
 
-    --on-accent: #07211c;
+    --on-accent: #241a05;
 
-    /* The bar inverts with the board rather than keeping its hue: night is ink, not green.
+    /* The bar inverts with the board rather than keeping its hue: night is ink, not amber.
        Warm-black so it sits in the same family as the dark paper, and a lighter blur alpha so
        a listing photo passing underneath still comes through as colour. */
     --head-tint: #0e1110;
@@ -163,11 +177,11 @@
     --head-field-line: rgba(244, 242, 236, 0.22);
     --head-chip: rgba(244, 242, 236, 0.10);
     --head-chip-2: rgba(244, 242, 236, 0.18);
-    /* The night green is the lighter one the page already uses, with the dark ink the accent
-       always carries — the same pair the body's own primary button uses. */
-    --head-cta: #3d9c88;
-    --head-cta-2: #57b39f;
-    --head-cta-ink: #07211c;
+    /* The night CTA is the same marigold with the same near-black ink — the pair the body's own
+       primary button uses. The bar goes dark, the action does not. */
+    --head-cta: #f5a623;
+    --head-cta-2: #ffbc55;
+    --head-cta-ink: #241a05;
 
     --mark-fill: #000000;
     --mark-line: #ffffff;
@@ -239,7 +253,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* One crisp ring, drawn with outline so it never needs a shadow to be seen. */
 :where(a, button, input, select, textarea, .chip, .tab, .thumb):focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
     border-radius: var(--r);
 }
@@ -274,9 +288,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .btn-primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
 
-/* A teal outline: an action that is real but secondary to the one beside it. */
-.btn-teal { color: var(--accent); border-color: var(--accent); background: var(--paper); }
-.btn-teal:hover { background: var(--accent-3); border-color: var(--accent-2); }
+/* An outline in the accent: real but secondary to the solid button beside it. */
+.btn-accent { color: var(--accent-ink); border-color: var(--accent-ink); background: var(--paper); }
+.btn-accent:hover { background: var(--accent-3); border-color: var(--accent-ink-2); }
 
 /* A link that is shaped like a button because it sits in a row of buttons. */
 .btn-ghost { border-color: transparent; background: none; color: var(--ink-2); padding-inline: 4px; }
@@ -315,8 +329,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     .topbar { background: var(--head-tint); }
 }
 
-/* The name comes first, then the two ways into the board: the departments and the filters. Both are
-   reading tools, so they stay with the name rather than with the switches at the end of the row. */
+/* The name comes first, then the three ways into the board: the departments, the filters, the search
+   box. All three change what you are shown, so they sit together beside the name and the row ends with
+   the two things that change who you are: the lights and the account. */
 .head-row {
     display: flex;
     align-items: center;
@@ -326,9 +341,10 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 }
 
 .drawer-btn,
-.filter-btn { flex: none; }
+.filter-btn,
+.search-btn { flex: none; }
 
-/* Three switches at the end of the row: search, lights, account. The account panel is written inside
+/* Two switches at the end of the row: lights, account. The account panel is written inside
    this group, in the order a keyboard reaches them, but it is positioned by the bar rather than by
    the group: a panel that opened here would land on top of the search field. */
 .head-actions {
@@ -409,11 +425,11 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     transition: color var(--t), background var(--t);
 }
 
-.icon-btn:hover { color: var(--accent); background: var(--accent-3); }
+.icon-btn:hover { color: var(--accent-ink); background: var(--accent-3); }
 
 /* Holding something open looks the way a hover feels, which is the honest answer:
    the button is doing a job right now. */
-.icon-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-3); }
+.icon-btn[aria-expanded="true"] { color: var(--accent-ink); background: var(--accent-3); }
 .icon-btn .mk-ico { width: 17px; height: 17px; }
 
 /* No third colour in a glass bar: a switch marks itself with the lightest thing the bar
@@ -426,15 +442,14 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* The field waits behind a magnifier and opens as a block of its own under the controls: big enough
    to type into, with what the shops are posting most sitting beside it, and gone the moment it is not
-   wanted. It is centred under the row rather than spanning it, so it reads as one moderate panel and
-   not as a second bar. The strip wraps under the field when a screen runs out of room. */
+   wanted. It starts at the left gutter, under the button that opened it, so the eye stays on the line
+   it just travelled along; the width is capped so a 4K screen still gets a panel and not a strip. */
 .head-find {
     display: none;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px clamp(12px, 2vw, 22px);
-    max-width: 780px;
-    margin: 0 auto;
+    max-width: min(780px, 100%);
     padding: 0 0 12px;
 }
 
@@ -492,7 +507,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .search-lead .mk-ico { width: 18px; height: 18px; }
 
 /* The submit is a real button with a word on it, in the one colour the bar is allowed to spend
-   on an action. Jumia's orange does this job on its board; the house green does it here. */
+   on an action, which is what the same amber is for on Jumia's own board. */
 .search-go {
     position: absolute;
     top: 50%;
@@ -607,8 +622,8 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 }
 
 /* Where you go for your own things is the loudest thing the bar can hold, so it is the one solid
-   colour on it — the house green, the same action colour the page uses everywhere else, with white
-   through the word. Selling is not on the bar at all: a board with nothing on it does not need a
+   colour on it — the house amber, the same action colour the page uses everywhere else, with
+   near-black through the word. Selling is not on the bar at all: a board with nothing on it does not need a
    button asking for listings, and the way in sits inside this panel. A day bar of white glass has no
    need of an inverted chip either — the CTA is the contrast. */
 .topbar .head-actions > .btn-primary {
@@ -623,8 +638,8 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     color: var(--head-cta-ink);
 }
 
-/* The bar's own green is what everything else on it is made of, so a focus ring has to be
-   the one colour that is not green: light, and it reads on every surface in the row. */
+/* The bar carries amber wherever a control is chosen, so a focus ring has to be
+   the one colour that is not amber: light, and it reads on every surface in the row. */
 .topbar :focus-visible { outline-color: var(--head-ink); }
 
 /* ---------- Fields ---------- */
@@ -656,7 +671,7 @@ textarea.input {
 
 .input::placeholder { color: var(--ink-3); }
 .input:hover { border-color: var(--ink-3); }
-.input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-3); }
+.input:focus { border-color: var(--accent-ink); outline: none; box-shadow: 0 0 0 3px var(--accent-3); }
 
 /* The board's field leaves room on the right for the button sitting inside it. */
 .search-input { padding-right: 42px; }
@@ -703,7 +718,7 @@ select.input {
     transition: border-color var(--t), color var(--t);
 }
 
-.input[type="file"]::file-selector-button:hover { border-color: var(--accent); color: var(--accent); }
+.input[type="file"]::file-selector-button:hover { border-color: var(--accent-ink); color: var(--accent-ink); }
 
 /* A statement that has to be ticked reads as a sentence, not a field, so the
    label sits beside the box instead of above it. */
@@ -722,7 +737,7 @@ select.input {
     width: 15px;
     height: 15px;
     margin: 4px 0 0;
-    accent-color: var(--accent);
+    accent-color: var(--accent-ink);
 }
 
 /* "What happens next" in three steps — a plain list, ordered by the numbers. */
@@ -796,14 +811,14 @@ select.input {
     display: grid;
     gap: 7px;
     align-content: center;
-    min-height: 206px;
+    min-height: 0;
     padding: 26px 30px 58px;
 }
 
 /* Whose side of the deal the slide speaks for, stated before the sentence. */
 .carousel-kicker {
     margin: 0;
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: var(--label);
     font-weight: 700;
     letter-spacing: var(--label-space);
@@ -828,14 +843,35 @@ select.input {
     gap: 5px;
     justify-self: start;
     margin-top: 7px;
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: var(--fs-14);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-.carousel-link:hover { color: var(--accent-2); }
+.carousel-link:hover { color: var(--accent-ink-2); }
+
+/* A slide is words about the board with one picture of the kind of thing on it. The photo is the
+   last node in the slide and pulled above the copy on a phone with order, so the sentence is still
+   what a reader meets first and the image never has to be re-cropped for the text to fit. */
+.carousel-photo {
+    order: -1;
+    display: block;
+    height: 122px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper);
+}
+
+.carousel-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 
 /* No step buttons: a board of goods is not a slideshow you flip through, and
    the dots already say how many slides there are and where you are. */
@@ -943,7 +979,7 @@ select.input {
 .chip + .chip { border-left: 1px solid var(--rule); }
 
 .chip:hover { color: var(--ink); text-decoration: none; }
-.chip.is-active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.chip.is-active { color: var(--accent-ink); border-bottom-color: var(--accent-ink); font-weight: 600; }
 
 /* ---------- The category panel ---------- */
 
@@ -1047,7 +1083,7 @@ select.input {
 
 /* A vertical list has no underline to mark the chosen department with, so it takes the
    accent and the tint together — the same pair the hover already offers. */
-.drawer-link.is-active { color: var(--accent); background: var(--accent-3); font-weight: 600; }
+.drawer-link.is-active { color: var(--accent-ink); background: var(--accent-3); font-weight: 600; }
 
 /* The glyph is what makes a department findable without reading it, so it holds a column:
    one size in every row, a step quieter than its label, and it takes the label's colour the
@@ -1102,7 +1138,7 @@ select.input {
     font-size: var(--fs-13);
 }
 
-.drawer-sub-link:hover { color: var(--accent); text-decoration: underline; }
+.drawer-sub-link:hover { color: var(--accent-ink); text-decoration: underline; }
 
 /* ---------- The account panel ---------- */
 
@@ -1178,7 +1214,7 @@ select.input {
 
 .acct-link:hover { color: var(--ink); background: var(--paper-2); text-decoration: none; }
 .acct-link .mk-ico { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
-.acct-link:hover .mk-ico { color: var(--accent); }
+.acct-link:hover .mk-ico { color: var(--accent-ink); }
 
 /* The foot answers "where am I?" before "what next?": the area, the language and the money in
    one line, with the panel that changes them next to it. */
@@ -1209,12 +1245,14 @@ select.input {
 /* ---------- The filter sheet ---------- */
 
 /* The bar's funnel opens this. It holds what the board can be narrowed by — kind, area, price, order
-   — above the Temu choices of language and money that used to be the whole panel. It is a right-hand
-   sheet rather than a dropdown because thirty-seven Nigerian states will not fit in a menu, and it is
-   built like the category panel for the same reason the bar cannot hold it: a panel inside the blurred
-   bar would be positioned by the bar, so this is painted into a host on <body> and opened with a class
-   on <html>. A choice applies as it is made and the sheet stays where the hand is, so setting an area,
-   a price and an order is one visit rather than three. */
+   — above the Temu choices of language and money that used to be the whole panel. It is a sheet rather
+   than a dropdown because thirty-seven Nigerian states will not fit in a menu, and it hangs from the
+   left like the category panel: both are the board's furniture, and a buyer should not have to reach to
+   a different edge depending on which one they wanted. It is built like the category panel for the same
+   reason the bar cannot hold it: a panel inside the blurred bar would be positioned by the bar, so this
+   is painted into a host on <body> and opened with a class on <html>. A choice applies as it is made and
+   the sheet stays where the hand is, so setting an area, a price and an order is one visit rather than
+   three. */
 .sheet-scrim {
     position: fixed;
     inset: 0;
@@ -1228,15 +1266,15 @@ select.input {
 .sheet {
     position: fixed;
     top: 0;
-    right: 0;
     bottom: 0;
+    left: 0;
     z-index: 31;
     display: flex;
     flex-direction: column;
     width: min(404px, 92vw);
     background: var(--paper);
-    border-left: 1px solid var(--rule);
-    transform: translateX(100%);
+    border-right: 1px solid var(--rule);
+    transform: translateX(-100%);
     visibility: hidden;
     transition: transform var(--t), visibility 0s linear 120ms;
 }
@@ -1250,7 +1288,7 @@ select.input {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 10px 10px 18px;
+    padding: 10px 18px 10px 10px;
     border-bottom: 1px solid var(--rule);
 }
 
@@ -1293,9 +1331,9 @@ select.input {
 .sheet-static .mk-ico { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
 
 .sheet-static.is-on {
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
     background: var(--accent-3);
-    color: var(--accent);
+    color: var(--accent-ink);
     font-weight: 600;
 }
 
@@ -1322,7 +1360,7 @@ select.input {
     transition: border-color var(--t), color var(--t);
 }
 
-.state-search:focus-within { border-color: var(--accent); color: var(--accent); }
+.state-search:focus-within { border-color: var(--accent-ink); color: var(--accent-ink); }
 .state-search .mk-ico { flex: none; width: 15px; height: 15px; }
 
 .state-search .input {
@@ -1367,7 +1405,7 @@ select.input {
    browser's [hidden] rule, so the pair has to be written here or nothing ever disappears. */
 .state-row[hidden] { display: none; }
 
-.state-row.is-on { background: var(--accent-3); color: var(--accent); font-weight: 600; }
+.state-row.is-on { background: var(--accent-3); color: var(--accent-ink); font-weight: 600; }
 .state-row.is-on .mk-ico { color: inherit; }
 
 /* Kind and order are three choices each, so they get the same rows without the scroll box that
@@ -1415,7 +1453,7 @@ select.input {
 
 .money-row:hover { border-color: var(--rule-2); color: var(--ink); }
 
-.money-row.is-on { border-color: var(--accent); background: var(--accent-3); color: var(--accent); font-weight: 600; }
+.money-row.is-on { border-color: var(--accent-ink); background: var(--accent-3); color: var(--accent-ink); font-weight: 600; }
 
 .money-sym {
     display: grid;
@@ -1432,32 +1470,94 @@ select.input {
 
 .money-row.is-on .money-sym { background: var(--accent); color: var(--on-accent); }
 
-/* ---------- The floating support tab ---------- */
+/* ---------- The shortlist tab ---------- */
 
-/* Temu keeps help where you are standing rather than at the end of a route. It is the one thing
-   on the page that follows you, which is why it is allowed to be solid: a tab you have to find
-   again after every scroll is a tab you stop using. */
-.fab {
+/* Support lives in the account panel and in the footer now, so the thing that follows you down the
+   page is the list you are building. Round, because a round control reads as an object rather than a
+   label, and solid, because it is the one thing on the page meant to be found again after a scroll.
+   A cart is what the shape says; a shortlist is what this board can honour, since nothing here takes
+   an order — so the word on the page it opens says so, and the count only appears once there is
+   something to count. */
+.cart-fab {
     position: fixed;
     right: clamp(14px, 3vw, 30px);
     bottom: clamp(14px, 3vw, 30px);
     z-index: 9;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 11px 16px;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
     border: 1px solid var(--accent);
-    border-radius: var(--r-2);
+    border-radius: 50%;
     background: var(--accent);
     color: var(--on-accent);
-    font-size: var(--fs-14);
-    font-weight: 600;
     transition: background var(--t), border-color var(--t);
 }
 
-.fab:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--on-accent); text-decoration: none; }
-.fab:focus-visible { outline-color: var(--ink); }
-.fab .mk-ico { width: 18px; height: 18px; }
+.cart-fab:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--on-accent); text-decoration: none; }
+.cart-fab:focus-visible { outline-color: var(--ink); }
+.cart-fab .mk-ico { width: 23px; height: 23px; }
+
+.cart-count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--on-accent);
+    color: var(--accent);
+    font-size: var(--fs-11);
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* ---------- The shortlist page ---------- */
+
+/* What you kept, with the shop named on the same line, because the reason to keep something on this
+   board is to ask three shops the same question later. Rows rather than cards: the list is short and is
+   being worked through, not browsed. */
+.sl-list { border-top: 1px solid var(--rule); }
+
+.sl-row {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.sl-photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper-3);
+}
+
+.sl-photo:hover { border-color: var(--rule-2); text-decoration: none; }
+.sl-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sl-photo .placeholder {
+    font-family: var(--font-display);
+    font-size: var(--fs-20);
+    color: var(--ink-3);
+}
+/* One that came down has no picture to show, so the frame carries a mark rather than a blank. */
+.sl-photo.is-empty { color: var(--ink-3); }
+.sl-photo.is-empty .mk-ico { width: 22px; height: 22px; }
+.sl-body { min-width: 0; }
+.sl-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* A kept listing the shop has since taken down stays on the page as a fact rather than vanishing: the
+   buyer may have a phone number from it, and silence would look like a bug. */
+.sl-gone .sl-photo { opacity: 0.5; }
+.sl-gone .listing-title { color: var(--ink-3); }
 
 /* ---------- Support page ---------- */
 
@@ -1488,7 +1588,7 @@ select.input {
 
 .help-kicker {
     margin: 0 0 5px;
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: var(--label);
     font-weight: 700;
     letter-spacing: var(--label-space);
@@ -1537,7 +1637,7 @@ select.input {
     font-size: var(--fs-14);
 }
 
-.set-list .mk-ico { width: 15px; height: 15px; color: var(--accent); }
+.set-list .mk-ico { width: 15px; height: 15px; color: var(--accent-ink); }
 
 /* One question per line, closed by default: eight answers open at once is a wall, and a buyer
    looking for one of them reads the questions instead. */
@@ -1560,9 +1660,9 @@ select.input {
 }
 
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary:hover { color: var(--accent); }
+.faq summary:hover { color: var(--accent-ink); }
 .faq summary .mk-ico { flex: none; width: 16px; height: 16px; color: var(--ink-3); transition: transform var(--t); }
-.faq[open] summary .mk-ico { transform: rotate(180deg); color: var(--accent); }
+.faq[open] summary .mk-ico { transform: rotate(180deg); color: var(--accent-ink); }
 .faq p { margin: 0 0 14px; max-width: 82ch; color: var(--ink-2); line-height: 1.65; }
 
 /* A price shown in a money the shop will not be paid in needs its own line, said quietly, so the
@@ -1622,7 +1722,7 @@ select.input {
     transition: border-color var(--t), color var(--t);
 }
 
-.now-chip:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.now-chip:hover { border-color: var(--accent-ink); color: var(--accent-ink); text-decoration: none; }
 .now-chip .mk-ico { width: 13px; height: 13px; color: var(--ink-3); }
 .now-chip:hover .mk-ico { color: inherit; }
 
@@ -1634,8 +1734,13 @@ select.input {
     gap: 30px var(--gap);
 }
 
-.listing { display: block; color: inherit; }
+/* The whole card is the link: one pseudo-element stretched across the frame makes the photo, the price
+   and the words a single tap, and leaves the shortlist disc free to sit above it. The anchor is real,
+   so a card still works with no script and a long-press can open a listing in another tab. */
+.listing { position: relative; display: block; color: inherit; }
 .listing:hover { text-decoration: none; }
+.listing > .listing-hit { color: inherit; }
+.listing > .listing-hit::after { content: ""; position: absolute; inset: 0; }
 
 .listing-photo {
     position: relative;
@@ -1676,6 +1781,42 @@ select.input {
 }
 
 .listing-flags { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; }
+
+/* Keep this one. It is a bookmark, not an order: nothing is reserved, no shop is told, and the list
+   lives on this device — which is why it is a quiet disc on the photo rather than a button with a word
+   on it, and why the count on the round tab is the only place the number is ever shown. */
+.save-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color var(--t), border-color var(--t), background var(--t);
+}
+
+.save-btn:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+.save-btn .mk-ico { width: 15px; height: 15px; }
+
+/* Pressed means kept, so the mark fills: a bookmark outline is "not yet", a solid one is "on the list". */
+.save-btn[aria-pressed="true"] {
+    color: var(--accent-ink);
+    border-color: var(--accent-ink);
+    background: var(--accent-3);
+}
+
+.save-btn[aria-pressed="true"] .mk-ico,
+.keep-row[aria-pressed="true"] .mk-ico { fill: currentColor; }
+
+/* The worded bookmark on a listing page is a full-width action at the foot of the shop's card. */
+.seller-card .keep-row { width: 100%; margin-top: 12px; }
 
 .listing-body { padding: 10px 0 0; }
 
@@ -1727,8 +1868,8 @@ select.input {
 }
 
 /* Assurance is the accent, and nothing else wears the accent. */
-.pill-verified { color: var(--accent); border-color: var(--accent); background: var(--accent-3); }
-.pill-live { color: var(--accent); border-color: var(--accent); }
+.pill-verified { color: var(--accent-ink); border-color: var(--accent-ink); background: var(--accent-3); }
+.pill-live { color: var(--accent-ink); border-color: var(--accent-ink); }
 .pill-service { color: var(--ink-2); }
 .pill-sold { color: var(--warn); border-color: var(--warn); }
 
@@ -1773,7 +1914,7 @@ select.input {
 
 .thumb:hover { border-color: var(--ink-3); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb.is-active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.thumb.is-active { border-color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
 
 /* In the composer a thumbnail also carries its own remove button, so it needs a
    frame the × can be pinned to. */
@@ -1878,7 +2019,7 @@ select.input {
     font-size: var(--fs-14);
 }
 
-.notice-trust { border-left-color: var(--accent); color: var(--ink); }
+.notice-trust { border-left-color: var(--accent-ink); color: var(--ink); }
 .notice-warn { border-left-color: var(--warn); color: var(--warn); background: var(--warn-3); }
 .notice .mk-ico { margin-right: 6px; }
 
@@ -1895,7 +2036,7 @@ select.input {
     font-size: var(--fs-13);
 }
 
-.safety-strip .mk-ico { color: var(--accent); vertical-align: -0.2em; }
+.safety-strip .mk-ico { color: var(--accent-ink); vertical-align: -0.2em; }
 .safety-strip a { color: inherit; }
 
 .point-list {
@@ -1910,7 +2051,7 @@ select.input {
 
 .point-list li { display: flex; align-items: flex-start; gap: 10px; }
 .point-list strong { color: var(--ink); font-weight: 600; }
-.point-list .mk-ico { color: var(--accent); margin-top: 4px; }
+.point-list .mk-ico { color: var(--accent-ink); margin-top: 4px; }
 
 /* ---------- Vendor dashboard ---------- */
 
@@ -1936,7 +2077,7 @@ select.input {
 }
 
 .tab:hover { color: var(--ink); text-decoration: none; }
-.tab.is-active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab.is-active { color: var(--accent-ink); border-bottom-color: var(--accent-ink); font-weight: 600; }
 
 /* A list of the shop's own things: rules between rows, no boxes around them. */
 .rows { display: grid; gap: 0; border-top: 1px solid var(--rule); }
@@ -1969,9 +2110,9 @@ select.input {
     place-items: center;
     min-width: 20px;
     padding: 0 5px;
-    border: 1px solid var(--accent);
+    border: 1px solid var(--accent-ink);
     border-radius: var(--r-sm);
-    color: var(--accent);
+    color: var(--accent-ink);
     font-size: var(--fs-12);
     font-weight: 600;
 }
@@ -2041,14 +2182,30 @@ select.input {
 }
 
 .footer-trust li { display: inline-flex; align-items: center; gap: 6px; }
-.footer-trust .mk-ico { color: var(--accent); }
+.footer-trust .mk-ico { color: var(--accent-ink); }
 
 /* ---------- Wide screens ---------- */
 
 /* The slide is a poster, not a caption: on a desktop it gets the height and the
    serif size that make it worth the strip of page it occupies. */
 @media (min-width: 900px) {
-    .carousel-slide { min-height: 224px; padding: 34px 44px 64px; }
+    /* The photo takes its own column and is cropped by the height of the sentence rather than
+       setting it, which is why the slides no longer need a floor to stand on. */
+    .carousel-slide {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        grid-template-rows: repeat(4, auto);
+        column-gap: 30px;
+        padding: 34px 44px 64px;
+    }
+    .carousel-slide > :not(.carousel-photo) { grid-column: 1; }
+    .carousel-photo {
+        order: 0;
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        align-self: stretch;
+        height: auto;
+        margin-bottom: 0;
+    }
     .carousel-slide h2 { font-size: var(--fs-34); line-height: 1.18; }
     .carousel-nav { right: 28px; bottom: 24px; }
 }
@@ -2068,9 +2225,11 @@ select.input {
     .head-actions > .icon-btn .btn-label,
     .head-actions > .icon-btn .caret,
     .drawer-btn .btn-label,
-    .filter-btn .btn-label { display: none; }
+    .filter-btn .btn-label,
+    .search-btn .btn-label { display: none; }
     .head-actions > .icon-btn,
-    .drawer-btn { width: 34px; padding: 0; }
+    .drawer-btn,
+    .search-btn { width: 34px; padding: 0; }
     .filter-btn { padding: 0 7px; }
     /* Pinning a row beneath a bar that is itself the whole navigation on a phone
        spends half the screen on furniture. */
@@ -2103,7 +2262,15 @@ select.input {
         padding-top: 8px;
         border-top: 1px solid var(--rule);
     }
-    .fab { padding: 10px 13px; }
+    /* The round button has no word to lose, so only its diameter gives. */
+    .cart-fab { width: 48px; height: 48px; }
+    .cart-fab .mk-ico { width: 20px; height: 20px; }
+    /* A card's keep button is the only control in the listing grid a thumb has to hit on a moving
+       phone, so it gains a few pixels here rather than losing them. */
+    .save-btn { width: 36px; height: 36px; }
+    /* A kept item's photo is a reminder of which one it was, not the reason to look, so it shrinks
+       before the text does. */
+    .sl-row { grid-template-columns: 80px minmax(0, 1fr); gap: 2px 12px; }
 }
 
 @media (max-width: 560px) {
@@ -2113,7 +2280,9 @@ select.input {
     .card { padding: 16px; }
     .now-filters { gap: 6px; padding: 10px 12px; }
     .row-actions { width: 100%; }
-    .carousel-slide { min-height: 190px; padding: 20px var(--gut) 54px; }
+    .carousel-slide { padding: 24px var(--gut) 54px; }
+    /* A phone spends a fifth of the screen on the hero already; the band gives before the words do. */
+    .carousel-photo { height: 102px; margin-bottom: 3px; }
     .carousel-slide h2 { font-size: var(--fs-20); letter-spacing: 0; }
     .help-grid { grid-template-columns: minmax(0, 1fr); }
     .set-list > div { gap: 4px; }
