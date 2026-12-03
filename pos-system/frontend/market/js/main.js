@@ -5,21 +5,21 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=32';
-import { getCategories } from './api.js?v=32';
-import { esc } from './format.js?v=32';
-import { icon } from './icons.js?v=32';
-import { renderHome } from './views/home.js?v=32';
-import { renderResults } from './views/results.js?v=32';
-import { renderListing } from './views/listing.js?v=32';
-import { renderShop } from './views/shop.js?v=32';
-import { renderApply } from './views/apply.js?v=32';
-import { renderSignIn } from './views/sign-in.js?v=32';
-import { renderDashboard } from './views/dashboard.js?v=32';
-import { renderEnquiries } from './views/enquiries.js?v=32';
-import { renderShopDetails } from './views/shop-details.js?v=32';
-import { renderListingForm } from './views/listing-form.js?v=32';
-import { drawer } from './views/parts.js?v=32';
+import { currentVendor, signOut } from './session.js?v=33';
+import { getCategories } from './api.js?v=33';
+import { esc } from './format.js?v=33';
+import { icon } from './icons.js?v=33';
+import { renderHome } from './views/home.js?v=33';
+import { renderResults } from './views/results.js?v=33';
+import { renderListing } from './views/listing.js?v=33';
+import { renderShop } from './views/shop.js?v=33';
+import { renderApply } from './views/apply.js?v=33';
+import { renderSignIn } from './views/sign-in.js?v=33';
+import { renderDashboard } from './views/dashboard.js?v=33';
+import { renderEnquiries } from './views/enquiries.js?v=33';
+import { renderShopDetails } from './views/shop-details.js?v=33';
+import { renderListingForm } from './views/listing-form.js?v=33';
+import { drawer } from './views/parts.js?v=33';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],

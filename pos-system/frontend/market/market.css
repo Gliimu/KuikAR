@@ -55,7 +55,10 @@
     --head-bg: rgba(14, 93, 82, 0.85);
     --head-blur: blur(16px) saturate(1.5);
     --head-ink: #ffffff;
-    --head-ink-2: rgba(255, 255, 255, 0.86);
+    /* The quieter ink still has to carry a word: "Sign out" is 13px and sits straight on the
+       glass, so the secondary colour composites to 4.7:1 there rather than the 4.45 a plainer
+       0.86 alpha would give. */
+    --head-ink-2: rgba(255, 255, 255, 0.9);
     --head-wash: rgba(255, 255, 255, 0.14);
     --head-line: rgba(255, 255, 255, 0.18);
     --head-field: #ffffff;
