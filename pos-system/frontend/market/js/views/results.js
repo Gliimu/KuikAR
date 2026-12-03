@@ -2,11 +2,11 @@
 // One page for every list of listings: a search, a category, or both with
 // filters. The address carries the state, so a filtered view can be shared.
 
-import { browseListings, PAGE_SIZE } from '../api.js?v=28';
-import { go } from '../nav.js?v=28';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=28';
-import { esc, NIGERIAN_STATES } from '../format.js?v=28';
-import { icon } from '../icons.js?v=28';
+import { browseListings, PAGE_SIZE } from '../api.js?v=29';
+import { go } from '../nav.js?v=29';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=29';
+import { esc, NIGERIAN_STATES } from '../format.js?v=29';
+import { icon } from '../icons.js?v=29';
 
 export async function renderResults(page, { categories, categorySlug, query }) {
     const term = query.get('q') || '';
@@ -26,7 +26,6 @@ export async function renderResults(page, { categories, categorySlug, query }) {
                 <h1>${esc(title)}</h1>
                 <p class="muted">${category ? esc(category.name) + ' from every shop, newest first.' : 'Every live listing, newest first.'}</p>
             </div>
-            ${chips(categories, categorySlug)}
             <form class="filters" id="result-filters" autocomplete="off">
                 <label class="field">Kind
                     <select class="input" name="kind">

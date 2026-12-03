@@ -5,20 +5,21 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=28';
-import { getCategories } from './api.js?v=28';
-import { esc } from './format.js?v=28';
-import { icon } from './icons.js?v=28';
-import { renderHome } from './views/home.js?v=28';
-import { renderResults } from './views/results.js?v=28';
-import { renderListing } from './views/listing.js?v=28';
-import { renderShop } from './views/shop.js?v=28';
-import { renderApply } from './views/apply.js?v=28';
-import { renderSignIn } from './views/sign-in.js?v=28';
-import { renderDashboard } from './views/dashboard.js?v=28';
-import { renderEnquiries } from './views/enquiries.js?v=28';
-import { renderShopDetails } from './views/shop-details.js?v=28';
-import { renderListingForm } from './views/listing-form.js?v=28';
+import { currentVendor, signOut } from './session.js?v=29';
+import { getCategories } from './api.js?v=29';
+import { esc } from './format.js?v=29';
+import { icon } from './icons.js?v=29';
+import { renderHome } from './views/home.js?v=29';
+import { renderResults } from './views/results.js?v=29';
+import { renderListing } from './views/listing.js?v=29';
+import { renderShop } from './views/shop.js?v=29';
+import { renderApply } from './views/apply.js?v=29';
+import { renderSignIn } from './views/sign-in.js?v=29';
+import { renderDashboard } from './views/dashboard.js?v=29';
+import { renderEnquiries } from './views/enquiries.js?v=29';
+import { renderShopDetails } from './views/shop-details.js?v=29';
+import { renderListingForm } from './views/listing-form.js?v=29';
+import { drawer } from './views/parts.js?v=29';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -38,16 +39,21 @@ const ROUTES = [
 
 const root = document.getElementById('market-root');
 
-// Whether the buyer is looking at the row of category tabs. It lives on <html>
-// rather than on the bar because render() throws the bar away on every route,
-// and a shopper who opened the tabs should not lose them by clicking a listing.
-const FILTER_CLASS = 'show-filters';
+// Whether the category panel is slid out over the left edge of the screen. The state
+// lives on <html> rather than on the bar because render() throws the bar away on every
+// route; the panel itself sits outside #market-root and is repainted, not rebuilt.
+const DRAWER_CLASS = 'show-drawer';
 
-// A shared category link has to arrive showing which category it is in, so the
-// tabs start open on /c/<slug>. Everywhere else the buyer asks for them.
-if (/^\/c\//.test(window.location.pathname)) {
-    document.documentElement.classList.add(FILTER_CLASS);
-}
+/* The brand mark, drawn here instead of loaded as a picture so it can take the two
+   colours the theme sets: by day a white tile with a black line and black arrows, at
+   night the same tile turned over to black with a white line. market/img/mark-*.svg is
+   the same geometry for the browser tab. */
+const mark = () => `
+    <svg class="mk-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <rect class="mark-tile" x="4" y="4" width="56" height="56" rx="15" stroke-width="3"></rect>
+        <path class="mark-arrow" d="M19 21 L29 32 L19 43"></path>
+        <path class="mark-arrow" d="M35 21 L45 32 L35 43"></path>
+    </svg>`;
 
 // home.html already chose light or dark before the stylesheet loaded, so the
 // board never flashes white at a night reader. This keeps the address-bar tint
@@ -56,6 +62,11 @@ function setTheme(theme, remember) {
     document.documentElement.dataset.theme = theme;
     const tint = document.querySelector('meta[name="theme-color"]');
     if (tint) tint.setAttribute('content', theme === 'dark' ? '#171a19' : '#ffffff');
+    // The tab icon is the same mark as the one in the bar, so it follows the board
+    // rather than the operating system — a night reader never gets a white tile.
+    for (const iconLink of document.querySelectorAll('link[rel="icon"][data-dark]')) {
+        iconLink.setAttribute('href', theme === 'dark' ? iconLink.dataset.dark : iconLink.dataset.light);
+    }
     if (!remember) return;
     try {
         localStorage.setItem('market-theme', theme);
@@ -66,8 +77,8 @@ function setTheme(theme, remember) {
 
 setTheme(document.documentElement.dataset.theme || 'light', false);
 
-// The sticky category strip hangs from --head-h, and the bar grows to a second row
-// once the search field needs its own line, so the number is measured rather than
+// The bar grows to a second row once the search field needs its own line, and anything
+// pinned beneath it has to clear its height, so the number is measured rather than
 // guessed.
 let headWatch = null;
 
@@ -82,12 +93,64 @@ function measureHead() {
     headWatch.observe(bar);
 }
 
-// Cached so a browse session does not ask for the same chips on every click.
-let categoriesCache = null;
+// Cached as a promise, not a value, so the panel and the page it sits above can ask
+// for the same departments at the same moment and still make one request.
+let categoriesPromise = null;
+let categoriesCache = [];
 
-async function categories() {
-    if (!categoriesCache) categoriesCache = await getCategories();
-    return categoriesCache;
+function categories() {
+    if (!categoriesPromise) {
+        categoriesPromise = getCategories()
+            .then(list => {
+                categoriesCache = list;
+                return list;
+            })
+            .catch(error => {
+                categoriesPromise = null;
+                throw error;
+            });
+    }
+    return categoriesPromise;
+}
+
+// The panel of categories is built once, outside the page it floats over, so a route
+// change repaints a list instead of rebuilding the board underneath it.
+let drawerHost = null;
+
+function paintDrawer(cats, activeSlug) {
+    // Repainting throws away focus, so a panel that is already open and already has its
+    // list is left alone — the buyer is reading it, not waiting for it.
+    if (drawerHost && drawerHost.querySelector('.drawer-link')
+        && document.documentElement.classList.contains(DRAWER_CLASS)) return;
+    if (!drawerHost) {
+        drawerHost = document.createElement('div');
+        drawerHost.className = 'drawer-host';
+        document.body.appendChild(drawerHost);
+    }
+    drawerHost.innerHTML = drawer(cats, activeSlug);
+}
+
+let drawerReturn = null;
+
+// Opening hands focus to the panel and stops the page behind it from moving; closing
+// hands focus back to whatever opened it, which is where a keyboard user expects to
+// find themselves again. Navigation closes it without moving focus anywhere.
+function setDrawer(open, restoreFocus = false) {
+    document.documentElement.classList.toggle(DRAWER_CLASS, open);
+    const btn = root.querySelector('[data-drawer-toggle]');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+    if (open) {
+        drawerReturn = document.activeElement;
+        document.querySelector('#market-drawer .drawer-close')?.focus();
+    } else if (restoreFocus) {
+        // A click that never focused the button — a tap, or a script — leaves the body
+        // as where focus came from, and handing it back there puts it nowhere.
+        const back = drawerReturn && drawerReturn !== document.body && drawerReturn.isConnected
+            ? drawerReturn
+            : btn;
+        back?.focus();
+        drawerReturn = null;
+    }
 }
 
 // The glyph is the mode you are in, so the button never has to be read to be
@@ -95,7 +158,7 @@ async function categories() {
 const themeGlyph = theme => (theme === 'dark' ? 'sun' : 'moon');
 const themeLabel = theme => (theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode');
 
-function header(vendor, hasTabs) {
+function header(vendor) {
     // One door for a shop. Opening a shop is still offered — by the sign-in page
     // itself and by the card on the front page — but the bar does not need a
     // second button that goes to the same place. Every word here sits in a
@@ -109,27 +172,24 @@ function header(vendor, hasTabs) {
                ${icon('user', { class: 'mk-ico-sm' })}<span class="btn-label">Sign in</span></a>`;
 
     const current = document.documentElement.dataset.theme || 'light';
-    const filtersOn = document.documentElement.classList.contains(FILTER_CLASS);
+    const drawerOn = document.documentElement.classList.contains(DRAWER_CLASS);
     // The term stays in the box, so a search result page still shows what was
     // searched for rather than an empty field over filtered results.
     const term = new URLSearchParams(window.location.search).get('q') || '';
 
-    // Only the board pages hang the tabs, so only they get the switch: a button
-    // that reveals nothing on a listing page is worse than no button. Its glyph is
-    // the one the All tab already wears, because pressing it brings that row of tabs
-    // — the board itself — into view.
-    const filters = hasTabs
-        ? `<button class="icon-btn filters-btn" type="button" data-filters-toggle
-                aria-expanded="${filtersOn}" aria-controls="market-chips"
-                aria-label="Category tabs">${icon('layout-grid')}</button>`
-        : '';
+    // The departments now live in a panel that slides off the left edge, so the button
+    // that opens it is the first thing in the bar — before the name, where the eye
+    // starts — and it is on every page, because a listing is one tap from its category.
+    const drawerBtn = `<button class="icon-btn drawer-btn" type="button" data-drawer-toggle
+                aria-expanded="${drawerOn}" aria-controls="market-drawer"
+                aria-label="Categories">${icon('drawer')}</button>`;
 
     return `
         <header class="topbar">
             <div class="head-row">
+                ${drawerBtn}
                 <a class="brand" href="/" aria-label="Kuikar">
-                    <img src="/assets/logo.png?v=28" alt="" width="38" height="38">
-                    <span>Kui<span class="brand-tail">kAR</span></span>
+                    ${mark()}<span>Kuikar</span>
                 </a>
                 <div class="head-search">
                     <form class="search-form" id="market-search" action="/search" method="get">
@@ -139,7 +199,6 @@ function header(vendor, hasTabs) {
                     </form>
                 </div>
                 <div class="head-actions">
-                    ${filters}
                     <button class="icon-btn" type="button" data-theme-toggle
                         aria-label="${themeLabel(current)}">${icon(themeGlyph(current))}</button>
                     ${account}
@@ -201,10 +260,10 @@ function notFound() {
 async function render() {
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     const matched = ROUTES.map(entry => [entry[0].exec(path), entry[1]]).find(pair => pair[0]);
-    // The tabs are hung by two views only, and a listing page reached from one of
-    // them is where the switch stays open: reading it from the route, not from a
-    // flag each view sets, keeps a page from promising a control it has no use for.
-    const hasTabs = path === '/' || path === '/search' || path.startsWith('/c/');
+    // A panel left open over the page you have just left is covering the new one, so
+    // every navigation puts it away before the bar is rebuilt.
+    setDrawer(false);
+    const categorySlug = /^\/c\/([a-z0-9-]+)$/.exec(path)?.[1] || '';
 
     let vendor = null;
     try {
@@ -213,8 +272,12 @@ async function render() {
         console.warn('Vendor session lookup failed:', error);
     }
 
-    root.innerHTML = header(vendor, hasTabs) + '<div id="market-page"></div>' + footer();
+    root.innerHTML = header(vendor) + '<div id="market-page"></div>' + footer();
     measureHead();
+    // Painted from the bar rather than from a view: the panel belongs to every page,
+    // including the ones that show no board and the ones that never reach a view.
+    paintDrawer(categoriesCache, categorySlug);
+    categories().then(cats => paintDrawer(cats, categorySlug)).catch(() => {});
     const page = document.getElementById('market-page');
 
     if (!matched) {
@@ -268,7 +331,12 @@ document.addEventListener('click', event => {
     if (link.getAttribute('target') === '_blank' || link.hasAttribute('data-reload')) return;
     event.preventDefault();
     const url = new URL(link.href, window.location.origin);
-    if (url.search === window.location.search && url.pathname === window.location.pathname) return;
+    if (url.search === window.location.search && url.pathname === window.location.pathname) {
+        // A link that goes where you already are never re-renders, so the panel it was
+        // tapped from has to be put away here or it would stay over the page.
+        if (link.closest('#market-drawer')) setDrawer(false, true);
+        return;
+    }
     window.history.pushState({}, '', url);
     render();
 });
@@ -284,14 +352,18 @@ document.addEventListener('submit', event => {
     render();
 });
 
-// The two switches in the bar, kept at document level because render() replaces the
-// bar on every route. Each retouches what is already there instead of calling
-// render(), which would re-fetch the vendor session and jump the page to the top.
+// The switches, kept at document level because render() replaces the bar on every
+// route and the panel is not in the bar at all. Each retouches what is already there
+// instead of calling render(), which would re-fetch the vendor session and jump the
+// page to the top.
 document.addEventListener('click', event => {
-    const filters = event.target.closest('[data-filters-toggle]');
-    if (filters) {
-        const on = document.documentElement.classList.toggle(FILTER_CLASS);
-        filters.setAttribute('aria-expanded', String(on));
+    const toggle = event.target.closest('[data-drawer-toggle]');
+    if (toggle) {
+        setDrawer(!document.documentElement.classList.contains(DRAWER_CLASS));
+        return;
+    }
+    if (event.target.closest('[data-drawer-close]')) {
+        setDrawer(false, true);
         return;
     }
     const theme = event.target.closest('[data-theme-toggle]');
@@ -306,8 +378,13 @@ window.addEventListener('popstate', render);
 
 // "/" lands the caret in the search box from anywhere, the way every other board the
 // buyer already uses behaves. Typing in a field must not steal the key, so the target
-// is checked, and Escape steps out of the box without clearing what was typed.
+// is checked. Escape answers the biggest thing on the screen first: an open panel goes
+// away, and only then does the caret step out of the box without clearing what was typed.
 document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.documentElement.classList.contains(DRAWER_CLASS)) {
+        setDrawer(false, true);
+        return;
+    }
     const box = root.querySelector('.search-input');
     if (!box) return;
     if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {

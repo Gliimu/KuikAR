@@ -38,6 +38,14 @@
        teal used at night, where white-on-green fails contrast ---- */
     --on-accent: #ffffff;
 
+    /* ---- The mark: a tile and a line, the pair turned over at night so the same
+       drawing works on both papers without a second file ---- */
+    --mark-fill: #ffffff;
+    --mark-line: #000000;
+
+    /* ---- What the board goes behind when the category panel is open ---- */
+    --scrim: rgba(15, 18, 17, 0.42);
+
     /* ---- Type: serif to name things, system sans to run the interface ---- */
     --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
     --font-ui: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -64,8 +72,8 @@
 
     /* ---- Measure ---- */
     --page-max: 1080px;
-    /* The bar is wider than the board it sits above, and the sticky category
-       strip hangs from its height, so both live as tokens. */
+    /* The bar is wider than the board it sits above, and a row pinned beneath it has
+       to clear its height, so both live as tokens. */
     --head-max: 1560px;
     --head-h: 73px;
     --gut: 26px;
@@ -104,6 +112,11 @@
     --warn-3: #33211b;
 
     --on-accent: #07211c;
+
+    --mark-fill: #000000;
+    --mark-line: #ffffff;
+
+    --scrim: rgba(6, 8, 7, 0.58);
 }
 
 * { box-sizing: border-box; }
@@ -218,10 +231,10 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* ---------- Top bar ---------- */
 
-/* Three zones, one row: the filter switch at the left, the masthead dead centre,
-   the controls at the right. The bar is wider than the board under it, and with no
-   search field to accommodate it never wraps — not on a phone, not on a desktop —
-   so the header keeps a single height and the tabs hang from one measurement. */
+/* Two zones, one row: the name and the panel switch at the left, the field and the
+   switches at the right. The bar is wider than the board under it; the field is what
+   makes it wrap on a phone, and the header's height is measured rather than guessed so
+   anything that hangs beneath it still lands in the right place. */
 .topbar {
     position: sticky;
     top: 0;
@@ -233,9 +246,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     border-bottom: 1px solid var(--rule);
 }
 
-/* Name on the left, search in the middle, switches on the right — the arrangement a
-   shopper meets on every board they already use. The field takes the room the two ends
-   leave and caps itself, so it sits centrally without being pinned there. */
+/* The switch that opens the category panel comes first — the eye starts at the left
+   edge and that is where the panel arrives — then the name. Everything else is pushed to
+   the right, so the field sits with the controls it is used beside. */
 .head-row {
     display: flex;
     align-items: center;
@@ -244,42 +257,44 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     padding: 12px 0;
 }
 
+.drawer-btn { flex: none; }
+
 .head-actions {
-    flex: 1 1 0;
+    flex: none;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
     gap: 4px;
 }
 
-/* A shop called "Mama Nkechi Natural Hair & Beauty Supplies" is a link to a
-   dashboard, not a headline, so the name is clipped rather than allowed to squeeze
-   the search field out of the middle. */
+/* A shop called "Mama Nkechi Natural Hair & Beauty Supplies" is a link to a dashboard,
+   not a headline, so its name is clipped rather than allowed to push the field and the
+   switches over the edge. */
 .head-actions .btn { max-width: 11rem; }
 .head-actions .btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.filters-btn { flex: none; }
-
-/* Capitals, sized to sit beside the mark rather to headline the bar. The last three
-   letters wear the brand teal, which is what tells the two halves of the name apart.
-   The two ends take the same share of the row, which is what puts the field on the
-   true middle rather than on the middle of whatever is left over. */
+/* The shop's own name, in one colour, at the size of a line of running text rather than
+   a masthead: the mark carries the brand, this only says whose board you are on. */
 .brand {
-    flex: 1 1 0;
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 9px;
     font-family: var(--font-display);
     font-size: var(--fs-17);
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.01em;
     line-height: 1;
-    text-transform: uppercase;
 }
 
 .brand:hover { text-decoration: none; }
-.brand img { border-radius: var(--r-sm); }
-.brand-tail { color: var(--accent); }
+
+/* Drawn in the page instead of loaded as a picture, so the tile and its line can take
+   the two tokens the theme sets: a white tile with a black line by day, the same tile
+   turned black with a white line at night. The browser tab uses market/img/mark-*.svg,
+   which is the identical geometry. */
+.mk-mark { flex: none; width: 38px; height: 38px; }
+.mark-tile { fill: var(--mark-fill); stroke: var(--mark-line); }
+.mark-arrow { fill: none; stroke: var(--mark-line); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Search, lights, filters: controls, not destinations, so none of the three carries
    a frame or a word — the glyph and the colour alone say what each one is. */
@@ -309,21 +324,20 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .icon-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-3); }
 .icon-btn .mk-ico { width: 17px; height: 17px; }
 
-/* A marketplace you cannot search from its front page is a list. The field is the
-   middle column, so it is always there, and its button sits inside the frame so the
-   pair reads as one control rather than a box and a stray glyph. */
+/* A marketplace you cannot search from its front page is a list. The field is always
+   there, capped so it stays a box rather than a banner, and the auto margin is what
+   carries it across to the switches. Its button sits inside the frame, so the pair
+   reads as one control rather than a box and a stray glyph. */
 .head-search {
-    flex: 0 1 620px;
+    flex: 0 1 420px;
     min-width: 0;
-    display: flex;
-    justify-content: center;
+    margin-left: auto;
 }
 
 .search-form {
     position: relative;
     display: block;
     width: 100%;
-    max-width: 620px;
 }
 
 .search-go {
@@ -619,18 +633,18 @@ select.input {
 
 .section-head h2 { margin: 0; font-size: var(--fs-20); }
 
-/* ---------- Category bar ---------- */
+/* ---------- Filter rows ---------- */
 
-/* Text on a rule, with the chosen one marked: a list of departments, not a
-   cloud of pills. It waits for the Filters button rather than spending a row of
-   every page, and when it is open it sticks under the header — so a shop's
-   categories stay reachable halfway down a long board. Only sideways ever scrolls,
-   which is why overflow-y is closed and the bar is given its own background. */
+/* Text on a rule, with the chosen one marked: a list of departments, not a cloud of
+   pills. The board's departments now live in the panel further down this file, so the
+   row is what a shop uses across its own enquiry list — four short words, always in
+   view. Only sideways ever scrolls, which is why overflow-y is closed and the row is
+   given its own background. */
 .chips {
     position: sticky;
     top: var(--head-h);
     z-index: 8;
-    display: none;
+    display: flex;
     gap: 0;
     overflow-x: auto;
     overflow-y: hidden;
@@ -640,8 +654,6 @@ select.input {
     border-bottom: 1px solid var(--rule);
     scrollbar-width: none;
 }
-
-:root.show-filters .chips { display: flex; }
 
 .chips::-webkit-scrollbar { display: none; }
 
@@ -666,6 +678,88 @@ select.input {
 
 .chip:hover { color: var(--ink); text-decoration: none; }
 .chip.is-active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+/* ---------- The category panel ---------- */
+
+/* The departments are a list now, not a strip. Slid out over the left edge, a column
+   wide enough to hold a department's whole name, they read as fourteen doors rather than
+   one row you have to scroll sideways to finish. The panel is painted outside
+   #market-root, so a route change repaints a list instead of rebuilding the page under
+   it, and the open state is a class on <html> for the same reason: render() throws the
+   bar away, and the panel is not part of the bar. */
+.drawer-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--scrim);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--t), visibility 0s linear 120ms;
+}
+
+.drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 31;
+    display: flex;
+    flex-direction: column;
+    width: min(320px, 84vw);
+    background: var(--paper);
+    border-right: 1px solid var(--rule);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform var(--t), visibility 0s linear 120ms;
+}
+
+/* Opening is immediate and closing waits for the slide to finish, which is the only
+   way a panel that fades out can also be unreadable — and untabbable — the moment it
+   is put away. */
+:root.show-drawer .drawer-scrim { opacity: 1; visibility: visible; transition: opacity var(--t), visibility 0s; }
+:root.show-drawer .drawer { transform: none; visibility: visible; transition: transform var(--t), visibility 0s; }
+
+/* Nothing scrolls behind a panel that covers the page. */
+:root.show-drawer { overflow: hidden; }
+
+.drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 10px 10px 18px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.drawer-title {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+/* The list scrolls inside the panel, so a long department never pushes the close
+   button off the screen and the heading never scrolls away. */
+.drawer-list { flex: 1 1 auto; overflow-y: auto; }
+
+.drawer-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink-2);
+    font-size: var(--fs-14);
+    transition: color var(--t), background var(--t);
+}
+
+.drawer-link:hover { color: var(--ink); background: var(--paper-2); text-decoration: none; }
+
+/* A vertical list has no underline to mark the chosen department with, so it takes the
+   accent and the tint together — the same pair the hover already offers. */
+.drawer-link.is-active { color: var(--accent); background: var(--accent-3); font-weight: 600; }
 
 /* ---------- Filters ---------- */
 
@@ -1109,10 +1203,9 @@ select.input {
 
 /* ---------- Narrow screens ---------- */
 
-/* A vendor's shop name is the widest thing in the bar, and every pixel of it past the
-   masthead pulls the search field off the middle — 110px of drift at laptop width. So
-   the shop and sign-out buttons keep their glyph here, which is what keeps the two ends
-   even; the tooltip and the accessible name still say the words. Sign in keeps its,
+/* A vendor's shop name is the widest thing in the bar and it now sits in the same group
+   as the search field, so past this width the shop and sign-out buttons keep their glyph
+   alone; the tooltip and the accessible name still say the words. Sign in keeps its word,
    because a first-time buyer has nothing else to go on. */
 @media (max-width: 1500px) {
     .head-actions .btn:not(.btn-primary) .btn-label { display: none; }
@@ -1126,21 +1219,23 @@ select.input {
        the right-hand group goes and only the glyphs stay. */
     .head-actions .btn-label { display: none; }
     .head-actions .btn { width: 34px; padding: 0; }
-    /* The bar stays on one row down to 620px, but pinning the tabs beneath it
-       would still spend half a phone screen on furniture. */
+    /* Pinning a row beneath a bar that is itself the whole navigation on a phone
+       spends half the screen on furniture. */
     .chips { position: static; }
 }
 
-/* Under 620 the field stops sharing its line: a search box 180px wide is not worth
-   the name it would have to be squeezed for, so the name and the switches keep the
-   first row and the search gets the second, full width. */
+/* Under 620 the field stops sharing its line: a search box 180px wide is not worth the
+   name it would have to be squeezed for, so the switch and the name keep the first row,
+   the controls stay at its right end, and the search takes the second row full width. */
 @media (max-width: 620px) {
-    .head-row { flex-wrap: wrap; justify-content: space-between; }
-    .head-search { order: 3; flex: 1 0 100%; }
-    .head-actions { gap: 2px; }
+    .head-row { flex-wrap: wrap; }
+    .head-search { order: 4; flex: 1 0 100%; margin-left: 0; }
+    .head-actions { margin-left: auto; gap: 2px; }
     .icon-btn { padding: 0 7px; }
     .brand { gap: 8px; font-size: var(--fs-15); }
-    .brand img { width: 30px; height: 30px; }
+    .mk-mark { width: 30px; height: 30px; }
+    /* A panel wider than this on a 360px phone leaves no board to close it onto. */
+    .drawer { width: min(300px, 86vw); }
 }
 
 @media (max-width: 560px) {
@@ -1159,7 +1254,7 @@ select.input {
 @media (max-width: 420px) {
     .head-actions { gap: 0; }
     .icon-btn,
-    .filters-btn,
+    .drawer-btn,
     .head-actions .btn { width: 30px; min-width: 30px; padding: 0; }
 }
 

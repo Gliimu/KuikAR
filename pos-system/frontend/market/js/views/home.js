@@ -1,10 +1,10 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=28';
-import { esc } from '../format.js?v=28';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=28';
-import { icon } from '../icons.js?v=28';
+import { browseListings } from '../api.js?v=29';
+import { esc } from '../format.js?v=29';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=29';
+import { icon } from '../icons.js?v=29';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
@@ -101,11 +101,10 @@ function turnWheel(root) {
     }, 6500);
 }
 
-export async function renderHome(page, { categories }) {
+export async function renderHome(page) {
     page.innerHTML = `
         <div class="wrap">
             ${board()}
-            ${chips(categories)}
             <div class="section-head">
                 <h2>Fresh on the board</h2>
                 <a class="btn btn-sm" href="/search">${icon('search', { class: 'mk-ico-sm' })}See everything</a>

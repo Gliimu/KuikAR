@@ -1,11 +1,11 @@
 // login.js
-import { setUser } from '../state.js?v=28';
-import { showModal } from '../utils/modal.js?v=28';
-import { supabase } from '../config/supabaseClient.js?v=28';
-import { isAdminHost } from '../utils/env.js?v=28';
-import { loadSignInProfile } from '../utils/profile.js?v=28';
+import { setUser } from '../state.js?v=29';
+import { showModal } from '../utils/modal.js?v=29';
+import { supabase } from '../config/supabaseClient.js?v=29';
+import { isAdminHost } from '../utils/env.js?v=29';
+import { loadSignInProfile } from '../utils/profile.js?v=29';
 
-import { BACKEND_URL } from '../config/backend.js?v=28';
+import { BACKEND_URL } from '../config/backend.js?v=29';
 
 export function renderLogin(container) {
     // admin.<domain> is the owner's console: the business is already known, so

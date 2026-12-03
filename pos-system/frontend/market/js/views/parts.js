@@ -1,8 +1,8 @@
 // parts.js
 // Markup shared by the marketplace pages.
 
-import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=28';
-import { icon } from '../icons.js?v=28';
+import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=29';
+import { icon } from '../icons.js?v=29';
 
 export function listingCard(listing) {
     const photo = firstImage(listing);
@@ -52,13 +52,26 @@ export function loadingGrid(count = 8) {
     return `<div class="grid">${'<div class="skeleton"></div>'.repeat(count)}</div>`;
 }
 
-export function chips(categories, activeSlug) {
-    const link = cat => `/c/${esc(cat.slug)}`;
+/* The departments live in a panel that slides off the left edge, opened by the button
+   in front of the name. A list rather than a row of tabs, because a narrow column holds
+   a list, and because fourteen departments on one line is exactly why the row needed a
+   switch to hide it. main.js paints this once, outside the page, and repaints it. */
+export function drawer(categories, activeSlug) {
+    const row = (href, label, glyph = '', active = false) =>
+        `<a class="drawer-link${active ? ' is-active' : ''}" href="${href}">${glyph}${esc(label)}</a>`;
     return `
-        <nav class="chips" id="market-chips" aria-label="Categories">
-            <a class="chip${!activeSlug ? ' is-active' : ''}" href="/">${icon('layout-grid', { class: 'mk-ico-sm' })}All</a>
-            ${categories.map(cat => `<a class="chip${cat.slug === activeSlug ? ' is-active' : ''}" href="${link(cat)}">${esc(cat.name)}</a>`).join('')}
-        </nav>`;
+        <div class="drawer-scrim" data-drawer-close></div>
+        <aside class="drawer" id="market-drawer" aria-label="Categories">
+            <div class="drawer-head">
+                <p class="drawer-title">Browse by category</p>
+                <button class="icon-btn drawer-close" type="button" data-drawer-close
+                        aria-label="Close the category list">${icon('x')}</button>
+            </div>
+            <div class="drawer-list">
+                ${row('/', 'All listings', icon('layout-grid', { class: 'mk-ico-sm' }), !activeSlug)}
+                ${categories.map(cat => row(`/c/${esc(cat.slug)}`, cat.name, '', cat.slug === activeSlug)).join('')}
+            </div>
+        </aside>`;
 }
 
 export function errorBox(message) {
