@@ -2,11 +2,12 @@
 // One page for every list of listings: a search, a category, or both with
 // filters. The address carries the state, so a filtered view can be shared.
 
-import { browseListings, PAGE_SIZE } from '../api.js?v=33';
-import { go } from '../nav.js?v=33';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=33';
-import { esc, NIGERIAN_STATES } from '../format.js?v=33';
-import { icon } from '../icons.js?v=33';
+import { browseListings, PAGE_SIZE } from '../api.js?v=34';
+import { go } from '../nav.js?v=34';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=34';
+import { esc, NIGERIAN_STATES } from '../format.js?v=34';
+import { setRegion } from '../prefs.js?v=34';
+import { icon } from '../icons.js?v=34';
 
 export async function renderResults(page, { categories, categorySlug, query }) {
     const term = query.get('q') || '';
@@ -16,15 +17,19 @@ export async function renderResults(page, { categories, categorySlug, query }) {
     const sort = query.get('sort') || 'newest';
     const category = categories.find(cat => cat.slug === categorySlug);
 
+    // The heading has to say what is actually on the page: a board scoped to one state is not
+    // "everything", and a reader who arrived from a shared link needs to see why the list is short.
     const title = term ? `Results for "${term}"`
         : category ? category.name
+        : state ? `Listings in ${state}`
         : 'Everything on the board';
+    const scope = `${category ? category.name : term ? 'Live listings matching your words' : 'Every live listing'}${state ? ` in ${state}` : ''}`;
 
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
                 <h1>${esc(title)}</h1>
-                <p class="muted">${category ? esc(category.name) + ' from every shop, newest first.' : 'Every live listing, newest first.'}</p>
+                <p class="muted">${esc(scope)} from every shop, newest first.</p>
             </div>
             <form class="filters" id="result-filters" autocomplete="off">
                 <label class="field">Kind
@@ -89,13 +94,16 @@ export async function renderResults(page, { categories, categorySlug, query }) {
 
     await load(true);
 
-    // A filter change rewrites the address, so the page stays shareable.
+    // A filter change rewrites the address, so the page stays shareable. The state is the one
+    // filter the bar also carries, so it is saved as the buyer's area as well: the two
+    // controls must never disagree about what "the board" means.
     document.getElementById('result-filters').addEventListener('change', event => {
         const next = new URLSearchParams();
         if (term) next.set('q', term);
         for (const [key, value] of new FormData(event.target.form)) {
             if (value) next.set(key, value);
         }
+        setRegion(next.get('state') || '');
         const search = next.toString();
         const base = categorySlug ? `/c/${categorySlug}` : '/search';
         go(`${base}${search ? '?' + search : ''}`);

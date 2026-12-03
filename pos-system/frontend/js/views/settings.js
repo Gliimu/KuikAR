@@ -1,11 +1,11 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=33';
-import { getSidebar } from '../layouts/sidebar.js?v=33';
-import { getTopbar } from '../layouts/topbar.js?v=33';
-import { supabase } from '../config/supabaseClient.js?v=33';
-import { showModal } from '../utils/modal.js?v=33';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=33';
-import { getFooter } from '../layouts/footer.js?v=33';
+import { state, setOrganization } from '../state.js?v=34';
+import { getSidebar } from '../layouts/sidebar.js?v=34';
+import { getTopbar } from '../layouts/topbar.js?v=34';
+import { supabase } from '../config/supabaseClient.js?v=34';
+import { showModal } from '../utils/modal.js?v=34';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=34';
+import { getFooter } from '../layouts/footer.js?v=34';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

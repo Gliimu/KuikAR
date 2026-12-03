@@ -1,10 +1,11 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=33';
-import { esc } from '../format.js?v=33';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=33';
-import { icon } from '../icons.js?v=33';
+import { browseListings } from '../api.js?v=34';
+import { esc } from '../format.js?v=34';
+import { getRegion } from '../prefs.js?v=34';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=34';
+import { icon } from '../icons.js?v=34';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
@@ -102,12 +103,18 @@ function turnWheel(root) {
 }
 
 export async function renderHome(page) {
+    // The area chosen on the bar scopes the front board too, which is why the heading says
+    // what is being shown: an empty column under a heading that promises everything is a bug
+    // report waiting to happen.
+    const area = getRegion();
     page.innerHTML = `
         <div class="wrap">
             ${board()}
             <div class="section-head">
-                <h2>Fresh on the board</h2>
-                <a class="btn btn-sm" href="/search">${icon('search', { class: 'mk-ico-sm' })}See everything</a>
+                <h2>Fresh on the board${area ? ` in ${esc(area)}` : ''}</h2>
+                ${area
+                    ? `<button class="btn btn-sm" type="button" data-region-clear>${icon('globe', { class: 'mk-ico-sm' })}All Nigeria</button>`
+                    : `<a class="btn btn-sm" href="/search">${icon('search', { class: 'mk-ico-sm' })}See everything</a>`}
             </div>
             <div id="home-grid">${loadingGrid(8)}</div>
             <div class="card card-gap">
@@ -135,11 +142,18 @@ export async function renderHome(page) {
 
     const target = document.getElementById('home-grid');
     try {
-        const { items } = await browseListings({});
-        target.innerHTML = items.length
-            ? listingGrid(items) + safetyStrip()
-            : emptyBox('The board is being hung', 'No shop has posted a listing yet. Sellers can start today from the card below.',
+        const { items } = await browseListings({ state: area });
+        if (items.length) {
+            target.innerHTML = listingGrid(items) + safetyStrip();
+        } else if (area) {
+            target.innerHTML = emptyBox(`Nothing posted in ${area} yet`,
+                'No approved shop has listed from there. The rest of the board is open to you now, and you can post what you sell yourself.',
+                `<button class="btn btn-primary" type="button" data-region-clear>${icon('globe', { class: 'mk-ico-sm' })}Show all of Nigeria</button>
+                 <a class="btn" href="/start-selling">Open a shop</a>`, 'map-pin');
+        } else {
+            target.innerHTML = emptyBox('The board is being hung', 'No shop has posted a listing yet. Sellers can start today from the card below.',
                 '<a class="btn btn-primary" href="/start-selling">Be the first to sell</a>', 'package');
+        }
     } catch (error) {
         target.innerHTML = errorBox(error.message || 'The listings could not be loaded.');
     }

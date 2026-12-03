@@ -1,10 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=33';
-import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid } from './parts.js?v=33';
-import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=33';
-import { icon } from '../icons.js?v=33';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=34';
+import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid } from './parts.js?v=34';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=34';
+import { icon } from '../icons.js?v=34';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -37,6 +37,8 @@ export async function renderListing(page, { id }) {
         { glyph: 'clock', text: `Posted ${timeAgo(listing.created_at)}` },
         { glyph: 'eye', text: `${listing.views || 0} views` }
     ].filter(Boolean);
+    // Printed only when the reader has asked to read prices in another money.
+    const alt = moneyPlain(listing);
 
     page.innerHTML = `
         <div class="wrap">
@@ -62,7 +64,8 @@ export async function renderListing(page, { id }) {
 
                 <div>
                     <div class="card seller-card">
-                        <p class="price-line">${esc(priceLabel(listing))}</p>
+                        <p class="price-line"${moneyNote(listing.price) ? ` title="${esc(moneyNote(listing.price))}"` : ''}>${esc(priceLabel(listing))}</p>
+                        ${alt ? `<p class="price-alt small muted">${icon('banknote', { class: 'mk-ico-sm' })}${esc(alt)}</p>` : ''}
                         <h3>${esc(shop.shop_name || 'Kuikar shop')}</h3>
                         <p class="small muted">${verifiedPill()} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
                         <p class="small muted">Posted ${esc(timeAgo(listing.created_at))}</p>

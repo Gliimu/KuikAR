@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=33';
-import { BACKEND_URL } from '/js/config/backend.js?v=33';
+import { supabase } from '/js/config/supabaseClient.js?v=34';
+import { BACKEND_URL } from '/js/config/backend.js?v=34';
 
 export const PAGE_SIZE = 24;
 
@@ -60,6 +60,29 @@ export async function browseListings(params = {}) {
 
     const items = data || [];
     return { items: items.slice(0, PAGE_SIZE), hasMore: items.length > PAGE_SIZE };
+}
+
+/* What the bar's search row offers as "popular". One cheap read of the newest listings,
+   counted in the browser: the board is young, so a department's real total is a number
+   nobody would recognise, while "the things shops are posting most" is both true and the
+   more useful suggestion. No counts are printed for that reason. */
+export async function getPopularCategories(limit = 5) {
+    const { data, error } = await supabase
+        .from('marketplace_listings')
+        .select('category_id')
+        .eq('status', 'live')
+        .limit(500);
+    if (error) throw error;
+
+    const counts = new Map();
+    for (const row of data || []) {
+        if (!row.category_id) continue;
+        counts.set(row.category_id, (counts.get(row.category_id) || 0) + 1);
+    }
+    return [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, limit)
+        .map(([id]) => id);
 }
 
 export async function getListing(id) {

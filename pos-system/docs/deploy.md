@@ -11,47 +11,63 @@ Two looks live in this folder, deliberately:
   soft, rounded, lit from one corner.
 - `pos-system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
   one teal accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients
-  or grain. The one coloured surface is the **top bar**, which wears the house green as
-  **translucent glass**: `--head-bg` is `rgba(14, 93, 82, .85)` under
-  `backdrop-filter: blur(16px) saturate(1.5)`, so the board scrolls away behind it, and an
-  `@supports` block drops both the bar and the search sheet to the opaque `--head-tint` where a
-  browser cannot blur. The `--head-*` tokens (`--head-tint`, `--head-bg`, `--head-blur`,
-  `--head-ink`, `--head-ink-2`, `--head-wash`, `--head-line`, `--head-field`,
-  `--head-field-ink`, `--head-field-line`, `--head-chip`, `--head-chip-2`) carry it, day being
-  `#0e5d52` with **white** content and night a deeper `#0b3b34` with warm-white content. White
-  is affordable on green where it never was on amber: `#0e5d52` at 0.85 over paper composites to
-  `#32756c`, which still gives white labels **5.37:1** (7.76:1 solid), while the same glass over
-  `#f5a623` scored 2.03:1 and failed. A chip knocked into the glass is **darker** than the bar
-  (`--head-chip`) rather than a white wash, because lightening the surface steals contrast from
-  the white word inside it; only `Sign in` is a solid light chip with the bar's green through its
-  letters. The mark keeps its shape — a light tile with `--head-tint` chevrons
-  (`.topbar .mark-tile` / `.topbar .mark-arrow`) — and no control in the bar introduces a third
-  colour, so none of them uses `--accent`. `home.html`'s `meta name=theme-color` and `setTheme()`
-  publish `--head-tint`, read from the token rather than repeated: a phone's own chrome cannot be
-  translucent, so it takes the opaque version of the same green.
+  or grain. The one surface that is not flat paper is the **top bar**, which is **neutral
+  translucent glass**: `--head-bg` is `rgba(255, 255, 255, .82)` by day and
+  `rgba(14, 17, 16, .8)` at night, under `backdrop-filter: blur(18px) saturate(1.6)`, so the
+  board scrolls away behind it, and an `@supports` block drops the bar to the opaque
+  `--head-tint` (`#ffffff` / `#0e1110`) where a browser cannot blur. The `--head-*` tokens
+  (`--head-tint`, `--head-bg`, `--head-blur`, `--head-ink`, `--head-ink-2`, `--head-wash`,
+  `--head-line`, `--head-field`, `--head-field-ink`, `--head-field-line`, `--head-chip`,
+  `--head-chip-2`) carry it.
+  The bar was green, and amber before that, and both cost the same thing: every control had to
+  be re-tinted to survive sitting on a colour, `--accent` could not be used in the bar at all,
+  and the contrast arithmetic had to be redone whenever a surface changed. White and black glass
+  end that. Ink `#191d1c` on a near-white composite is not a question anyone has to re-check, the
+  field and the chips are 5–10% ink washes knocked into the glass (`--head-field`,
+  `--head-chip`), and the accent is allowed to be the accent again: `Search` and `Sell` are plain
+  `--accent` chips here as they are on every other page. The mark inverts with the surface —
+  `.topbar .mark-tile` takes `--head-ink` and `.topbar .mark-arrow` takes `--head-tint`, so it is
+  a near-black tile with white chevrons by day and a warm-white tile with dark chevrons at night.
+  `home.html`'s `meta name=theme-color` and `setTheme()` publish `--head-tint`, read from the token
+  rather than repeated, because a phone's own chrome cannot be translucent.
   Source Serif 4 sets headings and prices; the interface itself runs on the system
   sans stack. It also has a **night mode**: the moon/sun button in the bar writes `data-theme` on
   `<html>`, and `market.css` answers with a second set of the same colour tokens. Because of that,
   **every colour in `market.css` must be a `var(--…)`** — one hard-coded hex and the style is
   wrong in one of the two modes. `home.html` sets the theme from storage in a small inline script
-  before the stylesheet loads, so a night reader never sees a white flash. The bar reads, left to
-  right: **mark + "Kuikar", categories drawer button, then search / theme / account** — one line at
-  every width, because the search no longer takes room in it. `[data-search-toggle]` puts
-  `show-search` on `<html>` and a second sheet of the same glass (`.head-search`, absolutely
-  positioned over the row) slides across, focusing the box and selecting whatever term the address
-  already carries; the icon keeps `aria-pressed` while a query is live, since the page itself prints
-  "Results for …". Escape steps the caret out of the box first and hides the sheet only on the
-  second press, a click outside the bar closes it, `/` opens it from anywhere, and `render()` always
-  closes it. Opening one of the two overlays puts the other away. The sheet travels in from the
-  left deliberately: a hidden box pushed a bar's width past the page still counts as content, and
-  the board would grow a sideways scrollbar for a field nobody can see.
-  The categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`, painted
-  into `document.body` so a route change repaints rather than rebuilds it, opened by the class
-  `show-drawer` on `<html>`), and outside the bar the brand mark is inline SVG coloured only by
-  `--mark-fill` and `--mark-line`, so it turns over to a black tile with a white line at night.
-  The tab icon follows
-  the same switch: `home.html` keeps `data-light`/`data-dark` on each `link[rel=icon]` and
-  `setTheme()` rewrites the `href`.
+  before the stylesheet loads, so a night reader never sees a white flash.
+  The bar is **two rows**, both sticky: `.head-row` reads left to right **mark + "Kuikar",
+  categories drawer, location, theme, `Sell`/`Post a listing`, account**, and `.head-find` holds
+  the search field with its labelled `Search` button (`.search-go`) plus the trending row
+  (`.find-hot` — the five busiest departments from `getPopularCategories()`, each a link to
+  `/c/<slug>`). The sliding search sheet this replaced is gone deliberately: a field nobody can see
+  until they press an icon is a search box most buyers never find, and one more row in a sticky bar
+  is cheaper than that. `/` focuses the field from anywhere, and because the trending row wraps
+  under the field below ~1100px, `--head-h` — which everything pinned beneath the bar clears itself
+  by — is written by a `ResizeObserver` on the bar rather than measured once.
+  The categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`,
+  opened by `show-drawer` on `<html>`), and outside the bar the brand mark is inline SVG coloured
+  only by `--mark-fill` and `--mark-line`. The tab icon follows the theme the same way:
+  `home.html` keeps `data-light`/`data-dark` on each `link[rel=icon]` and `setTheme()` rewrites the
+  `href`.
+  Two overlays belong to the bar rather than to any page, and they are mutually exclusive —
+  opening one puts the other away, Escape closes and hands focus back to the button that opened it:
+  - **`show-account`** paints `accountMenu()`, a two-column panel (your shop, or your way in, beside
+    a Help centre column) with a foot line reading `region · English · ₦` and the button into the
+    sheet. It is written inside `.head-actions` so a keyboard reaches it in order, but positioned by
+    the bar and opened below it, on `--paper` rather than glass because it holds sentences. Only
+    things this board really does are listed: there is no order to track and nothing to refund.
+  - **`show-region`** slides `regionSheet()` in from the right — country (one, and it says so),
+    a searchable list of the 37 states, language (English, with the others named as unwritten), and
+    the money prices are read in. It is painted into a host appended to `document.body`, not into
+    the bar, because the bar's own `backdrop-filter` would make it the containing block for a
+    `position: fixed` panel. `js/prefs.js` owns those three choices: they are stored per device, not
+    per shop, and a non-naira amount is always indicative, fetched rather than hard-coded, with the
+    naira figure one hover away (`moneyNote()` in the field's `title` and `.price-alt` on the
+    listing page).
+  Help itself lives at **`/support`** (`js/views/support.js`), not inside the bar: four how-to
+  cards, the device settings, an FAQ and a report-a-shop route, reached by the floating `Support`
+  tab (`.fab`) that every other page carries.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business
