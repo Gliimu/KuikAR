@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=25';
-import { getSidebar } from '../layouts/sidebar.js?v=25';
-import { getTopbar } from '../layouts/topbar.js?v=25';
-import { supabase } from '../config/supabaseClient.js?v=25';
-import { showModal } from '../utils/modal.js?v=25';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=25';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=25';
-import { getFooter } from '../layouts/footer.js?v=25';
-import { cached, invalidate } from '../utils/cache.js?v=25';
+import { state, setOrganization } from '../state.js?v=26';
+import { getSidebar } from '../layouts/sidebar.js?v=26';
+import { getTopbar } from '../layouts/topbar.js?v=26';
+import { supabase } from '../config/supabaseClient.js?v=26';
+import { showModal } from '../utils/modal.js?v=26';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=26';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=26';
+import { getFooter } from '../layouts/footer.js?v=26';
+import { cached, invalidate } from '../utils/cache.js?v=26';
 
-import { BACKEND_URL } from '../config/backend.js?v=25';
+import { BACKEND_URL } from '../config/backend.js?v=26';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

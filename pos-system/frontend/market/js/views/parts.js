@@ -1,8 +1,8 @@
 // parts.js
 // Markup shared by the marketplace pages.
 
-import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=25';
-import { icon } from '../icons.js?v=25';
+import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=26';
+import { icon } from '../icons.js?v=26';
 
 export function listingCard(listing) {
     const photo = firstImage(listing);
@@ -55,7 +55,7 @@ export function loadingGrid(count = 8) {
 export function chips(categories, activeSlug) {
     const link = cat => `/c/${esc(cat.slug)}`;
     return `
-        <nav class="chips" aria-label="Categories">
+        <nav class="chips" id="market-chips" aria-label="Categories">
             <a class="chip${!activeSlug ? ' is-active' : ''}" href="/">${icon('layout-grid', { class: 'mk-ico-sm' })}All</a>
             ${categories.map(cat => `<a class="chip${cat.slug === activeSlug ? ' is-active' : ''}" href="${link(cat)}">${esc(cat.name)}</a>`).join('')}
         </nav>`;
