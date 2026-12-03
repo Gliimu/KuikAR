@@ -1,8 +1,8 @@
 // parts.js
 // Markup shared by the marketplace pages.
 
-import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=29';
-import { icon } from '../icons.js?v=29';
+import { esc, priceLabel, place, timeAgo, initials } from '../format.js?v=30';
+import { icon } from '../icons.js?v=30';
 
 export function listingCard(listing) {
     const photo = firstImage(listing);
@@ -55,7 +55,30 @@ export function loadingGrid(count = 8) {
 /* The departments live in a panel that slides off the left edge, opened by the button
    in front of the name. A list rather than a row of tabs, because a narrow column holds
    a list, and because fourteen departments on one line is exactly why the row needed a
-   switch to hide it. main.js paints this once, outside the page, and repaints it. */
+   switch to hide it. main.js paints this once, outside the page, and repaints it.
+
+   The categories are rows in the database, so a glyph cannot be stored with them: it is
+   looked up by slug here. Anything a platform admin adds later falls back to `tag`, so a
+   new department still gets a mark instead of a blank column. */
+const CAT_ICONS = {
+    'phones-gadgets': 'smartphone',
+    computers: 'laptop',
+    'home-appliances': 'washing-machine',
+    'fashion-beauty': 'shirt',
+    'food-drinks': 'utensils',
+    'building-materials': 'brick-wall',
+    'auto-transport': 'truck',
+    'office-supplies': 'briefcase',
+    'farming-agriculture': 'sprout',
+    industrial: 'factory',
+    'health-medical': 'heart-pulse',
+    'baby-kids': 'baby',
+    services: 'wrench',
+    other: 'ellipsis'
+};
+
+const catGlyph = slug => icon(CAT_ICONS[slug] || 'tag', { class: 'mk-ico-sm' });
+
 export function drawer(categories, activeSlug) {
     const row = (href, label, glyph = '', active = false) =>
         `<a class="drawer-link${active ? ' is-active' : ''}" href="${href}">${glyph}${esc(label)}</a>`;
@@ -69,7 +92,7 @@ export function drawer(categories, activeSlug) {
             </div>
             <div class="drawer-list">
                 ${row('/', 'All listings', icon('layout-grid', { class: 'mk-ico-sm' }), !activeSlug)}
-                ${categories.map(cat => row(`/c/${esc(cat.slug)}`, cat.name, '', cat.slug === activeSlug)).join('')}
+                ${categories.map(cat => row(`/c/${esc(cat.slug)}`, cat.name, catGlyph(cat.slug), cat.slug === activeSlug)).join('')}
             </div>
         </aside>`;
 }

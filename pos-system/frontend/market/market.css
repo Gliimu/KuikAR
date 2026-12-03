@@ -761,6 +761,18 @@ select.input {
    accent and the tint together — the same pair the hover already offers. */
 .drawer-link.is-active { color: var(--accent); background: var(--accent-3); font-weight: 600; }
 
+/* The glyph is what makes a department findable without reading it, so it holds a column:
+   one size in every row, a step quieter than its label, and it takes the label's colour the
+   moment the row is hovered or chosen. */
+.drawer-link .mk-ico {
+    width: 16px;
+    height: 16px;
+    color: var(--ink-3);
+}
+
+.drawer-link:hover .mk-ico,
+.drawer-link.is-active .mk-ico { color: inherit; }
+
 /* ---------- Filters ---------- */
 
 .filters {
