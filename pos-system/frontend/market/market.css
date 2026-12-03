@@ -279,29 +279,21 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .brand:hover { text-decoration: none; }
 .brand img { border-radius: var(--r-sm); }
 
-/* The word under the name, not beside it: a masthead, not a sentence. It is taken
-   out of the sizing so "Marketplace" — which is longer than "Kuikar" — cannot decide
-   how wide the brand column is. Centred, it overflows the name by the same amount on
-   either side, which keeps the logo on the true middle of the bar. */
-.brand > span { display: block; text-align: center; }
-
-.brand-tag {
-    width: 0;
-    min-width: 100%;
+/* The name is split where the product is: Kui over kAR. Both lines carry the same
+   size and the second wears the brand teal, so the stack reads as one lockup rather
+   than a word that ran out of room on the bar. */
+.brand > span {
     display: block;
-    white-space: nowrap;
-    font-family: var(--font-ui);
-    font-size: var(--label);
-    font-weight: 600;
-    letter-spacing: var(--label-space);
-    margin-right: calc(-1 * var(--label-space));
-    text-transform: uppercase;
-    color: var(--ink-3);
+    line-height: 1.02;
 }
 
-/* Search, lights, filters: controls, not destinations, so neither carries a frame
-   and both answer with colour alone. The word stays on the filter button because
-   there the word is the point; the other two read from their glyph. */
+.brand-tail {
+    display: block;
+    color: var(--accent);
+}
+
+/* Search, lights, filters: controls, not destinations, so none of the three carries
+   a frame or a word — the glyph and the colour alone say what each one is. */
 .icon-btn {
     display: inline-flex;
     align-items: center;
@@ -1142,26 +1134,29 @@ select.input {
     .row-actions { width: 100%; }
     .carousel-slide { min-height: 190px; padding: 20px var(--gut) 54px; }
     .carousel-slide h2 { font-size: var(--fs-20); letter-spacing: 0; }
-    /* Three zones have to fit in 360px: the filter control narrows to its glyph,
-       the word it drops still being said to a screen reader, and the masthead
-       shrinks with the row. */
+    /* Three zones have to fit in 360px: the buttons close their padding and the
+       masthead shrinks with the row. Each control still says what it is, because
+       the word was never the only place that meaning lived. */
     .head-actions { gap: 2px; }
     .icon-btn { padding: 0 7px; }
-    .filters-btn span { display: none; }
-    .brand { gap: 8px; font-size: var(--fs-17); }
+    .brand { gap: 8px; font-size: var(--fs-15); }
     .brand img { width: 30px; height: 30px; }
 }
 
-/* Below 420 the row is out of room: four glyphs and a centred masthead do not fit
-   together, and a signed-in shop needs all four. So the mark holds the middle alone
-   and the buttons close ranks — the word returns as soon as the screen has space. */
+/* Below 420 the row is out of room: four glyphs and a centred masthead have to share
+   420px, and a signed-in shop needs all four buttons, so the controls close ranks. */
 @media (max-width: 420px) {
-    .brand > span { display: none; }
-    .brand { gap: 0; }
     .head-actions { gap: 0; }
     .icon-btn,
     .filters-btn,
     .head-actions .btn { width: 30px; min-width: 30px; padding: 0; }
+}
+
+/* Two-line or not, the name is the last thing with room to live at 320, so the mark
+   holds the middle alone there and the word returns at 351. */
+@media (max-width: 350px) {
+    .brand { gap: 0; }
+    .brand > span { display: none; }
 }
 
 /* ---------- Reduced motion ---------- */

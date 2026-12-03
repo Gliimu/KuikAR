@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=26';
-import { getCategories } from './api.js?v=26';
-import { esc } from './format.js?v=26';
-import { icon } from './icons.js?v=26';
-import { renderHome } from './views/home.js?v=26';
-import { renderResults } from './views/results.js?v=26';
-import { renderListing } from './views/listing.js?v=26';
-import { renderShop } from './views/shop.js?v=26';
-import { renderApply } from './views/apply.js?v=26';
-import { renderSignIn } from './views/sign-in.js?v=26';
-import { renderDashboard } from './views/dashboard.js?v=26';
-import { renderEnquiries } from './views/enquiries.js?v=26';
-import { renderShopDetails } from './views/shop-details.js?v=26';
-import { renderListingForm } from './views/listing-form.js?v=26';
+import { currentVendor, signOut } from './session.js?v=27';
+import { getCategories } from './api.js?v=27';
+import { esc } from './format.js?v=27';
+import { icon } from './icons.js?v=27';
+import { renderHome } from './views/home.js?v=27';
+import { renderResults } from './views/results.js?v=27';
+import { renderListing } from './views/listing.js?v=27';
+import { renderShop } from './views/shop.js?v=27';
+import { renderApply } from './views/apply.js?v=27';
+import { renderSignIn } from './views/sign-in.js?v=27';
+import { renderDashboard } from './views/dashboard.js?v=27';
+import { renderEnquiries } from './views/enquiries.js?v=27';
+import { renderShopDetails } from './views/shop-details.js?v=27';
+import { renderListingForm } from './views/listing-form.js?v=27';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -114,21 +114,22 @@ function header(vendor, hasTabs) {
     const term = new URLSearchParams(window.location.search).get('q') || '';
 
     // Only the board pages hang the tabs, so only they get the switch: a button
-    // that reveals nothing on a listing page is worse than no button.
+    // that reveals nothing on a listing page is worse than no button. The funnel
+    // is the shape a shopper already reads as "narrow this down", and it cannot be
+    // mistaken for the four squares on the All tab.
     const filters = hasTabs
         ? `<button class="icon-btn filters-btn" type="button" data-filters-toggle
                 aria-expanded="${filtersOn}" aria-controls="market-chips"
-                aria-label="Category tabs">${icon('sliders-horizontal')}<span>Filters</span>
-           </button>`
+                aria-label="Category tabs">${icon('filter')}</button>`
         : '<span class="head-slot"></span>';
 
     return `
         <header class="topbar">
             <div class="head-row">
                 ${filters}
-                <a class="brand" href="/">
-                    <img src="/assets/logo.png?v=26" alt="" width="38" height="38">
-                    <span>Kuikar<span class="brand-tag">Marketplace</span></span>
+                <a class="brand" href="/" aria-label="Kuikar">
+                    <img src="/assets/logo.png?v=27" alt="" width="38" height="38">
+                    <span>Kui<span class="brand-tail">kAR</span></span>
                 </a>
                 <div class="head-actions">
                     <button class="icon-btn" type="button" data-search-toggle
