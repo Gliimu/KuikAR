@@ -12,7 +12,11 @@ Two looks live in this folder, deliberately:
 - `pos-system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
   one teal accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients, glass
   or grain. Source Serif 4 sets headings and prices; the interface itself runs on the system
-  sans stack.
+  sans stack. It also has a **night mode**: the moon/sun button in the bar writes `data-theme` on
+  `<html>`, and `market.css` answers with a second set of the same colour tokens. Because of that,
+  **every colour in `market.css` must be a `var(--…)`** — one hard-coded hex and the style is
+  wrong in one of the two modes. `home.html` sets the theme from storage in a small inline script
+  before the stylesheet loads, so a night reader never sees a white flash.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business

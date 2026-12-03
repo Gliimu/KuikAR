@@ -34,6 +34,10 @@
     --warn-2: #b0503a;
     --warn-3: #fbf2ee;
 
+    /* ---- Text on the accent: white on teal by day, near-black on the lighter
+       teal used at night, where white-on-green fails contrast ---- */
+    --on-accent: #ffffff;
+
     /* ---- Type: serif to name things, system sans to run the interface ---- */
     --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
     --font-ui: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -60,6 +64,10 @@
 
     /* ---- Measure ---- */
     --page-max: 1080px;
+    /* The bar is wider than the board it sits above, and the sticky category
+       strip hangs from its height, so both live as tokens. */
+    --head-max: 1560px;
+    --head-h: 73px;
     --gut: 26px;
     --gut-narrow: 16px;
     --gap: 20px;
@@ -67,6 +75,35 @@
 
     /* ---- Motion: colour only, nothing moves ---- */
     --t: 120ms ease-in-out;
+}
+
+/* ---------- Night ---------- */
+
+/* The toggle in the bar writes data-theme on <html>; every colour below is a
+   token, so nothing else has to know the theme exists. Dark paper is the same
+   warm-neutral family as light paper — a blue-black next to a teal accent reads
+   as a different brand. */
+:root[data-theme="dark"] {
+    --paper: #171a19;
+    --paper-2: #1d2120;
+    --paper-3: #272c2a;
+
+    --ink: #eceee9;
+    --ink-2: #b4bbb6;
+    --ink-3: #868e89;
+
+    --rule: #2f3532;
+    --rule-2: #434a46;
+
+    --accent: #3d9c88;
+    --accent-2: #57b39f;
+    --accent-3: #16302b;
+
+    --warn: #d08a6e;
+    --warn-2: #e0a187;
+    --warn-3: #33211b;
+
+    --on-accent: #07211c;
 }
 
 * { box-sizing: border-box; }
@@ -163,7 +200,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .btn-primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
 }
 
 .btn-primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
@@ -181,17 +218,20 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* ---------- Top bar ---------- */
 
+/* The bar is deliberately wider than the board under it: the page column stops
+   at --page-max, and the header spends about half of what that leaves over on
+   either side, so name, field and controls are spread instead of huddled. */
 .topbar {
     position: sticky;
     top: 0;
     z-index: 10;
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 22px;
     flex-wrap: wrap;
-    max-width: var(--page-max);
+    max-width: var(--head-max);
     margin: 0 auto;
-    padding: 14px var(--gut);
+    padding: 14px clamp(var(--gut), 4vw, 54px);
     background: var(--paper);
     border-bottom: 1px solid var(--rule);
 }
@@ -200,6 +240,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    padding-right: 16px;
     font-family: var(--font-display);
     font-size: var(--fs-20);
     font-weight: 600;
@@ -210,23 +251,79 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .brand:hover { text-decoration: none; }
 .brand img { border-radius: var(--r-sm); }
 
-/* The word under the name, not beside it: a masthead, not a sentence. */
+/* The word under the name, not beside it: a masthead, not a sentence. It is
+   taken out of the sizing so "Marketplace" — which is longer than "Kuikar" —
+   cannot decide how wide the brand column is; it runs into the air in front of
+   the search field instead. */
+.brand > span { display: block; }
+
 .brand-tag {
+    width: 0;
+    min-width: 100%;
     display: block;
+    white-space: nowrap;
     font-family: var(--font-ui);
     font-size: var(--label);
     font-weight: 600;
     letter-spacing: var(--label-space);
+    margin-right: calc(-1 * var(--label-space));
     text-transform: uppercase;
     color: var(--ink-3);
 }
 
-.top-search { flex: 1 1 300px; min-width: 220px; }
+.top-search { flex: 1 1 320px; min-width: 200px; }
 .top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
-/* ---------- Fields ---------- */
+/* The field carries its own button, so the bar reads as name, box, controls
+   rather than three separate widgets competing for the row. */
+.search-form { position: relative; display: block; }
 
-.search-form { display: flex; gap: 8px; }
+.search-go {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color var(--t), background var(--t);
+}
+
+.search-go:hover { color: var(--accent); background: var(--accent-3); }
+.search-go .mk-ico { width: 17px; height: 17px; }
+
+/* A bare icon, the same height as the buttons beside it: switching the lights
+   is a control, not a destination. */
+.theme-btn {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--rule-2);
+    border-radius: var(--r);
+    background: var(--paper);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: color var(--t), border-color var(--t), background var(--t);
+}
+
+.theme-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-3);
+}
+
+.theme-btn .mk-ico { width: 17px; height: 17px; }
+
+/* ---------- Fields ---------- */
 
 .field {
     display: flex;
@@ -256,6 +353,9 @@ textarea.input {
 .input::placeholder { color: var(--ink-3); }
 .input:hover { border-color: var(--ink-3); }
 .input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-3); }
+
+/* The board's field leaves room on the right for the button sitting inside it. */
+.search-input { padding-right: 42px; }
 
 textarea.input,
 .input.box {
@@ -367,6 +467,7 @@ select.input {
    any other here — hairline, warm tint, no shadow — and the track moves by
    whole slides only, so a swipe never leaves half a sentence on screen. */
 .carousel {
+    position: relative;
     margin: 0 0 26px;
     background: var(--paper-2);
     border: 1px solid var(--rule);
@@ -383,14 +484,16 @@ select.input {
 
 .carousel-track::-webkit-scrollbar { display: none; }
 
+/* The bottom padding is the dots' shelf — they float inside it, so a slide
+   never has to shrink its own text to make room for them. */
 .carousel-slide {
     flex: 0 0 100%;
     scroll-snap-align: start;
     display: grid;
     gap: 7px;
     align-content: center;
-    min-height: 178px;
-    padding: 24px 28px;
+    min-height: 206px;
+    padding: 26px 30px 58px;
 }
 
 /* Whose side of the deal the slide speaks for, stated before the sentence. */
@@ -430,39 +533,15 @@ select.input {
 
 .carousel-link:hover { color: var(--accent-2); }
 
+/* No step buttons: a board of goods is not a slideshow you flip through, and
+   the dots already say how many slides there are and where you are. */
 .carousel-nav {
+    position: absolute;
+    right: 18px;
+    bottom: 16px;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    padding: 9px 14px;
-    border-top: 1px solid var(--rule);
-    background: var(--paper);
+    gap: 8px;
 }
-
-/* Round controls on purpose: the rectangles here are soft, but a step through
-   slides is a knob, not a card. */
-.carousel-arrow {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--rule-2);
-    border-radius: 50%;
-    background: var(--paper);
-    color: var(--ink-2);
-    cursor: pointer;
-    transition: color var(--t), border-color var(--t), background var(--t);
-}
-
-.carousel-arrow:hover {
-    color: var(--accent);
-    border-color: var(--accent);
-    background: var(--accent-3);
-}
-
-.carousel-dots { display: flex; gap: 8px; }
 
 .carousel-dot {
     width: 9px;
@@ -519,22 +598,32 @@ select.input {
 /* ---------- Category bar ---------- */
 
 /* Text on a rule, with the chosen one marked: a list of departments, not a
-   cloud of pills. */
+   cloud of pills. It sticks under the header, so a shop's categories stay
+   reachable halfway down a long board — and only sideways ever scrolls, which
+   is why overflow-y is closed and the bar is given its own background. */
 .chips {
+    position: sticky;
+    top: var(--head-h);
+    z-index: 8;
     display: flex;
-    gap: 2px;
+    gap: 0;
     overflow-x: auto;
-    padding: 0 2px;
+    overflow-y: hidden;
+    padding: 2px 0 0;
     margin: 0 0 22px;
+    background: var(--paper);
     border-bottom: 1px solid var(--rule);
-    scrollbar-width: thin;
+    scrollbar-width: none;
 }
 
+.chips::-webkit-scrollbar { display: none; }
+
 .chip {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 9px 12px;
+    padding: 9px 13px;
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
     color: var(--ink-2);
@@ -543,6 +632,10 @@ select.input {
     white-space: nowrap;
     transition: color var(--t), border-color var(--t);
 }
+
+/* A hairline between neighbours, so fourteen departments read as fourteen
+   doors rather than one long sentence. */
+.chip + .chip { border-left: 1px solid var(--rule); }
 
 .chip:hover { color: var(--ink); text-decoration: none; }
 .chip.is-active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
@@ -977,12 +1070,25 @@ select.input {
 .footer-trust li { display: inline-flex; align-items: center; gap: 6px; }
 .footer-trust .mk-ico { color: var(--accent); }
 
+/* ---------- Wide screens ---------- */
+
+/* The slide is a poster, not a caption: on a desktop it gets the height and the
+   serif size that make it worth the strip of page it occupies. */
+@media (min-width: 900px) {
+    .carousel-slide { min-height: 224px; padding: 34px 44px 64px; }
+    .carousel-slide h2 { font-size: var(--fs-34); line-height: 1.18; }
+    .carousel-nav { right: 28px; bottom: 24px; }
+}
+
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 900px) {
     .split { grid-template-columns: minmax(0, 1fr); }
     .top-actions { margin-left: 0; }
     .top-search { order: 3; flex-basis: 100%; }
+    /* The bar wraps into two rows here, so pinning the tabs beneath it would
+       spend half a phone screen on furniture. */
+    .chips { position: static; }
 }
 
 @media (max-width: 560px) {
@@ -992,7 +1098,7 @@ select.input {
     .card { padding: 16px; }
     .filters { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
     .row-actions { width: 100%; }
-    .carousel-slide { min-height: 164px; padding: 20px var(--gut); }
+    .carousel-slide { min-height: 190px; padding: 20px var(--gut) 54px; }
     .carousel-slide h2 { font-size: var(--fs-20); letter-spacing: 0; }
 }
 

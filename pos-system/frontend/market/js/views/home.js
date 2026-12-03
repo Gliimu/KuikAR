@@ -1,10 +1,10 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=24';
-import { esc } from '../format.js?v=24';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=24';
-import { icon } from '../icons.js?v=24';
+import { browseListings } from '../api.js?v=25';
+import { esc } from '../format.js?v=25';
+import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=25';
+import { icon } from '../icons.js?v=25';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
@@ -44,14 +44,8 @@ function board() {
                 ${slides}
             </div>
             <div class="carousel-nav">
-                <button class="carousel-arrow" type="button" data-step="-1"
-                    aria-label="Previous message">${icon('chevron-left')}</button>
-                <div class="carousel-dots">
-                    ${SLIDES.map((_, n) => `<button class="carousel-dot${n === 0 ? ' is-active' : ''}" type="button"
-                        data-to="${n}" aria-label="Message ${n + 1} of ${SLIDES.length}"></button>`).join('')}
-                </div>
-                <button class="carousel-arrow" type="button" data-step="1"
-                    aria-label="Next message">${icon('chevron-right')}</button>
+                ${SLIDES.map((_, n) => `<button class="carousel-dot${n === 0 ? ' is-active' : ''}" type="button"
+                    data-to="${n}" aria-label="Message ${n + 1} of ${SLIDES.length}"></button>`).join('')}
             </div>
         </section>`;
 }
@@ -74,9 +68,6 @@ function turnWheel(root) {
     };
 
     dots.forEach((dot, n) => dot.addEventListener('click', () => goTo(n)));
-    root.querySelectorAll('.carousel-arrow').forEach(button => {
-        button.addEventListener('click', () => goTo(index + Number(button.dataset.step)));
-    });
 
     // A swipe is as good as a click, so the dots follow the scroll rather than
     // telling it what to do.
@@ -113,11 +104,6 @@ function turnWheel(root) {
 export async function renderHome(page, { categories }) {
     page.innerHTML = `
         <div class="wrap">
-            <div class="page-head">
-                <h1>Buy and sell, shop by shop</h1>
-                <p class="muted">Independent shops across Nigeria, checked by Kuikar before their doors open.
-                    Send an enquiry on any listing and the shop replies to you.</p>
-            </div>
             ${board()}
             ${chips(categories)}
             <div class="section-head">

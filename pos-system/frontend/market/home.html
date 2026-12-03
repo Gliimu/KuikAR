@@ -10,16 +10,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kuikar Marketplace</title>
     <meta name="description" content="Buy and sell goods and services across Nigeria. Shops rent space free while the marketplace is growing, and every seller is checked by Kuikar before their shop opens.">
-    <link rel="icon" href="/assets/favicon.png?v=24">
-    <link rel="apple-touch-icon" href="/assets/logo.png?v=24">
+    <link rel="icon" href="/assets/favicon.png?v=25">
+    <link rel="apple-touch-icon" href="/assets/logo.png?v=25">
     <meta name="theme-color" content="#ffffff">
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=24">
-    <link rel="stylesheet" href="/market/fonts.css?v=24">
-    <link rel="stylesheet" href="/market/market.css?v=24">
+    <script>
+        /* The saved choice is put on <html> before the stylesheet is even
+           requested, so a night-mode visitor never sees the white board first.
+           With no saved choice, the operating system's own preference wins.
+           The toggle in the bar owns everything after this. */
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('market-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=25">
+    <link rel="stylesheet" href="/market/fonts.css?v=25">
+    <link rel="stylesheet" href="/market/market.css?v=25">
 </head>
 <body>
     <div id="market-root"></div>
 
-    <script type="module" src="/market/js/main.js?v=24"></script>
+    <script type="module" src="/market/js/main.js?v=25"></script>
 </body>
 </html>

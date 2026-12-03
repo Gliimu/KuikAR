@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=24';
-import { getCategories } from './api.js?v=24';
-import { esc } from './format.js?v=24';
-import { icon } from './icons.js?v=24';
-import { renderHome } from './views/home.js?v=24';
-import { renderResults } from './views/results.js?v=24';
-import { renderListing } from './views/listing.js?v=24';
-import { renderShop } from './views/shop.js?v=24';
-import { renderApply } from './views/apply.js?v=24';
-import { renderSignIn } from './views/sign-in.js?v=24';
-import { renderDashboard } from './views/dashboard.js?v=24';
-import { renderEnquiries } from './views/enquiries.js?v=24';
-import { renderShopDetails } from './views/shop-details.js?v=24';
-import { renderListingForm } from './views/listing-form.js?v=24';
+import { currentVendor, signOut } from './session.js?v=25';
+import { getCategories } from './api.js?v=25';
+import { esc } from './format.js?v=25';
+import { icon } from './icons.js?v=25';
+import { renderHome } from './views/home.js?v=25';
+import { renderResults } from './views/results.js?v=25';
+import { renderListing } from './views/listing.js?v=25';
+import { renderShop } from './views/shop.js?v=25';
+import { renderApply } from './views/apply.js?v=25';
+import { renderSignIn } from './views/sign-in.js?v=25';
+import { renderDashboard } from './views/dashboard.js?v=25';
+import { renderEnquiries } from './views/enquiries.js?v=25';
+import { renderShopDetails } from './views/shop-details.js?v=25';
+import { renderListingForm } from './views/listing-form.js?v=25';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -38,6 +38,38 @@ const ROUTES = [
 
 const root = document.getElementById('market-root');
 
+// home.html already chose light or dark before the stylesheet loaded, so the
+// board never flashes white at a night reader. This keeps the address-bar tint
+// and the button in step with that choice, and only the click remembers it.
+function setTheme(theme, remember) {
+    document.documentElement.dataset.theme = theme;
+    const tint = document.querySelector('meta[name="theme-color"]');
+    if (tint) tint.setAttribute('content', theme === 'dark' ? '#171a19' : '#ffffff');
+    if (!remember) return;
+    try {
+        localStorage.setItem('market-theme', theme);
+    } catch {
+        /* private mode: the choice lasts for the visit, which is honest */
+    }
+}
+
+setTheme(document.documentElement.dataset.theme || 'light', false);
+
+// The sticky category strip hangs from --head-h, and the bar changes height when
+// the search field drops to its own row, so the number is measured, not guessed.
+let headWatch = null;
+
+function measureHead() {
+    const bar = root.querySelector('.topbar');
+    if (!bar) return;
+    const write = () => document.documentElement.style
+        .setProperty('--head-h', `${Math.round(bar.offsetHeight)}px`);
+    write();
+    if (headWatch) headWatch.disconnect();
+    headWatch = new ResizeObserver(write);
+    headWatch.observe(bar);
+}
+
 // Cached so a browse session does not ask for the same chips on every click.
 let categoriesCache = null;
 
@@ -45,6 +77,11 @@ async function categories() {
     if (!categoriesCache) categoriesCache = await getCategories();
     return categoriesCache;
 }
+
+// The glyph is the mode you are in, so the button never has to be read to be
+// understood: a sun means the board is currently dark.
+const themeGlyph = theme => (theme === 'dark' ? 'sun' : 'moon');
+const themeLabel = theme => (theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode');
 
 function header(vendor) {
     // "Sell" steps through the sign-in door, which carries both halves of the
@@ -56,20 +93,31 @@ function header(vendor) {
         : `<a class="btn btn-sm" href="/sign-in">Sign in</a>
            <a class="btn btn-sm btn-primary" href="/sign-in?next=%2Fstart-selling">${icon('plus', { class: 'mk-ico-sm' })}Sell</a>`;
 
+    // The glyph is the mode you are in, so the button never has to be read to be
+    // understood: a sun means the board is currently dark.
+    const current = document.documentElement.dataset.theme || 'light';
+    // The term stays in the box, so a search result page still shows what was
+    // searched for rather than an empty field over filtered results.
+    const term = new URLSearchParams(window.location.search).get('q') || '';
+
     return `
         <header class="topbar">
             <a class="brand" href="/">
-                <img src="/assets/logo.png?v=24" alt="" width="38" height="38">
+                <img src="/assets/logo.png?v=25" alt="" width="38" height="38">
                 <span>Kuikar<span class="brand-tag">Marketplace</span></span>
             </a>
             <div class="top-search">
                 <form class="search-form" id="market-search" action="/search" method="get">
-                    <input class="search-input" type="search" name="q" placeholder="What are you looking for?"
-                        aria-label="Search the marketplace">
-                    <button class="btn btn-sm btn-teal" type="submit">${icon('search', { class: 'mk-ico-sm' })}Search</button>
+                    <input class="search-input" type="search" name="q" value="${esc(term)}"
+                        placeholder="What are you looking for?" aria-label="Search the marketplace">
+                    <button class="search-go" type="submit" aria-label="Search">${icon('search')}</button>
                 </form>
             </div>
-            <nav class="top-actions">${account}</nav>
+            <nav class="top-actions">
+                <button class="theme-btn" type="button" data-theme-toggle
+                    aria-label="${themeLabel(current)}">${icon(themeGlyph(current))}</button>
+                ${account}
+            </nav>
         </header>`;
 }
 
@@ -135,6 +183,7 @@ async function render() {
     }
 
     root.innerHTML = header(vendor) + '<div id="market-page"></div>' + footer();
+    measureHead();
     const page = document.getElementById('market-page');
 
     if (!matched) {
@@ -202,6 +251,18 @@ document.addEventListener('submit', event => {
     if (term) url.searchParams.set('q', term);
     window.history.pushState({}, '', url);
     render();
+});
+
+// The theme switch, kept at document level because render() replaces the bar on
+// every route. The button is retouched in place rather than re-rendered, so
+// flipping the lights does not re-fetch the shops or jump the page to the top.
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-theme-toggle]');
+    if (!button) return;
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(next, true);
+    button.innerHTML = icon(themeGlyph(next));
+    button.setAttribute('aria-label', themeLabel(next));
 });
 
 window.addEventListener('popstate', render);
