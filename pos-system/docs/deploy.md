@@ -11,7 +11,18 @@ Two looks live in this folder, deliberately:
   soft, rounded, lit from one corner.
 - `pos-system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
   one teal accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients, glass
-  or grain. Source Serif 4 sets headings and prices; the interface itself runs on the system
+  or grain. The one coloured surface is the **top bar**, which wears the landing page's amber as
+  a solid band: the `--head-*` tokens (`--head-bg`, `--head-ink`, `--head-ink-2`, `--head-wash`,
+  `--head-line`, `--head-field`, `--head-field-ink`, `--head-field-line`) carry it, day being
+  `#f5a623` with **ink** content and night a deepened `#6b4d0d` with warm-white content. Ink and
+  not white on the bright amber is deliberate — white on `#f5a623` is 2.03:1 and fails contrast,
+  while ink on it is 8.40:1 — so the mark is knocked out as an ink tile with amber chevrons
+  (`.topbar .mark-tile` / `.topbar .mark-arrow`), the primary account button is an ink chip with
+  the bar's own amber for its word, and the search field and the shop chip keep their usual
+  `--head-field` paper. Nothing in the bar may use `--accent`: teal on amber is a third colour.
+  `home.html`'s `meta name=theme-color` and `setTheme()` publish `--head-bg`, read from the token
+  rather than repeated, so a phone's address bar matches the header in both modes.
+  Source Serif 4 sets headings and prices; the interface itself runs on the system
   sans stack. It also has a **night mode**: the moon/sun button in the bar writes `data-theme` on
   `<html>`, and `market.css` answers with a second set of the same colour tokens. Because of that,
   **every colour in `market.css` must be a `var(--…)`** — one hard-coded hex and the style is
@@ -20,8 +31,9 @@ Two looks live in this folder, deliberately:
   right: **categories drawer button, mark + "Kuikar", search field, theme toggle, account**. The
   categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`, painted
   into `document.body` so a route change repaints rather than rebuilds it, opened by the class
-  `show-drawer` on `<html>`), and the brand mark is inline SVG coloured only by `--mark-fill` and
-  `--mark-line`, so it turns over to a black tile with a white line at night. The tab icon follows
+  `show-drawer` on `<html>`), and outside the bar the brand mark is inline SVG coloured only by
+  `--mark-fill` and `--mark-line`, so it turns over to a black tile with a white line at night.
+  The tab icon follows
   the same switch: `home.html` keeps `data-light`/`data-dark` on each `link[rel=icon]` and
   `setTheme()` rewrites the `href`.
 

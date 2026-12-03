@@ -1,10 +1,10 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=30';
-import { esc } from '../format.js?v=30';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=30';
-import { icon } from '../icons.js?v=30';
+import { browseListings } from '../api.js?v=31';
+import { esc } from '../format.js?v=31';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=31';
+import { icon } from '../icons.js?v=31';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.

@@ -7,7 +7,11 @@
    named or priced. No shadows, no gradients, no glass, no grain.
 
    Self-contained on purpose: it does not import landing.css or the app's css/, so
-   a redesign of either cannot break a shop page. */
+   a redesign of either cannot break a shop page.
+
+   The one place the board is allowed to speak for itself is the bar across the top,
+   which wears the landing page's amber — see the --head-* tokens. Everywhere else the
+   rule holds: a hairline, one accent, and no colour that is not carrying a meaning. */
 
 :root {
     /* ---- Paper: the only surfaces are white and one warm tint ---- */
@@ -37,6 +41,20 @@
     /* ---- Text on the accent: white on teal by day, near-black on the lighter
        teal used at night, where white-on-green fails contrast ---- */
     --on-accent: #ffffff;
+
+    /* ---- The bar: the one surface on this board that wears a colour of its own —
+       the landing page's amber. Konga fills its bar with a hue and keeps everything on
+       it a single second colour, and that is the shape copied here. What is *not*
+       copied is white text: #f5a623 against white is 2.03:1, so the content is ink and
+       the amber stays bright, which is how the logo itself pairs the two. ---- */
+    --head-bg: #f5a623;
+    --head-ink: #191d1c;
+    --head-ink-2: #4a3a12;
+    --head-wash: rgba(25, 29, 28, 0.09);
+    --head-line: rgba(25, 29, 28, 0.18);
+    --head-field: #ffffff;
+    --head-field-ink: #191d1c;
+    --head-field-line: rgba(25, 29, 28, 0.22);
 
     /* ---- The mark: a tile and a line, the pair turned over at night so the same
        drawing works on both papers without a second file ---- */
@@ -112,6 +130,17 @@
     --warn-3: #33211b;
 
     --on-accent: #07211c;
+
+    /* The bar keeps its hue at night and loses its light: the same amber read at
+       dusk, deep enough that the board under it stays the quieter surface. */
+    --head-bg: #6b4d0d;
+    --head-ink: #f7f1e3;
+    --head-ink-2: #d8ceb6;
+    --head-wash: rgba(247, 241, 227, 0.11);
+    --head-line: rgba(247, 241, 227, 0.16);
+    --head-field: #171a19;
+    --head-field-ink: #eceee9;
+    --head-field-line: rgba(247, 241, 227, 0.24);
 
     --mark-fill: #000000;
     --mark-line: #ffffff;
@@ -242,8 +271,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     max-width: var(--head-max);
     margin: 0 auto;
     padding: 0 clamp(var(--gut), 4vw, 54px);
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
+    background: var(--head-bg);
+    border-bottom: 1px solid var(--head-line);
+    color: var(--head-ink);
 }
 
 /* The switch that opens the category panel comes first — the eye starts at the left
@@ -296,6 +326,12 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .mark-tile { fill: var(--mark-fill); stroke: var(--mark-line); }
 .mark-arrow { fill: none; stroke: var(--mark-line); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 
+/* A white tile on amber is two lights arguing, so in the bar the mark is knocked out
+   instead: an ink squircle with the chevrons left the colour of the bar itself. It is the
+   logo's own pairing turned over, and it needs no second drawing. */
+.topbar .mark-tile { fill: var(--head-ink); stroke: var(--head-ink); }
+.topbar .mark-arrow { stroke: var(--head-bg); }
+
 /* Search, lights, filters: controls, not destinations, so none of the three carries
    a frame or a word — the glyph and the colour alone say what each one is. */
 .icon-btn {
@@ -323,6 +359,14 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
    the button is doing a job right now. */
 .icon-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-3); }
 .icon-btn .mk-ico { width: 17px; height: 17px; }
+
+/* Teal on amber would be a third colour in a two-colour bar, so a switch here marks
+   itself with ink alone: quieter until you are on it, then solid, with the same wash
+   a hover feels like rather than a filled box. */
+.topbar .icon-btn { color: var(--head-ink-2); }
+
+.topbar .icon-btn:hover,
+.topbar .icon-btn[aria-expanded="true"] { color: var(--head-ink); background: var(--head-wash); }
 
 /* A marketplace you cannot search from its front page is a list. The field is always
    there, capped so it stays a box rather than a banner, and the auto margin is what
@@ -360,6 +404,57 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .search-go:hover { color: var(--accent); background: var(--accent-3); }
 .search-go .mk-ico { width: 17px; height: 17px; }
+
+/* On the bar, controls keep the paper they use everywhere else — a field is a place you
+   type, and it stays that colour in both themes. Only the frame changes, since a rule
+   tuned for white paper all but vanishes on amber. */
+.topbar .search-input {
+    background: var(--head-field);
+    color: var(--head-field-ink);
+    border-color: var(--head-field-line);
+}
+
+.topbar .search-input::placeholder { color: var(--ink-3); }
+.topbar .search-input:hover { border-color: var(--head-ink); }
+
+/* Sign in is the loudest thing the bar can hold, so it takes the same knockout as the
+   mark: ink behind, the bar's own amber through the word. A shop's own button stays a
+   paper chip and signing out stays a word, because neither is the point of the visit. */
+.topbar .head-actions .btn {
+    background: var(--head-field);
+    border-color: var(--head-field-line);
+    color: var(--head-field-ink);
+}
+
+.topbar .head-actions .btn:hover { border-color: var(--head-ink); }
+
+.topbar .head-actions .btn-ghost {
+    background: none;
+    border-color: transparent;
+    color: var(--head-ink-2);
+}
+
+.topbar .head-actions .btn-ghost:hover {
+    background: var(--head-wash);
+    border-color: transparent;
+    color: var(--head-ink);
+}
+
+.topbar .head-actions .btn-primary {
+    background: var(--head-ink);
+    border-color: var(--head-ink);
+    color: var(--head-bg);
+}
+
+.topbar .head-actions .btn-primary:hover {
+    background: var(--head-ink-2);
+    border-color: var(--head-ink-2);
+    color: var(--head-bg);
+}
+
+/* A teal ring is invisible against amber where it matters most — the outline a keyboard
+   reader follows around the bar. */
+.topbar :focus-visible { outline-color: var(--head-ink); }
 
 /* ---------- Fields ---------- */
 

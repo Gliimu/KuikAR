@@ -5,21 +5,21 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=30';
-import { getCategories } from './api.js?v=30';
-import { esc } from './format.js?v=30';
-import { icon } from './icons.js?v=30';
-import { renderHome } from './views/home.js?v=30';
-import { renderResults } from './views/results.js?v=30';
-import { renderListing } from './views/listing.js?v=30';
-import { renderShop } from './views/shop.js?v=30';
-import { renderApply } from './views/apply.js?v=30';
-import { renderSignIn } from './views/sign-in.js?v=30';
-import { renderDashboard } from './views/dashboard.js?v=30';
-import { renderEnquiries } from './views/enquiries.js?v=30';
-import { renderShopDetails } from './views/shop-details.js?v=30';
-import { renderListingForm } from './views/listing-form.js?v=30';
-import { drawer } from './views/parts.js?v=30';
+import { currentVendor, signOut } from './session.js?v=31';
+import { getCategories } from './api.js?v=31';
+import { esc } from './format.js?v=31';
+import { icon } from './icons.js?v=31';
+import { renderHome } from './views/home.js?v=31';
+import { renderResults } from './views/results.js?v=31';
+import { renderListing } from './views/listing.js?v=31';
+import { renderShop } from './views/shop.js?v=31';
+import { renderApply } from './views/apply.js?v=31';
+import { renderSignIn } from './views/sign-in.js?v=31';
+import { renderDashboard } from './views/dashboard.js?v=31';
+import { renderEnquiries } from './views/enquiries.js?v=31';
+import { renderShopDetails } from './views/shop-details.js?v=31';
+import { renderListingForm } from './views/listing-form.js?v=31';
+import { drawer } from './views/parts.js?v=31';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -61,7 +61,13 @@ const mark = () => `
 function setTheme(theme, remember) {
     document.documentElement.dataset.theme = theme;
     const tint = document.querySelector('meta[name="theme-color"]');
-    if (tint) tint.setAttribute('content', theme === 'dark' ? '#171a19' : '#ffffff');
+    if (tint) {
+        // The phone's own chrome takes the header's colour, read from the token instead
+        // of repeated here, so an address bar can never disagree with the bar below it.
+        tint.setAttribute('content',
+            getComputedStyle(document.documentElement).getPropertyValue('--head-bg').trim()
+            || (theme === 'dark' ? '#6b4d0d' : '#f5a623'));
+    }
     // The tab icon is the same mark as the one in the bar, so it follows the board
     // rather than the operating system — a night reader never gets a white tile.
     for (const iconLink of document.querySelectorAll('link[rel="icon"][data-dark]')) {
