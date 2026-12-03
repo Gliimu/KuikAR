@@ -16,7 +16,14 @@ Two looks live in this folder, deliberately:
   `<html>`, and `market.css` answers with a second set of the same colour tokens. Because of that,
   **every colour in `market.css` must be a `var(--…)`** — one hard-coded hex and the style is
   wrong in one of the two modes. `home.html` sets the theme from storage in a small inline script
-  before the stylesheet loads, so a night reader never sees a white flash.
+  before the stylesheet loads, so a night reader never sees a white flash. The bar reads, left to
+  right: **categories drawer button, mark + "Kuikar", search field, theme toggle, account**. The
+  categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`, painted
+  into `document.body` so a route change repaints rather than rebuilds it, opened by the class
+  `show-drawer` on `<html>`), and the brand mark is inline SVG coloured only by `--mark-fill` and
+  `--mark-line`, so it turns over to a black tile with a white line at night. The tab icon follows
+  the same switch: `home.html` keeps `data-light`/`data-dark` on each `link[rel=icon]` and
+  `setTheme()` rewrites the `href`.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business
@@ -99,7 +106,10 @@ notice in a browser.
 
 Icons are not hand-written. `tools/icons/` holds the SVG sources (lucide, ISC) and
 `node tools/build-icons.mjs` regenerates `frontend/market/js/icons.js` from them. Add a file
-there and re-run; do not edit the generated module.
+there and re-run; do not edit the generated module. `node tools/build-mark.mjs` is the same idea
+for the brand: it rasterises the mark geometry in `market/js/main.js` into the PNG favicons in
+`market/img/` (Safari ignores SVG favicons) using a hand-written PNG encoder, so no image library
+or `node_modules` is involved. Re-run it after changing the tile radius or the chevrons.
 
 ## Things that remember the old address
 
