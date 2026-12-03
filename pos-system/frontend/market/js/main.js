@@ -5,20 +5,20 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=23';
-import { getCategories } from './api.js?v=23';
-import { esc } from './format.js?v=23';
-import { icon } from './icons.js?v=23';
-import { renderHome } from './views/home.js?v=23';
-import { renderResults } from './views/results.js?v=23';
-import { renderListing } from './views/listing.js?v=23';
-import { renderShop } from './views/shop.js?v=23';
-import { renderApply } from './views/apply.js?v=23';
-import { renderSignIn } from './views/sign-in.js?v=23';
-import { renderDashboard } from './views/dashboard.js?v=23';
-import { renderEnquiries } from './views/enquiries.js?v=23';
-import { renderShopDetails } from './views/shop-details.js?v=23';
-import { renderListingForm } from './views/listing-form.js?v=23';
+import { currentVendor, signOut } from './session.js?v=24';
+import { getCategories } from './api.js?v=24';
+import { esc } from './format.js?v=24';
+import { icon } from './icons.js?v=24';
+import { renderHome } from './views/home.js?v=24';
+import { renderResults } from './views/results.js?v=24';
+import { renderListing } from './views/listing.js?v=24';
+import { renderShop } from './views/shop.js?v=24';
+import { renderApply } from './views/apply.js?v=24';
+import { renderSignIn } from './views/sign-in.js?v=24';
+import { renderDashboard } from './views/dashboard.js?v=24';
+import { renderEnquiries } from './views/enquiries.js?v=24';
+import { renderShopDetails } from './views/shop-details.js?v=24';
+import { renderListingForm } from './views/listing-form.js?v=24';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -47,16 +47,19 @@ async function categories() {
 }
 
 function header(vendor) {
+    // "Sell" steps through the sign-in door, which carries both halves of the
+    // job: returning shops go straight to /start-selling afterwards, and the
+    // page itself offers the shop-opening form to anyone who has none.
     const account = vendor
         ? `<a class="btn btn-sm" href="/dashboard">${icon('store', { class: 'mk-ico-sm' })}${esc(vendor.shop_name)}</a>
            <a class="btn btn-sm btn-ghost" href="/sign-out">${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
-        : `<a class="btn btn-sm btn-ghost" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}Shop sign-in</a>
-           <a class="btn btn-sm btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>`;
+        : `<a class="btn btn-sm" href="/sign-in">Sign in</a>
+           <a class="btn btn-sm btn-primary" href="/sign-in?next=%2Fstart-selling">${icon('plus', { class: 'mk-ico-sm' })}Sell</a>`;
 
     return `
         <header class="topbar">
             <a class="brand" href="/">
-                <img src="/assets/logo.png?v=23" alt="" width="38" height="38">
+                <img src="/assets/logo.png?v=24" alt="" width="38" height="38">
                 <span>Kuikar<span class="brand-tag">Marketplace</span></span>
             </a>
             <div class="top-search">

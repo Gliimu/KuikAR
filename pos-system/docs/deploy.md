@@ -10,8 +10,9 @@ Two looks live in this folder, deliberately:
 - `pos-system/frontend/landing/` is the **claymorphism** marketing page at `kuikar.com` —
   soft, rounded, lit from one corner.
 - `pos-system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
-  one teal accent, 2px corners, no shadows, gradients, glass or grain. Source Serif 4 sets
-  headings and prices; the interface itself runs on the system sans stack.
+  one teal accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients, glass
+  or grain. Source Serif 4 sets headings and prices; the interface itself runs on the system
+  sans stack.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business

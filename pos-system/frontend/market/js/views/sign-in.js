@@ -2,10 +2,10 @@
 // Shop sign-in. Same three boxes the business app asks for, so nobody has to
 // learn a second habit.
 
-import { signIn } from '../session.js?v=23';
-import { go } from '../nav.js?v=23';
-import { esc } from '../format.js?v=23';
-import { icon } from '../icons.js?v=23';
+import { signIn } from '../session.js?v=24';
+import { go } from '../nav.js?v=24';
+import { esc } from '../format.js?v=24';
+import { icon } from '../icons.js?v=24';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';
@@ -13,8 +13,9 @@ export async function renderSignIn(page, { query }) {
     page.innerHTML = `
         <div class="wrap">
             <div class="card card-narrow">
-                <h2>Shop sign-in</h2>
-                <p class="small muted">Use the shop name you applied with, your username and the password you chose.</p>
+                <h2>Sign in, or open a shop</h2>
+                <p class="small muted">Returning shops: use the shop name you applied with, your username and the
+                    password you chose. Never applied? The second button below opens a shop free, in one form.</p>
                 <form id="signin-form" class="form-grid">
                     <label class="field">Shop name
                         <input class="input" name="shop" required autocomplete="organization" placeholder="Aso Rock Provisions">
@@ -27,7 +28,7 @@ export async function renderSignIn(page, { query }) {
                     </label>
                     <div class="form-actions">
                         <button class="btn btn-primary" type="submit">${icon('user', { class: 'mk-ico-sm' })}Open my shop</button>
-                        <a class="btn btn-ghost" href="/start-selling">No shop yet</a>
+                        <a class="btn btn-ghost" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Open a shop</a>
                     </div>
                     <p class="small muted" id="signin-error"></p>
                 </form>
@@ -53,7 +54,8 @@ export async function renderSignIn(page, { query }) {
             go(next);
         } catch (error) {
             button.disabled = false;
-            errorLine.textContent = error.message || 'That sign-in was refused.';
+            errorLine.innerHTML = `${esc(error.message || 'That sign-in was refused.')} `
+                + 'If you have not opened a shop yet, <a href="/start-selling">that starts here</a>.';
         }
     });
 }

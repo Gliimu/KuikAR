@@ -1,9 +1,114 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=23';
-import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=23';
-import { icon } from '../icons.js?v=23';
+import { browseListings } from '../api.js?v=24';
+import { esc } from '../format.js?v=24';
+import { chips, listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=24';
+import { icon } from '../icons.js?v=24';
+
+// Three things a stranger needs to believe before they hand over a phone number,
+// each one already true of the board. Nothing here invents stock or prices.
+const SLIDES = [
+    {
+        kicker: 'For sellers',
+        title: 'Rent space free while the board fills',
+        body: 'One form, checked by a person, then your listings are live. Kuikar takes no rent and no commission today.',
+        link: ['/start-selling', 'Open a shop']
+    },
+    {
+        kicker: 'For buyers',
+        title: 'Every shop is checked before it opens',
+        body: 'Look for the tick, then deal with the shop yourself. Kuikar holds no money and never asks you for a deposit.',
+        link: ['/search', 'Browse the board']
+    },
+    {
+        kicker: 'Not only goods',
+        title: 'Tailors, plumbers and photographers list too',
+        body: 'A service gets the same shop page, the same enquiry inbox and the same search as a box of tomatoes.',
+        link: ['/c/services', 'See services']
+    }
+];
+
+function board() {
+    const slides = SLIDES.map(slide => `
+        <article class="carousel-slide">
+            <p class="carousel-kicker">${esc(slide.kicker)}</p>
+            <h2>${esc(slide.title)}</h2>
+            <p class="muted">${esc(slide.body)}</p>
+            <a class="carousel-link" href="${esc(slide.link[0])}">${esc(slide.link[1])}${icon('arrow-up-right', { class: 'mk-ico-sm' })}</a>
+        </article>`).join('');
+
+    return `
+        <section class="carousel" aria-label="Working the board" aria-roledescription="carousel">
+            <div class="carousel-track" tabindex="0">
+                ${slides}
+            </div>
+            <div class="carousel-nav">
+                <button class="carousel-arrow" type="button" data-step="-1"
+                    aria-label="Previous message">${icon('chevron-left')}</button>
+                <div class="carousel-dots">
+                    ${SLIDES.map((_, n) => `<button class="carousel-dot${n === 0 ? ' is-active' : ''}" type="button"
+                        data-to="${n}" aria-label="Message ${n + 1} of ${SLIDES.length}"></button>`).join('')}
+                </div>
+                <button class="carousel-arrow" type="button" data-step="1"
+                    aria-label="Next message">${icon('chevron-right')}</button>
+            </div>
+        </section>`;
+}
+
+function turnWheel(root) {
+    const track = root.querySelector('.carousel-track');
+    const count = track.children.length;
+    if (count < 2) return;
+
+    const dots = [...root.querySelectorAll('.carousel-dot')];
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let index = 0;
+    let held = false;
+
+    const mark = () => dots.forEach((dot, n) => dot.classList.toggle('is-active', n === index));
+    const goTo = (i) => {
+        index = (i + count) % count;
+        track.scrollTo({ left: index * track.clientWidth, behavior: still ? 'auto' : 'smooth' });
+        mark();
+    };
+
+    dots.forEach((dot, n) => dot.addEventListener('click', () => goTo(n)));
+    root.querySelectorAll('.carousel-arrow').forEach(button => {
+        button.addEventListener('click', () => goTo(index + Number(button.dataset.step)));
+    });
+
+    // A swipe is as good as a click, so the dots follow the scroll rather than
+    // telling it what to do.
+    let settle;
+    track.addEventListener('scroll', () => {
+        cancelAnimationFrame(settle);
+        settle = requestAnimationFrame(() => {
+            const landed = Math.round(track.scrollLeft / track.clientWidth);
+            if (landed !== index) { index = landed; mark(); }
+        });
+    });
+
+    track.addEventListener('keydown', event => {
+        if (event.key === 'ArrowRight') { event.preventDefault(); goTo(index + 1); }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); goTo(index - 1); }
+    });
+
+    ['pointerenter', 'focusin'].forEach(name => root.addEventListener(name, () => { held = true; }));
+    ['pointerleave', 'focusout'].forEach(name => root.addEventListener(name, () => { held = false; }));
+
+    if (still) return;
+
+    // The router throws this node away without asking, so the timer watches for
+    // its own orphaning instead of expecting a teardown hook that does not exist.
+    const timer = setInterval(() => {
+        if (!root.isConnected) {
+            clearInterval(timer);
+            return;
+        }
+        if (!held && !document.hidden) goTo(index + 1);
+    }, 6500);
+}
 
 export async function renderHome(page, { categories }) {
     page.innerHTML = `
@@ -13,6 +118,7 @@ export async function renderHome(page, { categories }) {
                 <p class="muted">Independent shops across Nigeria, checked by Kuikar before their doors open.
                     Send an enquiry on any listing and the shop replies to you.</p>
             </div>
+            ${board()}
             ${chips(categories)}
             <div class="section-head">
                 <h2>Fresh on the board</h2>
@@ -39,6 +145,8 @@ export async function renderHome(page, { categories }) {
                 </div>
             </div>
         </div>`;
+
+    turnWheel(page.querySelector('.carousel'));
 
     const target = document.getElementById('home-grid');
     try {
