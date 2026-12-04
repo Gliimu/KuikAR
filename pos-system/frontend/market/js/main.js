@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=38';
-import { getCategories, getPopularCategories } from './api.js?v=38';
-import { esc } from './format.js?v=38';
-import { icon } from './icons.js?v=38';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=38';
-import { renderHome } from './views/home.js?v=38';
-import { renderResults } from './views/results.js?v=38';
-import { renderListing } from './views/listing.js?v=38';
-import { renderShop } from './views/shop.js?v=38';
-import { renderApply } from './views/apply.js?v=38';
-import { renderSignIn } from './views/sign-in.js?v=38';
-import { renderDashboard } from './views/dashboard.js?v=38';
-import { renderEnquiries } from './views/enquiries.js?v=38';
-import { renderShopDetails } from './views/shop-details.js?v=38';
-import { renderListingForm } from './views/listing-form.js?v=38';
-import { renderSupport } from './views/support.js?v=38';
-import { renderShortlist } from './views/shortlist.js?v=38';
-import { clearShortlist, toggleSaved } from './shortlist.js?v=38';
-import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=38';
+import { currentVendor, signOut } from './session.js?v=39';
+import { getCategories, getPopularCategories } from './api.js?v=39';
+import { esc } from './format.js?v=39';
+import { icon } from './icons.js?v=39';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=39';
+import { renderHome } from './views/home.js?v=39';
+import { renderResults } from './views/results.js?v=39';
+import { renderListing } from './views/listing.js?v=39';
+import { renderShop } from './views/shop.js?v=39';
+import { renderApply } from './views/apply.js?v=39';
+import { renderSignIn } from './views/sign-in.js?v=39';
+import { renderDashboard } from './views/dashboard.js?v=39';
+import { renderEnquiries } from './views/enquiries.js?v=39';
+import { renderShopDetails } from './views/shop-details.js?v=39';
+import { renderListingForm } from './views/listing-form.js?v=39';
+import { renderSupport } from './views/support.js?v=39';
+import { renderShortlist } from './views/shortlist.js?v=39';
+import { clearShortlist, toggleSaved } from './shortlist.js?v=39';
+import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=39';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -77,7 +77,7 @@ function setTheme(theme, remember) {
         // than repeated here, so the two can never disagree about which colour is meant.
         tint.setAttribute('content',
             getComputedStyle(document.documentElement).getPropertyValue('--head-tint').trim()
-            || (theme === 'dark' ? '#0e1110' : '#ffffff'));
+            || (theme === 'dark' ? '#ffffff' : '#0e1110'));
     }
     // The tab icon is the same mark as the one in the bar, so it follows the board
     // rather than the operating system — a night reader never gets a white tile.

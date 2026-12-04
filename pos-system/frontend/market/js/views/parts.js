@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=38';
-import { icon } from '../icons.js?v=38';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=38';
-import { isSaved, shortlistCount } from '../shortlist.js?v=38';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=39';
+import { icon } from '../icons.js?v=39';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=39';
+import { isSaved, shortlistCount } from '../shortlist.js?v=39';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -228,7 +228,7 @@ export function accountMenu(vendor) {
             <div class="acct-col">
                 <p class="acct-title">${vendor ? 'Your shop' : 'Your visit'}</p>
                 ${shop.map(row).join('')}
-                <a class="acct-link" href="/shortlist">${icon('shopping-cart', { class: 'mk-ico-sm' })}<span>Your shortlist</span></a>
+                <a class="acct-link" href="/shortlist">${icon('bookmark', { class: 'mk-ico-sm' })}<span>Your shortlist</span></a>
             </div>
             <div class="acct-col">
                 <p class="acct-title">Help centre</p>
@@ -377,14 +377,15 @@ export function findModal(query) {
 
 /* Temu floats a tab that follows you down the page; this one carries the list rather than the help,
    because help is now two clicks deep in a panel a buyer has already opened once, while the shortlist is
-   the thing you are building as you scroll. The count only appears when there is one — a zero on a
-   button advertises an empty feature. */
+   the thing you are building as you scroll. It wears the same bookmark as a card's keep button, because
+   that is exactly what it opens — a basket would promise a checkout this board does not have. The count
+   only appears when there is one — a zero on a button advertises an empty feature. */
 export function cartFab() {
     const count = shortlistCount();
     return `
         <a class="cart-fab" href="/shortlist" title="Your shortlist"
            aria-label="Your shortlist${count ? `, ${count} kept` : ''}">
-            ${icon('shopping-cart')}${count ? `<span class="cart-count" aria-hidden="true">${count > 99 ? '99+' : count}</span>` : ''}
+            ${icon('bookmark')}${count ? `<span class="cart-count" aria-hidden="true">${count > 99 ? '99+' : count}</span>` : ''}
         </a>`;
 }
 

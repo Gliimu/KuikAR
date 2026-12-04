@@ -1,11 +1,11 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=38';
-import { esc } from '../format.js?v=38';
-import { getRegion } from '../prefs.js?v=38';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=38';
-import { icon } from '../icons.js?v=38';
+import { browseListings } from '../api.js?v=39';
+import { esc } from '../format.js?v=39';
+import { getRegion } from '../prefs.js?v=39';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=39';
+import { icon } from '../icons.js?v=39';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
@@ -21,7 +21,7 @@ const SLIDES = [
         line: 'One form, checked by a person, then your listings go live.',
         pill: 'No commission on a sale',
         cta: ['Open a shop', '/start-selling'],
-        img: '/market/img/carousel-selling.jpg?v=38',
+        img: '/market/img/carousel-selling.jpg?v=39',
         alt: 'Traders holding a woven basket and two basins, with a water dispenser, fan and fridge behind them'
     },
     {
@@ -31,7 +31,7 @@ const SLIDES = [
         line: 'Every shop is looked at before it opens. Kuikar holds no money and never asks for a deposit.',
         pill: 'Verified vendors',
         cta: ['Browse the board', '/search'],
-        img: '/market/img/carousel-verified.jpg?v=38',
+        img: '/market/img/carousel-verified.jpg?v=39',
         alt: 'A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch'
     },
     {
@@ -41,7 +41,7 @@ const SLIDES = [
         line: 'A service gets the same shop page, the same enquiry inbox and the same search as a crate of tomatoes.',
         pill: 'Services near you',
         cta: ['See services', '/c/services'],
-        img: '/market/img/carousel-services.jpg?v=38',
+        img: '/market/img/carousel-services.jpg?v=39',
         alt: 'A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera'
     }
 ];
@@ -54,7 +54,7 @@ function board() {
     // place and two stops for one destination is two chances to land somewhere unexpected.
     const slides = SLIDES.map((slide, n) => `
         <article class="carousel-slide slide-${slide.tone}">
-            <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}" width="1600" height="727"
+            <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}" width="1600" height="533"
                 loading="${n === 0 ? 'eager' : 'lazy'}"${n === 0 ? ' fetchpriority="high"' : ''}>
             <a class="slide-hit" href="${esc(slide.cta[1])}" tabindex="-1" aria-hidden="true"></a>
             <div class="slide-copy">

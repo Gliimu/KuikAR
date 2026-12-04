@@ -17,22 +17,26 @@ Two looks live in this folder, deliberately:
   token forces either an unreadable button or an unreadable label. `--on-accent` is the near-black
   ink that sits on the fill. `--warn` was pulled redder (`#9b3220`) at the same time so a warning
   still reads as something other than the brand. The one surface that is not flat paper is the **top bar**, which is **neutral
-  translucent glass**: `--head-bg` is `rgba(255, 255, 255, .82)` by day and
-  `rgba(14, 17, 16, .8)` at night, under `backdrop-filter: blur(18px) saturate(1.6)`, so the
+  translucent glass in the opposite colour to the board it sits on**: `--head-bg` is
+  `rgba(14, 17, 16, .82)` by day and `rgba(255, 255, 255, .82)` at night, under
+  `backdrop-filter: blur(18px) saturate(1.4)` and `saturate(1.6)` respectively, so the
   board scrolls away behind it, and an `@supports` block drops the bar to the opaque
-  `--head-tint` (`#ffffff` / `#0e1110`) where a browser cannot blur. The `--head-*` tokens
+  `--head-tint` (`#0e1110` / `#ffffff`) where a browser cannot blur. The `--head-*` tokens
   (`--head-tint`, `--head-bg`, `--head-blur`, `--head-ink`, `--head-ink-2`, `--head-wash`,
   `--head-line`, `--head-field`, `--head-field-ink`, `--head-field-line`, `--head-chip`,
-  `--head-chip-2`) carry it.
+  `--head-chip-2`, `--head-accent`) carry it.
   The bar was green, and amber before that, and both cost the same thing: every control had to
   be re-tinted to survive sitting on a colour, `--accent` could not be used in the bar at all,
-  and the contrast arithmetic had to be redone whenever a surface changed. White and black glass
-  end that. Ink `#191d1c` on a near-white composite is not a question anyone has to re-check, the
-  field and the chips are 5–10% ink washes knocked into the glass (`--head-field`,
-  `--head-chip`), and the accent is allowed to be the accent again: `Search` and `Sell` are plain
-  `--accent` chips here as they are on every other page. The mark inverts with the surface —
+  and the contrast arithmetic had to be redone whenever a surface changed. Glass in the opposite
+  colour to the board ends that: **near-black over the light page, white over the dark one**, so the
+  header always has an edge against what it is stuck to. Because the bar flips while the page does
+  not, the amber a control turns on hover cannot be the page's `--accent-ink` — dark amber on black
+  glass is 2.2:1 — so the bar owns `--head-accent`, which is bright marigold `#f5a623` on the day
+  bar (5.50:1) and burnt amber `#96400a` on the night bar (4.76:1). The chips and the field are
+  5–18% washes of whichever ink the bar is written in (`--head-field`, `--head-chip`), so they read
+  as cuts into the glass in both modes. The mark inverts with the surface —
   `.topbar .mark-tile` takes `--head-ink` and `.topbar .mark-arrow` takes `--head-tint`, so it is
-  a near-black tile with white chevrons by day and a warm-white tile with dark chevrons at night.
+  a warm-white tile with dark chevrons by day and a near-black tile with light chevrons at night.
   `home.html`'s `meta name=theme-color` and `setTheme()` publish `--head-tint`, read from the token
   rather than repeated, because a phone's own chrome cannot be translucent.
   Source Serif 4 sets headings and prices; the interface itself runs on the system
@@ -48,10 +52,10 @@ Two looks live in this folder, deliberately:
   over the board and, centred in it, the field with its labelled `Search` button (`.search-go`) and
   the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`). It used
   to slide down as a row attached to the bar, which put the only thing a buyer types into inside a
-  blurred strip and made the bar two rows tall on every page. The field is **square while it is being
-  typed in** (`border-radius: 0` on `:focus`, and the button beside it loses its radius at the same
-  moment, so the pair still reads as one control) — the rounded rectangle is the resting shape, the
-  square is the one in use. Like the other two panels it is painted into a host appended to
+  blurred strip and made the bar two rows tall on every page. The field **keeps its radius at every
+  state** — it was square while focused for one pass, and that read as a different object in the
+  middle of a board that is rounded everywhere rather than as an invitation to type. Like the other
+  two panels it is painted into a host appended to
   `document.body`, never into the bar, for the same containing-block reason as `.region-host`.
   The always-visible search row and the `Sell` chip were both removed on purpose: a sticky bar that
   is two rows tall on every page buys height nobody uses, and a shop cannot be opened from the bar
@@ -60,6 +64,12 @@ Two looks live in this folder, deliberately:
   bar stays one flat surface and the button reads as the edge of a door. It is the last thing on the
   row, which is enough of a difference to carry a primary action without a colour behind it; the
   shop's own name replaces the word once signed in.
+  Below 420px the row is five switches and a name, and that does not fit in 360px with words on them:
+  `Account` loses its word (the panel it opens still greets you by the shop's name), the glyph
+  switches settle at 34px of paint, and each gains `inset: -5px` of invisible hit area on a `::after`
+  so the thumb still gets Apple's 44px. At 360px the bar's own margins, the row gaps and two pixels of
+  the mark give way for the narrowest phone still in use. Both were measured, not estimated: the row
+  is `350px` of viewport with `0` page scroll at 320, 360, 390 and 414.
   `Filter` carries a `.btn-count` badge with the number of filters the page is honouring, since a
   buyer cannot see them from the list. `/` opens the dialog and puts the caret in the field. A `?q=`
   in the address no longer opens it — a shared search link should show the results, not a box.
@@ -127,7 +137,10 @@ Two looks live in this folder, deliberately:
   cards, the device settings, an FAQ and a report-a-shop route, reached from the account panel's
   foot. The round button that used to float bottom-right was that Support link; it is now
   **`cartFab()`**, the shortlist.
-  It is a cart in shape only, because this board takes no money: `js/shortlist.js` keeps
+  It wears the platform's own `bookmark` glyph, the same one a card's keep button
+  wears, because that is exactly what it opens — a basket would promise a checkout this board does not
+  have, and `shopping-cart` was removed from `tools/icons/` rather than left as a lie:
+  `js/shortlist.js` keeps
   `{ id, title }` rows in `localStorage['market-shortlist']`, newest first and capped at 60, and
   `/shortlist` (`js/views/shortlist.js`) reads them back through `getListings()` so a listing the
   shop took down is named as gone rather than dropped. `js/views/parts.js` gives the two controls —
@@ -143,15 +156,21 @@ Two looks live in this folder, deliberately:
   `--slide-pill-*` and `--slide-cta-*`, so no slide ever carries a `style` attribute. The headline needs
   its own `color` because `h1, h2, h3` paints every heading the page ink, and it is set in the interface
   sans at weight 800 because a serif here reads as an article about the offer instead of the offer.
-  `.carousel-slide` keeps the artwork's own `aspect-ratio: 1600 / 727`, because a flat message zone cannot
-  be trimmed sideways the way a photograph can; at the full 1080px measure that is a 1028×467 band with
-  the copy in a `min(430px, 36%)` column ending at 40% of the panel — clear of the colour divide in all
-  three pictures. The 34px headline waits until `min-width: 1080px`, since the column is a share of the
-  width and a bigger headline in a narrower column is only the same sentence in more lines. Below
+  `.carousel-slide` is `aspect-ratio: 3 / 1`, which is the 1600/727 band this was with 27% of its height
+  taken off — the taller strip read as a page section rather than as a banner — and the artwork is
+  re-cropped to that shape rather than left to be trimmed by `object-fit`, because a flat message zone
+  cannot be cropped sideways the way a photograph can without the words walking off the edge of the
+  panel. At the full 1080px measure that is a 1028×343 band with the copy in a `min(430px, 36%)` column
+  ending at 40% of the panel — clear of the colour divide in all three pictures. The 34px headline waits
+  until `min-width: 1080px`, since the column is a share of the width and a bigger headline in a narrower
+  column is only the same sentence in more lines. From **761 to 1079px** the band is 233–313px tall and
+  the column still cannot widen, so the sentence sits that range out and the headline drops to 20px; the
+  measured clearance to the dot rail is 8px at the tightest point, 48px at the loosest. Below
   **760px** the slide stacks: a 190px band of goods (`object-position: 82% 50%`) over the message sitting
   on its own flat colour, with the whole-panel `.slide-hit` anchor switched off because the lower half is
-  words that already have a link in them. The three artworks are `market/img/carousel-*.jpg` (generated,
-  1600×727, deliberately containing no text). The dots ride a dark pill centred under the panel — the
+  words that already have a link in them. The three artworks are `market/img/carousel-*.jpg` (generated
+  at 1792×1024, then cropped to 1600×533 through a per-picture window — `top` 160, 110 and 90 — picked by
+  looking at each one so no face is cut by the shorter band; deliberately containing no text). The dots ride a dark pill centred under the panel — the
   current one stretched to a 20px capsule in `--accent`, the others white at 55% — and there are no
   arrows: the track moves by whole slides through scroll-snap and the dots already say how many there
   are. No slide promises a discount or a price, because none can: no money moves through the board.

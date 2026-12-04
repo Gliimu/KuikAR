@@ -54,33 +54,38 @@
        reads as the same orange the landing page and the mark use. ---- */
     --on-accent: #241a05;
 
-    /* ---- The bar: paper itself, held up as glass, so the board scrolls away behind it.
-       Jumia and Temu both run a white header with the search on its own line under the
-       controls, and for a board of other people's goods that is the right call — the bar
-       stops being a coloured banner and becomes the sheet's margin. --head-tint is that
-       white at full strength: for the chevrons, for a browser that cannot blur, and for the
-       phone's own chrome. The numbers were checked where the glass is thinnest, over a mid
-       photo (composite #eaeaea) rather than over white: ink on it is 13.4:1, the quieter ink
-       5.1:1, and the amber CTA holds its own dark ink at 8.4:1. -- */
-    --head-tint: #ffffff;
-    --head-bg: rgba(255, 255, 255, 0.82);
-    --head-blur: blur(18px) saturate(1.6);
-    --head-ink: #191d1c;
-    --head-ink-2: rgba(25, 29, 28, 0.66);
-    --head-wash: rgba(25, 29, 28, 0.07);
-    --head-line: rgba(25, 29, 28, 0.10);
-    --head-field: rgba(25, 29, 28, 0.05);
-    --head-field-ink: #191d1c;
-    --head-field-line: rgba(25, 29, 28, 0.16);
-    /* A chip cut into white glass is a shadow, not a highlight: the bar's own ink at low
-       alpha, so the word inside it stays the dark one. */
-    --head-chip: rgba(25, 29, 28, 0.05);
-    --head-chip-2: rgba(25, 29, 28, 0.10);
+    /* ---- The bar: the board's own ink, held up as glass, so the listings scroll away behind it.
+       The bar is deliberately the opposite paper to the page it sits on — near-black over the light
+       board, white over the dark one — because a header the same colour as the sheet underneath it
+       has no edge, and the first thing on a marketplace is the way to search for anything.
+       --head-tint is that black at full strength: for the chevrons punched into the mark, for a
+       browser that cannot blur, and for the phone's own chrome. The numbers were checked at the
+       lightest the glass ever gets, which is 82% of #0e1110 over a white photograph (composite
+       #393c3b): ink on it is 9.96:1, the quieter ink 6.05:1, the bar's amber 5.50:1, and the CTA
+       holds its dark ink at 8.46:1. -- */
+    --head-tint: #0e1110;
+    --head-bg: rgba(14, 17, 16, 0.82);
+    --head-blur: blur(18px) saturate(1.4);
+    --head-ink: #f4f2ec;
+    --head-ink-2: rgba(244, 242, 236, 0.72);
+    --head-wash: rgba(244, 242, 236, 0.12);
+    --head-line: rgba(244, 242, 236, 0.16);
+    --head-field: rgba(244, 242, 236, 0.10);
+    --head-field-ink: #f4f2ec;
+    --head-field-line: rgba(244, 242, 236, 0.22);
+    /* A chip cut into dark glass is a highlight, not a shadow: the bar's own light ink at low
+       alpha, so the word inside it stays the light one. */
+    --head-chip: rgba(244, 242, 236, 0.10);
+    --head-chip-2: rgba(244, 242, 236, 0.18);
+    /* What a control on the bar turns when you arrive on it. It is a token of its own because the
+       page's --accent-ink is a dark amber meant for paper: on black glass it is 2.2:1. On this bar
+       the accent is the bright marigold, and it is 5.50:1. */
+    --head-accent: #f5a623;
     /* Amber is the only colour left with a job on the bar: the one action the board needs
        from a visitor, and the mark of a chosen option. It is the fill, so it carries its own
-       near-black rather than white — 8.4:1 against 2.0:1. */
+       near-black rather than white — 8.46:1 against 2.0:1. */
     --head-cta: #f5a623;
-    --head-cta-2: #e0931b;
+    --head-cta-2: #ffbc55;
     --head-cta-ink: #241a05;
 
     /* ---- The mark: a tile and a line, the pair turned over at night so the same
@@ -162,25 +167,30 @@
 
     --on-accent: #241a05;
 
-    /* The bar inverts with the board rather than keeping its hue: night is ink, not amber.
-       Warm-black so it sits in the same family as the dark paper, and a lighter blur alpha so
-       a listing photo passing underneath still comes through as colour. */
-    --head-tint: #0e1110;
-    --head-bg: rgba(14, 17, 16, 0.80);
-    --head-blur: blur(18px) saturate(1.4);
-    --head-ink: #f4f2ec;
-    --head-ink-2: rgba(244, 242, 236, 0.72);
-    --head-wash: rgba(244, 242, 236, 0.12);
-    --head-line: rgba(244, 242, 236, 0.16);
-    --head-field: rgba(244, 242, 236, 0.10);
-    --head-field-ink: #f4f2ec;
-    --head-field-line: rgba(244, 242, 236, 0.22);
-    --head-chip: rgba(244, 242, 236, 0.10);
-    --head-chip-2: rgba(244, 242, 236, 0.18);
-    /* The night CTA is the same marigold with the same near-black ink — the pair the body's own
-       primary button uses. The bar goes dark, the action does not. */
+    /* The bar inverts with the board rather than keeping its hue: night is paper, not ink.
+       White so it is the opposite of the dark board it sits on, and a heavier saturate so the
+       listing colours passing underneath read through the glass instead of greying it out.
+       Checked at the darkest the glass ever gets, 82% of white over the night card (#d6d6d6):
+       ink 11.71:1, the quieter ink 4.65:1, the bar's amber 4.76:1. */
+    --head-tint: #ffffff;
+    --head-bg: rgba(255, 255, 255, 0.82);
+    --head-blur: blur(18px) saturate(1.6);
+    --head-ink: #191d1c;
+    --head-ink-2: rgba(25, 29, 28, 0.66);
+    --head-wash: rgba(25, 29, 28, 0.07);
+    --head-line: rgba(25, 29, 28, 0.10);
+    --head-field: rgba(25, 29, 28, 0.05);
+    --head-field-ink: #191d1c;
+    --head-field-line: rgba(25, 29, 28, 0.16);
+    --head-chip: rgba(25, 29, 28, 0.05);
+    --head-chip-2: rgba(25, 29, 28, 0.10);
+    /* The page's --accent-ink is 3.46:1 here and its lifted twin is 1.27:1, so the bar takes the
+       same hue one step darker and gets 4.76:1 — burnt amber, still unmistakably the accent. */
+    --head-accent: #96400a;
+    /* The CTA is the same marigold with the same near-black ink — the pair the body's own
+       primary button uses. The bar goes light, the action does not. */
     --head-cta: #f5a623;
-    --head-cta-2: #ffbc55;
+    --head-cta-2: #e0931b;
     --head-cta-ink: #241a05;
 
     --mark-fill: #000000;
@@ -376,8 +386,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 }
 
 /* Where blur is unavailable, glass is not: the bar goes solid instead of turning into a
-   window with nothing behind it. White paper is the one surface that needs no fallback, which
-   is why night is the mode that shows the difference. */
+   window with nothing behind it. --head-tint is that solid colour, and day is the mode that shows
+   the difference — a near-black band you can read every control on, rather than a translucent one
+   with nothing in it. */
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
     .topbar { background: var(--head-tint); }
 }
@@ -449,10 +460,10 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .mark-tile { fill: var(--mark-fill); stroke: var(--mark-line); }
 .mark-arrow { fill: none; stroke: var(--mark-line); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* On the glass the mark is drawn in the bar's own ink rather than the page's: --head-ink is the
-   lightest colour the bar owns, so the tile is near-black on white glass by day and warm white on
-   black glass at night, with the chevrons cut out of the bar's solid tint. It inverts with the
-   theme, which is the whole point of a black-and-white bar. */
+/* On the glass the mark is drawn in the bar's own ink rather than the page's: --head-ink is always
+   the colour that contrasts with the bar, so the tile is warm white on black glass by day and
+   near-black on white glass at night, with the chevrons cut out of the bar's solid tint. It inverts
+   with the theme, which is the whole point of a bar that is the opposite paper to its board. */
 .topbar .mark-tile { fill: var(--head-ink); stroke: var(--head-ink); }
 .topbar .mark-arrow { stroke: var(--head-tint); }
 
@@ -492,7 +503,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .topbar .icon-btn:hover,
 .topbar .icon-btn[aria-expanded="true"],
-.topbar .icon-btn[aria-pressed="true"] { color: var(--accent-ink); background: none; }
+.topbar .icon-btn[aria-pressed="true"] { color: var(--head-accent); background: none; }
 
 /* ---------- The search panel ---------- */
 
@@ -630,7 +641,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
-    transition: background var(--t), border-radius var(--t);
+    transition: background var(--t);
 }
 
 .search-go:hover { background: var(--accent-2); color: var(--on-accent); text-decoration: none; }
@@ -639,10 +650,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .search-go .mk-ico { display: none; width: 16px; height: 16px; }
 
 /* The field is the widest thing in the panel and tall enough to be aimed at, and it is the paper's own
-   field — a place you type stays ink in both themes, so it never has to be re-tinted for a surface.
-   Corners give up their radius the moment the caret goes in: a soft rectangle reads as a chip you
-   press, and the thing you are about to do is type, so the box squares off into a well with a rule
-   around it. The submit inside it follows, or the pair looks like two unrelated objects. */
+   field — a place you type stays ink in both themes, so it never has to be re-tinted for a surface. Its
+   corners keep their radius at every state: the board is rounded everywhere, and a square box in the
+   middle of it reads as a different object rather than as an invitation to type. */
 .find-modal .search-input {
     height: 54px;
     padding: 0 130px 0 44px;
@@ -651,7 +661,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     border: 1px solid var(--rule-2);
     border-radius: var(--r);
     font-size: var(--fs-17);
-    transition: border-color var(--t), border-radius var(--t);
+    transition: border-color var(--t);
 }
 
 .find-modal .search-input::placeholder { color: var(--ink-3); }
@@ -659,13 +669,10 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .find-modal .search-input:focus {
     border-color: var(--accent-ink);
-    border-radius: 0;
     outline: none;
     box-shadow: none;
     background: var(--paper);
 }
-
-.find-modal:focus-within .search-go { border-radius: 0; }
 
 /* What the board is busiest with, in the words of the departments themselves. A count would be
    a number nobody recognises on a young board, so none is printed. It sits under the field, on one
@@ -726,8 +733,8 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .topbar .head-actions > .btn:hover {
     background: none;
-    border-color: var(--accent-ink);
-    color: var(--accent-ink);
+    border-color: var(--head-accent);
+    color: var(--head-accent);
     text-decoration: none;
 }
 
@@ -740,11 +747,11 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .topbar .head-actions .btn-ghost:hover {
     background: none;
     border-color: transparent;
-    color: var(--accent-ink);
+    color: var(--head-accent);
 }
 
-/* The bar carries amber wherever a control is chosen, so a focus ring has to be
-   the one colour that is not amber: light, and it reads on every surface in the row. */
+/* The bar carries amber wherever a control is chosen, so a focus ring has to be the one colour that
+   is not amber: the bar's own ink, which is by definition the colour every control is written in. */
 .topbar :focus-visible { outline-color: var(--head-ink); }
 
 /* ---------- Fields ---------- */
@@ -907,13 +914,13 @@ select.input {
 
 .carousel-track::-webkit-scrollbar { display: none; }
 
-/* The art is drawn 1600x727 and the slide keeps that shape, because a banner whose message zone is a
+/* The art is cropped 3:1 and the slide keeps that shape, because a banner whose message zone is a
    flat colour cannot be trimmed sideways or the words would walk off the edge of the panel. */
 .carousel-slide {
     position: relative;
     flex: 0 0 100%;
     scroll-snap-align: start;
-    aspect-ratio: 1600 / 727;
+    aspect-ratio: 3 / 1;
     background: var(--slide-a);
     color: var(--slide-ink);
 }
@@ -2429,6 +2436,15 @@ select.input {
     .slide-line { font-size: var(--fs-15); }
 }
 
+/* Between the full measure and the stacked layout the band is only 240–280px tall, and the copy column
+   is tied to the flat colour (40%) so it cannot widen to save itself. The sentence is the row a banner
+   can lose without losing the offer, so it sits out this range and comes back once the slide stacks. */
+@media (min-width: 761px) and (max-width: 1079px) {
+    .slide-copy { gap: 8px; }
+    .slide-copy h2 { font-size: var(--fs-20); }
+    .slide-line { display: none; }
+}
+
 /* ---------- Narrow screens ---------- */
 
 /* Nothing has to be hidden at a desktop width: the field lives behind its own switch now, so the
@@ -2529,13 +2545,57 @@ select.input {
     .search-go span { display: none; }
     .search-go .mk-ico { display: block; }
     .find-modal .search-input { padding-right: 54px; }
+    /* The trending row is a set of shortcuts aimed at with a thumb on the same screen as the field,
+       so it grows to a line you can hit rather than one you have to aim at. The close button keeps
+       its 34px of paint and gains the same invisible margin the bar's switches did. */
+    .hot-chip { padding: 9px 12px; }
+    .find-close { position: relative; }
+    .find-close::after {
+        content: '';
+        position: absolute;
+        inset: -5px;
+    }
+    /* Three ways into the board are links that are only as tall as a line of words. A thumb aims at
+       the words and lands beside them, so each gains a few pixels of its own rather than a bigger
+       font: the banner's call, the shop link on a listing, and the footer. */
+    .slide-cta { padding: 6px 0; }
+    .seller-card dd a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 0; }
+    .footer-links a { padding: 5px 0; }
 }
 
+/* The thumb's minimum is what settles this row: five switches and a name do not fit in 360px with
+   words on them. Every control keeps its 34px of paint and gains 5px of invisible hit area on each
+   side, which is the 44px Apple asks for without making the bar look like a keypad. The account
+   button loses its word here — the panel it opens still greets you by the shop's name, and a word
+   that pushes the row past the screen helps nobody. */
 @media (max-width: 420px) {
+    .head-row { gap: 8px; }
     .head-actions { gap: 0; }
-    .head-actions > .icon-btn,
-    .drawer-btn { width: 30px; min-width: 30px; }
-    .filter-btn { padding: 0 5px; }
+    .drawer-btn,
+    .filter-btn,
+    .search-btn,
+    .head-actions > .icon-btn { width: 34px; min-width: 34px; padding: 0; }
+    .account-btn { padding: 0 10px; }
+    .account-btn .btn-label { display: none; }
+    .topbar .icon-btn,
+    .topbar .head-actions > .btn { position: relative; }
+    .topbar .icon-btn::after,
+    .topbar .head-actions > .btn::after {
+        content: '';
+        position: absolute;
+        inset: -5px;
+    }
+}
+
+/* 320px is the narrowest phone still in use, and the row above is 19px too wide for it. What gives is
+   the air, not the controls: the bar's own margins, the gaps between the switches, and two pixels off
+   the mark. Nothing here drops a tap target below 44px again. */
+@media (max-width: 360px) {
+    .topbar { padding-left: 10px; padding-right: 10px; }
+    .head-row { gap: 6px; }
+    .brand { gap: 6px; font-size: var(--fs-14); }
+    .mk-mark { width: 26px; height: 26px; }
+    .account-btn { padding: 0 8px; }
 }
 
 /* ---------- Reduced motion ---------- */
