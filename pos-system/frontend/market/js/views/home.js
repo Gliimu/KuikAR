@@ -1,67 +1,73 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=37';
-import { esc } from '../format.js?v=37';
-import { getRegion } from '../prefs.js?v=37';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=37';
-import { icon } from '../icons.js?v=37';
+import { browseListings } from '../api.js?v=38';
+import { esc } from '../format.js?v=38';
+import { getRegion } from '../prefs.js?v=38';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=38';
+import { icon } from '../icons.js?v=38';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
-// Each slide carries a picture of the kind of thing on the board rather than a stock
-// smile, so the image says "goods and services" and never names a shop or a price.
+// Each slide is a campaign banner: a flat colour carrying the message on one side and the goods on the
+// other. The words are laid here rather than painted into the picture, so they stay editable, they can
+// be translated, and their contrast is a number we chose rather than a lottery in a photograph. `tone`
+// picks the colour pair in market.css; `pill` is the one detail the banner is remembered by.
 const SLIDES = [
     {
+        tone: 'amber',
         kicker: 'For sellers',
         title: 'Rent space free while the board fills',
-        body: 'One form, checked by a person, then your listings go live. No rent and no commission today.',
-        link: ['/start-selling', 'Open a shop'],
-        img: '/market/img/carousel-selling.jpg?v=37',
-        alt: 'Empty market crates and basins stacked ready for goods'
+        line: 'One form, checked by a person, then your listings go live.',
+        pill: 'No commission on a sale',
+        cta: ['Open a shop', '/start-selling'],
+        img: '/market/img/carousel-selling.jpg?v=38',
+        alt: 'Traders holding a woven basket and two basins, with a water dispenser, fan and fridge behind them'
     },
     {
+        tone: 'teal',
         kicker: 'For buyers',
-        title: 'Every shop is checked before it opens',
-        body: 'Look for the tick, then deal with the shop yourself. Kuikar holds no money and never asks for a deposit.',
-        link: ['/search', 'Browse the board'],
-        img: '/market/img/carousel-verified.jpg?v=37',
-        alt: 'A stall of household goods laid out on a table'
+        title: 'Shop people you can check',
+        line: 'Every shop is looked at before it opens. Kuikar holds no money and never asks for a deposit.',
+        pill: 'Verified vendors',
+        cta: ['Browse the board', '/search'],
+        img: '/market/img/carousel-verified.jpg?v=38',
+        alt: 'A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch'
     },
     {
+        tone: 'ink',
         kicker: 'Not only goods',
-        title: 'Tailors, plumbers and photographers list too',
-        body: 'A service gets the same shop page, the same enquiry inbox and the same search as a crate of tomatoes.',
-        link: ['/c/services', 'See services'],
-        img: '/market/img/carousel-services.jpg?v=37',
-        alt: 'A sewing machine and folded cloth in a small workshop'
+        title: 'Tailors, fixers and photographers too',
+        line: 'A service gets the same shop page, the same enquiry inbox and the same search as a crate of tomatoes.',
+        pill: 'Services near you',
+        cta: ['See services', '/c/services'],
+        img: '/market/img/carousel-services.jpg?v=38',
+        alt: 'A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera'
     }
 ];
 
 function board() {
     // The first slide is what the board opens on, so it is fetched at once; the other two are off
     // the edge of the track and can wait until a swipe brings them near.
-    // The picture is the slide — it runs the whole width, the way a Jumia or Temu banner does — and
-    // the sentence sits over its lower edge on the same neutral glass the bar uses, so the words stay
-    // readable whatever the photograph is doing behind them. The image carries the link too, but as a
-    // duplicate a keyboard and a screen reader never meet: the panel's own link is the one stop.
+    // The panel is one destination, so the whole banner is clickable — but the picture link is hidden
+    // from a keyboard and a screen reader, because the sentence already has its own link to the same
+    // place and two stops for one destination is two chances to land somewhere unexpected.
     const slides = SLIDES.map((slide, n) => `
-        <article class="carousel-slide">
-            <a class="carousel-shot" href="${esc(slide.link[0])}" tabindex="-1" aria-hidden="true">
-                <img class="carousel-img" src="${esc(slide.img)}" alt="${esc(slide.alt)}" width="1600" height="700"
-                    loading="${n === 0 ? 'eager' : 'lazy'}"${n === 0 ? ' fetchpriority="high"' : ''}>
-            </a>
-            <div class="carousel-copy">
-                <p class="carousel-kicker">${esc(slide.kicker)}</p>
+        <article class="carousel-slide slide-${slide.tone}">
+            <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}" width="1600" height="727"
+                loading="${n === 0 ? 'eager' : 'lazy'}"${n === 0 ? ' fetchpriority="high"' : ''}>
+            <a class="slide-hit" href="${esc(slide.cta[1])}" tabindex="-1" aria-hidden="true"></a>
+            <div class="slide-copy">
+                <p class="slide-kicker">${esc(slide.kicker)}</p>
                 <h2>${esc(slide.title)}</h2>
-                <p class="muted">${esc(slide.body)}</p>
-                <a class="carousel-link" href="${esc(slide.link[0])}">${esc(slide.link[1])}${icon('arrow-up-right', { class: 'mk-ico-sm' })}</a>
+                <p class="slide-line">${esc(slide.line)}</p>
+                <span class="slide-pill">${esc(slide.pill)}</span>
+                <a class="slide-cta" href="${esc(slide.cta[1])}">${esc(slide.cta[0])}${icon('arrow-right', { class: 'mk-ico-sm' })}</a>
             </div>
         </article>`).join('');
 
     return `
         <section class="carousel" aria-label="Working the board" aria-roledescription="carousel">
-            <p class="visually-hidden">${esc(SLIDES[0].alt)}</p>
             <div class="carousel-track" tabindex="0">
                 ${slides}
             </div>

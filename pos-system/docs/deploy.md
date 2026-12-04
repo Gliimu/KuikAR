@@ -134,20 +134,27 @@ Two looks live in this folder, deliberately:
   `saveButton()` is the disc on a card and `keepRow()` the button on the listing page. A card is a
   wrapper with a stretched `.listing-hit` anchor so that button can sit above a whole-card link
   without nesting an interactive element in another.
-  The front page **carousel** is a photograph with a sentence standing in it. Each slide is the
-  picture itself — `.carousel-shot` is absolutely positioned over the whole slide and the `img` fills
-  it with `object-fit: cover` — so nothing has to be re-cropped around a caption, and the band is
-  sized (460px wide screens, 340px default, 300px on a phone) rather than the image. The three
-  photographs are `market/img/carousel-*.jpg` (generated, 1600×700). The words sit in the lower-left
-  on the **bar's own glass** (`--head-bg` / `--head-blur` / `--head-line`), because a caption over an
-  unknown photograph needs something behind it, with an `@supports` fallback to flat `--paper` where a
-  browser cannot blur; because the duplicate anchor around the `img` is `aria-hidden`, `home.js`
-  states the first slide's description once in a `.visually-hidden` paragraph at section level — a
-  utility `market.css` had to gain, since without it that sentence rendered as a 36px strip above the
-  photograph. The dots are the accent twice over:
-  the current slide is `--accent` **filled**, the others are the same amber **drawn as a ring** at the
-  same 50% radius, so the row reads as one colour and position is carried by the fill alone. No arrows —
-  the track moves by whole slides through scroll-snap, and the dots already say how many there are.
+  The front page **carousel** is a campaign banner, not a photograph with a caption laid over it. Each
+  slide is a flat panel of colour carrying the message on the left and the goods and people on the right
+  — the shape a Jumia or Temu hero strip uses — and the words are HTML rather than pixels, so they stay
+  editable, translatable and contrast-checked. `js/views/home.js` holds the copy in `SLIDES`
+  (`tone`, `kicker`, `title`, `line`, `pill`, `cta`), and the `tone` class (`slide-amber` / `slide-teal`
+  / `slide-ink`) is the only thing that supplies `--slide-a`, `--slide-ink`, `--slide-ink-2`,
+  `--slide-pill-*` and `--slide-cta-*`, so no slide ever carries a `style` attribute. The headline needs
+  its own `color` because `h1, h2, h3` paints every heading the page ink, and it is set in the interface
+  sans at weight 800 because a serif here reads as an article about the offer instead of the offer.
+  `.carousel-slide` keeps the artwork's own `aspect-ratio: 1600 / 727`, because a flat message zone cannot
+  be trimmed sideways the way a photograph can; at the full 1080px measure that is a 1028×467 band with
+  the copy in a `min(430px, 36%)` column ending at 40% of the panel — clear of the colour divide in all
+  three pictures. The 34px headline waits until `min-width: 1080px`, since the column is a share of the
+  width and a bigger headline in a narrower column is only the same sentence in more lines. Below
+  **760px** the slide stacks: a 190px band of goods (`object-position: 82% 50%`) over the message sitting
+  on its own flat colour, with the whole-panel `.slide-hit` anchor switched off because the lower half is
+  words that already have a link in them. The three artworks are `market/img/carousel-*.jpg` (generated,
+  1600×727, deliberately containing no text). The dots ride a dark pill centred under the panel — the
+  current one stretched to a 20px capsule in `--accent`, the others white at 55% — and there are no
+  arrows: the track moves by whole slides through scroll-snap and the dots already say how many there
+  are. No slide promises a discount or a price, because none can: no money moves through the board.
   The listing
   cards read `images` from the row. A real seller's pictures go to the `item_images` bucket under
   `market/<vendor id>/` through `js/upload.js`; the two demo shops' photos are static files in
@@ -233,13 +240,14 @@ static hosting.
 
 ## Checking the work before you push
 
-Four scripts in the repo root's `tools/` folder, run with plain `node` (no install step). They
+Five scripts in the repo root's `tools/` folder, run with plain `node` (no install step). They
 catch the mistakes that are invisible when you open a file in a browser.
 
 | Command | What it answers |
 |---|---|
 | `node tools/check-links.mjs` | does every `href`/`src` in the HTML and JS point at a file that exists |
 | `node tools/check-order.mjs` | does any CSS rule silently override an earlier one it should not |
+| `node tools/check-tokens.mjs` | does every `var(--x)` name a custom property that is defined somewhere |
 | `node tools/serve.mjs --shop 4173` | serve the marketplace locally, routing paths the way the Worker does |
 | `node tools/probe.mjs --shop 4173` | after that server is up: ask it for every asset and route, and print any wrong content type |
 
