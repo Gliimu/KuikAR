@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=41';
-import { icon } from '../icons.js?v=41';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=41';
-import { isSaved, shortlistCount } from '../shortlist.js?v=41';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=42';
+import { icon } from '../icons.js?v=42';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=42';
+import { isSaved, shortlistCount } from '../shortlist.js?v=42';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -356,6 +356,36 @@ export function regionSheet() {
                     : '<span class="sheet-note">Nothing is filtered right now.</span>'}
             </div>
         </aside>`;
+}
+
+/* ---------- The board's own way in ---------- */
+
+/* A field you can type into and the one switch that changes what the list holds, sitting on the page
+   rather than on the bar: the bar is now a band of identity and four switches, and a field wide enough
+   to be worth typing in would have made it two things at once. This is also the row the old
+   "See everything" link used to occupy, which asked for a click to reach a search box instead of being
+   one. The term comes back from the address so a shared results link still shows what was searched.
+
+   `aria-expanded` starts false and is written by the same [data-region-toggle] switch the bar used, so
+   the sheet cannot disagree with the button that opens it. */
+export function boardFind() {
+    const params = new URLSearchParams(window.location.search);
+    const filters = [params.get('state') || getRegion() || '', params.get('kind'), params.get('max'),
+        params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''].filter(Boolean).length;
+    return `
+        <div class="board-find">
+            <form class="search-form" action="/search" method="get">
+                <span class="search-lead">${icon('search')}</span>
+                <input class="search-input" type="search" name="q"
+                    value="${esc(params.get('q') || '')}" placeholder="What are you looking for?"
+                    aria-label="Search the board" autocomplete="off">
+                <button class="search-go" type="submit">${icon('search', { class: 'mk-ico-sm' })}<span>Search</span></button>
+            </form>
+            <button class="icon-btn filter-btn" type="button" data-region-toggle
+                    aria-expanded="false" aria-controls="market-region"
+                    aria-label="Filters${filters ? `, ${filters} active` : ''}">${icon('filter')}<span class="btn-label">Filter</span>${filters
+                        ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>
+        </div>`;
 }
 
 /* ---------- The search modal ---------- */

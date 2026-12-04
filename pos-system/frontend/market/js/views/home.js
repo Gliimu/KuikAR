@@ -1,34 +1,38 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=41';
-import { esc } from '../format.js?v=41';
-import { getRegion } from '../prefs.js?v=41';
-import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip } from './parts.js?v=41';
-import { icon } from '../icons.js?v=41';
+import { browseListings } from '../api.js?v=42';
+import { esc } from '../format.js?v=42';
+import { getRegion } from '../prefs.js?v=42';
+import { listingGrid, loadingGrid, errorBox, emptyBox, safetyStrip, boardFind } from './parts.js?v=42';
+import { icon } from '../icons.js?v=42';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
-// Each slide is one picture, exactly as a campaign banner is printed: the words are part of the artwork,
-// so there is nothing here to lay out, nothing that can wrap differently on a phone, and the panel is
-// simply a link. The copy is short because the same file has to stay readable shrunk to a pocket.
+// Each slide is one printed banner: the words are part of the artwork, so there is nothing here to lay
+// out and the panel is simply a link. A phone gets a taller banner rather than a different one — the
+// same two groups of words, the same flat colour, in a 2:1 picture instead of a 3:1 one, because a
+// strip that is 130px tall on a pocket is too thin to read as a campaign at all.
 const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=41',
+        img: '/market/img/carousel-selling.jpg?v=42',
+        imgM: '/market/img/carousel-selling-m.jpg?v=42',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=41',
+        img: '/market/img/carousel-verified.jpg?v=42',
+        imgM: '/market/img/carousel-verified-m.jpg?v=42',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=41',
+        img: '/market/img/carousel-services.jpg?v=42',
+        imgM: '/market/img/carousel-services-m.jpg?v=42',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
     }
 ];
@@ -39,9 +43,12 @@ function board() {
     const slides = SLIDES.map((slide, n) => `
         <article class="carousel-slide slide-${slide.tone}">
             <a class="slide-link" href="${esc(slide.href)}">
-                <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}"
-                    width="1600" height="533" loading="${n === 0 ? 'eager' : 'lazy'}"
-                    ${n === 0 ? 'fetchpriority="high"' : ''}>
+                <picture>
+                    <source media="(max-width: 760px)" srcset="${esc(slide.imgM)}" width="1400" height="700">
+                    <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}"
+                        width="1600" height="533" loading="${n === 0 ? 'eager' : 'lazy'}"
+                        ${n === 0 ? 'fetchpriority="high"' : ''}>
+                </picture>
             </a>
         </article>`).join('');
 
@@ -116,11 +123,12 @@ export async function renderHome(page) {
     page.innerHTML = `
         <div class="wrap">
             ${board()}
+            ${boardFind()}
             <div class="section-head">
                 <h2>Fresh on the board${area ? ` in ${esc(area)}` : ''}</h2>
                 ${area
                     ? `<button class="btn btn-sm" type="button" data-region-clear>${icon('globe', { class: 'mk-ico-sm' })}All Nigeria</button>`
-                    : `<a class="btn btn-sm" href="/search">${icon('search', { class: 'mk-ico-sm' })}See everything</a>`}
+                    : ''}
             </div>
             <div id="home-grid">${loadingGrid(8)}</div>
             <div class="card card-gap">

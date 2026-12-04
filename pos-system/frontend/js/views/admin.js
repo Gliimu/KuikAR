@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=41';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=41';
-import { getTopbar } from '../layouts/topbar.js?v=41';
-import { supabase } from '../config/supabaseClient.js?v=41';
-import { showModal, showConfirm } from '../utils/modal.js?v=41';
-import { getFooter } from '../layouts/footer.js?v=41';
-import { invalidate } from '../utils/cache.js?v=41';
+import { state } from '../state.js?v=42';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=42';
+import { getTopbar } from '../layouts/topbar.js?v=42';
+import { supabase } from '../config/supabaseClient.js?v=42';
+import { showModal, showConfirm } from '../utils/modal.js?v=42';
+import { getFooter } from '../layouts/footer.js?v=42';
+import { invalidate } from '../utils/cache.js?v=42';
 
-import { BACKEND_URL } from '../config/backend.js?v=41';
+import { BACKEND_URL } from '../config/backend.js?v=42';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

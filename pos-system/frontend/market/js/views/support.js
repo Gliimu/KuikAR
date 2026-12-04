@@ -6,9 +6,9 @@
 // there are no orders, no refunds and no Kuikar-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=41';
-import { icon } from '../icons.js?v=41';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=41';
+import { esc } from '../format.js?v=42';
+import { icon } from '../icons.js?v=42';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=42';
 
 const FAQS = [
     [

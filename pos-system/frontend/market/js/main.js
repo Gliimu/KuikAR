@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=41';
-import { getCategories, getPopularCategories } from './api.js?v=41';
-import { esc } from './format.js?v=41';
-import { icon } from './icons.js?v=41';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=41';
-import { renderHome } from './views/home.js?v=41';
-import { renderResults } from './views/results.js?v=41';
-import { renderListing } from './views/listing.js?v=41';
-import { renderShop } from './views/shop.js?v=41';
-import { renderApply } from './views/apply.js?v=41';
-import { renderSignIn } from './views/sign-in.js?v=41';
-import { renderDashboard } from './views/dashboard.js?v=41';
-import { renderEnquiries } from './views/enquiries.js?v=41';
-import { renderShopDetails } from './views/shop-details.js?v=41';
-import { renderListingForm } from './views/listing-form.js?v=41';
-import { renderSupport } from './views/support.js?v=41';
-import { renderShortlist } from './views/shortlist.js?v=41';
-import { clearShortlist, toggleSaved } from './shortlist.js?v=41';
-import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=41';
+import { currentVendor, signOut } from './session.js?v=42';
+import { getCategories, getPopularCategories } from './api.js?v=42';
+import { esc, initials } from './format.js?v=42';
+import { icon } from './icons.js?v=42';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=42';
+import { renderHome } from './views/home.js?v=42';
+import { renderResults } from './views/results.js?v=42';
+import { renderListing } from './views/listing.js?v=42';
+import { renderShop } from './views/shop.js?v=42';
+import { renderApply } from './views/apply.js?v=42';
+import { renderSignIn } from './views/sign-in.js?v=42';
+import { renderDashboard } from './views/dashboard.js?v=42';
+import { renderEnquiries } from './views/enquiries.js?v=42';
+import { renderShopDetails } from './views/shop-details.js?v=42';
+import { renderListingForm } from './views/listing-form.js?v=42';
+import { renderSupport } from './views/support.js?v=42';
+import { renderShortlist } from './views/shortlist.js?v=42';
+import { clearShortlist, toggleSaved } from './shortlist.js?v=42';
+import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=42';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -74,10 +74,12 @@ function setTheme(theme, remember) {
     if (tint) {
         // The phone's own chrome takes the bar's colour — the opaque version of it, since a
         // translucent colour means nothing to an address bar. Read from the token rather
-        // than repeated here, so the two can never disagree about which colour is meant.
+        // than repeated here, so the two can never disagree about which colour is meant. The
+        // fallback is that same amber, written out only for the case where the stylesheet has
+        // not been read yet; the bar is amber in both themes, so it no longer depends on one.
         tint.setAttribute('content',
             getComputedStyle(document.documentElement).getPropertyValue('--head-tint').trim()
-            || (theme === 'dark' ? '#ffffff' : '#0e1110'));
+            || '#f5a623');
     }
     // The tab icon is the same mark as the one in the bar, so it follows the board
     // rather than the operating system — a night reader never gets a white tile.
@@ -305,50 +307,35 @@ const setSearch = (open, restoreFocus = false) =>
 // sideways has room for the name beside its glyph, which is the whole reason the glyph is there.
 
 function header(vendor) {
-    // The term stays in the box, so a search result page still shows what was
-    // searched for rather than an empty field over filtered results.
-    const params = new URLSearchParams(window.location.search);
-    // A filter on the page you are looking at wins over the saved one: a shared
-    // "things in Lagos" link should count Lagos, not the area on this device.
-    const area = params.get('state') || getRegion() || '';
-    // The switch is called Filter because it opens kind, area, price and order — the state's name
-    // was only ever one of the four. How many of them are set is the thing a buyer cannot see from
-    // the list itself, so it rides on the button.
-    const filters = [area, params.get('kind'), params.get('max'),
-    params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''].filter(Boolean).length;
-
     const drawerBtn = `<button class="icon-btn drawer-btn" type="button" data-drawer-toggle
                 aria-expanded="${document.documentElement.classList.contains(DRAWER_CLASS)}"
                 aria-controls="market-drawer"
                 aria-label="Categories">${icon('drawer')}<span class="btn-label">Categories</span></button>`;
 
-    // Jiji keeps its funnel on the bar beside the departments, and the board answers to it: one sheet
-    // for kind, area, price, order, money and language, opened from here and nowhere else.
-    const filterBtn = `<button class="icon-btn filter-btn" type="button" data-region-toggle
-                aria-expanded="${document.documentElement.classList.contains(SHEET_CLASS)}"
-                aria-controls="market-region"
-                aria-label="Filters${filters ? `, ${filters} active` : ''}">${icon('filter')}<span class="btn-label">Filter</span>${filters
-                    ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>`;
-
-    // The three reading tools are one group — departments, filters, search — so the magnifier sits with
-    // the other two rather than at the end of the row with the switches. It opens a panel in the middle
-    // of the page, big enough to type into, the way every board a buyer already uses one.
+    // Search keeps a switch on the bar because it is the one thing a buyer wants from any page on the
+    // board, and the modal it opens is big enough to type into, with the busiest departments under the
+    // field. The row under the carousel is the same door in a form you can use without opening it.
     const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
                 aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
                 aria-controls="market-find"
                 aria-label="Search the marketplace">${icon('search')}<span class="btn-label">Search</span></button>`;
 
-    // The bar's action is a line rather than a fill: a white glass bar holding a solid amber chip made
-    // the account the loudest thing on the row, and the row is not supposed to be loud. The frame says
-    // "press me" and leaves the amber to the listings. A shop's name is long, so it is clipped.
-    const accountBtn = `<button class="btn btn-sm account-btn" type="button" data-account-toggle
+    /* The account is a face, not a word: a disc wearing the shop's initials, or the person mark before a
+       shop exists, with the same caret the labelled button used to carry so the drop is still a thing you
+       can see is coming. A shop called "Mama Nkechi Natural Hair & Beauty Supplies" never fitted the row
+       anyway and had to be clipped — three letters do. The full name goes to the label and the tooltip. */
+    const who = vendor ? esc(vendor.shop_name) : 'Account and help';
+    const face = vendor ? esc(initials(vendor.shop_name)) : icon('user');
+    const accountBtn = `<button class="avatar-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="market-account"
-                aria-label="${vendor ? `Your account: ${esc(vendor.shop_name)}` : 'Account and help'}"
-                ${vendor ? `title="${esc(vendor.shop_name)}"` : ''}>${icon('user', { class: 'mk-ico-sm' })}<span class="btn-label">${esc(vendor ? vendor.shop_name : 'Account')}</span>${icon('chevron-down', { class: 'mk-ico-sm caret' })}</button>`;
+                aria-label="${who}"${vendor ? ` title="${who}"` : ''}>
+                <span class="avatar-disc" aria-hidden="true">${face}</span>
+                <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
+            </button>`;
 
-    // Three ways into the board and one into yourself, in the order a phone reaches them: the row runs
-    // sideways through these four rather than turning two of them into marks.
+    // Two ways into what you are looking at and one into yourself, in the order a phone reaches them.
+    // The filter left the row for the field it belongs to, and the lights are inside the account drop.
     return `
         <header class="topbar">
             <div class="head-row">
@@ -357,7 +344,6 @@ function header(vendor) {
                 </a>
                 <nav class="head-nav" aria-label="Ways into the board">
                     ${drawerBtn}
-                    ${filterBtn}
                     ${searchBtn}
                     ${accountBtn}
                 </nav>
