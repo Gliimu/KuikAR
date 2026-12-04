@@ -1,13 +1,13 @@
 // pos.js
-import { state } from '../state.js?v=45';
-import { getItems, saveSale } from '../api.js?v=45';
-import { getSidebar } from '../layouts/sidebar.js?v=45';
-import { getTopbar } from '../layouts/topbar.js?v=45';
-import { printReceipt } from '../utils/print.js?v=45';
-import { supabase } from '../config/supabaseClient.js?v=45';
-import { showModal } from '../utils/modal.js?v=45';
-import { getFooter } from '../layouts/footer.js?v=45';
-import { getItemCategories } from '../utils/categories.js?v=45';
+import { state } from '../state.js?v=46';
+import { getItems, saveSale } from '../api.js?v=46';
+import { getSidebar } from '../layouts/sidebar.js?v=46';
+import { getTopbar } from '../layouts/topbar.js?v=46';
+import { printReceipt } from '../utils/print.js?v=46';
+import { supabase } from '../config/supabaseClient.js?v=46';
+import { showModal } from '../utils/modal.js?v=46';
+import { getFooter } from '../layouts/footer.js?v=46';
+import { getItemCategories } from '../utils/categories.js?v=46';
 
 let cart = [];
 let currentCategory = 'all';
@@ -315,6 +315,103 @@ window.updateQty = (itemId, change) => {
     renderCart();
 }
 
+// A till is passed between people and left unlocked between sales, so nothing is
+// recorded until the one ringing it up proves the account is theirs. The password
+// goes to the same sign-in call the login page uses — no second copy of it is
+// stored anywhere — and a wrong guess leaves the existing session, the cart and the
+// sale untouched.
+async function confirmCheckout(total) {
+    const { data: { session } } = await supabase.auth.getSession();
+    const email = session?.user?.email;
+    if (!email) {
+        await showModal('Your sign-in has ended. Please sign in again before selling.');
+        return false;
+    }
+
+    return new Promise((resolve) => {
+        const existing = document.getElementById('checkout-auth-overlay');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'checkout-auth-overlay';
+        overlay.style.cssText = `
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+        `;
+        overlay.innerHTML = `
+            <div style="background: var(--glass-strong); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); padding: 28px; border-radius: 16px; width: 400px; max-width: 90%; box-shadow: var(--shadow-lg); text-align: center;">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px;">
+                    <img src="/assets/logo.png" style="height: 30px; border-radius: 8px;">
+                    <h3 style="color: var(--text); margin: 0; font-size: 18px;">Confirm your password</h3>
+                </div>
+                <p style="color: var(--text); font-size: 14px; margin-bottom: 18px; line-height: 1.5;">
+                    Enter your password to complete this sale of <strong>₦${total.toLocaleString()}</strong>.
+                </p>
+                <form id="checkout-auth-form" style="text-align: left;">
+                    <input type="password" id="checkout-auth-password" class="login-input" placeholder="Your password" autocomplete="off" aria-label="Your password">
+                    <p id="checkout-auth-error" style="display: none; color: var(--danger); font-size: 13px; margin: 8px 0 0;"></p>
+                    <div style="display: flex; gap: 10px; margin-top: 18px;">
+                        <button type="button" id="checkout-auth-cancel" class="dialog-btn dialog-btn--ghost" style="flex: 1; padding: 12px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Cancel</button>
+                        <button type="submit" id="checkout-auth-ok" class="dialog-btn" style="flex: 1; padding: 12px; background: var(--button-bg); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 15px;">Confirm sale</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const box = document.getElementById('checkout-auth-password');
+        const okBtn = document.getElementById('checkout-auth-ok');
+        const errorEl = document.getElementById('checkout-auth-error');
+
+        const close = (verified) => {
+            document.removeEventListener('keydown', onKey);
+            overlay.remove();
+            resolve(verified);
+        };
+        const onKey = (e) => { if (e.key === 'Escape') close(false); };
+        const showError = (text) => {
+            errorEl.textContent = text;
+            errorEl.style.display = 'block';
+        };
+
+        document.addEventListener('keydown', onKey);
+        document.getElementById('checkout-auth-cancel').addEventListener('click', () => close(false));
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
+        box.focus();
+
+        document.getElementById('checkout-auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!box.value) {
+                showError('Enter your password.');
+                box.focus();
+                return;
+            }
+
+            okBtn.disabled = true;
+            okBtn.innerText = 'Checking...';
+            errorEl.style.display = 'none';
+
+            const { error } = await supabase.auth.signInWithPassword({ email, password: box.value });
+            if (!error) {
+                close(true);
+                return;
+            }
+
+            okBtn.disabled = false;
+            okBtn.innerText = 'Confirm sale';
+            if (/invalid login credentials/i.test(error.message || '')) {
+                showError('That is not your password. Try again.');
+            } else if (/too many requests|rate limit/i.test(error.message || '')) {
+                showError('Too many attempts just now. Wait a minute, then try again.');
+            } else {
+                showError('Could not check your password: ' + error.message);
+            }
+            box.select();
+            box.focus();
+        });
+    });
+}
+
 async function checkout() {
     if (cart.length === 0) {
         await showModal('Cart is empty!');
@@ -332,11 +429,13 @@ async function checkout() {
         return;
     }
 
+    const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+    if (!await confirmCheckout(total)) return;
+
     checkoutBtn.disabled = true;
     checkoutBtn.innerText = 'Processing...';
 
-    const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-    
     try {
         await saveSale(cart, total, state.user.name, mop, mop === 'Others' ? note : null);
         printReceipt(cart, total, state.user.name, mop, mop === 'Others' ? note : null);

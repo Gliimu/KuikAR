@@ -275,6 +275,43 @@ Do not "unify" them. A board of other people's goods has to read as a ledger, no
 `market.css` shares no class names or tokens with the landing page's clay styles. The business
 app (`js/`, `css/`) keeps the clay vocabulary it was built with.
 
+### The till: who authorises a sale, and whose name is on the slip
+
+`js/views/pos.js` runs one rule at the counter: **nothing is written until the person selling
+proves the account is theirs.** `Check out` settles the form first (an empty cart, and the note
+that `Others` demands), then opens a password dialog and calls
+`supabase.auth.signInWithPassword` with the address of the session already in use — the same call
+the sign-in page makes, so no second copy of a password is stored or sent anywhere. A rejected
+attempt is only a rejected sign-in: the session, the cart and the total are all still there, so
+the attendant corrects the word and continues. `checkout()` returns without saving or printing on
+anything other than a match, which is the whole point — a `sales` row cannot appear without someone
+having keyed their own password for it. `Cancel`, the backdrop and `Escape` all close it without
+selling; the two error wordings a shop actually hits are mapped to plain sentences (*"That is not
+your password. Try again."*, and a rate-limit message), and a session that has already expired gets
+*"Your sign-in has ended. Please sign in again before selling."* instead of a password box it could
+never satisfy.
+
+Two consequences worth knowing before this is touched:
+
+- **Every sale is now also a sign-in.** Supabase has a per-IP ceiling on password sign-ins that a
+  project owner can switch on; at a busy counter, one till doing sixty sales an hour is sixty
+  sign-ins from one address. If sales start failing with the rate-limit sentence, the ceiling is the
+  first thing to check in Supabase → Authentication → Providers → Email → rate limits, and the fix
+  belongs there rather than in a remembered "recently verified" window in the browser — a grace
+  period is exactly what the requirement rules out.
+- **This gate is a confirmation, not a wall.** The attendant's own session can already write to
+  `sales` directly, so a person determined to skip the dialog still could. What the check stops is
+  the ordinary thing: a till left unlocked, or a sale rung up under a colleague's name.
+
+`js/utils/print.js` leads the receipt with **`organizations.name`** — the *Business name* field a
+manager sets on Settings — and falls back to `app_name` only when no business name exists. It is
+deliberately *not* `brandingOf().appName`, which prefers the shorter in-app name the same page also
+offers; the slip is the customer's proof of who they bought from, so it carries the trading name and
+its address and phone, while the tab title and sidebar keep `app_name`. Note that both copies print
+the same header, and that the attendant's name is typed on the Profile page by that member: every
+value interpolated into the receipt goes through `esc()`, `attendant_name` and the item names
+included, because that markup is injected straight into `#print-area` and then handed to the printer.
+
 One command, from the **repository root** (config: `wrangler.jsonc`, assets:
 `pos-system/frontend/`):
 

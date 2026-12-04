@@ -1,10 +1,10 @@
 // shop.js
 // A vendor's own page on the board.
 
-import { getShop } from '../api.js?v=45';
-import { listingGrid, verifiedPill, errorBox, emptyBox, safetyStrip } from './parts.js?v=45';
-import { esc, initials } from '../format.js?v=45';
-import { icon } from '../icons.js?v=45';
+import { getShop } from '../api.js?v=46';
+import { listingGrid, verifiedPill, errorBox, emptyBox, safetyStrip } from './parts.js?v=46';
+import { esc, initials } from '../format.js?v=46';
+import { icon } from '../icons.js?v=46';
 
 export async function renderShop(page, { slug }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the shop&hellip;</div></div>';
