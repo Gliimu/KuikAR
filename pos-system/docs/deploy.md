@@ -3,6 +3,10 @@
 The frontend is static files served by a Cloudflare Worker; the backend stays on Render
 and Supabase stays where it is. Nothing here needs a build step.
 
+For the working arrangement around this product — how a machine change is done, what is deliberately
+never committed, how commits and pushes are handled, and what the owner wants — see
+[`handoff.md`](handoff.md) beside this file.
+
 ## Frontend
 
 Two looks live in this folder, deliberately:
