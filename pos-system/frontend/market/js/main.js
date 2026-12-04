@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=42';
-import { getCategories, getPopularCategories } from './api.js?v=42';
-import { esc, initials } from './format.js?v=42';
-import { icon } from './icons.js?v=42';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=42';
-import { renderHome } from './views/home.js?v=42';
-import { renderResults } from './views/results.js?v=42';
-import { renderListing } from './views/listing.js?v=42';
-import { renderShop } from './views/shop.js?v=42';
-import { renderApply } from './views/apply.js?v=42';
-import { renderSignIn } from './views/sign-in.js?v=42';
-import { renderDashboard } from './views/dashboard.js?v=42';
-import { renderEnquiries } from './views/enquiries.js?v=42';
-import { renderShopDetails } from './views/shop-details.js?v=42';
-import { renderListingForm } from './views/listing-form.js?v=42';
-import { renderSupport } from './views/support.js?v=42';
-import { renderShortlist } from './views/shortlist.js?v=42';
-import { clearShortlist, toggleSaved } from './shortlist.js?v=42';
-import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=42';
+import { currentVendor, signOut } from './session.js?v=43';
+import { getCategories, getPopularCategories } from './api.js?v=43';
+import { esc, initials } from './format.js?v=43';
+import { icon } from './icons.js?v=43';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=43';
+import { renderHome } from './views/home.js?v=43';
+import { renderResults } from './views/results.js?v=43';
+import { renderListing } from './views/listing.js?v=43';
+import { renderShop } from './views/shop.js?v=43';
+import { renderApply } from './views/apply.js?v=43';
+import { renderSignIn } from './views/sign-in.js?v=43';
+import { renderDashboard } from './views/dashboard.js?v=43';
+import { renderEnquiries } from './views/enquiries.js?v=43';
+import { renderShopDetails } from './views/shop-details.js?v=43';
+import { renderListingForm } from './views/listing-form.js?v=43';
+import { renderSupport } from './views/support.js?v=43';
+import { renderShortlist } from './views/shortlist.js?v=43';
+import { clearShortlist, toggleSaved } from './shortlist.js?v=43';
+import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=43';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],

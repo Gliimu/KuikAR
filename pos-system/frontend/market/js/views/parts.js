@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=42';
-import { icon } from '../icons.js?v=42';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=42';
-import { isSaved, shortlistCount } from '../shortlist.js?v=42';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=43';
+import { icon } from '../icons.js?v=43';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=43';
+import { isSaved, shortlistCount } from '../shortlist.js?v=43';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -194,8 +194,11 @@ export function subPanel(slug, name) {
 /* Jumia keeps an account row of icon-and-word links whose hover panel is mostly help
    centre. Only two of its columns are true here: this board takes no orders, so there is
    no "Track an order" or "Returns" to offer, and a buyer who is told otherwise will look
-   for a button that does not exist. What is offered is the shop's own work, the buyer's
-   way in, and the help column that points at /support. */
+   for a button that does not exist. What is offered is the shop's own work — or, for a
+   visitor, the two doors to a shop — and the help column that points at /support. Nothing
+   here repeats what the page already gives: the board is searched from the field under the
+   banner and kept from the round bookmark tab, so a "browse everything" row and a
+   "your shortlist" row were extra ways to reach two places already one tap away. */
 const HELP_ROWS = [
     ['/support', 'Support centre', 'circle-help'],
     ['/support#buying', 'How to buy on the board', 'shopping-bag'],
@@ -219,21 +222,19 @@ export function accountMenu(vendor) {
         ]
         : [
             ['/sign-in', 'Sign in to your shop', 'user'],
-            ['/start-selling', 'Open a shop — free today', 'sparkles'],
-            ['/search', 'Browse everything on the board', 'search']
+            ['/start-selling', 'Open a shop — free today', 'sparkles']
         ];
     const row = ([href, label, glyph]) =>
         `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
-    // The saved region is readable here as one line. Narrowing the board is the bar's own job, so the
-    // button beside it is the one thing a buyer looks for when something on the page confused them.
+    // The saved region is readable here as one line, and it is all the foot holds: narrowing the board
+    // happens on the Filter button under the banner, so this only says what the board is showing you.
     const chosen = getRegion() || 'Nigeria';
     return `
         <div class="acct" id="market-account" aria-label="Account and help">
             <div class="acct-col">
                 <p class="acct-title">${vendor ? 'Your shop' : 'Your visit'}</p>
                 ${shop.map(row).join('')}
-                <a class="acct-link" href="/shortlist">${icon('bookmark', { class: 'mk-ico-sm' })}<span>Your shortlist</span></a>
             </div>
             <div class="acct-col">
                 <p class="acct-title">Help centre</p>
@@ -361,10 +362,12 @@ export function regionSheet() {
 /* ---------- The board's own way in ---------- */
 
 /* A field you can type into and the one switch that changes what the list holds, sitting on the page
-   rather than on the bar: the bar is now a band of identity and four switches, and a field wide enough
+   rather than on the bar: the bar is a band of identity and three switches, and a field wide enough
    to be worth typing in would have made it two things at once. This is also the row the old
    "See everything" link used to occupy, which asked for a click to reach a search box instead of being
    one. The term comes back from the address so a shared results link still shows what was searched.
+   Filter leads and the field runs to the right edge of it, because narrowing comes before searching:
+   you decide what kind of thing you want, then say what it is.
 
    `aria-expanded` starts false and is written by the same [data-region-toggle] switch the bar used, so
    the sheet cannot disagree with the button that opens it. */
@@ -374,6 +377,10 @@ export function boardFind() {
         params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''].filter(Boolean).length;
     return `
         <div class="board-find">
+            <button class="icon-btn filter-btn" type="button" data-region-toggle
+                    aria-expanded="false" aria-controls="market-region"
+                    aria-label="Filters${filters ? `, ${filters} active` : ''}">${icon('filter')}<span class="btn-label">Filter</span>${filters
+                        ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>
             <form class="search-form" action="/search" method="get">
                 <span class="search-lead">${icon('search')}</span>
                 <input class="search-input" type="search" name="q"
@@ -381,10 +388,6 @@ export function boardFind() {
                     aria-label="Search the board" autocomplete="off">
                 <button class="search-go" type="submit">${icon('search', { class: 'mk-ico-sm' })}<span>Search</span></button>
             </form>
-            <button class="icon-btn filter-btn" type="button" data-region-toggle
-                    aria-expanded="false" aria-controls="market-region"
-                    aria-label="Filters${filters ? `, ${filters} active` : ''}">${icon('filter')}<span class="btn-label">Filter</span>${filters
-                        ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>
         </div>`;
 }
 

@@ -92,8 +92,12 @@ Two looks live in this folder, deliberately:
   Its `Lights` row (Day / Night, `aria-pressed`) repaints the page, the `theme-color` meta and the
   favicon without closing the panel — the bar itself does not change, because it is amber in both.
   Under the campaign banner, `boardFind()` in `js/views/parts.js` paints the row a buyer actually
-  searches with: a plain `GET` form to `/search` (`.search-form`, `.search-input`, `.search-go`) with
-  the `Filter` switch beside it, both 48px on paper rather than on glass. It renders on the front page
+  searches with: the `Filter` switch first, then a plain `GET` form to `/search` (`.search-form`,
+  `.search-input`, `.search-go`) that takes the rest of the band, both 48px on paper rather than on
+  glass. Filter leads because narrowing comes before naming — you decide what kind of thing you want,
+  then say what it is — and the field runs to the right edge so the row is as wide as the picture above
+  it instead of stopping short (measured at 1280: button 121→202, field 210→990 inside a 1028 column;
+  at 390: 16→97 and 105→364 inside 348). It renders on the front page
   and on `/search`, which are the two pages whose listings the row changes; deliberately **not** on a
   shop's own page, whose listings come from `getShop()` with no filter parameters, so a filter there
   would promise something that does nothing. `Filter` carries a `.btn-count` badge with the number of
@@ -126,14 +130,18 @@ Two looks live in this folder, deliberately:
   `show-region` — and the search dialog (`show-search`) is a fourth. Opening any one puts the others
   away, and Escape answers the smallest thing open — a department's sub-list, then search, then the
   account panel, then the sheet, then the drawer — handing focus back to the switch that opened it:
-  - **`show-account`** paints `accountMenu()`, a two-column panel (your shop, or your way in, beside
-    a Help centre column) whose foot is one quiet line reading `region · English · ₦` — a summary of
-    where you are, not a door. It is written inside `.head-actions` so a keyboard reaches it in order, but
+  - **`show-account`** paints `accountMenu()`, a two-column panel whose left column is the shop's own
+    work — or, for a visitor, the two doors to a shop — beside a Help centre column, and whose foot is
+    one quiet line reading `region · English · ₦`: a summary of where you are, not a door. It is written
+    inside `.head-actions` so a keyboard reaches it in order, but
     positioned by the bar and opened below it, on `--paper` rather than glass because it holds sentences.
     Only things this board really does are listed: there is no order to track and nothing to refund.
-    The foot's `Support` button moved into the Help column, and the filter sheet left the panel altogether
-    a while ago: a buyer who has just opened the account panel is thinking about their own business, not
-    about narrowing the board, so `Filter` sits under the banner beside the search field instead.
+    Two rows that were pure duplication have been dropped: `Browse everything on the board` (the field
+    under the banner and the bar's Search switch already are that door) and `Your shortlist` (the round
+    bookmark tab is on every page, including this one's own `/shortlist`). The filter sheet left the
+    panel a while ago: a buyer who has just opened the account panel is thinking about their own
+    business, not about narrowing the board, so `Filter` sits under the banner in front of the search
+    field instead.
   - **`show-region`** slides `regionSheet()` in from the **left**, under the categories drawer's own
     edge: both of the panels you read a board with open on the same side, and the right edge stays
     clear for the account panel. It is the **filter sheet** now, and
@@ -160,9 +168,10 @@ Two looks live in this folder, deliberately:
     naira figure one hover away (`moneyNote()` in the field's `title` and `.price-alt` on the
     listing page).
   Help itself lives at **`/support`** (`js/views/support.js`), not inside the bar: four how-to
-  cards, the device settings, an FAQ and a report-a-shop route, reached from the account panel's
-  foot. The round button that used to float bottom-right was that Support link; it is now
-  **`cartFab()`**, the shortlist.
+  cards, the device settings, an FAQ and a report-a-shop route, reached from the account panel's Help
+  column and from the page footer. The round button that used to float bottom-right was that Support
+  link; it is now **`cartFab()`**, the shortlist, and since the panel's own shortlist row went, it is
+  the only way there.
   It wears the platform's own `bookmark` glyph, the same one a card's keep button
   wears, because that is exactly what it opens — a basket would promise a checkout this board does not
   have, and `shopping-cart` was removed from `tools/icons/` rather than left as a lie:
@@ -326,7 +335,7 @@ or `node_modules` is involved. Re-run it after changing the tile radius or the c
 | Supabase → SQL Editor | run `migrations/014_first_login_password_change.sql` | until it runs, created members keep their handed-out password instead of being sent to `#set-password` |
 | Supabase → SQL Editor | run `migrations/015_marketplace.sql` | until it runs, every marketplace page answers "Could not find the table 'public.marketplace_listings' in the schema cache" and applications cannot be saved |
 | Supabase → SQL Editor | run `migrations/016_email_namespaces.sql` **right after** this batch deploys | login handles move from `@ramsypos.app` / `@kuikarvendor.app` to `@pos.kuikar.com` / `@shop.kuikar.com`. Code and data have to move together: a browser on the new domain cannot open an account still stored on the old one. Sessions already open are unaffected |
-| Supabase → SQL Editor | run `migrations/017_demo_listing_photos.sql` **after** this batch deploys | the two demo shops' listings point at `/market/img/listings/*.jpg`, which only exists once the files are served; run early and the cards simply show the shop's initials |
+| Supabase → SQL Editor | ~~run `migrations/017_demo_listing_photos.sql`~~ **done, verified 2026-12-04** | all 14 live listings now return an `images` path and the demo cards show their photographs |
 | Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | the Terms, Privacy and Support pages tell buyers and staff to write there, and **nothing receives it today**: `kuikar.com` has no MX record at all. Routing is free on the plan this zone already uses |
 
 The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render

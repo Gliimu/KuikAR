@@ -993,13 +993,14 @@ select.input {
 
 /* ---------- The way in, under the banner ---------- */
 
-/* A field you can type straight into, with the funnel beside it: what the board is actually searched
-   with, sitting where a buyer's eye has just come from. It is not a second copy of the modal in the
-   bar — that one is for asking a question from any page, this one is for asking it here, so it opens on
+/* A field you can type straight into, with the funnel in front of it: what the board is actually
+   searched with, sitting where a buyer's eye has just come from. It is not a second copy of the modal in
+   the bar — that one is for asking a question from any page, this one is for asking it here, so it opens on
    the results address instead of on a panel, and the words you already typed stay in the field. The
    filter shares the row because a filter is a way of searching, not a setting: it used to live on the
    bar, where it was the only control that changed what you were looking at and had nothing to say next
-   to itself. */
+   to itself. It leads, because narrowing comes before naming, and the field takes the rest of the band
+   so the row is as wide as the picture above it instead of stopping short. */
 .board-find {
     display: flex;
     align-items: center;
@@ -1007,7 +1008,7 @@ select.input {
     margin: 14px 0 4px;
 }
 
-.board-find .search-form { flex: 1 1 auto; max-width: 640px; }
+.board-find .search-form { flex: 1 1 auto; min-width: 0; }
 
 /* The one control on the board that wears the field's frame, because it is the field's partner: same
    height, same hairline, and it deepens to the amber ink with the rest of the page when you arrive. */

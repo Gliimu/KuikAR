@@ -2,10 +2,10 @@
 // Opening a shop. The application is checked by Kuikar before the shop appears,
 // which is what makes the "Verified shop" badge on a listing worth anything.
 
-import { applyAsVendor } from '../api.js?v=42';
-import { go } from '../nav.js?v=42';
-import { esc, NIGERIAN_STATES } from '../format.js?v=42';
-import { icon } from '../icons.js?v=42';
+import { applyAsVendor } from '../api.js?v=43';
+import { go } from '../nav.js?v=43';
+import { esc, NIGERIAN_STATES } from '../format.js?v=43';
+import { icon } from '../icons.js?v=43';
 
 export async function renderApply(page) {
     page.innerHTML = `
