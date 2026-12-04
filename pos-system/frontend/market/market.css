@@ -928,13 +928,12 @@ select.input {
 
 /* ---------- Front page carousel ---------- */
 
-/* A slide is a campaign banner, not a photograph with a caption laid over it: one flat panel of colour
-   carries the message on the left, the goods and the people fill the right, the way a market app's hero
-   strip reads at a glance. Laying the words as type instead of painting them into the art keeps them
-   editable, translatable and checkable for contrast, and lets the picture change without retyping the
-   promise. Each slide brings its own tone class, which supplies the flat colour the message sits on, the
-   ink that reads on it and the pair the pill and the link use — so the markup never carries a `style`.
-   Nothing here promises a discount or a price, because none can: no money moves through the board. */
+/* A slide is one printed banner: the flat colour carries the words on the left, the goods and the people
+   fill the right, and the whole panel is a single link. The copy is painted into the picture rather than
+   laid over it, which is what lets a phone show the same banner as a desktop with no second file and no
+   second layout — and it is why the words are short, since the same pixels have to stay readable shrunk
+   to a pocket. Nothing here promises a discount or a price, because none can: no money moves through
+   the board. */
 .carousel {
     position: relative;
     margin: 0 0 26px;
@@ -951,148 +950,31 @@ select.input {
 
 .carousel-track::-webkit-scrollbar { display: none; }
 
-/* The art is cropped 3:1 and the slide keeps that shape: the message is laid over the flat colour the
-   picture was painted with, so trimming the panel sideways would cut the words off, and letting the
-   picture keep its own ratio would put a band of the wrong colour under it. The background is there for
-   the one case where the art does not reach an edge — a phone, where the whole picture is shown inside
-   the panel's own margin — and for whatever the network has not delivered yet. */
+/* The picture keeps its own 3:1 shape at every width, because a word that is part of the art cannot be
+   cropped away the way a caption can. The colour behind it is only what shows while the JPEG is still
+   arriving, and it is measured from the flat end of the art rather than from the brand sheet: the two are
+   a hair apart, and that difference is a line you can see. Every colour here is a literal because the
+   picture is a fixed file that does not know which theme the board is in. */
 .carousel-slide {
     position: relative;
     flex: 0 0 100%;
     scroll-snap-align: start;
-    aspect-ratio: 3 / 1;
     background: var(--slide-a);
-    color: var(--slide-ink);
 }
 
-/* The colours a slide is made of, measured from the art itself rather than from the brand sheet: the flat
-   end of each picture is a hair off the token, and where the two meet on a phone that difference is a
-   line you can see. Marigold is dark enough that its ink has to be near-black, so this tone writes
-   itself in ink and hovers to a deeper one. Every colour here is a literal, including the amber: the
-   picture is a fixed JPEG that does not know which theme the board is in, so a tone that borrowed
-   `--accent-ink` would turn pale at night and stop matching the art it sits on. The pill's fill is one
-   shade below that ink because a chip at #b45309 reads as barely separated from marigold (2.4:1) while
-   #a8480a clears the 3:1 needed for a shape to look like a shape, and still carries warm-white at 5.6:1. */
-.slide-amber {
-    --slide-a: #f7a214;
-    --slide-ink: #2b1d03;
-    --slide-ink-2: rgba(43, 29, 3, 0.76);
-    --slide-pill-bg: #a8480a;
-    --slide-pill-ink: #fffaf0;
-    --slide-cta: #2b1d03;
-    --slide-cta-hover: #7a3a06;
-}
+.slide-amber { --slide-a: #f7a214; }
+.slide-teal { --slide-a: #0f5f52; }
+.slide-ink { --slide-a: #191c1d; }
 
-/* The brand's deep teal, which is dark enough to carry white. Here the accent is bright, so it is the
-   pill's fill and the hover colour rather than the ink. */
-.slide-teal {
-    --slide-a: #0f5f52;
-    --slide-ink: #ffffff;
-    --slide-ink-2: rgba(255, 255, 255, 0.82);
-    --slide-pill-bg: #f5a623;
-    --slide-pill-ink: #241a05;
-    --slide-cta: #ffffff;
-    --slide-cta-hover: var(--accent);
-}
-
-/* Charcoal, for the slide that is about work rather than shopping. Same rule as the teal. */
-.slide-ink {
-    --slide-a: #191c1d;
-    --slide-ink: #ffffff;
-    --slide-ink-2: rgba(255, 255, 255, 0.78);
-    --slide-pill-bg: #f5a623;
-    --slide-pill-ink: #241a05;
-    --slide-cta: #ffffff;
-    --slide-cta-hover: var(--accent);
-}
-
-/* The wrapper is not a box: the panel is. A second box around the picture would have to be given the
-   panel's own measure all over again before the art could fill it, and would then be the thing a phone
-   has to be inset from instead of the art itself. */
-.carousel-slide > picture { display: contents; }
+/* The banner is one destination, so the picture itself is the link — the only stop a keyboard or a
+   screen reader meets, with the campaign's words carried in its `alt`. */
+.slide-link { display: block; }
 
 .slide-art {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
 }
-
-/* The banner is one destination, so the whole panel is clickable — but as a duplicate a keyboard and a
-   screen reader never meet: the link inside the copy is the one stop. */
-.slide-hit { position: absolute; inset: 0; z-index: 1; }
-
-/* Ten pixels between the lines of the message, which is what the reference panel spaces them at: the
-   four rows of a campaign read as one block rather than four separate findings. */
-.slide-copy {
-    position: absolute;
-    left: clamp(20px, 4%, 52px);
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 2;
-    width: min(430px, 36%);
-    display: grid;
-    gap: 10px;
-    justify-items: start;
-}
-
-/* Whose side of the deal the slide speaks for, stated before the sentence. */
-.slide-kicker {
-    margin: 0;
-    color: var(--slide-ink-2);
-    font-size: var(--label);
-    font-weight: 800;
-    letter-spacing: var(--label-space);
-    text-transform: uppercase;
-}
-
-/* A poster headline, so the interface sans at its heaviest rather than the serif the rest of the board
-   names things with: the serif would read as an article about the offer instead of the offer. */
-.slide-copy h2 {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-size: var(--fs-26);
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    /* The board paints every heading the page ink; a banner writes itself in its own colour. */
-    color: var(--slide-ink);
-}
-
-.slide-copy p { margin: 0; }
-
-.slide-line {
-    max-width: 28ch;
-    color: var(--slide-ink-2);
-    font-size: var(--fs-15);
-    line-height: 1.45;
-}
-
-/* The one detail the banner is remembered by. It is not the accent: a bright marigold pill on a marigold
-   panel is 1.9:1 against the colour behind it and disappears, so the tone sets the pair and amber only
-   ever appears where the panel is dark enough to carry it. */
-.slide-pill {
-    padding: 6px 13px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--slide-pill-bg);
-    color: var(--slide-pill-ink);
-    font-size: var(--fs-13);
-    font-weight: 700;
-}
-
-.slide-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 4px;
-    color: var(--slide-cta);
-    font-size: var(--fs-15);
-    font-weight: 700;
-    transition: color var(--t);
-}
-
-.slide-cta:hover { color: var(--slide-cta-hover); text-decoration: none; }
 
 /* No step buttons: a board of goods is not a slideshow you flip through, and the dots already say how
    many slides there are and where you are. They ride a dark pill centred under the panel so the row is
@@ -1276,8 +1158,9 @@ select.input {
 /* A department is a wide door, so each row offers its sub-list without leaving itself. The list used
    to accordion downwards here; it cannot any more, because .drawer-list scrolls and a scrolling box
    clips a child that steps outside its edge — so the sub-list lives at body level and opens to the
-   right (see .sub-fly below). Two ways in, because the panel is read two ways: a pointer arriving
-   anywhere on the row, and a keyboard reaching the switch. */
+   right (see .sub-fly below). A pointer arriving on the row raises it and the row's switch pins it;
+   nothing a pointer does on the way across puts it away, which is the only reason the list was
+   ever hard to land a click on. */
 .drawer-item { border-bottom: 1px solid var(--rule); }
 
 .drawer-row {
@@ -1503,8 +1386,8 @@ select.input {
 .acct-link .mk-ico { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
 .acct-link:hover .mk-ico { color: inherit; }
 
-/* The foot answers "where am I?" before "what next?": the area, the language and the money in
-   one line, with the panel that changes them next to it. */
+/* The foot answers "where am I?": the area, the language and the money in one line. Support is not
+   repeated here — the Help column above already leads to it, and a panel does not need two doors. */
 .acct-foot {
     grid-column: 1 / -1;
     display: flex;
@@ -2523,25 +2406,6 @@ select.input {
 .footer-trust li { display: inline-flex; align-items: center; gap: 6px; }
 .footer-trust .mk-ico { color: var(--accent-ink); }
 
-/* ---------- Wide screens ---------- */
-
-/* The slide is a poster, not a caption: on a desktop the shape is already right, so all that grows here
-   is the headline, which is the thing a banner is actually for. It waits until the board is at its full
-   measure, because the message column is a share of the panel's width — a bigger headline in a narrower
-   column is the same sentence in more lines, and the band runs out of room before the words do. */
-@media (min-width: 1080px) {
-    .slide-copy h2 { font-size: var(--fs-34); }
-}
-
-/* Between the full measure and the stacked layout the band is only 240–280px tall, and the copy column
-   is tied to the flat colour (40%) so it cannot widen to save itself. The sentence is the row a banner
-   can lose without losing the offer, so it sits out this range and comes back once the slide stacks. */
-@media (min-width: 761px) and (max-width: 1079px) {
-    .slide-copy { gap: 8px; }
-    .slide-copy h2 { font-size: var(--fs-20); }
-    .slide-line { display: none; }
-}
-
 /* ---------- Narrow screens ---------- */
 
 /* Two reading tools and an account fit in a row at this width without anything being dropped: the words
@@ -2560,30 +2424,10 @@ select.input {
     .find-hot { flex: 1 1 100%; }
 }
 
-/* Jumia's mobile board is the shape this settles on: an edge-to-edge picture you can see all of, with
-   the message under it on the same colour the picture was painted with. The panel switches to the 2:1
-   file the markup offers it, which is the same scene with its top and bottom kept rather than the 3:1 one
-   sliced down to a band of appliance. The strip bleeds to the panel's own edges the way the reference
-   does, and there is no seam to hide because the flat end of each file was measured off the tone it sits
-   on — #f7a214 painted at 248,163,21. Three of the four lines go: at this width the headline is the
-   offer, and the eyebrow, the sentence and the chip are what the panel carries at 343px tall where there
-   is room for them. */
+/* Nothing here. The banner is one picture that keeps its own shape, so a phone gets exactly what a
+   desktop gets — the only mobile change is the dot pill, which lifts one pixel because the art now runs
+   to the panel's own bottom edge. */
 @media (max-width: 760px) {
-    .carousel-slide { aspect-ratio: auto; }
-    .slide-art { width: 100%; height: auto; margin: 0; aspect-ratio: 2 / 1; }
-    /* The reference board sends a thumb anywhere on the picture to the same place the button does, so
-       the hit stays live and simply stops under the copy — which becomes positioned here, for the first
-       time on the page, so it can sit above it and keep its own focus ring. The base rule's centring is
-       undone completely: left where it stands would push the words off the panel. */
-    .slide-copy { position: relative; inset: auto; transform: none; width: auto; gap: 7px; padding: 14px 15px 38px; }
-    .slide-copy h2 { font-size: var(--fs-20); letter-spacing: -0.01em; }
-    .slide-kicker,
-    .slide-line,
-    .slide-pill { display: none; }
-    /* The words are the only thing under the picture, so the button gets a thumb-sized row. */
-    .slide-cta { min-height: 44px; }
-    /* 38px of foot: the dot pill is 21px tall and sits 13px off the panel, so this is its own height
-       plus four pixels of air — any less and the last line of the message touches it. */
     .carousel-nav { bottom: 13px; }
 }
 
@@ -2650,10 +2494,9 @@ select.input {
         position: absolute;
         inset: -5px;
     }
-    /* Three ways into the board are links that are only as tall as a line of words. A thumb aims at
+    /* Two ways into the board are links that are only as tall as a line of words. A thumb aims at
        the words and lands beside them, so each gains a few pixels of its own rather than a bigger
-       font: the banner's call, the shop link on a listing, and the footer. */
-    .slide-cta { padding: 6px 0; }
+       font: the shop link on a listing, and the footer. */
     .seller-card dd a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 0; }
     .footer-links a { padding: 5px 0; }
 }

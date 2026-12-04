@@ -160,45 +160,29 @@ Two looks live in this folder, deliberately:
   `saveButton()` is the disc on a card and `keepRow()` the button on the listing page. A card is a
   wrapper with a stretched `.listing-hit` anchor so that button can sit above a whole-card link
   without nesting an interactive element in another.
-  The front page **carousel** is a campaign banner, not a photograph with a caption laid over it. Each
-  slide is a flat panel of colour carrying the message on the left and the goods and people on the right
-  — the shape a Jumia or Temu hero strip uses — and the words are HTML rather than pixels, so they stay
-  editable, translatable and contrast-checked. `js/views/home.js` holds the copy in `SLIDES`
-  (`tone`, `kicker`, `title`, `line`, `pill`, `cta`), and the `tone` class (`slide-amber` / `slide-teal`
-  / `slide-ink`) is the only thing that supplies `--slide-a`, `--slide-ink`, `--slide-ink-2`,
-  `--slide-pill-*` and `--slide-cta-*`, so no slide ever carries a `style` attribute. The headline needs
-  its own `color` because `h1, h2, h3` paints every heading the page ink, and it is set in the interface
-  sans at weight 800 because a serif here reads as an article about the offer instead of the offer.
-  `.carousel-slide` is `aspect-ratio: 3 / 1`, which is the 1600/727 band this was with 27% of its height
-  taken off — the taller strip read as a page section rather than as a banner — and the artwork is
-  re-cropped to that shape rather than left to be trimmed by `object-fit`, because a flat message zone
-  cannot be cropped sideways the way a photograph can without the words walking off the edge of the
-  panel. At the full 1080px measure that is a 1028×343 band with the copy in a `min(430px, 36%)` column
-  ending at 40% of the panel — clear of the colour divide in all three pictures. The 34px headline waits
-  until `min-width: 1080px`, since the column is a share of the width and a bigger headline in a narrower
-  column is only the same sentence in more lines. From **761 to 1079px** the band is 233–313px tall and
-  the column still cannot widen, so the sentence sits that range out and the headline drops to 20px; the
-  measured clearance to the dot rail is 8px at the tightest point, 48px at the loosest. Below **760px**
-  the panel stops cropping and starts swapping: `board()` wraps the art in a `<picture>` whose
-  `(max-width: 760px)` source is `slide.imgM`, a second 1400×700 file per slide that is the same scene at
-  2:1 with its top and bottom kept. The 3:1 file sliced to a phone's band is what left only the
-  appliances in view, and a flat message zone cannot be trimmed the way a photograph can, so the phone
-  gets its own whole picture rather than a slice of the wide one. It bleeds to the panel's edges with
-  `width: 100%; height: auto; aspect-ratio: 2 / 1` and there is no seam to hide, because the tone class
-  is painted from the flat end of that very file (`#f7a214` measured at 248,163,21) — the words sit
-  underneath on the same colour, and the panel measures 348×325 at a 390px viewport. Three of the four
-  lines go at that width — `slide-kicker`, `slide-line`, `slide-pill` are `display: none` — because the
-  headline is the offer there and the strip has to stay the wider thing on the panel. `.slide-copy`
-  becomes `position: relative` with `inset: auto` (the base rule's `top: 50%` is what pushed it off the
-  panel the first time this was tried) so it still rides above the whole-panel `.slide-hit`: tapping the
-  picture goes where the button goes, and the button keeps its own 44px row for a thumb. The copy's
-  bottom padding is 38px because the dot pill is 21px tall sitting 13px off the panel, so that is its
-  height plus four pixels of air; measured clearance from the button to the pill is 4px at 320 and 390.
-  The three artworks are `market/img/carousel-*.jpg` with their `-m` siblings (generated at 1792×1024,
-  then cropped to 1600×533 through a per-picture window — `top` 160, 110 and 90 — picked by looking at
-  each one so no face is cut by the shorter band; the mobile pair keeps the full height of the same
-  window. Deliberately containing no text, and their flat left zones — 44%, 54% and 53% of the width,
-  measured off the pixels — are what the copy column is sized against.) The dots ride a dark pill centred under the panel — the
+  The front page **carousel** is a printed campaign banner and nothing else: one picture per slide, with
+  the words already inside the artwork. `board()` emits a whole-panel `<a class="slide-link">` wrapping a
+  single `<img class="slide-art">` — there is no text layer, no `<picture>` and no separate mobile file,
+  so a phone gets exactly the pixels a desktop gets, only smaller. This is deliberate: an HTML caption
+  has to be re-laid out at every measure, and the earlier version of this strip needed three breakpoints,
+  a second 2:1 art file per slide and four `display: none` rules to survive a pocket. `js/views/home.js`
+  keeps only `tone`, `href`, `img` and `alt` in `SLIDES`, and the `tone` class (`slide-amber` /
+  `slide-teal` / `slide-ink`) supplies the single `--slide-a` the panel is painted with while the image
+  carries its own flat end. `alt` names both the offer and the picture, since the words are now
+  unreachable to a reader who cannot see them.
+  Each file is **1600×533** — the same 3:1 band the HTML version measured, kept so the panel's height does
+  not change under the tiles. The type is baked with sharp, drawing SVG `<text>` in the interface sans
+  (`Segoe UI`, weight 800, tracking −0.02em) over the flat end of each artwork, and the size is solved per
+  file rather than guessed: a line is rendered at 100px and its ink width measured, then scaled so the
+  longest line lands inside the flat zone (44%, 54% and 53% of the width, measured off the pixels) at 98%.
+  That comes out at 90, 112 and 89 art pixels, which is the point of the exercise — at a 360px viewport a
+  90px headline scales to about 18 CSS px, the size the page itself uses for a heading, so the strip needs
+  no mobile typographic special case. It also fixes the copy: only a short two-group line reaches that
+  size inside a flat zone, which is why the slides read as posters ("Rent space free on the board") rather
+  than as paragraphs. Contrast is checked on the flattened JPEG, not assumed: 7.9:1 amber, 7.4:1 teal,
+  17.2:1 charcoal against their own backgrounds.
+  Below 760px the only slide rule that changes is `.carousel-nav`, which lifts one pixel because the art
+  now runs to the panel's own bottom edge. The dots ride a dark pill centred under the panel — the
   current one stretched to a 20px capsule in `--accent`, the others white at 55% — and there are no
   arrows: the track moves by whole slides through scroll-snap and the dots already say how many there
   are. No slide promises a discount or a price, because none can: no money moves through the board.

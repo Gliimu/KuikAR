@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=40';
-import { getCategories, getPopularCategories } from './api.js?v=40';
-import { esc } from './format.js?v=40';
-import { icon } from './icons.js?v=40';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=40';
-import { renderHome } from './views/home.js?v=40';
-import { renderResults } from './views/results.js?v=40';
-import { renderListing } from './views/listing.js?v=40';
-import { renderShop } from './views/shop.js?v=40';
-import { renderApply } from './views/apply.js?v=40';
-import { renderSignIn } from './views/sign-in.js?v=40';
-import { renderDashboard } from './views/dashboard.js?v=40';
-import { renderEnquiries } from './views/enquiries.js?v=40';
-import { renderShopDetails } from './views/shop-details.js?v=40';
-import { renderListingForm } from './views/listing-form.js?v=40';
-import { renderSupport } from './views/support.js?v=40';
-import { renderShortlist } from './views/shortlist.js?v=40';
-import { clearShortlist, toggleSaved } from './shortlist.js?v=40';
-import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=40';
+import { currentVendor, signOut } from './session.js?v=41';
+import { getCategories, getPopularCategories } from './api.js?v=41';
+import { esc } from './format.js?v=41';
+import { icon } from './icons.js?v=41';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=41';
+import { renderHome } from './views/home.js?v=41';
+import { renderResults } from './views/results.js?v=41';
+import { renderListing } from './views/listing.js?v=41';
+import { renderShop } from './views/shop.js?v=41';
+import { renderApply } from './views/apply.js?v=41';
+import { renderSignIn } from './views/sign-in.js?v=41';
+import { renderDashboard } from './views/dashboard.js?v=41';
+import { renderEnquiries } from './views/enquiries.js?v=41';
+import { renderShopDetails } from './views/shop-details.js?v=41';
+import { renderListingForm } from './views/listing-form.js?v=41';
+import { renderSupport } from './views/support.js?v=41';
+import { renderShortlist } from './views/shortlist.js?v=41';
+import { clearShortlist, toggleSaved } from './shortlist.js?v=41';
+import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=41';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -178,17 +178,31 @@ function paintFind() {
    covers part of the list rather than the board behind it, and still opens from the same edge. */
 let subHost = null;
 let subSlug = null;
+// A click on a row's switch pins its list; a mouse arriving on a row only borrows the panel. Pinning
+// is what makes the list clickable, because nothing a pointer does afterwards is allowed to take it away.
+let subPinned = false;
 
 function hideSub() {
     if (!subHost) return;
     subHost.classList.remove('is-open');
     subSlug = null;
+    subPinned = false;
     for (const btn of document.querySelectorAll('#market-drawer .sub-toggle')) {
         btn.setAttribute('aria-expanded', 'false');
     }
 }
 
-function showSub(item) {
+function placeSub(item) {
+    const row = (item.querySelector('.drawer-row') || item).getBoundingClientRect();
+    const panel = subHost?.firstElementChild?.getBoundingClientRect();
+    if (!panel?.width) return;
+    const left = Math.min(Math.max(row.right, 10), Math.max(10, window.innerWidth - panel.width - 10));
+    const top = Math.min(Math.max(row.top - 6, 10), Math.max(10, window.innerHeight - panel.height - 10));
+    subHost.style.setProperty('--sub-left', `${Math.round(left)}px`);
+    subHost.style.setProperty('--sub-top', `${Math.round(top)}px`);
+}
+
+function showSub(item, pin = false) {
     const slug = item.dataset.slug;
     const html = subPanel(slug, item.dataset.name || '');
     if (!html) return hideSub();
@@ -201,13 +215,9 @@ function showSub(item) {
         subHost.innerHTML = html;
         subSlug = slug;
     }
+    if (pin) subPinned = true;
     subHost.classList.add('is-open');
-    const row = (item.querySelector('.drawer-row') || item).getBoundingClientRect();
-    const panel = subHost.firstElementChild.getBoundingClientRect();
-    const left = Math.min(Math.max(row.right + 6, 10), Math.max(10, window.innerWidth - panel.width - 10));
-    const top = Math.min(Math.max(row.top - 6, 10), Math.max(10, window.innerHeight - panel.height - 10));
-    subHost.style.setProperty('--sub-left', `${Math.round(left)}px`);
-    subHost.style.setProperty('--sub-top', `${Math.round(top)}px`);
+    placeSub(item);
     for (const btn of document.querySelectorAll('#market-drawer .sub-toggle')) {
         btn.setAttribute('aria-expanded', String(btn.closest('.drawer-item') === item));
     }
@@ -217,12 +227,13 @@ function showSub(item) {
    somewhere and does not want a second panel under it. Touch reaches the same list through the row's
    own switch. */
 document.addEventListener('pointerover', event => {
-    if (event.pointerType === 'touch') return;
-    const target = event.target;
-    if (target.closest?.('#market-sub') || target.closest?.('.sub-host')) return;
-    const item = target.closest?.('.drawer-item[data-slug]');
+    if (event.pointerType === 'touch' || subPinned) return;
+    const item = event.target.closest?.('.drawer-item[data-slug]');
+    // Moving out of a row deliberately does not close the list. The panel is painted on <body> over a
+    // host that ignores pointers, so the few pixels between the row and its list read to a mouse as
+    // bare scrim, and closing on that bridge was what made a sub-category impossible to reach. The
+    // panel now leaves only by its own switch, by Escape, by a choice inside it, or with the drawer.
     if (item) showSub(item);
-    else if (target.closest?.('#market-drawer') || target.closest?.('.drawer-scrim')) hideSub();
 });
 
 // The row's switch is also the keyboard door, so a tab stop opens what a hover would have.
@@ -231,11 +242,26 @@ document.addEventListener('focusin', event => {
     if (item) showSub(item);
 });
 
-// The panel is fixed and the list under it moves, so scrolling without moving the panel would leave it
-// pointing at a different department.
+// The panel is fixed and the list under it moves, so a scroll has to move the panel with its row.
+// Putting the list away instead was worse than it looked: on a phone the drawer's own rows scroll to
+// reach a department, and the panel vanished on the way into it.
 document.addEventListener('scroll', event => {
-    if (event.target?.classList?.contains('drawer-list')) hideSub();
+    if (!subHost?.classList.contains('is-open') || !subSlug) return;
+    if (!event.target?.classList?.contains('drawer-list')) return;
+    const item = [...document.querySelectorAll('#market-drawer .drawer-item')]
+        .find(entry => entry.dataset.slug === subSlug);
+    if (item) placeSub(item);
+    else hideSub();
 }, true);
+
+// The drawer's own scrolling is handled above; a window that changes shape moves the row without a
+// scroll at all, so the panel is dragged back to the edge it belongs to.
+window.addEventListener('resize', () => {
+    if (!subHost?.classList.contains('is-open')) return;
+    const item = [...document.querySelectorAll('#market-drawer .drawer-item')]
+        .find(entry => entry.dataset.slug === subSlug);
+    if (item) placeSub(item);
+});
 
 let lastReturn = {};
 
@@ -587,14 +613,17 @@ document.addEventListener('click', event => {
         setDrawer(false, true);
         return;
     }
-    // A department's sub-lists are reached by hover on a mouse and by this switch on a thumb,
-    // which is why the row cannot simply navigate: the buyer wants to see what is inside it first.
-    // Pressing the same switch again is the way back, since there is no row to collapse any more.
+    // Every department's list opens from this switch and stays open — on a thumb and on a mouse
+    // alike. The row itself cannot simply navigate: the buyer wants to see what is inside it first,
+    // and the panel would have to survive the trip across the gap between the two.
     const subToggle = event.target.closest('[data-sub-toggle]');
     if (subToggle) {
         const item = subToggle.closest('.drawer-item');
-        if (subSlug === item.dataset.slug && subHost?.classList.contains('is-open')) hideSub();
-        else showSub(item);
+        // The first press claims the list for that row even when a hover had already put it up — the
+        // switch is being asked to keep it, not to answer a panel nobody pressed for. The second
+        // press on the same row is the way back out.
+        if (subPinned && subSlug === item.dataset.slug) hideSub();
+        else showSub(item, true);
         return;
     }
     if (event.target.closest('[data-account-toggle]')) {
