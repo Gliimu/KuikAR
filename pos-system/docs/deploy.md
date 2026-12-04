@@ -44,29 +44,42 @@ Two looks live in this folder, deliberately:
   The bar is **one row plus a row that opens**. `.head-row` reads left to right **mark + "Kuikar",
   categories drawer, `Filter`, search, then theme / `Account`** — the two reading tools sit together
   on the left, and only the theme and the account stay on the right, where a thumb has to reach them
-  on a phone. `.head-find` — hidden until
-  `show-search` — holds the same search field with its labelled `Search` button (`.search-go`) and
-  the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`), and it
-  opens **left-aligned under the bar** rather than centred, because the button that opened it is the
-  third thing from the left and a panel that appears over there reads as a different control.
+  on a phone. `show-search` opens `findModal()` as a **dialog in the middle of the page**: a scrim
+  over the board and, centred in it, the field with its labelled `Search` button (`.search-go`) and
+  the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`). It used
+  to slide down as a row attached to the bar, which put the only thing a buyer types into inside a
+  blurred strip and made the bar two rows tall on every page. The field is **square while it is being
+  typed in** (`border-radius: 0` on `:focus`, and the button beside it loses its radius at the same
+  moment, so the pair still reads as one control) — the rounded rectangle is the resting shape, the
+  square is the one in use. Like the other two panels it is painted into a host appended to
+  `document.body`, never into the bar, for the same containing-block reason as `.region-host`.
   The always-visible search row and the `Sell` chip were both removed on purpose: a sticky bar that
   is two rows tall on every page buys height nobody uses, and a shop cannot be opened from the bar
   of a board whose sign-in path already says so — "Open a shop" now sits in the account panel.
-  `Account` is the one solid colour in the bar (`btn-primary`, the shop's own name once signed in)
-  because it is where a returning seller goes; everything else on that row stays translucent.
+  `Account` is **drawn rather than filled**: no background, a hairline of `--head-field-line`, so the
+  bar stays one flat surface and the button reads as the edge of a door. It is the last thing on the
+  row, which is enough of a difference to carry a primary action without a colour behind it; the
+  shop's own name replaces the word once signed in.
   `Filter` carries a `.btn-count` badge with the number of filters the page is honouring, since a
-  buyer cannot see them from the list. `/` opens the row and focuses the field, and a `?q=` in the
-  address arrives with it already open, so a shared search link is not an empty box. Because the
-  row can appear and disappear, `--head-h` — which everything pinned beneath the bar clears itself
-  by — is written by a `ResizeObserver` on the bar rather than measured once.
+  buyer cannot see them from the list. `/` opens the dialog and puts the caret in the field. A `?q=`
+  in the address no longer opens it — a shared search link should show the results, not a box.
+  Because the field left the bar, the bar is a constant height again, and `--head-h` — which
+  everything pinned beneath it clears itself by — is written by a `ResizeObserver` rather than
+  measured once.
   The categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`,
   opened by `show-drawer` on `<html>`), and outside the bar the brand mark is inline SVG coloured
   only by `--mark-fill` and `--mark-line`. Each department row carries a second, narrower door:
-  `SUB_CATEGORIES` lists four to six plain words per department and `subLinks()` turns them into
-  `/c/<slug>?q=<word>` links, revealed in place by hovering the row, by focus, or by pressing the
-  row's own `chevron-down` (`[data-sub-toggle]`, `aria-expanded`). They expand **inside** the drawer
-  rather than flying out beside it because `.drawer-list` scrolls vertically, which forces
-  `overflow-x` to `auto` and would clip a sideways panel. A department is a wide door — a buyer after
+  `SUB_CATEGORIES` lists four to six plain words per department and `subPanel()` turns them into
+  `/c/<slug>?q=<word>` links, opened by hovering the row, by focus, or by pressing the
+  row's own chevron (`[data-sub-toggle]`, `aria-expanded`). They **fly out to the right of the row**
+  rather than expanding below it: the list stays put and the sub-departments arrive beside the door
+  they belong to. `.drawer-list` scrolls, and a scrolling column clips whatever tries to leave its
+  edge, so the panel cannot live inside the drawer — `showSub()` paints it into a `.sub-host` on
+  `document.body` and places it from the row's own `getBoundingClientRect()`, clamped back into the
+  window through `--sub-left`/`--sub-top` (on a phone there is never room to the right, so it covers
+  the drawer's own edge instead of going off screen). Moving the pointer away, scrolling the list,
+  Escape, or opening another overlay clears it, and a touch pointer never triggers it — a tap has no
+  hover to leave. A department is a wide door — a buyer after
   a phone charger should not have to read fourteen listings in Phones and Gadgets — but the
   categories are database rows with no parent column, so these words live here, not in the table;
   a department a platform admin adds later simply gets no sub-list, which is the honest answer.
@@ -74,8 +87,9 @@ Two looks live in this folder, deliberately:
   `home.html` keeps `data-light`/`data-dark` on each `link[rel=icon]` and `setTheme()` rewrites the
   `href`.
   Three overlays belong to the bar rather than to any page — `show-drawer`, `show-account`,
-  `show-region` — and the search row (`show-search`) is a fourth. Opening any one puts the others
-  away, Escape closes them in that order and hands focus back to the button that opened it:
+  `show-region` — and the search dialog (`show-search`) is a fourth. Opening any one puts the others
+  away, and Escape answers the smallest thing open — a department's sub-list, then search, then the
+  account panel, then the sheet, then the drawer — handing focus back to the switch that opened it:
   - **`show-account`** paints `accountMenu()`, a two-column panel (your shop, or your way in, beside
     a Help centre column) with a foot line reading `region · English · ₦` and the button into
     `/support`. It is written inside `.head-actions` so a keyboard reaches it in order, but positioned by
@@ -95,7 +109,11 @@ Two looks live in this folder, deliberately:
     same `data-param` switch is what the removable `.now-chip` rows on the results page use, so the
     sheet and the page can never disagree. Choosing a filter repaints the board underneath through
     `render(true)`, which keeps the overlays open — a buyer narrowing six times should not have to
-    reopen the sheet six times — and `Show listings` is the explicit way out. `[data-region-max]`
+    reopen the sheet six times. There is deliberately no `Show listings` button at the foot: the
+    board is already repainted behind the sheet, so a button that closes the panel says it does
+    something the address bar did two seconds ago. The foot carries `Clear all filters` when
+    something is filtered and the plain note "Nothing is filtered right now." when it is not, which
+    is the answer the button was pretending to give. `[data-region-max]`
     posts on `change` rather than on each keystroke, since a price typed one digit at a time would
     otherwise reload the list five times.
     It is painted into a host appended to `document.body`, not into
@@ -116,12 +134,40 @@ Two looks live in this folder, deliberately:
   `saveButton()` is the disc on a card and `keepRow()` the button on the listing page. A card is a
   wrapper with a stretched `.listing-hit` anchor so that button can sit above a whole-card link
   without nesting an interactive element in another.
-  The front page **carousel** carries a photograph in each slide (`market/img/carousel-*.jpg`,
-  generated, cropped by the height of the sentence beside it rather than setting it) and the listing
+  The front page **carousel** is a photograph with a sentence standing in it. Each slide is the
+  picture itself — `.carousel-shot` is absolutely positioned over the whole slide and the `img` fills
+  it with `object-fit: cover` — so nothing has to be re-cropped around a caption, and the band is
+  sized (460px wide screens, 340px default, 300px on a phone) rather than the image. The three
+  photographs are `market/img/carousel-*.jpg` (generated, 1600×700). The words sit in the lower-left
+  on the **bar's own glass** (`--head-bg` / `--head-blur` / `--head-line`), because a caption over an
+  unknown photograph needs something behind it, with an `@supports` fallback to flat `--paper` where a
+  browser cannot blur; because the duplicate anchor around the `img` is `aria-hidden`, `home.js`
+  states the first slide's description once in a `.visually-hidden` paragraph at section level — a
+  utility `market.css` had to gain, since without it that sentence rendered as a 36px strip above the
+  photograph. The dots are the accent twice over:
+  the current slide is `--accent` **filled**, the others are the same amber **drawn as a ring** at the
+  same 50% radius, so the row reads as one colour and position is carried by the fill alone. No arrows —
+  the track moves by whole slides through scroll-snap, and the dots already say how many there are.
+  The listing
   cards read `images` from the row. A real seller's pictures go to the `item_images` bucket under
   `market/<vendor id>/` through `js/upload.js`; the two demo shops' photos are static files in
   `market/img/listings/` instead, wired in by `migrations/017_demo_listing_photos.sql`, because
   those rows were created as data and have no seller session behind them.
+  **Hover is one rule: the word or glyph turns `--accent-ink`.** No grey wash arriving under a row, no
+  border gaining weight, no underline appearing, no card lifting. Controls that are already an amber
+  fill deepen to `--accent-2` and keep their `--on-accent` ink, since amber on amber cannot be read.
+  Two things break the rule on purpose: **signing out** turns `--warn` (the one destructive action on
+  the board should not be decorative), and `.sub-fly-all` stays a filled button because it is the
+  panel's own primary door. Note the specificity trap when extending this: `.listing-price` and
+  `.listing-meta` carry their **own** `color`, so an inherited hover cannot move them — those two are
+  named explicitly (`.listing:hover .listing-price`) and each needs its own `transition: color`.
+  Every scrollable surface on the platform draws **the same scrollbar**: 10px wide, a transparent
+  track, and a fully round thumb built from a 3px transparent border plus `background-clip:
+  content-box`, so the visible bar is thin but the hit area is not. It is set once per stylesheet —
+  `market.css` on `--rule-2`, `css/global.css` on a new `--scroll-thumb` (which flips with
+  `.dark-mode`), `landing/landing.css` on the clay shadow — because a token per surface is the only
+  way a dark theme keeps a dark gutter. The thumb takes the accent on hover. `.carousel-track`,
+  `.find-hot` and the category tabs hide theirs: those swipe, they do not scroll a document.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business

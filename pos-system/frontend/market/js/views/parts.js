@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=36';
-import { icon } from '../icons.js?v=36';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=36';
-import { isSaved, shortlistCount } from '../shortlist.js?v=36';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=37';
+import { icon } from '../icons.js?v=37';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=37';
+import { isSaved, shortlistCount } from '../shortlist.js?v=37';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -131,25 +131,30 @@ const SUB_CATEGORIES = {
     other: ['Odds and ends', 'Second-hand lots', 'Bulk and wholesale', 'Cartons and pallets']
 };
 
-const subLinks = slug => SUB_CATEGORIES[slug]
-    ?.map(name => `<a class="drawer-sub-link" href="/c/${esc(slug)}?q=${encodeURIComponent(name)}">${esc(name)}</a>`)
-    .join('') || '';
+const subNames = slug => SUB_CATEGORIES[slug] || [];
+
+const subLinks = slug => subNames(slug)
+    .map(name => `<a class="sub-link" href="/c/${esc(slug)}?q=${encodeURIComponent(name)}">${esc(name)}</a>`)
+    .join('');
 
 /* The list opens three ways, because the panel is read on all three: a mouse hovering the row, a
-   keyboard reaching the sub-category switch, and a thumb that has neither and presses the switch. */
+   keyboard reaching the sub-category switch, and a thumb that has neither and presses the switch.
+
+   The sub-list itself is not inside the row: it is a panel that opens to the right of the drawer, and
+   it has to be painted outside it. `.drawer-list` scrolls, and a scrolling box clips whatever tries to
+   leave its edge, so a list placed beside its row would be cut off by the very column it belongs to.
+   main.js measures the row and places `subPanel()` next to it. */
 export function drawer(categories, activeSlug) {
     const item = ({ href, label, glyph, slug, active }) => {
-        const subs = subLinks(slug);
         const link = `<a class="drawer-link${active ? ' is-active' : ''}" href="${href}">${glyph}<span>${esc(label)}</span></a>`;
-        if (!subs) return `<div class="drawer-item">${link}</div>`;
+        if (!subNames(slug).length) return `<div class="drawer-item">${link}</div>`;
         return `
-            <div class="drawer-item">
+            <div class="drawer-item" data-slug="${esc(slug)}" data-name="${esc(label)}">
                 <div class="drawer-row">
                     ${link}
                     <button class="sub-toggle" type="button" data-sub-toggle aria-expanded="false"
-                            aria-label="Sub-categories in ${esc(label)}">${icon('chevron-down', { class: 'mk-ico-sm' })}</button>
+                            aria-label="Sub-categories in ${esc(label)}">${icon('chevron-right', { class: 'mk-ico-sm' })}</button>
                 </div>
-                <div class="drawer-sub">${subs}</div>
             </div>`;
     };
     return `
@@ -168,6 +173,20 @@ export function drawer(categories, activeSlug) {
                 })).join('')}
             </div>
         </aside>`;
+}
+
+/* One department's door opened beside it: the department's own name as the way to everything in it,
+   then the four to seven words buyers actually type. Named by the row it belongs to, so the panel
+   never has to be read together with the list behind it to know what it holds. */
+export function subPanel(slug, name) {
+    const subs = subNames(slug);
+    if (!subs.length) return '';
+    return `
+        <div class="sub-fly" id="market-sub" aria-label="Sub-categories in ${esc(name)}">
+            <p class="sub-fly-title">${esc(name)}</p>
+            <a class="sub-fly-all" href="/c/${esc(slug)}">All ${esc(name.toLowerCase())}${icon('arrow-up-right', { class: 'mk-ico-sm' })}</a>
+            <div class="sub-fly-list">${subLinks(slug)}</div>
+        </div>`;
 }
 
 /* ---------- The bar's own overlays ---------- */
@@ -326,9 +345,34 @@ export function regionSheet() {
                 ${active
                     ? '<button class="btn btn-sm btn-ghost" type="button" data-clear-filters>Clear all filters</button>'
                     : '<span class="sheet-note">Nothing is filtered right now.</span>'}
-                <button class="btn btn-sm btn-primary" type="button" data-region-done>Show listings</button>
             </div>
         </aside>`;
+}
+
+/* ---------- The search modal ---------- */
+
+/* A buyer asks for search and gets a panel in the middle of the page: the field is the widest thing in
+   it, the busiest departments sit under it, and the board behind the scrim is visibly still there, so
+   closing is understood without looking for a button. It is painted on <body> rather than left in the
+   bar because the bar blurs, and a blurred ancestor is the box a fixed panel is measured against — a
+   modal inside the bar would be centred on the bar. */
+export function findModal(query) {
+    return `
+        <div class="find-scrim" data-search-close></div>
+        <div class="find-modal" id="market-find" role="dialog" aria-modal="true" aria-label="Search the marketplace">
+            <div class="find-head">
+                <p class="find-title">Search the board</p>
+                <button class="icon-btn find-close" type="button" data-search-close
+                        aria-label="Close search">${icon('x')}</button>
+            </div>
+            <form class="search-form" id="market-search" action="/search" method="get">
+                <span class="search-lead">${icon('search')}</span>
+                <input class="search-input" type="search" name="q" value="${esc(query)}"
+                    placeholder="What are you looking for?" aria-label="Search the marketplace" autocomplete="off">
+                <button class="search-go" type="submit">${icon('search', { class: 'mk-ico-sm' })}<span>Search</span></button>
+            </form>
+            <div class="find-hot" data-hot></div>
+        </div>`;
 }
 
 /* Temu floats a tab that follows you down the page; this one carries the list rather than the help,

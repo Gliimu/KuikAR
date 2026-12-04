@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=36';
-import { getCategories, getPopularCategories } from './api.js?v=36';
-import { esc } from './format.js?v=36';
-import { icon } from './icons.js?v=36';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=36';
-import { renderHome } from './views/home.js?v=36';
-import { renderResults } from './views/results.js?v=36';
-import { renderListing } from './views/listing.js?v=36';
-import { renderShop } from './views/shop.js?v=36';
-import { renderApply } from './views/apply.js?v=36';
-import { renderSignIn } from './views/sign-in.js?v=36';
-import { renderDashboard } from './views/dashboard.js?v=36';
-import { renderEnquiries } from './views/enquiries.js?v=36';
-import { renderShopDetails } from './views/shop-details.js?v=36';
-import { renderListingForm } from './views/listing-form.js?v=36';
-import { renderSupport } from './views/support.js?v=36';
-import { renderShortlist } from './views/shortlist.js?v=36';
-import { clearShortlist, toggleSaved } from './shortlist.js?v=36';
-import { drawer, accountMenu, regionSheet, cartFab } from './views/parts.js?v=36';
+import { currentVendor, signOut } from './session.js?v=37';
+import { getCategories, getPopularCategories } from './api.js?v=37';
+import { esc } from './format.js?v=37';
+import { icon } from './icons.js?v=37';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=37';
+import { renderHome } from './views/home.js?v=37';
+import { renderResults } from './views/results.js?v=37';
+import { renderListing } from './views/listing.js?v=37';
+import { renderShop } from './views/shop.js?v=37';
+import { renderApply } from './views/apply.js?v=37';
+import { renderSignIn } from './views/sign-in.js?v=37';
+import { renderDashboard } from './views/dashboard.js?v=37';
+import { renderEnquiries } from './views/enquiries.js?v=37';
+import { renderShopDetails } from './views/shop-details.js?v=37';
+import { renderListingForm } from './views/listing-form.js?v=37';
+import { renderSupport } from './views/support.js?v=37';
+import { renderShortlist } from './views/shortlist.js?v=37';
+import { clearShortlist, toggleSaved } from './shortlist.js?v=37';
+import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=37';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -133,6 +133,7 @@ function categories() {
 // change repaints a list instead of rebuilding the board underneath it.
 let drawerHost = null;
 let sheetHost = null;
+let findHost = null;
 
 function paintDrawer(activeSlug) {
     // Repainting throws away focus, so a panel that is already open and already has its
@@ -155,6 +156,86 @@ function paintSheet() {
     }
     sheetHost.innerHTML = regionSheet();
 }
+
+/* Search is a modal rather than a second row, so it is painted with the other panels the bar cannot
+   hold: a blurred ancestor is the box a fixed panel is measured against, and a modal inside the bar
+   would be centred on the bar. The term comes back from the address, so a shared search link still
+   shows what was searched for. */
+function paintFind() {
+    if (!findHost) {
+        findHost = document.createElement('div');
+        findHost.className = 'find-host';
+        document.body.appendChild(findHost);
+    }
+    findHost.innerHTML = findModal(new URLSearchParams(window.location.search).get('q') || '');
+}
+
+/* ---------- A department's sub-categories, opened beside it ---------- */
+
+/* The panel is painted on <body> and placed from the row's own rectangle, because the list it belongs
+   to scrolls and a scrolling column clips whatever tries to leave its edge. It is pulled back inside
+   the window when there is no room to the right, which on a phone there never is: the panel then
+   covers part of the list rather than the board behind it, and still opens from the same edge. */
+let subHost = null;
+let subSlug = null;
+
+function hideSub() {
+    if (!subHost) return;
+    subHost.classList.remove('is-open');
+    subSlug = null;
+    for (const btn of document.querySelectorAll('#market-drawer .sub-toggle')) {
+        btn.setAttribute('aria-expanded', 'false');
+    }
+}
+
+function showSub(item) {
+    const slug = item.dataset.slug;
+    const html = subPanel(slug, item.dataset.name || '');
+    if (!html) return hideSub();
+    if (!subHost) {
+        subHost = document.createElement('div');
+        subHost.className = 'sub-host';
+        document.body.appendChild(subHost);
+    }
+    if (subSlug !== slug) {
+        subHost.innerHTML = html;
+        subSlug = slug;
+    }
+    subHost.classList.add('is-open');
+    const row = (item.querySelector('.drawer-row') || item).getBoundingClientRect();
+    const panel = subHost.firstElementChild.getBoundingClientRect();
+    const left = Math.min(Math.max(row.right + 6, 10), Math.max(10, window.innerWidth - panel.width - 10));
+    const top = Math.min(Math.max(row.top - 6, 10), Math.max(10, window.innerHeight - panel.height - 10));
+    subHost.style.setProperty('--sub-left', `${Math.round(left)}px`);
+    subHost.style.setProperty('--sub-top', `${Math.round(top)}px`);
+    for (const btn of document.querySelectorAll('#market-drawer .sub-toggle')) {
+        btn.setAttribute('aria-expanded', String(btn.closest('.drawer-item') === item));
+    }
+}
+
+/* A mouse gets the panel by arriving; a finger does not, because the tap that lands on a row is going
+   somewhere and does not want a second panel under it. Touch reaches the same list through the row's
+   own switch. */
+document.addEventListener('pointerover', event => {
+    if (event.pointerType === 'touch') return;
+    const target = event.target;
+    if (target.closest?.('#market-sub') || target.closest?.('.sub-host')) return;
+    const item = target.closest?.('.drawer-item[data-slug]');
+    if (item) showSub(item);
+    else if (target.closest?.('#market-drawer') || target.closest?.('.drawer-scrim')) hideSub();
+});
+
+// The row's switch is also the keyboard door, so a tab stop opens what a hover would have.
+document.addEventListener('focusin', event => {
+    const item = event.target.closest?.('.drawer-item[data-slug]');
+    if (item) showSub(item);
+});
+
+// The panel is fixed and the list under it moves, so scrolling without moving the panel would leave it
+// pointing at a different department.
+document.addEventListener('scroll', event => {
+    if (event.target?.classList?.contains('drawer-list')) hideSub();
+}, true);
 
 let lastReturn = {};
 
@@ -179,14 +260,18 @@ function setOpen(className, open, selector, focusSelector, restoreFocus) {
     }
 }
 
-const setDrawer = (open, restoreFocus = false) =>
+// Putting the department list away also puts away the panel hanging off its right edge, which is
+// painted on <body> and so cannot see the drawer close.
+const setDrawer = (open, restoreFocus = false) => {
+    if (!open) hideSub();
     setOpen(DRAWER_CLASS, open, '[data-drawer-toggle]', '#market-drawer .drawer-close', restoreFocus);
+};
 const setAccount = (open, restoreFocus = false) =>
     setOpen(ACCOUNT_CLASS, open, '[data-account-toggle]', null, restoreFocus);
 const setSheet = (open, restoreFocus = false) =>
     setOpen(SHEET_CLASS, open, '[data-region-toggle]', '#market-region .sheet-close', restoreFocus);
-// The field is the one panel that lives in the bar itself, so opening it only moves focus:
-// there is no close button, and the switch that opened it is the thing focus goes back to.
+// Opening the dialog puts the caret straight in its field, which is the only thing a buyer can do there;
+// closing hands focus back to the switch, because the field it was in has just been put away.
 const setSearch = (open, restoreFocus = false) =>
     setOpen(SEARCH_CLASS, open, '[data-search-toggle]', '.search-input', restoreFocus);
 
@@ -225,16 +310,17 @@ function header(vendor) {
                     ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>`;
 
     // The three reading tools are one group — departments, filters, search — so the magnifier sits with
-    // the other two rather than at the end of the row with the switches. It opens the field underneath,
-    // starting at the same left edge it was pressed from.
+    // the other two rather than at the end of the row with the switches. It opens a panel in the middle
+    // of the page, big enough to type into, the way every board a buyer already uses one.
     const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
                 aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
                 aria-controls="market-find"
                 aria-label="Search the marketplace">${icon('search')}<span class="btn-label">Search</span></button>`;
 
-    // The one solid colour the bar carries is where you go for your own things: the shop that was
-    // signed in, or the way in. A shop's name is long, so it is clipped rather than wrapped.
-    const accountBtn = `<button class="btn btn-sm btn-primary account-btn" type="button" data-account-toggle
+    // The bar's action is a line rather than a fill: a white glass bar holding a solid amber chip made
+    // the account the loudest thing on the row, and the row is not supposed to be loud. The frame says
+    // "press me" and leaves the amber to the listings. A shop's name is long, so it is clipped.
+    const accountBtn = `<button class="btn btn-sm account-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="market-account"
                 aria-label="${vendor ? `Your account: ${esc(vendor.shop_name)}` : 'Account and help'}"
@@ -256,15 +342,6 @@ function header(vendor) {
                     ${accountMenu(vendor)}
                 </div>
             </div>
-            <div class="head-find" id="market-find">
-                <form class="search-form" id="market-search" action="/search" method="get">
-                    <span class="search-lead">${icon('search')}</span>
-                    <input class="search-input" type="search" name="q" value="${esc(params.get('q') || '')}"
-                        placeholder="What are you looking for?" aria-label="Search the marketplace" autocomplete="off">
-                    <button class="search-go" type="submit">${icon('search', { class: 'mk-ico-sm' })}<span>Search</span></button>
-                </form>
-                <div class="find-hot" data-hot></div>
-            </div>
         </header>`;
 }
 
@@ -274,7 +351,7 @@ function header(vendor) {
 let hotPromise = null;
 
 function paintHot() {
-    const host = root.querySelector('[data-hot]');
+    const host = findHost?.querySelector('[data-hot]');
     if (!host) return;
     if (!hotPromise) {
         // The names come from the department list, so the count waits for it rather than
@@ -395,19 +472,14 @@ async function render(keepOverlays) {
     const isShortlist = path === '/shortlist';
     root.innerHTML = header(vendor) + '<div id="market-page"></div>'
         + (isShortlist ? '' : cartFab()) + footer();
-    // A term in the address means the field has something to show, so the panel is already open on
-    // arrival at a set of results rather than folded behind its own icon. The class is written here
-    // instead of through setSearch(), which would take the caret into the field and away from the
-    // list the buyer came to read.
-    if (!keepOverlays) {
-        document.documentElement.classList.toggle(SEARCH_CLASS,
-            !!new URLSearchParams(window.location.search).get('q'));
-    }
+    // A term in the address is shown by the field, which the buyer opens when they want it: a dialog
+    // sprung over the results it belongs to would hide the very thing the link was sent for.
     measureHead();
     // Painted from the bar rather than from a view: the panels belong to every page,
     // including the ones that show no board and the ones that never reach a view.
     paintDrawer(categorySlug);
     paintSheet();
+    paintFind();
     categories().then(cats => paintDrawer(categorySlug)).catch(() => {});
     paintHot();
     const page = document.getElementById('market-page');
@@ -471,7 +543,7 @@ document.addEventListener('click', event => {
         // A link that goes where you already are never re-renders, so the panel it was
         // tapped from has to be put away here or it would stay over the page — and an
         // in-page anchor on the same page has to be scrolled by hand, since nothing reruns.
-        if (link.closest('#market-drawer')) setDrawer(false, true);
+        if (link.closest('#market-drawer') || link.closest('.sub-host')) setDrawer(false, true);
         if (link.closest('#market-account')) setAccount(false);
         if (url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView({ block: 'start' });
         return;
@@ -522,12 +594,12 @@ document.addEventListener('click', event => {
     }
     // A department's sub-lists are reached by hover on a mouse and by this switch on a thumb,
     // which is why the row cannot simply navigate: the buyer wants to see what is inside it first.
+    // Pressing the same switch again is the way back, since there is no row to collapse any more.
     const subToggle = event.target.closest('[data-sub-toggle]');
     if (subToggle) {
         const item = subToggle.closest('.drawer-item');
-        const open = !item.classList.contains('is-open');
-        item.classList.toggle('is-open', open);
-        subToggle.setAttribute('aria-expanded', String(open));
+        if (subSlug === item.dataset.slug && subHost?.classList.contains('is-open')) hideSub();
+        else showSub(item);
         return;
     }
     if (event.target.closest('[data-account-toggle]')) {
@@ -542,6 +614,10 @@ document.addEventListener('click', event => {
         // Opening hands the caret to the field; closing takes it back to the switch, because the
         // field it was in has just been put away.
         setSearch(open, !open);
+        return;
+    }
+    if (event.target.closest('[data-search-close]')) {
+        setSearch(false, true);
         return;
     }
     if (event.target.closest('[data-region-toggle]')) {
@@ -567,11 +643,8 @@ document.addEventListener('click', event => {
         clearFilters();
         return;
     }
-    // The sheet holds four choices, so it stays open while they are made and this is the way out.
-    if (event.target.closest('[data-region-done]')) {
-        setSheet(false, true);
-        return;
-    }
+    // The sheet holds four choices and applies each one as it is made, so it has no way-out button:
+    // the scrim, the cross and Escape all put it away, and the board is already repainted underneath.
     /* Keeping a listing is the one action on the board that changes nothing but this device, so it is
        answered where it was pressed: the disc changes, the round tab's count changes, and only the
        shortlist page — which is nothing but that list — is worth rebuilding. */
@@ -657,16 +730,20 @@ document.addEventListener('input', event => {
 
 window.addEventListener('popstate', render);
 
-// "/" opens the field and drops the caret into it, the way every other board the buyer already
-// behaves, and the panel stays open only as long as it is the thing being used. Typing in a
-// field must not steal the key, so the target is checked. Escape answers the smallest thing
-// open: the caret steps out of the box, then the account menu, then the sheet, then the search,
-// then the category panel.
+// "/" opens the panel and drops the caret into it, the way every other board the buyer already
+// behaves. Typing in a field must not steal the key, so the target is checked. Escape answers the
+// smallest thing open: a department's sub-list, then the search panel, then the account menu, then
+// the sheet, then the category list — each handing focus back to the switch that opened it.
 document.addEventListener('keydown', event => {
-    const box = root.querySelector('.search-input');
     if (event.key === 'Escape') {
-        if (document.activeElement === box) {
-            box.blur();
+        if (subHost?.classList.contains('is-open')) {
+            const back = document.querySelector('#market-drawer .sub-toggle[aria-expanded="true"]');
+            hideSub();
+            back?.focus();
+            return;
+        }
+        if (document.documentElement.classList.contains(SEARCH_CLASS)) {
+            setSearch(false, true);
             return;
         }
         if (document.documentElement.classList.contains(ACCOUNT_CLASS)) {
@@ -675,10 +752,6 @@ document.addEventListener('keydown', event => {
         }
         if (document.documentElement.classList.contains(SHEET_CLASS)) {
             setSheet(false, true);
-            return;
-        }
-        if (document.documentElement.classList.contains(SEARCH_CLASS)) {
-            setSearch(false, true);
             return;
         }
         if (document.documentElement.classList.contains(DRAWER_CLASS)) {
@@ -692,6 +765,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     closeAll();
     setSearch(true);
+    const box = findHost?.querySelector('.search-input');
     box?.focus();
     box?.select();
 });

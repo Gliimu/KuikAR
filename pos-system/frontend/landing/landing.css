@@ -15,6 +15,29 @@
 
 * { box-sizing: border-box; }
 
+/* The same scrollbar the rest of the platform draws — a thin, fully round thumb of the page's own
+   clay shadow on a clear track, and the amber the whole site answers to when you are on it. */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(176, 142, 110, 0.42) transparent;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: rgba(176, 142, 110, 0.42);
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--amber-deep);
+    background-clip: content-box;
+}
+
 html { scroll-behavior: smooth; }
 
 body {

@@ -35,6 +35,7 @@
 
     /* Structure */
     --border: rgba(16, 58, 52, 0.14);
+    --scroll-thumb: rgba(16, 58, 52, 0.26);
     --shadow: 0 10px 26px rgba(10, 36, 32, 0.08);
     --shadow-lg: 0 20px 48px rgba(8, 30, 27, 0.16);
     --radius: 16px;
@@ -91,10 +92,20 @@ code {
 
 ::selection { background: rgba(14, 93, 82, 0.22); }
 
-/* Scrollbars */
-* { scrollbar-width: thin; scrollbar-color: rgba(14, 93, 82, 0.3) transparent; }
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-thumb { background: rgba(14, 93, 82, 0.24); border-radius: 999px; }
+/* Scrollbars — the same shape the marketplace board draws: a thin, fully round thumb of the page's own
+   rule colour on a clear track, so it reads as an edge of the panel rather than a control. The token
+   flips with the theme, so a dark workspace never gets a light gutter. */
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--scroll-thumb);
+    background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--primary); background-clip: content-box; }
 
 /* =========================================
    Dark mode
@@ -112,6 +123,7 @@ body.dark-mode {
     --primary-hover: #74cfc0;
     --button-bg: #15796a;
     --border: rgba(190, 214, 208, 0.16);
+    --scroll-thumb: rgba(190, 214, 208, 0.26);
     --shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
     background-image:

@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=36';
-import { BACKEND_URL } from '/js/config/backend.js?v=36';
+import { supabase } from '/js/config/supabaseClient.js?v=37';
+import { BACKEND_URL } from '/js/config/backend.js?v=37';
 
 export const PAGE_SIZE = 24;
 

@@ -1,6 +1,6 @@
 // sidebar.js
-import { state } from '../state.js?v=36';
-import { brandingOf } from '../utils/theme.js?v=36';
+import { state } from '../state.js?v=37';
+import { brandingOf } from '../utils/theme.js?v=37';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
