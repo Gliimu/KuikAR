@@ -9,11 +9,11 @@
    Self-contained on purpose: it does not import landing.css or the app's css/, so
    a redesign of either cannot break a shop page.
 
-   The one place the board is allowed to speak for itself is the bar across the top: paper
-   white by day, ink black at night, laid as translucent glass so the listings scroll behind
-   it — see the --head-* tokens. It is the only blurred surface on the page, and the house
-   amber is the one colour it spends on meaning: the word you are hovering, the department you
-   have chosen, the money you are reading prices in. Everywhere else the rule holds: a hairline,
+   The one place the board is allowed to speak for itself is the bar across the top: the opposite paper
+   to whatever is underneath it — ink black by day, paper white at night — laid as translucent glass so
+   the listings scroll behind it, see the --head-* tokens. It is the only blurred surface on the page,
+   and the house amber is the one colour it spends on meaning: the word you are hovering, the department
+   you have chosen, the money you are reading prices in. Everywhere else the rule holds: a hairline,
    one accent, and no colour that is not carrying a meaning. */
 
 :root {
@@ -54,31 +54,30 @@
        reads as the same orange the landing page and the mark use. ---- */
     --on-accent: #241a05;
 
-    /* ---- The bar: the board's own amber, held up as glass, so the listings scroll away behind it.
-       The colour is the one the platform is named for, and it is the same in both themes — an orange bar
-       over a dark board needs no inversion, because the ink written on it is dark either way.
-       --head-tint is that amber at full strength: for the chevrons punched into the mark, for a
+    /* ---- The bar: the board's own ink, held up as glass, so the listings scroll away behind it.
+       The bar is deliberately the opposite paper to the page it sits on — near-black over the light
+       board, white over the dark one — because a header the same colour as the sheet underneath it
+       has no edge, and the first thing on a marketplace is the way to search for anything.
+       --head-tint is that black at full strength: for the chevrons punched into the mark, for a
        browser that cannot blur, and for the phone's own chrome. The numbers were checked at the
-       lightest the glass ever gets, 86% of #f5a623 over a white photograph (composite #f5b140):
-       ink on it is 9.18:1, the quieter ink at 0.82 is 6.22:1, and the hover ink is 10.42:1. The worst
-       case is night, 86% over the darkest card (#1a1d1c, composite #d69322), where they are 6.58,
-       4.82 and 7.46. -- */
-    --head-tint: #f5a623;
-    --head-bg: rgba(245, 166, 35, 0.86);
-    --head-blur: blur(18px) saturate(1.35);
-    --head-ink: #241a05;
-    --head-ink-2: rgba(36, 26, 5, 0.82);
-    --head-line: rgba(36, 26, 5, 0.26);
+       lightest the glass ever gets, which is 82% of #0e1110 over a white photograph (composite
+       #393c3b): ink on it is 9.96:1, the quieter ink 6.05:1, the bar's amber 5.50:1. -- */
+    --head-tint: #0e1110;
+    --head-bg: rgba(14, 17, 16, 0.82);
+    --head-blur: blur(18px) saturate(1.4);
+    --head-ink: #f4f2ec;
+    --head-ink-2: rgba(244, 242, 236, 0.72);
+    --head-line: rgba(244, 242, 236, 0.16);
     /* The hairline drawn between two named links on the bar. Stronger than --head-line because it has
        to read as a divider between things you can press, not as the edge of the glass. -- */
-    --head-sep: rgba(36, 26, 5, 0.42);
-    /* What a control on the bar turns when you arrive on it. It cannot be the page's --accent-ink,
-       which is a dark amber measuring 2.7:1 here, and it cannot be white, which is 2.03:1 on the
-       fill: on an amber bar the only direction left that reads as "chosen" is deeper ink. -- */
-    --head-accent: #120c03;
-    /* There is no field, no chip and no filled action left on the bar — the search row and the filter
-       moved under the banner, where they are painted on paper with the page's own tokens, and the
-       account became a disc — so the bar carries ink and nothing else. -- */
+    --head-sep: rgba(244, 242, 236, 0.30);
+    /* What a control on the bar turns when you arrive on it. It is a token of its own because the
+       page's --accent-ink is a dark amber meant for paper: on black glass it is 2.2:1. On this bar
+       the accent is the bright marigold, and it is 5.50:1. -- */
+    --head-accent: #f5a623;
+    /* There is no field, no chip and no filled action left on the bar — the categories, the filter and
+       the search row all moved under the banner, where they are painted on paper with the page's own
+       tokens, and the account became a disc — so the bar carries ink and nothing else. -- */
 
     /* ---- The mark: a tile and a line, the pair turned over at night so the same
        drawing works on both papers without a second file ---- */
@@ -159,11 +158,21 @@
 
     --on-accent: #241a05;
 
-    /* The bar keeps its amber through the night instead of turning over with the board. It was the
-       opposite paper to the page (black glass by day, white by night), but the board is named for this
-       colour and a bar that changes hue with a switch is a different brand twice a day. So none of the
-       --head-* tokens is redeclared here: the one dark ink the day block sets is already the right ink
-       for an amber surface whatever is behind it, and the composites above are what night looks like. */
+    /* The bar inverts with the board rather than keeping its hue: night is paper, not ink.
+       White so it is the opposite of the dark board it sits on, and a heavier saturate so the
+       listing colours passing underneath read through the glass instead of greying it out.
+       Checked at the darkest the glass ever gets, 82% of white over the night card (#d6d6d6):
+       ink 11.71:1, the quieter ink 4.65:1, the bar's amber 4.76:1. */
+    --head-tint: #ffffff;
+    --head-bg: rgba(255, 255, 255, 0.82);
+    --head-blur: blur(18px) saturate(1.6);
+    --head-ink: #191d1c;
+    --head-ink-2: rgba(25, 29, 28, 0.66);
+    --head-line: rgba(25, 29, 28, 0.10);
+    --head-sep: rgba(25, 29, 28, 0.22);
+    /* The page's --accent-ink is 3.46:1 here and its lifted twin is 1.27:1, so the bar takes the
+       same hue one step darker and gets 4.76:1 — burnt amber, still unmistakably the accent. */
+    --head-accent: #96400a;
 
     --mark-fill: #000000;
     --mark-line: #ffffff;
@@ -365,9 +374,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     .topbar { background: var(--head-tint); }
 }
 
-/* The name comes first, then the three ways into the board: the departments, the filters, the search
-   box. All three change what you are shown, so they sit together beside the name and the row ends with
-   the two things that change who you are: the lights and the account. */
+/* The name comes first, then the two things that are not about the board: search, which asks a question
+   of any page, and the account, which says who is asking. The departments and the filters — the two
+   switches that change what you are shown — live under the banner now, beside the listings they govern. */
 .head-row {
     display: flex;
     align-items: center;
@@ -376,8 +385,6 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     padding: 10px 0;
 }
 
-.drawer-btn,
-.filter-btn,
 .search-btn { flex: none; }
 
 /* The ways into the board, then the account. On a wide screen they sit together at the end of the row;
@@ -394,7 +401,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 }
 
 /* On a phone the group is the row: it takes the room the brand leaves, runs sideways when it has used
-   it, and divides each control from the next with a hairline so the row reads as four separate switches
+   it, and divides each control from the next with a hairline so the row reads as separate switches
    rather than one long label. Nothing in it is hidden, and nothing in it shrinks to an icon. */
 @media (max-width: 760px) {
     .head-nav {
@@ -438,9 +445,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* The account is a face and a caret, which is the whole of it. A shop called "Mama Nkechi Natural Hair
    & Beauty Supplies" is a link to a dashboard, not a headline, and three letters of it say the same
-   thing as the whole name did in half the room. The disc is the bar's own ink with the bar's own amber
-   inside it — the same pair the mark wears — and the caret beside it is what tells you a menu is coming
-   rather than a page. */
+   thing as the whole name did in half the room. The disc is the bar's own ink with the bar's own tint
+   punched through it — the same pair the mark wears, so the two reverse together when the lights change
+   — and the caret beside it is what tells you a menu is coming rather than a page. */
 .avatar-btn {
     display: inline-flex;
     align-items: center;
@@ -993,14 +1000,12 @@ select.input {
 
 /* ---------- The way in, under the banner ---------- */
 
-/* A field you can type straight into, with the funnel in front of it: what the board is actually
-   searched with, sitting where a buyer's eye has just come from. It is not a second copy of the modal in
-   the bar — that one is for asking a question from any page, this one is for asking it here, so it opens on
-   the results address instead of on a panel, and the words you already typed stay in the field. The
-   filter shares the row because a filter is a way of searching, not a setting: it used to live on the
-   bar, where it was the only control that changed what you were looking at and had nothing to say next
-   to itself. It leads, because narrowing comes before naming, and the field takes the rest of the band
-   so the row is as wide as the picture above it instead of stopping short. */
+/* The two switches that change what the list holds, sitting where a buyer's eye has just come from. They
+   are painted on paper with the page's own tokens rather than on the bar's glass, because they belong to
+   the listings and not to the name of the place. Search stayed on the bar as the switch that opens the
+   centred modal — it is the one thing wanted from every page, while a department and a filter are what
+   this page is made of. Two buttons do not need the width of the band, so the row keeps to the left
+   rather than being stretched to match the picture above it. */
 .board-find {
     display: flex;
     align-items: center;
@@ -1008,11 +1013,9 @@ select.input {
     margin: 14px 0 4px;
 }
 
-.board-find .search-form { flex: 1 1 auto; min-width: 0; }
-
-/* The one control on the board that wears the field's frame, because it is the field's partner: same
-   height, same hairline, and it deepens to the amber ink with the rest of the page when you arrive. */
-.board-find .filter-btn {
+/* Both wear the same frame — height enough for a thumb, one hairline, the quiet page ink — and both
+   answer the page's single hover: the border and the word deepen to the amber ink together. */
+.board-find .icon-btn {
     flex: none;
     height: 48px;
     padding: 0 13px;
@@ -1020,28 +1023,11 @@ select.input {
     color: var(--ink-2);
 }
 
-.board-find .filter-btn:hover,
-.board-find .filter-btn[aria-expanded="true"] {
+.board-find .icon-btn:hover,
+.board-find .icon-btn[aria-expanded="true"] {
     border-color: var(--accent-ink);
     color: var(--accent-ink);
 }
-
-/* The field is a place to type, so it is paper in both themes rather than the bar's glass: ink, a
-   hairline, and enough height to hit with a thumb. */
-.board-find .search-input {
-    height: 48px;
-    padding: 0 118px 0 42px;
-    background: var(--paper);
-    color: var(--ink);
-    border: 1px solid var(--rule-2);
-    border-radius: var(--r);
-    font-size: var(--fs-15);
-    transition: border-color var(--t);
-}
-
-.board-find .search-input::placeholder { color: var(--ink-3); }
-.board-find .search-input:hover,
-.board-find .search-input:focus { border-color: var(--accent-ink); outline: none; }
 
 /* ---------- A shop's own header ---------- */
 
@@ -2523,7 +2509,6 @@ select.input {
     .search-go span { display: none; }
     .search-go .mk-ico { display: block; }
     .find-modal .search-input { padding-right: 54px; }
-    .board-find .search-input { padding-right: 54px; }
     /* The trending row is a set of shortcuts aimed at with a thumb on the same screen as the field,
        so it grows to a line you can hit rather than one you have to aim at. The close button keeps
        its 34px of paint and gains the same invisible margin the bar's switches did. */
@@ -2541,11 +2526,11 @@ select.input {
     .footer-links a { padding: 5px 0; }
 }
 
-/* Three controls and a name: the row is a good deal shorter now that the account says nothing, so the
-   words all fit at 390px and the sideways scroll only earns its keep on a 360px screen with a long shop
-   name. What changes here is the air inside the row and the size of the disc, which grows to what a
-   thumb actually aims at. The height has to be real rather than a hit area drawn outside the box,
-   because the row is a scroll container and clips anything that leaves it. */
+/* Two controls and a name: the row is short enough that the words all fit at 390px, and the sideways
+   scroll only earns its keep on a 360px screen with a long shop name on the disc. What changes here is
+   the air inside the row and the size of the disc, which grows to what a thumb actually aims at. The
+   height has to be real rather than a hit area drawn outside the box, because the row is a scroll
+   container and clips anything that leaves it. */
 @media (max-width: 420px) {
     .head-row { gap: 8px; }
     .head-nav > * { height: 40px; }

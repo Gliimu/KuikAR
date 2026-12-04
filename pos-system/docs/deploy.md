@@ -17,28 +17,29 @@ Two looks live in this folder, deliberately:
   token forces either an unreadable button or an unreadable label. `--on-accent` is the near-black
   ink that sits on the fill. `--warn` was pulled redder (`#9b3220`) at the same time so a warning
   still reads as something other than the brand. The one surface that is not flat paper is the **top bar**,
-  which is **the board's own amber held as glass, in both themes**: `--head-bg` is
-  `rgba(245, 166, 35, .86)` under `backdrop-filter: blur(18px) saturate(1.35)`, so the
-  board scrolls away behind it, and an `@supports` block drops the bar to the opaque
-  `--head-tint` (`#f5a623`) where a browser cannot blur. The `--head-*` tokens carry it —
+  which is **the opposite paper to the board, held as glass**: `--head-bg` is
+  `rgba(14, 17, 16, .82)` by day under `backdrop-filter: blur(18px) saturate(1.4)` and
+  `rgba(255, 255, 255, .82)` at night under `saturate(1.6)`, so the board scrolls away behind it, and an
+  `@supports` block drops the bar to the opaque `--head-tint` (`#0e1110` / `#ffffff`) where a browser
+  cannot blur. The `--head-*` tokens carry it —
   `--head-tint`, `--head-bg`, `--head-blur`, `--head-ink`, `--head-ink-2`, `--head-line`,
   `--head-sep`, `--head-accent` and nothing else: there is no field, no chip and no filled action left
-  on the bar, because the search row and the filter moved under the banner, where they are painted on
-  paper with the page's own tokens. And **the night block declares none of them**: the bar used to flip
-  to the opposite paper (near-black by
-  day, white by night), which meant every control had to be re-tinted whenever the lights changed and
-  the contrast had to be redone twice. An amber bar needs no inversion because the ink written on it is
-  dark either way. That ink is `--head-ink` `#241a05`, measured on the lightest the glass ever gets
-  (86% amber over a white photograph, composite `#f5b140`): **9.18:1**, with the quieter
-  `--head-ink-2` at 6.22:1. The worst case is night, 86% over the darkest card (composite `#d69322`):
-  **6.58 / 4.82 / 7.46**. White on the fill is 2.03:1, so it is never used on the bar, and the page's
-  own `--accent-ink` measures 2.7:1 there — which is why `--head-accent`, the colour a control turns
-  when you arrive on it, is not a hue at all but **deeper ink `#120c03`**: on an amber surface the only
-  direction left that reads as "chosen" is darker. The mark keeps the
+  on the bar, because the categories and the filter moved under the banner and the search became a modal —
+  controls painted on paper with the page's own tokens. **The night block redeclares all eight**, because a bar
+  that inverts has to say so twice. (It spent one pass as a fixed amber band in both themes on the argument
+  that a header which changes hue with a switch is a different brand twice a day; the user asked for the
+  inversion back, so treat *the bar flips against the page* as the standing rule and re-measure both sides
+  whenever a control moves onto it.) Day ink is `--head-ink` `#f4f2ec`, measured on the lightest the glass
+  ever gets (82% of `#0e1110` over a white photograph, composite `#393c3b`): **9.96:1**, with
+  `--head-ink-2` at 6.05:1 and the bar's amber at 5.50:1. Night ink is `#191d1c` on 82% white over the night
+  card (composite `#d6d6d6`): **11.71:1**, quieter ink 4.65:1, and because the page's `--accent-ink` is only
+  3.46:1 there, `--head-accent` — the colour a control turns when you arrive on it — is its own token:
+  **`#f5a623` by day, `#96400a` by night**. White on the amber fill is 2.03:1, which is why the fill never
+  carries white text anywhere on the board. The mark keeps the
   treatment: `.topbar .mark-tile` takes `--head-ink` and `.topbar .mark-arrow` takes `--head-tint`, so
-  it is a dark tile with amber chevrons cut out of it in both modes. `home.html`'s
-  `meta name=theme-color` and `setTheme()` publish `--head-tint`, read from the token rather than
-  repeated, because a phone's own chrome cannot be translucent.
+  it is a warm-white tile with dark chevrons by day and the reverse at night. `home.html`'s
+  `meta name=theme-color` starts at the day value and `setTheme()` publishes `--head-tint`, read from the
+  token rather than repeated, because a phone's own chrome cannot be translucent.
   Source Serif 4 sets headings and prices; the interface itself runs on the system
   sans stack. It also has a **night mode**: a Day/Night pair inside the account panel writes
   `data-theme` on `<html>`, and `market.css` answers with a second set of the same colour tokens.
@@ -50,10 +51,10 @@ Two looks live in this folder, deliberately:
   one sanctioned exception: `slide-amber`/`slide-teal`/`slide-ink` are literals because the JPEG they
   frame cannot change with the theme, and the panel that carries them is painted the same colour.)
   The bar is **one row plus a row that opens**. `.head-row` reads left to right **mark + "Kuikar",
-  then a `.head-nav` group of `Categories`, search, `Account`** — the ways into the board, held
-  together in one element so a phone can run them sideways instead of dropping their words. `Filter`
-  left this row for the field it belongs to (see `boardFind()` below): on the bar it was the only
-  control that changed what you were looking at and it had nothing to say next to itself.
+  then a `.head-nav` group of `Search`, `Account`** — the two things that are not about what you are
+  looking at, held together in one element so a phone can run them sideways instead of dropping their
+  words. `Categories` and `Filter` both left this row for the board itself (see `boardFind()` below):
+  they change what the listings are, so they belong next to the listings.
   `show-search` opens `findModal()` as a **dialog in the middle of the page**: a scrim
   over the board and, centred in it, the field with its labelled `Search` button (`.search-go`) and
   the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`). It used
@@ -70,14 +71,15 @@ Two looks live in this folder, deliberately:
   holding `.avatar-disc` — a 34px circle in `--head-ink` wearing the shop's initials (or the person
   glyph before a shop exists) in `--head-tint`, the same pair the mark wears — and `.avatar-caret`, a
   15px chevron beside it, which is what tells you a menu is coming rather than a page. The whole button
-  is 52px wide where the labelled version needed up to 12rem, so the phone row fits three controls at
-  390px instead of scrolling. The shop's full name went to `aria-label` and `title`, which is where a
-  name like "Mama Nkechi Natural Hair & Beauty Supplies" always belonged; three letters of it say the
-  same thing as the whole name did in half the room. Nothing on the board moves, so an open menu is
+  is 52px wide where the labelled version needed up to 12rem, so the phone row holds both of its
+  controls at 390px instead of scrolling. The shop's full name went to `aria-label` and `title`, which is
+  where a name like "Mama Nkechi Natural Hair & Beauty Supplies" always belonged; three letters of it say
+  the same thing as the whole name did in half the room. Nothing on the board moves, so an open menu is
   marked with a 2px ring around the disc rather than a flipped caret.
   Below **760px** the `.head-nav` group becomes the row: `flex: 1 1 auto`, `min-width: 0`,
   `overflow-x: auto` with its scrollbar hidden, `overscroll-behavior-x: contain` so a swipe inside it
-  cannot drag the page. **Every control keeps its word** — nothing is demoted to an icon any more — and
+  cannot drag the page. **The labelled controls keep their words** — none is demoted to a bare icon any
+  more, and the disc is a face rather than a menu glyph — and
   each pair is divided by a 1px hairline painted on `* + *::before` (not a border: a border would sit
   against the neighbour's own border and read as a thick edge, and the first item would draw a line in
   front of the group). The hairline uses a token of its own, `--head-sep`, stronger than `--head-line`,
@@ -90,14 +92,17 @@ Two looks live in this folder, deliberately:
   The account panel is a **sibling** of the group, positioned by the bar rather than by the button that
   opens it, because a panel anchored to a control that has scrolled out of sight is a panel off-screen.
   Its `Lights` row (Day / Night, `aria-pressed`) repaints the page, the `theme-color` meta and the
-  favicon without closing the panel — the bar itself does not change, because it is amber in both.
-  Under the campaign banner, `boardFind()` in `js/views/parts.js` paints the row a buyer actually
-  searches with: the `Filter` switch first, then a plain `GET` form to `/search` (`.search-form`,
-  `.search-input`, `.search-go`) that takes the rest of the band, both 48px on paper rather than on
-  glass. Filter leads because narrowing comes before naming — you decide what kind of thing you want,
-  then say what it is — and the field runs to the right edge so the row is as wide as the picture above
-  it instead of stopping short (measured at 1280: button 121→202, field 210→990 inside a 1028 column;
-  at 390: 16→97 and 105→364 inside 348). It renders on the front page
+  favicon without closing the panel — and the bar itself is the most visible thing that changes, because
+  it flips to the other paper underneath the new mode.
+  Under the campaign banner, `boardFind()` in `js/views/parts.js` paints **the two switches that change
+  what the board is showing**: `Categories` first (it opens the department drawer, so it sits where the
+  drawer's words used to be in reading order), then `Filter`, both `icon-btn` at 48px on paper rather than
+  on glass, both `flex: none` and the row left-aligned instead of spanning it. There is **no search field
+  here**: the bar's `Search` switch and the modal it opens are the one way in, so the row is two buttons
+  and a lot of quiet. `setOpen()` resolves its toggle with `root.querySelector()` where `root` spans the
+  page container, not the bar, which is why a switch that moved out of `<header>` still opens its panel and
+  still closes the other three.
+  It renders on the front page
   and on `/search`, which are the two pages whose listings the row changes; deliberately **not** on a
   shop's own page, whose listings come from `getShop()` with no filter parameters, so a filter there
   would promise something that does nothing. `Filter` carries a `.btn-count` badge with the number of
@@ -136,12 +141,12 @@ Two looks live in this folder, deliberately:
     inside `.head-actions` so a keyboard reaches it in order, but
     positioned by the bar and opened below it, on `--paper` rather than glass because it holds sentences.
     Only things this board really does are listed: there is no order to track and nothing to refund.
-    Two rows that were pure duplication have been dropped: `Browse everything on the board` (the field
-    under the banner and the bar's Search switch already are that door) and `Your shortlist` (the round
+    Two rows that were pure duplication have been dropped: `Browse everything on the board` (the bar's
+    Search switch already is that door) and `Your shortlist` (the round
     bookmark tab is on every page, including this one's own `/shortlist`). The filter sheet left the
     panel a while ago: a buyer who has just opened the account panel is thinking about their own
-    business, not about narrowing the board, so `Filter` sits under the banner in front of the search
-    field instead.
+    business, not about narrowing the board, so `Categories` and `Filter` sit together under the banner
+    instead.
   - **`show-region`** slides `regionSheet()` in from the **left**, under the categories drawer's own
     edge: both of the panels you read a board with open on the same side, and the right edge stays
     clear for the account panel. It is the **filter sheet** now, and
