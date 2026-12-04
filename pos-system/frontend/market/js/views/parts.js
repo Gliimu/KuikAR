@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=39';
-import { icon } from '../icons.js?v=39';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=39';
-import { isSaved, shortlistCount } from '../shortlist.js?v=39';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=40';
+import { icon } from '../icons.js?v=40';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=40';
+import { isSaved, shortlistCount } from '../shortlist.js?v=40';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -205,6 +205,11 @@ const HELP_ROWS = [
 ];
 
 export function accountMenu(vendor) {
+    const theme = document.documentElement.dataset.theme;
+    const light = `<button class="theme-opt" type="button" data-theme-set="light"
+            aria-pressed="${theme !== 'dark'}">${icon('sun', { class: 'mk-ico-sm' })}Day</button>`;
+    const dark = `<button class="theme-opt" type="button" data-theme-set="dark"
+            aria-pressed="${theme === 'dark'}">${icon('moon', { class: 'mk-ico-sm' })}Night</button>`;
     const shop = vendor
         ? [
             ['/dashboard', 'Shop overview', 'layout-grid'],
@@ -233,6 +238,11 @@ export function accountMenu(vendor) {
             <div class="acct-col">
                 <p class="acct-title">Help centre</p>
                 ${HELP_ROWS.map(row).join('')}
+            </div>
+            <div class="theme-set">
+                <p class="theme-set-label">Lights</p>
+                ${light}
+                ${dark}
             </div>
             <div class="acct-foot">
                 <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}${esc(chosen)} · English · ${esc(CURRENCIES.find(c => c.code === getCurrency()).symbol)}</span>

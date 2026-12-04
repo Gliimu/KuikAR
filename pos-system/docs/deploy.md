@@ -40,15 +40,19 @@ Two looks live in this folder, deliberately:
   `home.html`'s `meta name=theme-color` and `setTheme()` publish `--head-tint`, read from the token
   rather than repeated, because a phone's own chrome cannot be translucent.
   Source Serif 4 sets headings and prices; the interface itself runs on the system
-  sans stack. It also has a **night mode**: the moon/sun button in the bar writes `data-theme` on
-  `<html>`, and `market.css` answers with a second set of the same colour tokens. Because of that,
+  sans stack. It also has a **night mode**: a Day/Night pair inside the account panel writes
+  `data-theme` on `<html>`, and `market.css` answers with a second set of the same colour tokens.
+  The switch used to sit on the bar as its own glyph; it moved into the panel because the bar's four
+  controls are now named, and a fifth icon there was one more thing to explain. Because of that,
   **every colour in `market.css` must be a `var(--…)`** — one hard-coded hex and the style is
   wrong in one of the two modes. `home.html` sets the theme from storage in a small inline script
-  before the stylesheet loads, so a night reader never sees a white flash.
+  before the stylesheet loads, so a night reader never sees a white flash. (The campaign tones are the
+  one sanctioned exception: `slide-amber`/`slide-teal`/`slide-ink` are literals because the JPEG they
+  frame cannot change with the theme, and the panel that carries them is painted the same colour.)
   The bar is **one row plus a row that opens**. `.head-row` reads left to right **mark + "Kuikar",
-  categories drawer, `Filter`, search, then theme / `Account`** — the two reading tools sit together
-  on the left, and only the theme and the account stay on the right, where a thumb has to reach them
-  on a phone. `show-search` opens `findModal()` as a **dialog in the middle of the page**: a scrim
+  then a `.head-nav` group of `Categories`, `Filter`, search, `Account`** — the four ways into the
+  board, held together in one element so a phone can run them sideways instead of dropping their
+  words. `show-search` opens `findModal()` as a **dialog in the middle of the page**: a scrim
   over the board and, centred in it, the field with its labelled `Search` button (`.search-go`) and
   the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`). It used
   to slide down as a row attached to the bar, which put the only thing a buyer types into inside a
@@ -64,12 +68,21 @@ Two looks live in this folder, deliberately:
   bar stays one flat surface and the button reads as the edge of a door. It is the last thing on the
   row, which is enough of a difference to carry a primary action without a colour behind it; the
   shop's own name replaces the word once signed in.
-  Below 420px the row is five switches and a name, and that does not fit in 360px with words on them:
-  `Account` loses its word (the panel it opens still greets you by the shop's name), the glyph
-  switches settle at 34px of paint, and each gains `inset: -5px` of invisible hit area on a `::after`
-  so the thumb still gets Apple's 44px. At 360px the bar's own margins, the row gaps and two pixels of
-  the mark give way for the narrowest phone still in use. Both were measured, not estimated: the row
-  is `350px` of viewport with `0` page scroll at 320, 360, 390 and 414.
+  Below **760px** the `.head-nav` group becomes the row: `flex: 1 1 auto`, `min-width: 0`,
+  `overflow-x: auto` with its scrollbar hidden, `overscroll-behavior-x: contain` so a swipe inside it
+  cannot drag the page. **Every control keeps its word** — nothing is demoted to an icon any more — and
+  each pair is divided by a 1px hairline painted on `* + *::before` (not a border: a border would sit
+  against the neighbour's own border and read as a thick edge, and the first item would draw a line in
+  front of the group). The hairline uses a token of its own, `--head-sep`, stronger than `--head-line`,
+  because the bar's edge colour divides nothing you can press. At **≤420px** the controls take
+  `height: 40px` rather than a `::after` hit area, because the row is a scroll container and clips
+  anything drawn outside it — the 8px gap between two controls is the only spare room a thumb gets. The
+  row is `overflow: auto` on the group only, so the page itself never scrolls sideways: measured `0`
+  page overflow at 320, 360, 390 and 414, with the group's own `scrollWidth` at 373 of 211 visible.
+  The account panel is a **sibling** of the group, positioned by the bar rather than by the button that
+  opens it, because a panel anchored to a control that has scrolled out of sight is a panel off-screen.
+  Its `Lights` row (Day / Night, `aria-pressed`, `--accent-ink` on the chosen one) repaints the bar, the
+  `theme-color` meta and the favicon without closing the panel.
   `Filter` carries a `.btn-count` badge with the number of filters the page is honouring, since a
   buyer cannot see them from the list. `/` opens the dialog and puts the caret in the field. A `?q=`
   in the address no longer opens it — a shared search link should show the results, not a box.
@@ -165,12 +178,27 @@ Two looks live in this folder, deliberately:
   until `min-width: 1080px`, since the column is a share of the width and a bigger headline in a narrower
   column is only the same sentence in more lines. From **761 to 1079px** the band is 233–313px tall and
   the column still cannot widen, so the sentence sits that range out and the headline drops to 20px; the
-  measured clearance to the dot rail is 8px at the tightest point, 48px at the loosest. Below
-  **760px** the slide stacks: a 190px band of goods (`object-position: 82% 50%`) over the message sitting
-  on its own flat colour, with the whole-panel `.slide-hit` anchor switched off because the lower half is
-  words that already have a link in them. The three artworks are `market/img/carousel-*.jpg` (generated
-  at 1792×1024, then cropped to 1600×533 through a per-picture window — `top` 160, 110 and 90 — picked by
-  looking at each one so no face is cut by the shorter band; deliberately containing no text). The dots ride a dark pill centred under the panel — the
+  measured clearance to the dot rail is 8px at the tightest point, 48px at the loosest. Below **760px**
+  the panel stops cropping and starts swapping: `board()` wraps the art in a `<picture>` whose
+  `(max-width: 760px)` source is `slide.imgM`, a second 1400×700 file per slide that is the same scene at
+  2:1 with its top and bottom kept. The 3:1 file sliced to a phone's band is what left only the
+  appliances in view, and a flat message zone cannot be trimmed the way a photograph can, so the phone
+  gets its own whole picture rather than a slice of the wide one. It bleeds to the panel's edges with
+  `width: 100%; height: auto; aspect-ratio: 2 / 1` and there is no seam to hide, because the tone class
+  is painted from the flat end of that very file (`#f7a214` measured at 248,163,21) — the words sit
+  underneath on the same colour, and the panel measures 348×325 at a 390px viewport. Three of the four
+  lines go at that width — `slide-kicker`, `slide-line`, `slide-pill` are `display: none` — because the
+  headline is the offer there and the strip has to stay the wider thing on the panel. `.slide-copy`
+  becomes `position: relative` with `inset: auto` (the base rule's `top: 50%` is what pushed it off the
+  panel the first time this was tried) so it still rides above the whole-panel `.slide-hit`: tapping the
+  picture goes where the button goes, and the button keeps its own 44px row for a thumb. The copy's
+  bottom padding is 38px because the dot pill is 21px tall sitting 13px off the panel, so that is its
+  height plus four pixels of air; measured clearance from the button to the pill is 4px at 320 and 390.
+  The three artworks are `market/img/carousel-*.jpg` with their `-m` siblings (generated at 1792×1024,
+  then cropped to 1600×533 through a per-picture window — `top` 160, 110 and 90 — picked by looking at
+  each one so no face is cut by the shorter band; the mobile pair keeps the full height of the same
+  window. Deliberately containing no text, and their flat left zones — 44%, 54% and 53% of the width,
+  measured off the pixels — are what the copy column is sized against.) The dots ride a dark pill centred under the panel — the
   current one stretched to a 20px capsule in `--accent`, the others white at 55% — and there are no
   arrows: the track moves by whole slides through scroll-snap and the dots already say how many there
   are. No slide promises a discount or a price, because none can: no money moves through the board.

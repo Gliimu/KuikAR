@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=39';
-import { getCategories, getPopularCategories } from './api.js?v=39';
-import { esc } from './format.js?v=39';
-import { icon } from './icons.js?v=39';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=39';
-import { renderHome } from './views/home.js?v=39';
-import { renderResults } from './views/results.js?v=39';
-import { renderListing } from './views/listing.js?v=39';
-import { renderShop } from './views/shop.js?v=39';
-import { renderApply } from './views/apply.js?v=39';
-import { renderSignIn } from './views/sign-in.js?v=39';
-import { renderDashboard } from './views/dashboard.js?v=39';
-import { renderEnquiries } from './views/enquiries.js?v=39';
-import { renderShopDetails } from './views/shop-details.js?v=39';
-import { renderListingForm } from './views/listing-form.js?v=39';
-import { renderSupport } from './views/support.js?v=39';
-import { renderShortlist } from './views/shortlist.js?v=39';
-import { clearShortlist, toggleSaved } from './shortlist.js?v=39';
-import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=39';
+import { currentVendor, signOut } from './session.js?v=40';
+import { getCategories, getPopularCategories } from './api.js?v=40';
+import { esc } from './format.js?v=40';
+import { icon } from './icons.js?v=40';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=40';
+import { renderHome } from './views/home.js?v=40';
+import { renderResults } from './views/results.js?v=40';
+import { renderListing } from './views/listing.js?v=40';
+import { renderShop } from './views/shop.js?v=40';
+import { renderApply } from './views/apply.js?v=40';
+import { renderSignIn } from './views/sign-in.js?v=40';
+import { renderDashboard } from './views/dashboard.js?v=40';
+import { renderEnquiries } from './views/enquiries.js?v=40';
+import { renderShopDetails } from './views/shop-details.js?v=40';
+import { renderListingForm } from './views/listing-form.js?v=40';
+import { renderSupport } from './views/support.js?v=40';
+import { renderShortlist } from './views/shortlist.js?v=40';
+import { clearShortlist, toggleSaved } from './shortlist.js?v=40';
+import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=40';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -275,15 +275,10 @@ const setSheet = (open, restoreFocus = false) =>
 const setSearch = (open, restoreFocus = false) =>
     setOpen(SEARCH_CLASS, open, '[data-search-toggle]', '.search-input', restoreFocus);
 
-// A phone bar carries glyphs, so every word here is inside a .btn-label and the media
-// queries in market.css decide when the row has no room left for one.
-// The glyph is the mode you are in, so the button never has to be read to be
-// understood: a sun means the board is currently dark.
-const themeGlyph = theme => (theme === 'dark' ? 'sun' : 'moon');
-const themeLabel = theme => (theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode');
+// Every word in the bar is inside a .btn-label, and no media query drops one any more: a row that runs
+// sideways has room for the name beside its glyph, which is the whole reason the glyph is there.
 
 function header(vendor) {
-    const current = document.documentElement.dataset.theme || 'light';
     // The term stays in the box, so a search result page still shows what was
     // searched for rather than an empty field over filtered results.
     const params = new URLSearchParams(window.location.search);
@@ -326,21 +321,21 @@ function header(vendor) {
                 aria-label="${vendor ? `Your account: ${esc(vendor.shop_name)}` : 'Account and help'}"
                 ${vendor ? `title="${esc(vendor.shop_name)}"` : ''}>${icon('user', { class: 'mk-ico-sm' })}<span class="btn-label">${esc(vendor ? vendor.shop_name : 'Account')}</span>${icon('chevron-down', { class: 'mk-ico-sm caret' })}</button>`;
 
+    // Three ways into the board and one into yourself, in the order a phone reaches them: the row runs
+    // sideways through these four rather than turning two of them into marks.
     return `
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="Kuikar">
                     ${mark()}<span>Kuikar</span>
                 </a>
-                ${drawerBtn}
-                ${filterBtn}
-                ${searchBtn}
-                <div class="head-actions">
-                    <button class="icon-btn" type="button" data-theme-toggle
-                        aria-label="${themeLabel(current)}">${icon(themeGlyph(current))}</button>
+                <nav class="head-nav" aria-label="Ways into the board">
+                    ${drawerBtn}
+                    ${filterBtn}
+                    ${searchBtn}
                     ${accountBtn}
-                    ${accountMenu(vendor)}
-                </div>
+                </nav>
+                ${accountMenu(vendor)}
             </div>
         </header>`;
 }
@@ -698,12 +693,15 @@ document.addEventListener('click', event => {
         && !event.target.closest('#market-account') && !event.target.closest('[data-account-toggle]')) {
         setAccount(false);
     }
-    const theme = event.target.closest('[data-theme-toggle]');
-    if (!theme) return;
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    setTheme(next, true);
-    theme.innerHTML = icon(themeGlyph(next));
-    theme.setAttribute('aria-label', themeLabel(next));
+    // The lights moved into this panel. Choosing one repaints the board behind the panel and marks the
+    // choice taken, without closing the panel or rebuilding the page: the row you just used stays put,
+    // and the meta colour and the tab's favicon still follow the theme because setTheme owns them.
+    const chosen = event.target.closest('[data-theme-set]');
+    if (!chosen) return;
+    setTheme(chosen.dataset.themeSet, true);
+    for (const opt of document.querySelectorAll('[data-theme-set]')) {
+        opt.setAttribute('aria-pressed', String(opt === chosen));
+    }
 });
 
 // A price limit is typed, not tapped, so it commits when the field is left rather than on every

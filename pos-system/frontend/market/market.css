@@ -70,6 +70,9 @@
     --head-ink-2: rgba(244, 242, 236, 0.72);
     --head-wash: rgba(244, 242, 236, 0.12);
     --head-line: rgba(244, 242, 236, 0.16);
+    /* The hairline drawn between two named links on the bar. Stronger than --head-line because it has
+       to read as a divider between things you can press, not as the edge of the glass. -- */
+    --head-sep: rgba(244, 242, 236, 0.30);
     --head-field: rgba(244, 242, 236, 0.10);
     --head-field-ink: #f4f2ec;
     --head-field-line: rgba(244, 242, 236, 0.22);
@@ -179,6 +182,7 @@
     --head-ink-2: rgba(25, 29, 28, 0.66);
     --head-wash: rgba(25, 29, 28, 0.07);
     --head-line: rgba(25, 29, 28, 0.10);
+    --head-sep: rgba(25, 29, 28, 0.22);
     --head-field: rgba(25, 29, 28, 0.05);
     --head-field-ink: #191d1c;
     --head-field-line: rgba(25, 29, 28, 0.16);
@@ -408,10 +412,12 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .filter-btn,
 .search-btn { flex: none; }
 
-/* Two switches at the end of the row: lights, account. The account panel is written inside
-   this group, in the order a keyboard reaches them, but it is positioned by the bar rather than by
-   the group: a panel that opened here would land on top of the search field. */
-.head-actions {
+/* The ways into the board, then the account. On a wide screen they sit together at the end of the row;
+   on a phone they are the row, and a row narrower than they are runs sideways instead of dropping the
+   words off. The account panel belongs to no group: it is positioned by the bar rather than by the
+   button that opens it, because a panel that opened beside that button would land on top of the search
+   field when the button has scrolled out of sight. */
+.head-nav {
     flex: none;
     display: flex;
     align-items: center;
@@ -419,17 +425,49 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     margin-left: auto;
 }
 
+/* On a phone the group is the row: it takes the room the brand leaves, runs sideways when it has used
+   it, and divides each control from the next with a hairline so the row reads as four separate switches
+   rather than one long label. Nothing in it is hidden, and nothing in it shrinks to an icon. */
+@media (max-width: 760px) {
+    .head-nav {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 8px;
+        margin-left: 0;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .head-nav::-webkit-scrollbar { display: none; }
+    .head-nav > * { position: relative; flex: none; }
+
+    /* Painted, not a border, and centred in the 8px gap: a border on the item would sit against the
+       neighbour's own border and read as a thick edge, and the first item would draw a line in front of
+       the group. The bar keeps its word for the colour here rather than using the glass edge, because a
+       divider you cannot see divides nothing. */
+    .head-nav > * + *::before {
+        content: '';
+        position: absolute;
+        left: -5px;
+        top: 8px;
+        bottom: 8px;
+        width: 1px;
+        background: var(--head-sep);
+    }
+}
+
 /* A shop called "Mama Nkechi Natural Hair & Beauty Supplies" is a link to a dashboard, not a
    headline, so its name is clipped rather than allowed to push the row over the edge. Direct
-   children only: the account panel hangs in this group too and must be allowed to say a whole
-   sentence. The button is the bar's only solid colour, so it is also the only one that has to hold
-   the same height as the switches beside it. */
-.head-actions > .btn { max-width: 11rem; min-height: 34px; }
+   children only: the account panel is a sibling of this group and must be allowed to say a whole
+   sentence. The button holds the same height as the switches beside it. */
+.head-nav > .btn { max-width: 11rem; min-height: 34px; }
 
 .account-btn { max-width: 12rem; }
 
-.head-actions > .btn .btn-label,
-.head-actions .icon-btn .btn-label {
+.head-nav > .btn .btn-label,
+.head-nav .icon-btn .btn-label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -719,10 +757,10 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .hot-chip:hover { color: var(--accent-ink); text-decoration: none; }
 
-/* The three buttons of the row, and only the three: the account panel that hangs off this group
-   sits on paper, so it keeps the page's own colours rather than the glass ones. Direct-child
-   selectors are what draws that line. */
-.topbar .head-actions > .btn {
+/* The buttons of the row, and only those: the account panel sits beside them in the document and on
+   paper, so it keeps the page's own colours rather than the glass ones. Direct-child selectors are what
+   draws that line. */
+.topbar .head-nav > .btn {
     /* An account is not an advertisement. Where the bar once carried a solid amber chip — the loudest
        object on a white glass row — it now carries a hairline and a word, and the only thing that
        changes is the colour of both when you arrive on them. */
@@ -731,23 +769,22 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     color: var(--head-ink);
 }
 
-.topbar .head-actions > .btn:hover {
+.topbar .head-nav > .btn:hover {
     background: none;
     border-color: var(--head-accent);
     color: var(--head-accent);
     text-decoration: none;
 }
 
-.topbar .head-actions .btn-ghost {
-    background: none;
-    border-color: transparent;
-    color: var(--head-ink-2);
-}
-
-.topbar .head-actions .btn-ghost:hover {
-    background: none;
-    border-color: transparent;
-    color: var(--head-accent);
+/* The account panel is a sibling of the group now — it has to be, since a panel cannot be drawn outside
+   a box that is busy clipping its own contents — so it is written on top of the paper it stands on
+   rather than the glass behind it. Which is where both halves of the bar get their amber back: the page's
+   own `--accent-ink` is too dark to read on the night bar, and the bar's is too dark on white paper. */
+.topbar .acct .head-nav > .btn { color: var(--ink-2); }
+.topbar .acct .head-nav > .btn:hover,
+.topbar .acct .head-nav > .icon-btn[aria-expanded="true"] {
+    border-color: var(--accent-ink);
+    color: var(--accent-ink);
 }
 
 /* The bar carries amber wherever a control is chosen, so a focus ring has to be the one colour that
@@ -914,8 +951,11 @@ select.input {
 
 .carousel-track::-webkit-scrollbar { display: none; }
 
-/* The art is cropped 3:1 and the slide keeps that shape, because a banner whose message zone is a
-   flat colour cannot be trimmed sideways or the words would walk off the edge of the panel. */
+/* The art is cropped 3:1 and the slide keeps that shape: the message is laid over the flat colour the
+   picture was painted with, so trimming the panel sideways would cut the words off, and letting the
+   picture keep its own ratio would put a band of the wrong colour under it. The background is there for
+   the one case where the art does not reach an edge — a phone, where the whole picture is shown inside
+   the panel's own margin — and for whatever the network has not delivered yet. */
 .carousel-slide {
     position: relative;
     flex: 0 0 100%;
@@ -925,22 +965,28 @@ select.input {
     color: var(--slide-ink);
 }
 
-/* Marigold message zone. White ink on marigold is 2:1, so this tone is the one that has to write itself
-   in near-black instead, and its hover is the deep amber the rest of the platform turns to. */
+/* The colours a slide is made of, measured from the art itself rather than from the brand sheet: the flat
+   end of each picture is a hair off the token, and where the two meet on a phone that difference is a
+   line you can see. Marigold is dark enough that its ink has to be near-black, so this tone writes
+   itself in ink and hovers to a deeper one. Every colour here is a literal, including the amber: the
+   picture is a fixed JPEG that does not know which theme the board is in, so a tone that borrowed
+   `--accent-ink` would turn pale at night and stop matching the art it sits on. The pill's fill is one
+   shade below that ink because a chip at #b45309 reads as barely separated from marigold (2.4:1) while
+   #a8480a clears the 3:1 needed for a shape to look like a shape, and still carries warm-white at 5.6:1. */
 .slide-amber {
-    --slide-a: #f5a623;
-    --slide-ink: #241a05;
-    --slide-ink-2: rgba(36, 26, 5, 0.76);
-    --slide-pill-bg: #fffaf0;
-    --slide-pill-ink: #241a05;
-    --slide-cta: #241a05;
-    --slide-cta-hover: var(--accent-ink);
+    --slide-a: #f7a214;
+    --slide-ink: #2b1d03;
+    --slide-ink-2: rgba(43, 29, 3, 0.76);
+    --slide-pill-bg: #a8480a;
+    --slide-pill-ink: #fffaf0;
+    --slide-cta: #2b1d03;
+    --slide-cta-hover: #7a3a06;
 }
 
 /* The brand's deep teal, which is dark enough to carry white. Here the accent is bright, so it is the
    pill's fill and the hover colour rather than the ink. */
 .slide-teal {
-    --slide-a: #0e5d52;
+    --slide-a: #0f5f52;
     --slide-ink: #ffffff;
     --slide-ink-2: rgba(255, 255, 255, 0.82);
     --slide-pill-bg: #f5a623;
@@ -951,7 +997,7 @@ select.input {
 
 /* Charcoal, for the slide that is about work rather than shopping. Same rule as the teal. */
 .slide-ink {
-    --slide-a: #191d1c;
+    --slide-a: #191c1d;
     --slide-ink: #ffffff;
     --slide-ink-2: rgba(255, 255, 255, 0.78);
     --slide-pill-bg: #f5a623;
@@ -960,8 +1006,11 @@ select.input {
     --slide-cta-hover: var(--accent);
 }
 
-/* The picture is the right hand side of the panel and the whole of it on a phone, so it is laid to fill
-   whatever box the slide has been given. */
+/* The wrapper is not a box: the panel is. A second box around the picture would have to be given the
+   panel's own measure all over again before the art could fill it, and would then be the thing a phone
+   has to be inset from instead of the art itself. */
+.carousel-slide > picture { display: contents; }
+
 .slide-art {
     display: block;
     width: 100%;
@@ -973,6 +1022,8 @@ select.input {
    screen reader never meet: the link inside the copy is the one stop. */
 .slide-hit { position: absolute; inset: 0; z-index: 1; }
 
+/* Ten pixels between the lines of the message, which is what the reference panel spaces them at: the
+   four rows of a campaign read as one block rather than four separate findings. */
 .slide-copy {
     position: absolute;
     left: clamp(20px, 4%, 52px);
@@ -981,7 +1032,7 @@ select.input {
     z-index: 2;
     width: min(430px, 36%);
     display: grid;
-    gap: 9px;
+    gap: 10px;
     justify-items: start;
 }
 
@@ -1011,22 +1062,23 @@ select.input {
 .slide-copy p { margin: 0; }
 
 .slide-line {
+    max-width: 28ch;
     color: var(--slide-ink-2);
-    font-size: var(--fs-14);
+    font-size: var(--fs-15);
     line-height: 1.45;
 }
 
-/* The one detail the banner is remembered by, in a solid pill the way the reference has it. */
+/* The one detail the banner is remembered by. It is not the accent: a bright marigold pill on a marigold
+   panel is 1.9:1 against the colour behind it and disappears, so the tone sets the pair and amber only
+   ever appears where the panel is dark enough to carry it. */
 .slide-pill {
-    margin-top: 2px;
     padding: 6px 13px;
+    border: 1px solid transparent;
     border-radius: 999px;
     background: var(--slide-pill-bg);
     color: var(--slide-pill-ink);
-    font-size: var(--fs-12);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: var(--fs-13);
+    font-weight: 700;
 }
 
 .slide-cta {
@@ -1478,6 +1530,52 @@ select.input {
 /* Signing out is the one hover that is not amber: leaving your shop is not the same kind of thing as
    opening one, and red is the only meaning this board keeps outside the accent. */
 .acct-signout .btn-ghost:hover { color: var(--warn); background: none; }
+
+/* The lights, which moved in here from the bar: a panel that already holds the region, the money and
+   the language is where anybody looks for the one choice they cannot see, and the bar had room for two
+   controls once the toggle left it. Pressing one repaints the board around you and the panel stays open,
+   so you can watch the change instead of hunting for the switch a second time. */
+.theme-set {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+}
+
+.theme-set-label {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+.theme-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--rule-2);
+    border-radius: 999px;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--fs-13);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color var(--t), border-color var(--t);
+}
+
+/* The chosen one is drawn rather than filled: the panel is a list of things you can do, and a solid chip
+   in it would read as the page's headline object. */
+.theme-opt:hover,
+.theme-opt[aria-pressed="true"] { border-color: var(--accent-ink); color: var(--accent-ink); }
+.theme-opt .mk-ico { width: 15px; height: 15px; }
 
 /* ---------- The filter sheet ---------- */
 
@@ -2433,7 +2531,6 @@ select.input {
    column is the same sentence in more lines, and the band runs out of room before the words do. */
 @media (min-width: 1080px) {
     .slide-copy h2 { font-size: var(--fs-34); }
-    .slide-line { font-size: var(--fs-15); }
 }
 
 /* Between the full measure and the stacked layout the band is only 240–280px tall, and the copy column
@@ -2447,25 +2544,13 @@ select.input {
 
 /* ---------- Narrow screens ---------- */
 
-/* Nothing has to be hidden at a desktop width: the field lives behind its own switch now, so the
-   words on the two reading tools — Categories and Filter — fit in the row beside the account button.
-   A long shop name is clipped rather than dropped, because it is the name of the business. */
+/* Two reading tools and an account fit in a row at this width without anything being dropped: the words
+   stay with their glyphs, because a funnel and a hamburger are not self-explanatory, and a long shop
+   name is clipped rather than removed, because it is the name of the business. What gives instead is the
+   space between the brand and the group. */
 @media (max-width: 900px) {
     .split { grid-template-columns: minmax(0, 1fr); }
     .head-row { gap: 10px; }
-    /* Below this line a phone bar has no room for a word and a glyph both: Categories and Filter fall
-       back to the drawer and funnel marks, with the number of filters still riding on the funnel. The
-       account button keeps its word at every width, because a shop's own name is the thing its owner
-       looks for. */
-    .head-actions > .icon-btn .btn-label,
-    .head-actions > .icon-btn .caret,
-    .drawer-btn .btn-label,
-    .filter-btn .btn-label,
-    .search-btn .btn-label { display: none; }
-    .head-actions > .icon-btn,
-    .drawer-btn,
-    .search-btn { width: 34px; padding: 0; }
-    .filter-btn { padding: 0 7px; }
     /* Pinning a row beneath a bar that is itself the whole navigation on a phone
        spends half the screen on furniture. */
     .chips { position: static; }
@@ -2475,27 +2560,37 @@ select.input {
     .find-hot { flex: 1 1 100%; }
 }
 
-/* A banner is a wide shape or it is nothing: below this measure the message column would be a narrow
-   stripe with a headline folded into it, so the slide stacks instead. The goods take a band across the
-   top, biased to the side of the art that actually holds them, and the words sit underneath on the same
-   flat colour the message side of the banner is made of. The panel-wide link goes, because the whole
-   lower half of the slide is words with their own link in them. */
+/* Jumia's mobile board is the shape this settles on: an edge-to-edge picture you can see all of, with
+   the message under it on the same colour the picture was painted with. The panel switches to the 2:1
+   file the markup offers it, which is the same scene with its top and bottom kept rather than the 3:1 one
+   sliced down to a band of appliance. The strip bleeds to the panel's own edges the way the reference
+   does, and there is no seam to hide because the flat end of each file was measured off the tone it sits
+   on — #f7a214 painted at 248,163,21. Three of the four lines go: at this width the headline is the
+   offer, and the eyebrow, the sentence and the chip are what the panel carries at 343px tall where there
+   is room for them. */
 @media (max-width: 760px) {
-    .carousel-slide { display: flex; flex-direction: column; aspect-ratio: auto; }
-    .slide-art { flex: 0 0 190px; height: 190px; object-position: 82% 50%; }
-    .slide-hit { display: none; }
-    .slide-copy { position: static; transform: none; width: auto; gap: 7px; padding: 15px 16px 40px; }
+    .carousel-slide { aspect-ratio: auto; }
+    .slide-art { width: 100%; height: auto; margin: 0; aspect-ratio: 2 / 1; }
+    /* The reference board sends a thumb anywhere on the picture to the same place the button does, so
+       the hit stays live and simply stops under the copy — which becomes positioned here, for the first
+       time on the page, so it can sit above it and keep its own focus ring. The base rule's centring is
+       undone completely: left where it stands would push the words off the panel. */
+    .slide-copy { position: relative; inset: auto; transform: none; width: auto; gap: 7px; padding: 14px 15px 38px; }
     .slide-copy h2 { font-size: var(--fs-20); letter-spacing: -0.01em; }
-    .slide-line { font-size: var(--fs-13); }
-    /* The dots ride the foot of the panel, where the flat colour keeps them clear of the goods. */
-    .carousel-nav { bottom: 11px; }
+    .slide-kicker,
+    .slide-line,
+    .slide-pill { display: none; }
+    /* The words are the only thing under the picture, so the button gets a thumb-sized row. */
+    .slide-cta { min-height: 44px; }
+    /* 38px of foot: the dot pill is 21px tall and sits 13px off the panel, so this is its own height
+       plus four pixels of air — any less and the last line of the message touches it. */
+    .carousel-nav { bottom: 13px; }
 }
 
 /* What gives here is the space around the row: the field keeps a full line of its own inside the
    panel, the bar's glyph buttons tighten, and both side panels narrow so there is still board to see
    behind them. */
 @media (max-width: 620px) {
-    .head-actions { gap: 2px; }
     .icon-btn { padding: 0 7px; }
     .brand { gap: 8px; font-size: var(--fs-15); }
     .mk-mark { width: 30px; height: 30px; }
@@ -2563,33 +2658,19 @@ select.input {
     .footer-links a { padding: 5px 0; }
 }
 
-/* The thumb's minimum is what settles this row: five switches and a name do not fit in 360px with
-   words on them. Every control keeps its 34px of paint and gains 5px of invisible hit area on each
-   side, which is the 44px Apple asks for without making the bar look like a keypad. The account
-   button loses its word here — the panel it opens still greets you by the shop's name, and a word
-   that pushes the row past the screen helps nobody. */
+/* A name like "Bala's Odd Ends" is three words, and four of them do not fit in 360px — which is exactly
+   what the sideways row is for, so nothing is dropped here. What changes is the air inside the row: two
+   pixels off the account's padding, and six pixels of height on every control. The height has to be real
+   rather than a hit area drawn outside the box, because the row is a scroll container and clips anything
+   that leaves it — which also means the gap between two controls is the only spare room a thumb gets. */
 @media (max-width: 420px) {
     .head-row { gap: 8px; }
-    .head-actions { gap: 0; }
-    .drawer-btn,
-    .filter-btn,
-    .search-btn,
-    .head-actions > .icon-btn { width: 34px; min-width: 34px; padding: 0; }
     .account-btn { padding: 0 10px; }
-    .account-btn .btn-label { display: none; }
-    .topbar .icon-btn,
-    .topbar .head-actions > .btn { position: relative; }
-    .topbar .icon-btn::after,
-    .topbar .head-actions > .btn::after {
-        content: '';
-        position: absolute;
-        inset: -5px;
-    }
+    .head-nav > * { height: 40px; }
 }
 
-/* 320px is the narrowest phone still in use, and the row above is 19px too wide for it. What gives is
-   the air, not the controls: the bar's own margins, the gaps between the switches, and two pixels off
-   the mark. Nothing here drops a tap target below 44px again. */
+/* The narrowest phone still in use, where the bar's own margins are worth more than the mark's: 320px
+   shows two and a half controls in the row, and the third one is the reason the row scrolls at all. */
 @media (max-width: 360px) {
     .topbar { padding-left: 10px; padding-right: 10px; }
     .head-row { gap: 6px; }
