@@ -75,9 +75,9 @@
        page's --accent-ink is a dark amber meant for paper: on black glass it is 2.2:1. On this bar
        the accent is the bright marigold, and it is 5.50:1. -- */
     --head-accent: #f5a623;
-    /* There is no field, no chip and no filled action left on the bar — the categories, the filter and
-       the search row all moved under the banner, where they are painted on paper with the page's own
-       tokens, and the account became a disc — so the bar carries ink and nothing else. -- */
+    /* There is no field, no chip and no filled action left on the bar — the categories and the filter
+       moved under the banner and the search became a modal, so all three are painted on paper with the
+       page's own tokens, and the account became a disc — so the bar carries ink and nothing else. -- */
 
     /* ---- The mark: a tile and a line, the pair turned over at night so the same
        drawing works on both papers without a second file ---- */
