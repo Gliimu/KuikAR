@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=44';
-import { getCategories, getPopularCategories } from './api.js?v=44';
-import { esc, initials } from './format.js?v=44';
-import { icon } from './icons.js?v=44';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=44';
-import { renderHome } from './views/home.js?v=44';
-import { renderResults } from './views/results.js?v=44';
-import { renderListing } from './views/listing.js?v=44';
-import { renderShop } from './views/shop.js?v=44';
-import { renderApply } from './views/apply.js?v=44';
-import { renderSignIn } from './views/sign-in.js?v=44';
-import { renderDashboard } from './views/dashboard.js?v=44';
-import { renderEnquiries } from './views/enquiries.js?v=44';
-import { renderShopDetails } from './views/shop-details.js?v=44';
-import { renderListingForm } from './views/listing-form.js?v=44';
-import { renderSupport } from './views/support.js?v=44';
-import { renderShortlist } from './views/shortlist.js?v=44';
-import { clearShortlist, toggleSaved } from './shortlist.js?v=44';
-import { accountMenu, cartFab, drawer, findModal, regionSheet, subPanel } from './views/parts.js?v=44';
+import { currentVendor, signOut } from './session.js?v=45';
+import { getCategories, getPopularCategories } from './api.js?v=45';
+import { esc, initials } from './format.js?v=45';
+import { icon } from './icons.js?v=45';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=45';
+import { renderHome } from './views/home.js?v=45';
+import { renderResults } from './views/results.js?v=45';
+import { renderListing } from './views/listing.js?v=45';
+import { renderShop } from './views/shop.js?v=45';
+import { renderApply } from './views/apply.js?v=45';
+import { renderSignIn } from './views/sign-in.js?v=45';
+import { renderDashboard } from './views/dashboard.js?v=45';
+import { renderEnquiries } from './views/enquiries.js?v=45';
+import { renderShopDetails } from './views/shop-details.js?v=45';
+import { renderListingForm } from './views/listing-form.js?v=45';
+import { renderSupport } from './views/support.js?v=45';
+import { renderShortlist } from './views/shortlist.js?v=45';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=45';
+import { accountMenu, cartFab, drawer, findModal, headFind, regionSheet, subPanel } from './views/parts.js?v=45';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -96,19 +96,29 @@ function setTheme(theme, remember) {
 
 setTheme(document.documentElement.dataset.theme || 'light', false);
 
-// The bar is two rows tall — the controls, then the field — and anything pinned beneath it
-// has to clear its height, so the number is measured rather than guessed.
+// Two bands, one number each. The bar's own height is what anything pinned beneath it has to clear —
+// which on a phone is the space left at the bottom of the screen for the nav. The shell asks for no
+// `viewport-fit=cover`, so the home indicator stays outside the viewport and `bottom: 0` already clears
+// it; an `env(safe-area-inset-bottom)` here would be zero on every device and a lie in the CSS.
+// The switches strip is the other band: on a phone it leaves the bar and pins to the top instead, so the
+// page is pushed down by its height rather than by the bar's. Both are measured, not guessed, because
+// each is whatever its words add up to.
 let headWatch = null;
 
 function measureHead() {
     const bar = root.querySelector('.topbar');
     if (!bar) return;
-    const write = () => document.documentElement.style
-        .setProperty('--head-h', `${Math.round(bar.offsetHeight)}px`);
+    const find = root.querySelector('.head-find');
+    const write = () => {
+        const style = document.documentElement.style;
+        style.setProperty('--head-h', `${Math.round(bar.offsetHeight)}px`);
+        style.setProperty('--find-h', `${Math.round(find ? find.offsetHeight : 0)}px`);
+    };
     write();
     if (headWatch) headWatch.disconnect();
     headWatch = new ResizeObserver(write);
     headWatch.observe(bar);
+    if (find) headWatch.observe(find);
 }
 
 // Cached as a promise, not a value, so the panel and the page it sits above can ask
@@ -303,18 +313,29 @@ const setSheet = (open, restoreFocus = false) =>
 const setSearch = (open, restoreFocus = false) =>
     setOpen(SEARCH_CLASS, open, '[data-search-toggle]', '.search-input', restoreFocus);
 
-// Every word in the bar is inside a .btn-label, and no media query drops one any more: a row that runs
-// sideways has room for the name beside its glyph, which is the whole reason the glyph is there.
+// On a wide screen every word in the bar is shown. On a phone the bar is a bottom nav, and four glyphs
+// with captions under them is not a nav — so the group's words go and the `aria-label` (plus a tooltip
+// where one helps) carries the name instead. The two switches above keep theirs: they are a strip of
+// their own, with room for a word beside each glyph.
 
 function header(vendor) {
-    // Search keeps a switch on the bar because it is the one thing a buyer wants from any page on the
-    // board, and the modal it opens is big enough to type into, with the busiest departments under the
-    // field. The departments and the filters are the other two, and they live under the banner now:
-    // both change what the list holds, and neither is worth a place beside the name.
+    // The bar is the name, then the two ways to narrow what you are looking at, then — at the far end —
+    // the three ways out: search, what you kept, and yourself. On a phone the last three drop to the
+    // bottom of the screen as a nav and the two switches pin to the top, which is where a thumb is
+    // already away from rather than on top of.
     const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
                 aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
                 aria-controls="market-find"
                 aria-label="Search the marketplace">${icon('search')}<span class="btn-label">Search</span></button>`;
+
+    // The same door the round tab is on the desktop, wearing the same bookmark. Only one of the two is
+    // ever painted: the tab would sit behind the bottom bar on a phone, and a wordless glyph would be a
+    // mystery at the end of a wide row that already says what it holds.
+    const kept = shortlistCount();
+    const savedBtn = `<a class="icon-btn saved-btn" href="/shortlist" title="Your shortlist"
+                aria-label="Your shortlist${kept ? `, ${kept} kept` : ''}"${(window.location.pathname.replace(/\/+$/, '') || '/') === '/shortlist' ? ' aria-current="page"' : ''}>
+                ${icon('bookmark')}<span class="btn-label">Shortlist</span>${kept
+                    ? `<span class="btn-count" aria-hidden="true">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
 
     /* The account is a face, not a word: a disc wearing the shop's initials, or the person mark before a
        shop exists, with the same caret the labelled button used to carry so the drop is still a thing you
@@ -330,16 +351,18 @@ function header(vendor) {
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
 
-    // One way into what you are looking at and one into yourself. The filter and the departments left
-    // for the row under the banner, and the lights are inside the account drop.
+    // One way into what you are looking at and one into yourself. The departments and the filter sit
+    // beside the name with a hairline between them, and the lights are inside the account drop.
     return `
         <header class="topbar">
             <div class="head-row">
-                <a class="brand" href="/" aria-label="Kuikar">
-                    ${mark()}<span>Kuikar</span>
+                <a class="brand" href="/" aria-label="KuikAR">
+                    ${mark()}<span>KuikAR</span>
                 </a>
+                ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
                     ${searchBtn}
+                    ${savedBtn}
                     ${accountBtn}
                 </nav>
                 ${accountMenu(vendor)}

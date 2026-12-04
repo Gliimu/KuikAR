@@ -23,13 +23,16 @@ Two looks live in this folder, deliberately:
   `@supports` block drops the bar to the opaque `--head-tint` (`#0e1110` / `#ffffff`) where a browser
   cannot blur. The `--head-*` tokens carry it —
   `--head-tint`, `--head-bg`, `--head-blur`, `--head-ink`, `--head-ink-2`, `--head-line`,
-  `--head-sep`, `--head-accent` and nothing else: there is no field, no chip and no filled action left
-  on the bar, because the categories and the filter moved under the banner and the search became a modal —
-  controls painted on paper with the page's own tokens. **The night block redeclares all eight**, because a bar
+  `--head-sep`, `--head-accent` and nothing else: there is no field and no bordered control on the bar —
+  the two switches it carries (`Categories`, `Filter`) are frameless like everything else up there, and the
+  only fill is the `.btn-count` badge the filter wears when filters are in force. **The night block
+  redeclares all eight**, because a bar
   that inverts has to say so twice. (It spent one pass as a fixed amber band in both themes on the argument
   that a header which changes hue with a switch is a different brand twice a day; the user asked for the
   inversion back, so treat *the bar flips against the page* as the standing rule and re-measure both sides
-  whenever a control moves onto it.) Day ink is `--head-ink` `#f4f2ec`, measured on the lightest the glass
+  whenever a control moves onto it. On a phone the bar is a bottom nav and the blur is gone — see the
+  `headFind()` passage — so both bands are the solid `--head-tint`, which is the darkest/lightest surface
+  the ratios above were already measured against a step further.) Day ink is `--head-ink` `#f4f2ec`, measured on the lightest the glass
   ever gets (82% of `#0e1110` over a white photograph, composite `#393c3b`): **9.96:1**, with
   `--head-ink-2` at 6.05:1 and the bar's amber at 5.50:1. Night ink is `#191d1c` on 82% white over the night
   card (composite `#d6d6d6`): **11.71:1**, quieter ink 4.65:1, and because the page's `--accent-ink` is only
@@ -50,11 +53,18 @@ Two looks live in this folder, deliberately:
   before the stylesheet loads, so a night reader never sees a white flash. (The campaign tones are the
   one sanctioned exception: `slide-amber`/`slide-teal`/`slide-ink` are literals because the JPEG they
   frame cannot change with the theme, and the panel that carries them is painted the same colour.)
-  The bar is **one row plus a row that opens**. `.head-row` reads left to right **mark + "Kuikar",
-  then a `.head-nav` group of `Search`, `Account`** — the two things that are not about what you are
-  looking at, held together in one element so a phone can run them sideways instead of dropping their
-  words. `Categories` and `Filter` both left this row for the board itself (see `boardFind()` below):
-  they change what the listings are, so they belong next to the listings.
+  The bar is **one row**. `.head-row` reads left to right **mark + "KuikAR", then a `.head-find` group of
+  `Categories` and `Filter`, then a `.head-nav` group pushed to the end of the row with `margin-left: auto`:
+  `Search`, the shortlist bookmark (a phone only — see below) and the account disc**. The two switches came
+  back to the bar from under the banner because they are the board's standing furniture rather than part of
+  any one list, and they divide themselves with a 1px hairline painted on `* + *::before` (not a border: a
+  border would sit against the neighbour's own border and read as a thick edge, and the first item would
+  draw a line in front of the group). The hairline uses a token of its own, `--head-sep`, stronger than
+  `--head-line`, because the bar's edge colour divides nothing you can press — the same device the phone
+  group uses between its glyphs. The word is `--fs-20` at weight 700 in `--font-display`, and it is **the
+  one thing on the bar that answers no hover**: `.brand:hover` restates `--head-ink` rather than the accent,
+  because it is the way home and not a control, and a name that turns amber every time a mouse crosses it
+  makes the whole row look pressable.
   `show-search` opens `findModal()` as a **dialog in the middle of the page**: a scrim
   over the board and, centred in it, the field with its labelled `Search` button (`.search-go`) and
   the trending row (`.find-hot`, the five busiest departments from `getPopularCategories()`). It used
@@ -68,49 +78,65 @@ Two looks live in this folder, deliberately:
   bar that is two rows tall on every page buys height nobody uses, and a shop cannot be opened from the
   bar of a board whose sign-in path already says so — "Open a shop" now sits in the account panel.
   `Account` is **a face and a caret, with no word at all**: `.avatar-btn` is a transparent flex row
-  holding `.avatar-disc` — a 34px circle in `--head-ink` wearing the shop's initials (or the person
-  glyph before a shop exists) in `--head-tint`, the same pair the mark wears — and `.avatar-caret`, a
+  holding `.avatar-disc` — a 38px circle on a phone, 34px above it, in `--head-ink` wearing the shop's
+  initials (or the person glyph before a shop exists) in `--head-tint`, the same pair the mark wears — and
+  `.avatar-caret`, a
   15px chevron beside it, which is what tells you a menu is coming rather than a page. The whole button
-  is 52px wide where the labelled version needed up to 12rem, so the phone row holds both of its
-  controls at 390px instead of scrolling. The shop's full name went to `aria-label` and `title`, which is
+  is 52px wide where the labelled version needed up to 12rem, which is what leaves room for the name and
+  the other two glyphs in the phone's bottom nav. The shop's full name went to `aria-label` and `title`, which is
   where a name like "Mama Nkechi Natural Hair & Beauty Supplies" always belonged; three letters of it say
   the same thing as the whole name did in half the room. Nothing on the board moves, so an open menu is
   marked with a 2px ring around the disc rather than a flipped caret.
-  Below **760px** the `.head-nav` group becomes the row: `flex: 1 1 auto`, `min-width: 0`,
-  `overflow-x: auto` with its scrollbar hidden, `overscroll-behavior-x: contain` so a swipe inside it
-  cannot drag the page. **The labelled controls keep their words** — none is demoted to a bare icon any
-  more, and the disc is a face rather than a menu glyph — and
-  each pair is divided by a 1px hairline painted on `* + *::before` (not a border: a border would sit
-  against the neighbour's own border and read as a thick edge, and the first item would draw a line in
-  front of the group). The hairline uses a token of its own, `--head-sep`, stronger than `--head-line`,
-  because the bar's edge colour divides nothing you can press. At **≤420px** the controls take
-  `height: 40px` and the disc grows to 38px rather than getting a `::after` hit area, because the row is
-  a scroll container and clips anything drawn outside it — the 8px gap between two controls is the only
-  spare room a thumb gets. At **≤360px** the disc goes back to 34px and the bar's own gutters narrow.
-  The row is `overflow: auto` on the group only, so the page itself never scrolls sideways: measured `0`
-  page overflow at 320, 360, 390 and 414.
+  Below **760px** the bar changes ends. `.topbar` becomes `position: fixed; bottom: 0` and keeps only the
+  name and the three glyphs — the group's `.btn-label` words are hidden there, because four captions under
+  four icons is how a bottom nav reads as furniture rather than as a sentence, and each control keeps its
+  `aria-label` (and the bookmark keeps its `title`) for anyone who needs the word. `backdrop-filter` is
+  switched off at this width for a hard reason rather than a taste one: a blurred ancestor is the
+  containing block a fixed panel is measured against, and the switches have to be pinned to the
+  viewport's **top** edge, which they cannot be from inside a bar that blurs. So both bands take the solid
+  `--head-tint` — the same colour the `@supports` fallback already uses, and a step *further* from the ink
+  than the glass, so every ratio above improves — and `headFind()`'s `.head-find` becomes
+  `position: fixed; top: 0`, full width, centred, with its own `--head-line` edge and both of its words.
+  `measureHead()` in `js/main.js` observes **both** bands with one `ResizeObserver` and writes them to
+  `--head-h` (the nav) and `--find-h` (the strip); `body` is padded by the strip at the top and by the nav
+  at the bottom so nothing is permanently behind either, and `.wrap [id]` scroll-margin clears the strip.
+  The shell deliberately does **not** ask for `viewport-fit=cover`, so a phone keeps its home-indicator
+  strip outside the viewport and `bottom: 0` already lands above it — which is also why no
+  `env(safe-area-inset-*)` appears anywhere in the bar. Adding cover to buy a full-bleed nav would push
+  every overlay (drawer, sheet, modal, panel) under the notch, which is a worse trade for one band.
+  `.acct` flips to `bottom: calc(100% + 8px)` and opens upward, `max-height: min(58vh, 380px)`, because the
+  only direction the screen has left for it is up. `.cart-fab` is `display: none` here and the bookmark in
+  the nav is `display: none` above it — one door each, so no destination is ever walked through twice in one
+  tab order, and the count badge rides whichever one is showing. Controls take `height: 44px` and the disc
+  38px, which is a real box rather than a `::after` hit area, and at **≤360px** only the mark and the word
+  give anything (the disc keeps its size, because a thumb does not shrink with the screen). Measured: the
+  nav's bottom edge on the viewport's bottom edge and the strip's top edge on the viewport's top edge at
+  320, 390 and 504 with `0` page overflow at all three, and both bands still solid white with `#191d1c`
+  ink at night.
   The account panel is a **sibling** of the group, positioned by the bar rather than by the button that
   opens it, because a panel anchored to a control that has scrolled out of sight is a panel off-screen.
   Its `Lights` row (Day / Night, `aria-pressed`) repaints the page, the `theme-color` meta and the
   favicon without closing the panel — and the bar itself is the most visible thing that changes, because
   it flips to the other paper underneath the new mode.
-  Under the campaign banner, `boardFind()` in `js/views/parts.js` paints **the two switches that change
-  what the board is showing**: `Categories` first (it opens the department drawer, so it sits where the
-  drawer's words used to be in reading order), then `Filter`, both `icon-btn` at 48px on paper rather than
-  on glass, both `flex: none` and the row left-aligned instead of spanning it. There is **no search field
-  here**: the bar's `Search` switch and the modal it opens are the one way in, so the row is two buttons
-  and a lot of quiet. `setOpen()` resolves its toggle with `root.querySelector()` where `root` spans the
-  page container, not the bar, which is why a switch that moved out of `<header>` still opens its panel and
-  still closes the other three.
-  It renders on the front page
-  and on `/search`, which are the two pages whose listings the row changes; deliberately **not** on a
-  shop's own page, whose listings come from `getShop()` with no filter parameters, so a filter there
-  would promise something that does nothing. `Filter` carries a `.btn-count` badge with the number of
-  filters the page is honouring — on paper now, so it is the one place `--accent` is allowed as a fill
-  (`--on-accent` on it is 8.46:1). `/` opens the dialog and puts the caret in the field. A `?q=`
+  `headFind()` in `js/views/parts.js` paints **the two switches that change what the board is showing**, as
+  the `.head-find` group inside the bar: `Categories` first (it opens the department drawer, so it keeps the
+  first place in reading order), then `Filter`, both frameless `icon-btn` in the bar's own ink and both
+  `flex: none`, with the `--head-sep` hairline between them. There is **no search field here or under the
+  banner any more**: the bar's `Search` switch and the modal it opens are the one way in. `setOpen()`
+  resolves its toggle with `root.querySelector()` where `root` spans the page container rather than the
+  bar, so a switch opens its panel wherever it has been put — which is also why a switch must exist
+  **exactly once**: only the first node it finds gets `aria-expanded` written, so the pair is moved between
+  the bar and the phone's top strip with CSS rather than duplicated.
+  Because they are in the bar, they are now on **every** route, including a shop's own page and a listing,
+  whose listings come from `getShop()` and honour no filter parameters. That is paid for rather than
+  pretended away: `setParam()` sends a non-board page to `/search` the moment a filter is chosen, exactly as
+  tapping a location on Jiji does, so a switch on `/shop/…` is a door to the results rather than a control
+  that does nothing. `Filter` carries a `.btn-count` badge with the number of filters the page is honouring —
+  the one fill on the bar (`--on-accent` on the amber is 8.46:1, and the fill holds its own edge against
+  either paper). `/` opens the dialog and puts the caret in the field. A `?q=`
   in the address no longer opens it — a shared search link should show the results, not a box.
-  The bar is a constant height, and `--head-h` — which everything pinned beneath it clears itself by —
-  is written by a `ResizeObserver` rather than measured once.
+  Both bands are measured, not guessed, and `--head-h` — which everything pinned beneath the bar clears
+  itself by — is written by a `ResizeObserver` rather than measured once.
   The categories are an off-canvas panel on the left edge (`drawer()` in `js/views/parts.js`,
   opened by `show-drawer` on `<html>`), and outside the bar the brand mark is inline SVG coloured
   only by `--mark-fill` and `--mark-line`. Each department row carries a second, narrower door:
@@ -137,16 +163,15 @@ Two looks live in this folder, deliberately:
   account panel, then the sheet, then the drawer — handing focus back to the switch that opened it:
   - **`show-account`** paints `accountMenu()`, a two-column panel whose left column is the shop's own
     work — or, for a visitor, the two doors to a shop — beside a Help centre column, and whose foot is
-    one quiet line reading `region · English · ₦`: a summary of where you are, not a door. It is written
-    inside `.head-actions` so a keyboard reaches it in order, but
+    one quiet line reading `region · English · ₦`: a summary of where you are, not a door. It is the last
+    child of `.head-row`, right after the button that opens it, so a keyboard reaches it in order, but
     positioned by the bar and opened below it, on `--paper` rather than glass because it holds sentences.
     Only things this board really does are listed: there is no order to track and nothing to refund.
     Two rows that were pure duplication have been dropped: `Browse everything on the board` (the bar's
     Search switch already is that door) and `Your shortlist` (the round
     bookmark tab is on every page, including this one's own `/shortlist`). The filter sheet left the
     panel a while ago: a buyer who has just opened the account panel is thinking about their own
-    business, not about narrowing the board, so `Categories` and `Filter` sit together under the banner
-    instead.
+    business, not about narrowing the board, so `Categories` and `Filter` stay on the bar instead.
   - **`show-region`** slides `regionSheet()` in from the **left**, under the categories drawer's own
     edge: both of the panels you read a board with open on the same side, and the right edge stays
     clear for the account panel. It is the **filter sheet** now, and

@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=44';
-import { icon } from '../icons.js?v=44';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=44';
-import { isSaved, shortlistCount } from '../shortlist.js?v=44';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=45';
+import { icon } from '../icons.js?v=45';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=45';
+import { isSaved, shortlistCount } from '../shortlist.js?v=45';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -359,23 +359,25 @@ export function regionSheet() {
         </aside>`;
 }
 
-/* ---------- The board's own way in ---------- */
+/* ---------- The board's two switches, on the bar ---------- */
 
-/* The two switches that change what the board is showing, sitting on the page rather than on the bar:
-   the departments first, because picking one is how most people start, and the filter beside it because
-   narrowing is the same job done from the other end. Neither is worth a place next to the name — a bar
-   that carries a drawer, a funnel and a search switch is a bar with three things arguing with the word
-   it is made of. Search stayed on the bar as a switch that opens the centred modal, which is the one
-   thing a buyer wants from every page rather than from the front of the board.
+/* The two switches that change what the list holds, back on the bar where a buyer looks for them before
+   reading anything: the departments first, because picking one is how most people start, and the filter
+   beside it because narrowing is the same job done from the other end. A hairline divides the pair, so the
+   row reads as two separate switches rather than one long label. They wear the bar's ink like everything
+   else up there — quiet until you are on them, then amber — and the count of filters in force is the one
+   fill the bar carries.
 
    Both `aria-expanded` values start false and are written by the same [data-drawer-toggle] and
-   [data-region-toggle] switches the bar used, so a panel cannot disagree with the button that opens it. */
-export function boardFind() {
+   [data-region-toggle] switches the panels are keyed to, so a panel cannot disagree with the button that
+   opens it. Exactly one of each exists in the document: setOpen styles the first node it finds, so a
+   control is moved with CSS rather than duplicated. */
+export function headFind() {
     const params = new URLSearchParams(window.location.search);
     const filters = [params.get('state') || getRegion() || '', params.get('kind'), params.get('max'),
         params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''].filter(Boolean).length;
     return `
-        <div class="board-find">
+        <div class="head-find" role="group" aria-label="Ways to narrow the board">
             <button class="icon-btn drawer-btn" type="button" data-drawer-toggle
                     aria-expanded="false" aria-controls="market-drawer"
                     aria-label="Categories">${icon('drawer')}<span class="btn-label">Categories</span></button>

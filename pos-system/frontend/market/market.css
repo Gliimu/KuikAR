@@ -114,9 +114,12 @@
     /* ---- Measure ---- */
     --page-max: 1080px;
     /* The bar is wider than the board it sits above, and a row pinned beneath it has
-       to clear its height, so both live as tokens. */
+       to clear its height, so both live as tokens. --find-h is the same promise made to the
+       other end of the screen: on a phone the bar becomes a bottom nav and the two switches
+       pin to the top, so the page is held clear of that strip instead. main.js measures both. */
     --head-max: 1560px;
-    --head-h: 128px;
+    --head-h: 64px;
+    --find-h: 50px;
     --gut: 26px;
     --gut-narrow: 16px;
     --gap: 20px;
@@ -345,12 +348,11 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* ---------- Top bar ---------- */
 
-/* One row of controls on a sheet of glass, with the field behind its own switch: the row is the
-   bar's standing height, and asking for search grows the bar downward instead of replacing it. The
-   bar is wider than the board under it, and its height is measured rather than guessed so anything
-   that hangs beneath it still lands in the right place — including the account panel and the filter
-   sheet, which are anchored to whatever the bar measures at the moment they open. The blur is what
-   makes it glass rather than a white band — listings pass under it and come through as colour, not
+/* One row on a sheet of glass: the name, the two switches that change what the list holds, and at the far
+   end search, what you kept, and the account. The bar is wider than the board under it, and its height is
+   measured rather than guessed so anything that hangs beneath it still lands in the right place — the
+   account panel most of all, which is anchored to the bar rather than to the disc that opens it. The blur
+   is what makes it glass rather than a black band: listings pass under it and come through as colour, not
    as detail. */
 .topbar {
     position: sticky;
@@ -369,14 +371,14 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 /* Where blur is unavailable, glass is not: the bar goes solid instead of turning into a
    window with nothing behind it. --head-tint is that solid colour, and day is the mode that shows
    the difference — a near-black band you can read every control on, rather than a translucent one
-   with nothing in it. */
+   with nothing in it. A phone takes the same colour on purpose, for the reason two rules down. */
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
     .topbar { background: var(--head-tint); }
 }
 
-/* The name comes first, then the two things that are not about the board: search, which asks a question
-   of any page, and the account, which says who is asking. The departments and the filters — the two
-   switches that change what you are shown — live under the banner now, beside the listings they govern. */
+/* The name, then the two ways to narrow the board, then — pushed to the end of the row — the three ways
+   out. On a phone the row becomes the bottom nav and keeps only the last three: the switches leave it for
+   a strip of their own at the top of the screen. */
 .head-row {
     display: flex;
     align-items: center;
@@ -387,11 +389,41 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .search-btn { flex: none; }
 
-/* The ways into the board, then the account. On a wide screen they sit together at the end of the row;
-   on a phone they are the row, and a row narrower than they are runs sideways instead of dropping the
-   words off. The account panel belongs to no group: it is positioned by the bar rather than by the
-   button that opens it, because a panel that opened beside that button would land on top of the search
-   field when the button has scrolled out of sight. */
+/* The shortlist has two doors, and only one of them is ever open. On a wide screen the round tab that
+   follows you down the page carries it; on a phone the tab would be sitting behind the nav, so the nav
+   takes the bookmark instead. One node per door, and each hidden where the other is shown, because the
+   same link twice in one tab order is a keyboard user walking through the same destination twice. */
+.head-nav .saved-btn { display: none; }
+
+/* Departments first, then the filter, divided by a hairline: two switches doing one job, which is saying
+   what the board should be holding. They are bar controls, so they take the bar's ink and the bar's single
+   hover, and neither wears a frame — a bordered switch on a dark band reads as a chip, not as a way in.
+   The line is painted, not a border, and centred in the gap: a border on the item would sit against its
+   neighbour's own edge and read as a thick rule, and the first item would draw a line in front of the
+   group. */
+.head-find {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.head-find > * { position: relative; flex: none; }
+
+.head-find > * + *::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 7px;
+    bottom: 7px;
+    width: 1px;
+    background: var(--head-sep);
+}
+
+/* The ways out, at the end of the row: search asks a question of any page, the bookmark is what you have
+   kept, and the disc says who is asking. The account panel belongs to no group: it is positioned by the
+   bar rather than by the button that opens it, because a panel that opened beside that button would land
+   on top of the nav when the button has moved. */
 .head-nav {
     flex: none;
     display: flex;
@@ -400,34 +432,72 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     margin-left: auto;
 }
 
-/* On a phone the group is the row: it takes the room the brand leaves, runs sideways when it has used
-   it, and divides each control from the next with a hairline so the row reads as separate switches
-   rather than one long label. Nothing in it is hidden, and nothing in it shrinks to an icon. */
+/* A phone gets the whole bottom edge for the nav and the whole top edge for the switches. Both bands are
+   solid rather than glass: a nav you can see the board through is a nav you cannot read, and — the actual
+   constraint — a blurred ancestor is the box a fixed panel is measured against, so a bar that blurred
+   would pin the strip to itself at the bottom of the screen instead of to the top of the viewport.
+
+   The group's words go and its glyphs stay: four captions beside four icons is how a bottom nav reads as
+   furniture rather than as a sentence, and the `aria-label` and the tooltip say the same words to anyone
+   who needs them. The strip keeps both words, because "Categories" and "Filter" are the two things a
+   thumb is aimed at before it has read anything. */
 @media (max-width: 760px) {
-    .head-nav {
-        flex: 1 1 auto;
-        min-width: 0;
-        gap: 8px;
-        margin-left: 0;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+    .topbar {
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        max-width: none;
+        padding: 0 var(--gut);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: var(--head-tint);
+        border-bottom: 0;
+        border-top: 1px solid var(--head-line);
     }
 
-    .head-nav::-webkit-scrollbar { display: none; }
-    .head-nav > * { position: relative; flex: none; }
+    .head-row {
+        gap: 6px;
+        min-height: 56px;
+        padding: 0;
+    }
 
-    /* Painted, not a border, and centred in the 8px gap: a border on the item would sit against the
-       neighbour's own border and read as a thick edge, and the first item would draw a line in front of
-       the group. The bar keeps its word for the colour here rather than using the glass edge, because a
-       divider you cannot see divides nothing. */
+    /* The strip: pinned to the top, holding the full width, its two switches centred so they are equally
+       reachable from either thumb. Its own height is measured into --find-h, which is what the page is
+       pushed down by. */
+    .head-find {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        justify-content: center;
+        gap: 16px;
+        padding: 9px var(--gut);
+        background: var(--head-tint);
+        border-bottom: 1px solid var(--head-line);
+        color: var(--head-ink);
+    }
+
+    .head-nav { gap: 7px; margin-left: auto; }
+    .head-nav > * { position: relative; flex: none; height: 44px; }
+    .head-nav .saved-btn { display: inline-flex; }
+    .head-nav .btn-label { display: none; }
+    .head-nav .icon-btn { padding: 0 9px; }
+    .head-nav .icon-btn .mk-ico { width: 21px; height: 21px; }
+    /* A kept count rides the bookmark here the way it rides the tab further down the page on a desktop,
+       and the page you are standing on is marked in the bar's own amber rather than by moving anything. */
+    .head-nav .saved-btn .btn-count { margin-left: -1px; }
+    .head-nav [aria-current="page"] { color: var(--head-accent); }
+
+    /* The same hairline the desktop group lost, drawn between glyphs instead of between words: a bottom
+       nav with four marks and nothing between them reads as one control. */
     .head-nav > * + *::before {
         content: '';
         position: absolute;
         left: -5px;
-        top: 8px;
-        bottom: 8px;
+        top: 10px;
+        bottom: 10px;
         width: 1px;
         background: var(--head-sep);
     }
@@ -490,21 +560,24 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .avatar-btn[aria-expanded="true"] .avatar-disc { box-shadow: 0 0 0 2px var(--head-ink); }
 .avatar-btn[aria-expanded="true"] .avatar-caret { color: var(--head-accent); }
 
-/* The shop's own name, in one colour, at the size of a line of running text rather than
-   a masthead: the mark carries the brand, this only says whose board you are on. */
+/* The name of the place, stated rather than whispered: a serif at the size of a heading with the weight
+   to hold it, because on a board of other people's goods the only brand is the board's. It is the one
+   thing on the bar that does not answer a hover — it is not a control, it is the way home, and a word that
+   changes colour every time a mouse crosses it makes the whole row look pressable. */
 .brand {
     flex: none;
     display: inline-flex;
     align-items: center;
     gap: 9px;
+    color: var(--head-ink);
     font-family: var(--font-display);
-    font-size: var(--fs-17);
-    font-weight: 600;
+    font-size: var(--fs-20);
+    font-weight: 700;
     letter-spacing: 0.01em;
     line-height: 1;
 }
 
-.brand:hover { text-decoration: none; }
+.brand:hover { color: var(--head-ink); text-decoration: none; }
 
 /* Drawn in the page instead of loaded as a picture, so the tile and its line can take
    the two tokens the theme sets: a white tile with a black line by day, the same tile
@@ -625,8 +698,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 /* How many filters are set, on the switch that sets them. A buyer who came in from a shared link has
    to know the list is short before they read it, and the number has to be undoable from where they
-   are. It sits on paper now rather than on the bar, so it is the one place amber is allowed as a fill:
-   the near-black it carries is 8.46:1, which is more than the word beside it. */
+   are. It is the one fill on the bar, and it is the amber the bar is not allowed to use as ink: the
+   near-black it carries is 8.46:1 against the fill, and the fill itself is bright enough to hold its own
+   edge against black glass at day and against white at night. */
 .btn-count {
     display: inline-grid;
     place-items: center;
@@ -997,37 +1071,6 @@ select.input {
 }
 
 .carousel-dot.is-active { width: 20px; background: var(--accent); }
-
-/* ---------- The way in, under the banner ---------- */
-
-/* The two switches that change what the list holds, sitting where a buyer's eye has just come from. They
-   are painted on paper with the page's own tokens rather than on the bar's glass, because they belong to
-   the listings and not to the name of the place. Search stayed on the bar as the switch that opens the
-   centred modal — it is the one thing wanted from every page, while a department and a filter are what
-   this page is made of. Two buttons do not need the width of the band, so the row keeps to the left
-   rather than being stretched to match the picture above it. */
-.board-find {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 14px 0 4px;
-}
-
-/* Both wear the same frame — height enough for a thumb, one hairline, the quiet page ink — and both
-   answer the page's single hover: the border and the word deepen to the amber ink together. */
-.board-find .icon-btn {
-    flex: none;
-    height: 48px;
-    padding: 0 13px;
-    border: 1px solid var(--rule-2);
-    color: var(--ink-2);
-}
-
-.board-find .icon-btn:hover,
-.board-find .icon-btn[aria-expanded="true"] {
-    border-color: var(--accent-ink);
-    color: var(--accent-ink);
-}
 
 /* ---------- A shop's own header ---------- */
 
@@ -2456,12 +2499,38 @@ select.input {
     .carousel-nav { bottom: 13px; }
 }
 
+/* What the two bands cost the page. A fixed thing overlaps rather than pushes, so the board is held clear
+   of the strip at the top by the height it measures at, and the footer is held clear of the nav at the
+   bottom by the same. The round tab goes: the bookmark in the nav is the identical door, and a floating
+   disc behind a bottom bar is a button you cannot press. The account panel turns round and opens up from
+   the nav instead of down from a bar, which is the only direction the screen has left for it, and the disc
+   grows to what a thumb actually aims at. */
+@media (max-width: 760px) {
+    body {
+        padding-top: var(--find-h);
+        padding-bottom: var(--head-h);
+    }
+
+    .wrap [id] { scroll-margin-top: calc(var(--find-h) + 12px); }
+    .cart-fab { display: none; }
+    .avatar-disc { width: 38px; height: 38px; font-size: var(--fs-14); }
+
+    .acct {
+        top: auto;
+        bottom: calc(100% + 8px);
+        max-height: min(58vh, 380px);
+        transform: translateY(6px);
+    }
+
+    :root.show-account .acct { transform: none; }
+}
+
 /* What gives here is the space around the row: the field keeps a full line of its own inside the
    panel, the bar's glyph buttons tighten, and both side panels narrow so there is still board to see
    behind them. */
 @media (max-width: 620px) {
     .icon-btn { padding: 0 7px; }
-    .brand { gap: 8px; font-size: var(--fs-15); }
+    .brand { gap: 8px; font-size: var(--fs-17); }
     .mk-mark { width: 30px; height: 30px; }
     /* A panel wider than this on a 360px phone leaves no board to close it onto. */
     .drawer { width: min(300px, 86vw); }
@@ -2526,24 +2595,13 @@ select.input {
     .footer-links a { padding: 5px 0; }
 }
 
-/* Two controls and a name: the row is short enough that the words all fit at 390px, and the sideways
-   scroll only earns its keep on a 360px screen with a long shop name on the disc. What changes here is
-   the air inside the row and the size of the disc, which grows to what a thumb actually aims at. The
-   height has to be real rather than a hit area drawn outside the box, because the row is a scroll
-   container and clips anything that leaves it. */
-@media (max-width: 420px) {
-    .head-row { gap: 8px; }
-    .head-nav > * { height: 40px; }
-    .avatar-disc { width: 38px; height: 38px; font-size: var(--fs-14); }
-}
-
-/* The narrowest phone still in use, where the bar's own margins are worth more than the mark's. */
+/* The narrowest phone still in use: the mark and the name give a little, while the disc keeps the size the
+   phone band gave it, because a thumb does not get smaller with the screen. Both bands take the page's own
+   gutter here, so the strip and the nav read as two edges of one frame rather than two widths of
+   furniture. */
 @media (max-width: 360px) {
-    .topbar { padding-left: 10px; padding-right: 10px; }
-    .head-row { gap: 6px; }
-    .brand { gap: 6px; font-size: var(--fs-14); }
+    .brand { gap: 6px; font-size: var(--fs-15); }
     .mk-mark { width: 26px; height: 26px; }
-    .avatar-disc { width: 34px; height: 34px; }
 }
 
 /* ---------- Reduced motion ---------- */
