@@ -1,11 +1,11 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=46';
-import { getSidebar } from '../layouts/sidebar.js?v=46';
-import { getTopbar } from '../layouts/topbar.js?v=46';
-import { supabase } from '../config/supabaseClient.js?v=46';
-import { showModal } from '../utils/modal.js?v=46';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=46';
-import { getFooter } from '../layouts/footer.js?v=46';
+import { state, setOrganization } from '../state.js?v=47';
+import { getSidebar } from '../layouts/sidebar.js?v=47';
+import { getTopbar } from '../layouts/topbar.js?v=47';
+import { supabase } from '../config/supabaseClient.js?v=47';
+import { showModal } from '../utils/modal.js?v=47';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=47';
+import { getFooter } from '../layouts/footer.js?v=47';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -76,6 +76,7 @@ export async function renderSettings(container) {
                                 <option value="classic" ${brand.receiptDesign === 'classic' ? 'selected' : ''}>Receipt: Classic</option>
                                 <option value="minimal" ${brand.receiptDesign === 'minimal' ? 'selected' : ''}>Receipt: Minimal</option>
                             </select>
+                            <input type="text" id="brand-receipt-name" placeholder="Name printed on receipts" value="${esc(org?.receipt_name || '')}">
                             <input type="text" id="brand-address" placeholder="Address on receipts" value="${esc(brand.address)}">
                             <input type="text" id="brand-phone" placeholder="Phone on receipts" value="${esc(brand.phone)}">
                             <label style="display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 14px; grid-column: 1 / -1;">
@@ -86,6 +87,7 @@ export async function renderSettings(container) {
                             <div style="grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 15px;">
                                 <p style="color: var(--text-muted); font-size: 13px;">
                                     Add-ons and your monthly bill are on the <a href="#payments" style="color: var(--primary); font-weight: 600;">Usage</a> page.
+                                    Leave "Name printed on receipts" empty to print your business name instead.
                                 </p>
                             </div>
 
@@ -227,6 +229,7 @@ export async function renderSettings(container) {
                     button_color: document.getElementById('button-color').value,
                     layout: document.getElementById('brand-layout').value,
                     receipt_design: document.getElementById('brand-receipt').value,
+                    receipt_name: document.getElementById('brand-receipt-name').value.trim() || null,
                     address: document.getElementById('brand-address').value.trim() || null,
                     phone: document.getElementById('brand-phone').value.trim() || null
                 };
@@ -246,7 +249,7 @@ export async function renderSettings(container) {
                     .from('organizations')
                     .update(updates)
                     .eq('id', orgId)
-                    .select('name, app_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .select('name, app_name, receipt_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .single();
                 if (error) throw error;
 

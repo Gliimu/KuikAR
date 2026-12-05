@@ -1,26 +1,26 @@
 // router.js
-import { renderLogin } from './views/login.js?v=46';
-import { renderDashboard } from './views/dashboard.js?v=46';
-import { renderPos } from './views/pos.js?v=46';
-import { renderInventory } from './views/inventory.js?v=46';
-import { renderTeam } from './views/team.js?v=46';
-import { renderSettings } from './views/settings.js?v=46';
-import { renderPayments } from './views/payments.js?v=46';
-import { renderInfoPage } from './views/pages.js?v=46';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=46';
-import { renderSignup } from './views/signup.js?v=46';
-import { renderAdmin } from './views/admin.js?v=46';
-import { renderProfile } from './views/profile.js?v=46';
-import { renderPort } from './views/port.js?v=46';
-import { renderDeviceLogin } from './views/device.js?v=46';
-import { renderSetPassword } from './views/set-password.js?v=46';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=46';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=46';
-import { loadSignInProfile } from './utils/profile.js?v=46';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=46';
-import { supabase } from './config/supabaseClient.js?v=46';
-import { showModal } from './utils/modal.js?v=46';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=46';
+import { renderLogin } from './views/login.js?v=47';
+import { renderDashboard } from './views/dashboard.js?v=47';
+import { renderPos } from './views/pos.js?v=47';
+import { renderInventory } from './views/inventory.js?v=47';
+import { renderTeam } from './views/team.js?v=47';
+import { renderSettings } from './views/settings.js?v=47';
+import { renderPayments } from './views/payments.js?v=47';
+import { renderInfoPage } from './views/pages.js?v=47';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=47';
+import { renderSignup } from './views/signup.js?v=47';
+import { renderAdmin } from './views/admin.js?v=47';
+import { renderProfile } from './views/profile.js?v=47';
+import { renderPort } from './views/port.js?v=47';
+import { renderDeviceLogin } from './views/device.js?v=47';
+import { renderSetPassword } from './views/set-password.js?v=47';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=47';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=47';
+import { loadSignInProfile } from './utils/profile.js?v=47';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=47';
+import { supabase } from './config/supabaseClient.js?v=47';
+import { showModal } from './utils/modal.js?v=47';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=47';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -260,7 +260,7 @@ async function router() {
             jobs.push((async () => {
                 const { data: org } = await supabase
                     .from('organizations')
-                    .select('name, app_name, slug, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .select('name, app_name, receipt_name, slug, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .eq('id', state.organizationId)
                     .single();
                 setOrganization(org);

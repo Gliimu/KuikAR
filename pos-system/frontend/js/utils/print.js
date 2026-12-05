@@ -1,15 +1,16 @@
 // print.js
-import { state } from '../state.js?v=46';
-import { brandingOf } from '../utils/theme.js?v=46';
+import { state } from '../state.js?v=47';
+import { brandingOf } from '../utils/theme.js?v=47';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function printReceipt(cart, total, attendantName, modeOfPayment, paymentNote) {
     const date = new Date().toLocaleString();
-    const brand = brandingOf(state.organization);
     // The slip is the customer's proof of who they bought from, so it leads with the
-    // business name from Settings rather than the shorter app name shown in the app.
-    const businessName = state.organization?.name || brand.appName;
+    // name the manager chose for printing — or the business name when they have not
+    // chosen one — rather than the shorter app name shown in the app.
+    const brand = brandingOf(state.organization);
+    const printedName = brand.receiptName;
 
     let itemsHTML = '';
     cart.forEach(item => {
@@ -23,8 +24,8 @@ export function printReceipt(cart, total, attendantName, modeOfPayment, paymentN
 
     const headerHTML = `
         <div class="receipt-header">
-            <img src="${esc(brand.logoUrl)}" alt="${esc(businessName)}">
-            <h2 style="margin: 0; font-size: 18px;">${esc(businessName)}</h2>
+            <img src="${esc(brand.logoUrl)}" alt="${esc(printedName)}">
+            <h2 style="margin: 0; font-size: 18px;">${esc(printedName)}</h2>
             ${brand.address ? `<p style="margin: 2px 0;">${esc(brand.address)}</p>` : ''}
             ${brand.phone ? `<p style="margin: 2px 0;">Tel: ${esc(brand.phone)}</p>` : ''}
             <p style="margin: 5px 0 0 0;">${date}</p>

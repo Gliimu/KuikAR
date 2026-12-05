@@ -22,6 +22,9 @@ export function brandingOf(org) {
     return {
         name: o.name || codeName,
         appName: o.app_name || o.name || codeName,
+        // What goes across the top of a printed slip. A business can say so on
+        // Settings without changing the name its team signs in with.
+        receiptName: o.receipt_name || o.name || o.app_name || codeName,
         logoUrl: o.logo_url || DEFAULT_LOGO,
         primaryColor: o.primary_color || '#0E5D52',
         buttonColor: o.button_color || '#0E5D52',

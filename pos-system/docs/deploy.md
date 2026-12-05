@@ -303,14 +303,18 @@ Two consequences worth knowing before this is touched:
   `sales` directly, so a person determined to skip the dialog still could. What the check stops is
   the ordinary thing: a till left unlocked, or a sale rung up under a colleague's name.
 
-`js/utils/print.js` leads the receipt with **`organizations.name`** — the *Business name* field a
-manager sets on Settings — and falls back to `app_name` only when no business name exists. It is
-deliberately *not* `brandingOf().appName`, which prefers the shorter in-app name the same page also
-offers; the slip is the customer's proof of who they bought from, so it carries the trading name and
-its address and phone, while the tab title and sidebar keep `app_name`. Note that both copies print
-the same header, and that the attendant's name is typed on the Profile page by that member: every
-value interpolated into the receipt goes through `esc()`, `attendant_name` and the item names
-included, because that markup is injected straight into `#print-area` and then handed to the printer.
+The name across the top of the slip is its own setting. `js/utils/theme.js` resolves
+`brandingOf().receiptName` as **`receipt_name` → `name` → `app_name`**, and `js/utils/print.js` prints
+that in both copies; the tab title and sidebar keep `app_name`, and sign-in and the bills keep
+`name`. Managers type it on Settings → Branding → *Name printed on receipts*, beside the address and
+phone that already belong to the receipt, and leaving it empty means "print my business name" — which
+is what every business did before the column existed, so nothing has to be backfilled.
+`receipt_name` arrives with `migrations/018_receipt_name.sql`, and it was added to the 013 branding
+guard so a staff admin still cannot change it. Until that migration is applied the column is simply
+absent and every receipt prints the business name. Note that the attendant's name is typed on the
+Profile page by that member: every value interpolated into the receipt goes through `esc()`,
+`attendant_name` and the item names included, because that markup is injected straight into
+`#print-area` and then handed to the printer.
 
 One command, from the **repository root** (config: `wrangler.jsonc`, assets:
 `pos-system/frontend/`):
