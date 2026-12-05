@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Local preview: node tools/serve.mjs [--shop|--landing] [port]  →  http://127.0.0.1:4173
+/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing] [port]  →  http://127.0.0.1:4173
    Dev only. Mirrors worker.js closely enough to catch the two things that are
    invisible when opening files in a browser: a wrong Content-Type on a module,
    and a path that the Worker would have sent to a shell instead of a file. */
@@ -12,6 +12,7 @@ const ROOT = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend'
 const args = process.argv.slice(2);
 const SHELLS = {
     '--shop': '/market/home.html',
+    '--jobs': '/jobs/home.html',
     '--landing': '/landing/home.html'
 };
 const shell = SHELLS[args.find((arg) => arg in SHELLS) || ''] || '/index.html';

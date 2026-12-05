@@ -1,0 +1,307 @@
+/* jobs.css — the KuikAR job board at jobs.kuikar.com.
+
+   This file does not restyle the board. market.css is loaded first and brings the whole system with it:
+   the tokens, the glass bar and its five overlays, the pills, the notices, the forms, the empty and
+   loading states, the footer, and the way the bar drops to the bottom of a phone. None of that is
+   duplicated here. What is written below is only what a vacancy has that a product does not: a line
+   instead of a tile, a pay figure at the end of that line, and a front page that opens with an
+   argument rather than a banner.
+
+   Two rules from the marketplace are kept exactly. Nothing is given a shadow or a gradient. No colour
+   appears that is not carrying a meaning — so the amber stays on assurance and on the thing you are
+   hovering, and a deadline is set in ink rather than in red. */
+
+/* ---------- The bar: which of the two boards this is ---------- */
+
+/* The wordmark is the marketplace's, unchanged, because it is the same brand. This tag is the only
+   addition, and it is the one part of the bar that answers nothing: a reader must be able to tell the
+   name of the company from the name of the board, and only the name is a link's worth of colour. */
+.head-tag {
+    padding: 1px 5px;
+    border: 1px solid var(--head-line);
+    border-radius: var(--r-sm);
+    color: var(--head-ink-2);
+    font-family: var(--font-ui);
+    font-size: var(--fs-11);
+    font-weight: 600;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+/* ---------- The front page ---------- */
+
+/* The marketplace opens on printed campaign art; this board opens on a sentence, because there is no
+   honest photograph of a job and a stranger's face would be a claim. */
+.jobs-hero {
+    padding: 30px clamp(20px, 4vw, 40px);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-2);
+    background: var(--paper-2);
+}
+
+.jobs-kicker {
+    margin: 0 0 10px;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 600;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+.jobs-hero h1 {
+    max-width: 22ch;
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 5vw, var(--fs-34));
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.01em;
+}
+
+.jobs-lede {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--fs-15);
+    line-height: 1.65;
+}
+
+.jobs-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.jobs-facts {
+    display: flex;
+    gap: 8px 22px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 20px 0 0;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--rule);
+    list-style: none;
+}
+
+.jobs-facts li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink-2);
+    font-size: var(--fs-13);
+}
+
+.jobs-facts .mk-ico { width: 15px; height: 15px; color: var(--accent-ink); flex: none; }
+.jobs-facts a { color: inherit; }
+
+/* The fields, offered as a row under the newest vacancies rather than only inside the drawer, so a
+   keyboard and a mouse both reach them without opening a panel. */
+.field-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+.field-chips .pill { text-transform: none; letter-spacing: 0; font-size: var(--fs-13); font-weight: 500; }
+
+/* ---------- A vacancy, as a line ---------- */
+
+/* A product is scanned by picture, so the board gives it a tile. A vacancy is decided by two numbers —
+   what it is and what it pays — so it gets a row with those at either end, and the whole row is the
+   link. The hairlines do the separating: no card per job, because forty cards a page is forty frames
+   nobody reads. */
+.jp-list {
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--rule);
+}
+
+.jp-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 2px;
+    border-bottom: 1px solid var(--rule);
+}
+
+/* The bookmark disc is absolutely placed by market.css, so the row keeps its own right edge clear of
+   it rather than letting a long title run underneath a control. */
+.jp-row:has(> .save-btn) { padding-right: 48px; }
+
+.jp-hit {
+    flex: 1 1 300px;
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.jp-head {
+    display: flex;
+    gap: 6px 18px;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.jp-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-17);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink);
+    transition: color var(--t);
+}
+
+/* The money is the second thing a reader looks for, so it is set like the marketplace sets a price:
+   the serif, the same weight, and no colour it did not already have. */
+.jp-pay {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-15);
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    transition: color var(--t);
+}
+
+.jp-company,
+.jp-meta {
+    margin: 0;
+    font-size: var(--fs-13);
+    color: var(--ink-2);
+}
+
+.jp-meta { font-size: var(--fs-12); color: var(--ink-3); }
+
+/* One hover rule, the house's: what you are reading turns, the frame and the quiet lines stay. */
+.jp-row:hover .jp-title,
+.jp-row:hover .jp-pay { color: var(--accent-ink); }
+
+/* A row's facts are not the uppercase labels of a marketplace flag, so they are let back to sentence
+   case: "Full-time" and "Remote" are answers, not statuses. */
+.jp-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 1px 0 0;
+}
+
+.jp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: var(--fs-12);
+    font-weight: 500;
+}
+
+.jp-chip .mk-ico { width: 12px; height: 12px; color: var(--ink-3); }
+
+/* The last week before a closing date is the one fact on the row a reader acts on, so it is set
+   stronger rather than coloured: a deadline is not a problem, and the only red on this board is a
+   warning. */
+.jp-chip.is-soon {
+    border-color: var(--rule-2);
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.jp-chip.is-soon .mk-ico { color: var(--ink-2); }
+
+.jp-body { flex: 1 1 300px; min-width: 0; display: grid; gap: 4px; }
+.jp-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* Kept on the device but no longer on the board: the row stays so the list still explains itself, and
+   it is the one row that is not a link. */
+.jp-row.is-gone {
+    border-bottom-color: var(--rule);
+    color: var(--ink-3);
+}
+
+.jp-row.is-gone .jp-title { font-size: var(--fs-15); color: var(--ink-2); }
+.jp-row.is-gone .jp-meta { line-height: 1.6; }
+
+/* ---------- Loading ---------- */
+
+/* The marketplace's skeleton is a tile; a vacancy line is two rows of text, so this is the same
+   breathing bar cut to the height it will grow into. */
+.jp-row.is-loading {
+    display: grid;
+    gap: 9px;
+    padding: 18px 2px;
+}
+
+/* The bars are empty inline elements, so they need a width of their own or they collapse. */
+.jp-row.is-loading .skeleton { display: block; height: 15px; border-radius: var(--r-sm); }
+.jp-row.is-loading .sk-title { width: min(58%, 340px); }
+.jp-row.is-loading .sk-sub { width: min(32%, 190px); height: 12px; }
+
+/* ---------- One vacancy ---------- */
+
+.crumb {
+    margin: 0 0 8px;
+    color: var(--ink-3);
+    font-size: var(--fs-12);
+    letter-spacing: 0.02em;
+}
+
+.crumb a { color: inherit; }
+.crumb a:hover { color: var(--accent-ink); }
+
+/* The pay on a vacancy page is the headline of the right-hand column, so it takes the size the
+   marketplace gives a price on a product page and nothing more. */
+.pay-line {
+    margin: 2px 0 4px;
+    font-family: var(--font-display);
+    font-size: var(--fs-26);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+}
+
+.pay-alt { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 4px; }
+.pay-alt .mk-ico { width: 14px; height: 14px; color: var(--accent-ink); flex: none; margin-top: 2px; }
+
+.posting-body { margin-top: 18px; }
+.posting-body h3 { margin: 22px 0 6px; font-size: var(--fs-17); }
+.posting-body p { margin: 0 0 12px; font-size: var(--fs-14); line-height: 1.7; }
+.posting-body p:last-child { margin-bottom: 0; }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 760px) {
+    /* The bar is a bottom nav at this width and the page is read one thumb-width at a time, so the
+       pay stops sitting opposite the title and drops under it: two columns of a row would otherwise
+       break the figure across a line. */
+    .jp-head { display: grid; gap: 2px; }
+    .jp-pay { font-size: var(--fs-17); }
+    .jobs-hero { padding: 22px 18px; }
+    .jobs-facts { gap: 10px; }
+    .pay-line { font-size: var(--fs-20); }
+}
+
+@media (max-width: 460px) {
+    .jp-row { padding-right: 2px; }
+    /* The disc moves into the flow rather than shrinking: a thumb is the same size at every width, and
+       a 44px line-height target is what the marketplace settled on for the same reason. */
+    .jp-row:has(> .save-btn) { flex-wrap: wrap; }
+    .jp-row .save-btn { position: static; width: 34px; height: 34px; }
+    .field-chips { gap: 6px; }
+}
+
+@media (max-width: 360px) {
+    /* The narrowest phone the bar is measured against. The tag is the one thing on it that a reader
+       can do without: the address, the title and the hero all say which board this is. */
+    .head-tag { display: none; }
+}

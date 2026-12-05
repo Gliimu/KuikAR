@@ -2476,6 +2476,675 @@ app.get('/api/admin/market/stats', async (req, res) => {
   });
 });
 
+// =========================================
+// JOB BOARD (jobs.kuikar.com)
+// =========================================
+
+// Company accounts live in their own namespace for the same reason vendor
+// accounts do: a company login must never be typed into the business app's
+// sign-in and land somewhere it should not be.
+const EMPLOYER_EMAIL_DOMAIN = '@jobs.kuikar.com';
+
+const jobRegisterAttempts = new Map();
+const jobCompanyAttempts = new Map();
+const jobApplyAttempts = new Map();
+const jobViewAttempts = new Map();
+const jobReportAttempts = new Map();
+
+async function uniqueCompanySlug(base) {
+  let slug = base;
+  let suffix = 1;
+  while (true) {
+    const { data: taken } = await supabaseAdmin
+      .from('job_employers')
+      .select('id')
+      .eq('company_slug', slug)
+      .maybeSingle();
+    if (!taken) return slug;
+    suffix += 1;
+    slug = `${base}-${suffix}`;
+  }
+}
+
+// An employer signs in with company name + username + password, so the company's
+// slug is part of its login identity and is never shown as "taken" on its own.
+app.post('/api/jobs/resolve-company', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(jobCompanyAttempts, ip, 10 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'Too many lookups. Try again in a few minutes.' });
+  }
+
+  const given = String(req.body?.company || '').trim().toLowerCase();
+  if (!given) return res.status(400).json({ error: 'Type your company name' });
+
+  const bySlug = given.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  const { data: bySlugRow } = await supabaseAdmin
+    .from('job_employers')
+    .select('company_slug, company_name')
+    .eq('company_slug', bySlug)
+    .maybeSingle();
+
+  let found = bySlugRow;
+  if (!found) {
+    const { data: rows } = await supabaseAdmin
+      .from('job_employers')
+      .select('company_slug, company_name')
+      .ilike('company_name', given)
+      .limit(1);
+    found = rows?.[0] || null;
+  }
+
+  if (!found) return res.status(404).json({ error: 'No company by that name' });
+  res.json({ namespace: found.company_slug, company_name: found.company_name });
+});
+
+// Opening a company. The account exists straight away, but nothing the employer
+// posts reaches the board until a platform admin approves them.
+app.post('/api/jobs/register', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(jobRegisterAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'Too many applications from this address. Try again later.' });
+  }
+
+  const { company_name, contact_name, phone, email, website, state, city, industry, about } = req.body || {};
+  const username = String(req.body?.username || '').toLowerCase().replace(/\s+/g, '');
+  const password = String(req.body?.password || '');
+
+  if (req.body?.company_website_extra) {
+    return res.json({ message: 'Application received', username, company_name });
+  }
+
+  if (!company_name || !contact_name || !phone || !state || !username || !password) {
+    return res.status(400).json({ error: 'Company name, your name, phone, state, username and password are all needed' });
+  }
+  if (String(company_name).trim().length < 2) {
+    return res.status(400).json({ error: 'That company name is too short' });
+  }
+  if (!/^[0-9+()\s-]{7,24}$/.test(String(phone).trim())) {
+    return res.status(400).json({ error: 'That phone number does not look right' });
+  }
+  if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+    return res.status(400).json({ error: 'Username can only use letters, numbers, dots, dashes and underscores' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email))) {
+    return res.status(400).json({ error: 'That email address does not look right' });
+  }
+  if (website && !/^https?:\/\/.{3,}$/i.test(String(website).trim())) {
+    return res.status(400).json({ error: 'A website needs to start with http:// or https://' });
+  }
+
+  let createdUserId = null;
+  try {
+    const baseSlug = String(company_name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'company';
+    const slug = await uniqueCompanySlug(baseSlug);
+
+    const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
+      email: `${slug}.${username}${EMPLOYER_EMAIL_DOMAIN}`,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: contact_name, company_name, job_employer: true }
+    });
+    if (userError) throw userError;
+    createdUserId = created.user.id;
+
+    const { error: rowError } = await supabaseAdmin
+      .from('job_employers')
+      .insert({
+        user_id: createdUserId,
+        company_slug: slug,
+        username,
+        company_name: String(company_name).trim(),
+        contact_name: String(contact_name).trim(),
+        phone: String(phone).trim(),
+        email: email ? String(email).trim() : null,
+        website: website ? String(website).trim().slice(0, 200) : null,
+        city: city ? String(city).trim() : null,
+        state: String(state).trim(),
+        industry: industry ? String(industry).trim() : null,
+        about: String(about || '').trim().slice(0, 1500),
+        status: 'pending'
+      });
+    if (rowError) throw rowError;
+
+    res.json({
+      message: 'Application received. We review companies during working hours.',
+      company_name: String(company_name).trim(),
+      username,
+      company_slug: slug
+    });
+  } catch (error) {
+    if (createdUserId) {
+      try { await supabaseAdmin.auth.admin.deleteUser(createdUserId); } catch (e) { /* ignore cleanup errors */ }
+    }
+    console.error('Job board register error:', error);
+    const taken = /already registered|already exists|duplicate/i.test(error.message || '');
+    if (taken) return res.status(400).json({ error: 'That username is already used by this company. Pick another, or sign in.' });
+    res.status(500).json({ error: 'That application could not be sent. Try again.' });
+  }
+});
+
+// The one thing a stranger may write to the job tables: an application. It comes
+// through here so a bot cannot invent an employer_id, so it is rate limited per
+// address, and so the honeypot has somewhere to be checked. The cv_link is a URL
+// the candidate hosts elsewhere — Kuikar stores no file and opens none.
+app.post('/api/jobs/apply', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(jobApplyAttempts, ip, 60 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'You have sent several applications already. Try again later.' });
+  }
+
+  const { posting_id, name, contact, cv_link, note } = req.body || {};
+  if (req.body?.company_website) return res.json({ message: 'Sent' });
+
+  const applicantName = String(name || '').trim();
+  const applicantContact = String(contact || '').trim();
+  const message = String(note || '').trim();
+  // Most people paste a link without the scheme. Adding it is kinder than
+  // rejecting it, and it keeps what lands in the column a real URL.
+  let cv = String(cv_link || '').trim();
+  if (cv && !/^https?:\/\//i.test(cv)) cv = `https://${cv}`;
+
+  if (!isUuid(posting_id)) return res.status(400).json({ error: 'That vacancy reference is not right' });
+  if (!applicantName || applicantName.length > 80) return res.status(400).json({ error: 'Leave your name' });
+  if (applicantContact.length < 3 || applicantContact.length > 120) {
+    return res.status(400).json({ error: 'Leave a phone number or email the company can answer' });
+  }
+  if (cv && !/^https?:\/\/[^\s]{4,}$/i.test(cv)) {
+    return res.status(400).json({ error: 'That résumé link does not look like a web address' });
+  }
+  if (cv && cv.length > 300) return res.status(400).json({ error: 'That résumé link is too long' });
+  if (message.length > 2000) return res.status(400).json({ error: 'That message is too long' });
+
+  const { data: posting } = await supabaseAdmin
+    .from('job_postings')
+    .select('id, title, status, employer_id, job_employers ( company_name, status )')
+    .eq('id', posting_id)
+    .maybeSingle();
+
+  if (!posting || posting.status !== 'live') {
+    return res.status(404).json({ error: 'That vacancy is no longer on the board' });
+  }
+  if (posting.job_employers?.status !== 'approved') {
+    return res.status(404).json({ error: 'That company is not hiring right now' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('job_applications')
+    .insert({
+      posting_id: posting.id,
+      employer_id: posting.employer_id,
+      applicant_name: applicantName,
+      applicant_contact: applicantContact,
+      cv_link: cv || null,
+      note: message
+    });
+  if (error) {
+    console.error('Job board application error:', error);
+    return res.status(500).json({ error: 'Your application was not sent. Try again.' });
+  }
+
+  res.json({ message: 'Sent', company_name: posting.job_employers.company_name, posting_title: posting.title });
+});
+
+app.post('/api/jobs/view', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(jobViewAttempts, ip, 10 * 60 * 1000, 120)) return res.json({ ok: true });
+
+  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Bad vacancy id' });
+
+  const { data: posting } = await supabaseAdmin
+    .from('job_postings')
+    .select('id, views')
+    .eq('id', req.body.id)
+    .eq('status', 'live')
+    .maybeSingle();
+  if (!posting) return res.json({ ok: true });
+
+  await supabaseAdmin
+    .from('job_postings')
+    .update({ views: (posting.views || 0) + 1 })
+    .eq('id', posting.id);
+
+  res.json({ ok: true });
+});
+
+// Someone telling us a company or a vacancy is wrong. `fee` is why this queue
+// matters most on a job board: an opening that asks for money before an interview
+// is the standard scam here, and a report about it should reach a person rather
+// than an inbox nobody reads.
+app.post('/api/jobs/report', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(jobReportAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'You have sent several reports already. Try again later.' });
+  }
+
+  if (req.body?.company_website) return res.json({ message: 'Thank you' });
+
+  const reasons = ['fake', 'fee', 'dead', 'offensive', 'prohibited', 'other'];
+  const reason = String(req.body?.reason || '');
+  const note = String(req.body?.note || '').trim();
+  const name = String(req.body?.name || '').trim();
+  const contact = String(req.body?.contact || '').trim();
+  const postingId = req.body?.posting_id;
+
+  if (!reasons.includes(reason)) return res.status(400).json({ error: 'Pick what is wrong' });
+  if (postingId && !isUuid(postingId)) return res.status(400).json({ error: 'That vacancy reference is not right' });
+  if (note.length > 1000) return res.status(400).json({ error: 'That description is too long' });
+  if (contact && (contact.length < 3 || contact.length > 120)) {
+    return res.status(400).json({ error: 'That contact is too long to be a phone number or email' });
+  }
+
+  // The report is filed against a company, so the company comes from the row and
+  // never from the caller. A report about something that does not exist is
+  // dropped with a plain 404, which is what a bot deserves and a stale link needs.
+  let employerId = null;
+  let companyName = null;
+  if (postingId) {
+    const { data: posting } = await supabaseAdmin
+      .from('job_postings')
+      .select('id, employer_id, job_employers ( company_name )')
+      .eq('id', postingId)
+      .maybeSingle();
+    if (!posting) return res.status(404).json({ error: 'That vacancy is not on the board' });
+    employerId = posting.employer_id;
+    companyName = posting.job_employers?.company_name || null;
+  } else {
+    const company = String(req.body?.company || '').trim().toLowerCase();
+    if (!company) return res.status(400).json({ error: 'Say which company you mean' });
+    const { data: employer } = await supabaseAdmin
+      .from('job_employers')
+      .select('id, company_name')
+      .eq('company_slug', company.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, ''))
+      .maybeSingle();
+    if (!employer) return res.status(404).json({ error: 'No company by that name' });
+    employerId = employer.id;
+    companyName = employer.company_name;
+  }
+
+  const { error } = await supabaseAdmin
+    .from('job_reports')
+    .insert({
+      employer_id: employerId,
+      posting_id: postingId || null,
+      reason,
+      note,
+      reporter_name: name.slice(0, 80) || null,
+      reporter_contact: contact.slice(0, 120) || null,
+      reporter_ip: ip || null
+    });
+  if (error) {
+    console.error('Job board report error:', error);
+    return res.status(500).json({ error: 'Your report was not sent. Try again.' });
+  }
+
+  res.json({ message: 'Thank you. Someone reads every report.', company_name: companyName });
+});
+
+// ---------- Job board moderation, from the platform console ----------
+
+async function logJobModeration(caller, action, targetTable, targetId, detail) {
+  const { error } = await supabaseAdmin
+    .from('job_moderation_log')
+    .insert({
+      actor: caller.user.id,
+      actor_email: caller.user.email || null,
+      action,
+      target_table: targetTable,
+      target_id: String(targetId),
+      detail: String(detail || '').slice(0, 500)
+    });
+  if (error) console.error('Job board moderation log error:', error);
+}
+
+app.get('/api/admin/jobs/companies', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = ['pending', 'approved', 'rejected', 'suspended'].includes(req.query.status)
+    ? req.query.status
+    : null;
+
+  let query = supabaseAdmin
+    .from('job_employers')
+    .select('id, company_slug, company_name, username, contact_name, phone, email, website, city, state, industry, about, logo_url, status, is_demo, review_note, created_at');
+  if (status) query = query.eq('status', status);
+  const { data: companies, error } = await query.order('created_at', { ascending: false }).limit(300);
+  if (error) return res.status(500).json({ error: error.message });
+
+  const { data: postings } = await supabaseAdmin
+    .from('job_postings')
+    .select('employer_id, status');
+  const { data: applications } = await supabaseAdmin
+    .from('job_applications')
+    .select('employer_id, status');
+  const { data: reports } = await supabaseAdmin
+    .from('job_reports')
+    .select('employer_id, status');
+
+  const tally = (rows, key, filter) => (rows || []).reduce((acc, row) => {
+    if (filter && !filter(row)) return acc;
+    acc[row[key]] = (acc[row[key]] || 0) + 1;
+    return acc;
+  }, {});
+
+  const live = tally(postings, 'employer_id', row => row.status === 'live');
+  const unread = tally(applications, 'employer_id', row => row.status === 'new');
+  const reported = tally(reports, 'employer_id', row => row.status === 'open');
+
+  res.json({
+    companies: (companies || []).map(company => ({
+      ...company,
+      live_postings: live[company.id] || 0,
+      new_applications: unread[company.id] || 0,
+      open_reports: reported[company.id] || 0
+    }))
+  });
+});
+
+app.post('/api/admin/jobs/companies/:id/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = String(req.body?.status || '');
+  if (!['approved', 'rejected', 'suspended', 'pending'].includes(status)) {
+    return res.status(400).json({ error: 'That company status is not one we know' });
+  }
+
+  const { data: before } = await supabaseAdmin
+    .from('job_employers')
+    .select('id, company_name, company_slug, status')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!before) return res.status(404).json({ error: 'No company by that id' });
+
+  const { error } = await supabaseAdmin
+    .from('job_employers')
+    .update({
+      status,
+      review_note: String(req.body?.note || '').slice(0, 500),
+      reviewed_by: caller.user.id,
+      reviewed_at: new Date().toISOString()
+    })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  // A company that closes takes its vacancies with it: nobody should be able to
+  // apply to a firm that is no longer allowed on the board.
+  let closed = 0;
+  if (status !== 'approved') {
+    const { data: removed } = await supabaseAdmin
+      .from('job_postings')
+      .update({ status: 'removed' })
+      .eq('employer_id', req.params.id)
+      .eq('status', 'live')
+      .select('id');
+    closed = (removed || []).length;
+  }
+
+  await logJobModeration(caller, `company.${status}`, 'employer', req.params.id,
+    `${before.company_name} (${before.company_slug}): ${before.status} to ${status}`
+    + (closed ? `, ${closed} posting${closed === 1 ? '' : 's'} taken down with it` : '')
+    + (req.body?.note ? ` — ${String(req.body.note).slice(0, 300)}` : ''));
+
+  res.json({ message: `Company marked ${status}` });
+});
+
+app.get('/api/admin/jobs/postings', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = ['live', 'closed', 'removed'].includes(req.query.status) ? req.query.status : null;
+  const term = String(req.query.q || '').replace(/[,%()]/g, ' ').trim();
+
+  let query = supabaseAdmin
+    .from('job_postings')
+    .select('id, title, description, employment_type, work_mode, experience_years, salary, salary_type, salary_period, openings, city, state, closes_at, status, views, created_at, job_employers ( id, company_name, company_slug, status, is_demo ), job_categories ( slug, name )');
+  if (status) query = query.eq('status', status);
+  if (term) query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
+
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ postings: data || [] });
+});
+
+app.post('/api/admin/jobs/postings/:id/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = String(req.body?.status || '');
+  if (!['live', 'removed'].includes(status)) {
+    return res.status(400).json({ error: 'Only live or taken down' });
+  }
+  const reason = String(req.body?.note || '').trim().slice(0, 500);
+  if (status === 'removed' && !reason) {
+    return res.status(400).json({ error: 'Say why before taking a vacancy down' });
+  }
+
+  const { data: before } = await supabaseAdmin
+    .from('job_postings')
+    .select('id, title, status, job_employers ( company_name )')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!before) return res.status(404).json({ error: 'No vacancy by that id' });
+
+  const { error } = await supabaseAdmin
+    .from('job_postings')
+    .update({ status })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  await logJobModeration(caller, `posting.${status}`, 'posting', req.params.id,
+    `"${before.title}" at ${before.job_employers?.company_name || 'a company'}: ${before.status} to ${status}${reason ? ` — ${reason}` : ''}`);
+
+  res.json({ message: status === 'live' ? 'Vacancy put back' : 'Vacancy taken down' });
+});
+
+app.get('/api/admin/jobs/reports', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = ['open', 'actioned', 'dismissed'].includes(req.query.status) ? req.query.status : null;
+
+  let query = supabaseAdmin
+    .from('job_reports')
+    .select(`
+      id, reason, note, status, resolution, reporter_name, reporter_contact, created_at,
+      resolved_at, posting_id, employer_id,
+      job_employers ( company_name, company_slug, status, is_demo ),
+      job_postings ( id, title, status, salary, salary_type, salary_period )
+    `);
+  if (status) query = query.eq('status', status);
+
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ reports: data || [] });
+});
+
+app.post('/api/admin/jobs/reports/:id/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = String(req.body?.status || '');
+  if (!['actioned', 'dismissed', 'open'].includes(status)) {
+    return res.status(400).json({ error: 'That report status is not one we know' });
+  }
+  const resolution = String(req.body?.resolution || '').trim().slice(0, 1000);
+  if (status !== 'open' && !resolution) {
+    return res.status(400).json({ error: 'Write what you decided, so the next person does not redo it' });
+  }
+
+  const { data: report } = await supabaseAdmin
+    .from('job_reports')
+    .select('id, reason, note, status, posting_id, employer_id, job_employers ( company_name )')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!report) return res.status(404).json({ error: 'No report by that id' });
+
+  const { error } = await supabaseAdmin
+    .from('job_reports')
+    .update({
+      status,
+      resolution,
+      resolved_by: caller.user.id,
+      resolved_at: new Date().toISOString()
+    })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  let takenDown = 0;
+  if (req.body?.remove_posting && report.posting_id && status === 'actioned') {
+    const { error: downError } = await supabaseAdmin
+      .from('job_postings')
+      .update({ status: 'removed' })
+      .eq('id', report.posting_id)
+      .eq('status', 'live');
+    if (downError) console.error('Job board report takedown error:', downError);
+    else {
+      takenDown = 1;
+      await logJobModeration(caller, 'posting.removed', 'posting', report.posting_id,
+        `taken down from report ${report.id} (${report.reason}) — ${resolution}`);
+    }
+  }
+
+  await logJobModeration(caller, `report.${status}`, 'report', req.params.id,
+    `${report.reason} against ${report.job_employers?.company_name || 'a company'}${takenDown ? ', vacancy taken down' : ''} — ${resolution}`);
+
+  res.json({ message: takenDown ? 'Report closed and vacancy taken down' : 'Report updated' });
+});
+
+app.get('/api/admin/jobs/log', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('job_moderation_log')
+    .select('id, actor_email, action, target_table, target_id, detail, created_at')
+    .order('created_at', { ascending: false })
+    .limit(150);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ entries: data || [] });
+});
+
+app.post('/api/admin/jobs/companies/:id/demo', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const isDemo = !!req.body?.is_demo;
+  const { data: company } = await supabaseAdmin
+    .from('job_employers')
+    .select('id, company_name, company_slug, is_demo')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!company) return res.status(404).json({ error: 'No company by that id' });
+  if (company.is_demo === isDemo) {
+    return res.json({ message: isDemo ? 'Already marked as an example' : 'Already a real company' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('job_employers')
+    .update({ is_demo: isDemo })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  await logJobModeration(caller, isDemo ? 'company.mark_demo' : 'company.unmark_demo', 'employer', req.params.id,
+    `${company.company_name} (${company.company_slug}) ${isDemo ? 'marked as an example' : 'lifted to a real company'}`);
+
+  res.json({ message: isDemo ? 'Marked as an example' : 'Treated as a real company' });
+});
+
+app.get('/api/admin/jobs/categories', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('job_categories')
+    .select('id, slug, name, sort_order, active')
+    .order('sort_order');
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ categories: data || [] });
+});
+
+app.post('/api/admin/jobs/categories', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const name = String(req.body?.name || '').trim();
+  if (!name) return res.status(400).json({ error: 'A category needs a name' });
+
+  const slug = String(req.body?.slug || '').trim()
+    || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+  const row = {
+    slug,
+    name,
+    sort_order: Number.isFinite(Number(req.body?.sort_order)) ? Number(req.body.sort_order) : 0,
+    active: req.body?.active !== false
+  };
+  if (req.body?.id) row.id = Number(req.body.id);
+
+  const { error } = await supabaseAdmin
+    .from('job_categories')
+    .upsert(row, row.id ? { onConflict: 'id' } : { onConflict: 'slug' });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: row.id ? 'Category updated' : 'Category added' });
+});
+
+app.get('/api/admin/jobs/stats', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const count = async (table, filters) => {
+    let query = supabaseAdmin.from(table).select('id', { count: 'exact', head: true });
+    for (const [key, value] of Object.entries(filters || {})) query = query.eq(key, value);
+    const { count: total } = await query;
+    return total || 0;
+  };
+
+  res.json({
+    pending_companies: await count('job_employers', { status: 'pending' }),
+    approved_companies: await count('job_employers', { status: 'approved' }),
+    live_postings: await count('job_postings', { status: 'live' }),
+    new_applications: await count('job_applications', { status: 'new' }),
+    open_reports: await count('job_reports', { status: 'open' })
+  });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

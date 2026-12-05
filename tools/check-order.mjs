@@ -12,7 +12,10 @@ const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 const GROUPS = {
     'pos-system/frontend/css': ['global.css', 'layout.css', 'components.css', 'print.css'],
     'pos-system/frontend/landing': ['landing.css'],
-    'pos-system/frontend/market': ['fonts.css', 'market.css']
+    'pos-system/frontend/market': ['fonts.css', 'market.css'],
+    /* The job board loads the marketplace's sheet first, so a collision between the two is a real
+       override rather than a typo — which is exactly what this tool exists to catch. */
+    'pos-system/frontend/jobs': ['../market/fonts.css', '../market/market.css', 'jobs.css']
 };
 
 const QUERY = /^@(media|supports)/;

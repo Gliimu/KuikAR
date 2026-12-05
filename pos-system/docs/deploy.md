@@ -284,10 +284,37 @@ Two looks live in this folder, deliberately:
   `.dark-mode`), `landing/landing.css` on the clay shadow — because a token per surface is the only
   way a dark theme keeps a dark gutter. The thumb takes the accent on hover. `.carousel-track`,
   `.find-hot` and the category tabs hide theirs: those swipe, they do not scroll a document.
+- `pos-system/frontend/jobs/` is the **job board** (`jobs.kuikar.com` — the code is complete, the
+  hostname is not yet attached). It is deliberately *not* a fourth design system: `home.html` loads
+  `../market/fonts.css` and `../market/market.css` before its own `jobs.css`, and its modules import
+  `/market/js/format.js`, `prefs.js`, `icons.js`, `shortlist.js`, `nav.js` and `views/parts.js` by
+  absolute path. Because the Worker serves one tree, that URL is the same module instance on both
+  hosts, so a bookmark, a currency preference or an error sentence is written once and cannot drift.
+  **`jobs.css` therefore adds only what a vacancy needs and nothing else**: `.jp-row` (a list line
+  rather than a product card — a job has no photograph to lead with), `.jobs-hero` (set in type, since
+  a picture of a stranger on a board whose whole promise is that the companies were read by a person
+  would be a lie), and `.head-tag`. It introduces no colour token of its own; a `var(--…)` that
+  `market.css` does not define is a bug, which is why `tools/check-tokens.mjs` audits both trees
+  together and `tools/check-order.mjs` lists the market sheet as a dependency of the jobs sheet — a
+  collision between the two is a real override, not a typo.
+  Two things a reused component does *not* absorb: **storage is per origin**, so the theme key is
+  `jobs-theme` rather than the market's `market-prefs` (a reader who runs a dark board and a light shop
+  is not confused), and an overlay's open state still lives on `<html>` as
+  `show-drawer`/`show-account`/`show-region`/`show-search`/`show-report`, because the panels are painted
+  on the body and positioned against the viewport. The shared report sheet is one implementation in
+  `market/js/views/parts.js` with a subject slot, so the jobs page passes a posting rather than a
+  listing into it. On the data side, every write goes through the rate-limited, honeypot-guarded
+  `/api/jobs/*` routes in `server.js` rather than to PostgREST directly: `job_applications` has **no
+  INSERT policy at all**, so an applicant cannot be written by anyone but the backend. **The jobs views
+  have never been pointed at real rows** — they were verified against fixtures with the exact shapes and
+  types migration 022 creates (`job_employers` as the embed name, `closes_at` as a `date`, not a
+  timestamp) and stay unverifiable in production until `022_job_board.sql` is applied.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business
-app (`js/`, `css/`) keeps the clay vocabulary it was built with.
+app (`js/`, `css/`) keeps the clay vocabulary it was built with. The jobs board is the exception by
+design: it is the same ledger, for other people's vacancies, and re-deriving it would mean two places
+to fix every trust sentence.
 
 ### Who may open what
 
@@ -464,9 +491,11 @@ own content type. Same trick as the landing page: every extensionless path gets 
 shell, and a path with a file extension goes to the asset layer, which is how `/market/market.css`
 and `/market/js/*.js` load. Marketplace routes never contain a dot, so the rule cannot swallow one.
 
-`jobs.kuikar.com` is recognised by the Worker but has neither a page nor a DNS record yet. The job
-board is a fourth host on this same Worker, so the reservation is written down now and attaching it
-later is a dashboard action rather than a code change.
+`jobs.kuikar.com` is the job board (`pos-system/frontend/jobs/home.html`). The Worker already routes it:
+`JOBS_HOSTS` sends every extensionless path to the `/jobs/home` shell, the same rule the marketplace uses,
+so no code is waiting. **What is missing is the hostname itself** — no DNS record and no Cloudflare custom
+domain — which is a dashboard action and cannot be done from the repo. Until it is attached,
+`kuikar.com/jobs/…` is not a thing either: the landing page has no door to a board nobody can reach.
 
 **`/robots.txt` and `/sitemap.xml` are answered by the Worker, not by files in `frontend/`.** They
 cannot be files, because on every host an unmatched path deliberately returns a *page* — so a
@@ -493,9 +522,13 @@ catch the mistakes that are invisible when you open a file in a browser.
 | `node tools/check-order.mjs` | does any CSS rule silently override an earlier one it should not |
 | `node tools/check-tokens.mjs` | does every `var(--x)` name a custom property that is defined somewhere |
 | `node tools/serve.mjs --shop 4173` | serve the marketplace locally, routing paths the way the Worker does |
+| `node tools/serve.mjs --jobs 4173` | serve the job board locally — same files, different shell |
 | `node tools/probe.mjs --shop 4173` | after that server is up: ask it for every asset and route, and print any wrong content type |
 
-`--shop` serves the marketplace, `--landing` the kuikar.com page, and no flag the business app.
+`--shop` serves the marketplace, `--jobs` the job board, `--landing` the kuikar.com page, and no flag the
+business app. The flag changes only which page answers an extensionless path — every file under
+`frontend/` is reachable on every instance, which is what lets the job board import `/market/js/*` locally
+exactly as it will on the live host.
 A missing file with an extension answers **404** here rather than falling back to the app shell
 the way Cloudflare does, because a module that quietly returns HTML is the hardest thing to
 notice in a browser.
@@ -525,6 +558,8 @@ folder that has it, or leave the committed PNG as it is.
 | Supabase → SQL Editor | run `migrations/016_email_namespaces.sql` **right after** this batch deploys | login handles move from `@ramsypos.app` / `@kuikarvendor.app` to `@pos.kuikar.com` / `@shop.kuikar.com`. Code and data have to move together: a browser on the new domain cannot open an account still stored on the old one. Sessions already open are unaffected |
 | Supabase → SQL Editor | ~~run `migrations/017_demo_listing_photos.sql`~~ **done, verified 2026-12-04** | all 14 live listings now return an `images` path and the demo cards show their photographs |
 | Supabase → SQL Editor | run `migrations/021_market_trust.sql` **before** the trust pass deploys | `market/js/api.js` now selects `is_demo` inside the shop embed on every board page, so without the column `shop.kuikar.com` answers 42703 everywhere and the board goes blank. The same file creates the report queue, the moderation trail and the 20-listing cap. `/support` is the only marketplace page that works before it |
+| Supabase → SQL Editor | run `migrations/022_job_board.sql` **before** the jobs board is pointed at real rows | `jobs/js/api.js` reads `job_vacancies` and the `job_employers` embed, so without the tables every route answers *"These vacancies could not be loaded"*. The same file sets the rules the interface already obeys — 15 live vacancies per company, a salary period unless the pay is `on_request`, and no INSERT policy on `job_applications` |
+| Cloudflare → Workers & Pages → kuikar → Settings → Domains & Routes | add `jobs.kuikar.com` | the Worker routes it and the app is served at `/jobs/home` already; without the record the board has no address, so the landing page and the sitemap name no door to it |
 | Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | the Terms, Privacy and Support pages tell buyers and staff to write there, and **nothing receives it today**: `kuikar.com` has no MX record at all. Routing is free on the plan this zone already uses |
 
 The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render
@@ -550,6 +585,11 @@ answers: a renamed service keeps serving its old hostname until its next success
    and a signed-in shop sees its own dashboard. The two seeded shops read *Example shop* rather than
    wearing an approval tick, every listing card and shop page ends with a **Report** line, and that
    sheet posts to `/api/market/report` and appears in the console's Reports tab within a second.
-6. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.
-7. On a phone: the sidebar is a scrollable strip of names at the top (no hamburger), the footer
+6. `https://jobs.kuikar.com` once that hostname exists: the board opens, `/c/<field>` and
+   `/search?q=` filter through the address, a vacancy page applies with `/api/jobs/apply`, and the
+   console gains a **Jobs** section with Companies, Postings, Reports, Fields and History. Before the
+   DNS record is added there is nothing to check here — the app is reachable on the Worker but no
+   hostname asks for it.
+7. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.
+8. On a phone: the sidebar is a scrollable strip of names at the top (no hamburger), the footer
    offers **Get the app**, and a tenant with an uploaded logo shows that logo in the tab.

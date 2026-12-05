@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- jobs/home.html — the Kuikar job board shell, to be served at jobs.kuikar.com.
+     The Worker already answers every extensionless path on that host with this file
+     (see KUIKAR/worker.js: JOBS_HOSTS → /jobs/home), so jobs/js/main.js decides which
+     page the path means. Every URL is root-absolute because the file is read from paths
+     several levels deep.
+     The board borrows the marketplace's stylesheet and fonts rather than repeating them:
+     both are boards of other people's listings, and a reader who moves from shop. to jobs.
+     should not have to learn a second set of furniture. jobs.css only adds what a
+     vacancy needs that a product does not. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuikar Jobs</title>
+    <meta name="description" content="Find work in Nigeria, or post a vacancy. A person at Kuikar reads every company application before a job can appear, and Kuikar never asks a candidate for money.">
+    <link rel="icon" type="image/png" sizes="64x64" href="/market/img/favicon-light.png?v=49"
+          data-light="/market/img/favicon-light.png?v=49" data-dark="/market/img/favicon-dark.png?v=49">
+    <link rel="icon" type="image/svg+xml" href="/market/img/mark-light.svg?v=49"
+          data-light="/market/img/mark-light.svg?v=49" data-dark="/market/img/mark-dark.svg?v=49">
+    <link rel="apple-touch-icon" href="/market/img/apple-touch-icon.png?v=49">
+    <!-- The day value of the bar, opaque. setTheme() rewrites it from --head-tint as soon as the
+         stylesheet is read, so a night visitor's chrome goes white with the board. -->
+    <meta name="theme-color" content="#0e1110">
+    <script>
+        /* The saved choice goes on <html> before the stylesheet is requested, so a night reader never
+           sees the white board first. Its own key, not the marketplace's: two boards on two hosts may
+           each be read in a different light by the same person. With no saved choice, the operating
+           system's preference wins and nothing is written. */
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('jobs-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=49">
+    <link rel="stylesheet" href="/market/fonts.css?v=49">
+    <link rel="stylesheet" href="/market/market.css?v=49">
+    <link rel="stylesheet" href="/jobs/jobs.css?v=49">
+</head>
+<body>
+    <div id="jobs-root"></div>
+
+    <script type="module" src="/jobs/js/main.js?v=49"></script>
+</body>
+</html>

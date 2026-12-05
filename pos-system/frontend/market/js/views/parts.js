@@ -445,7 +445,7 @@ export function errorBox(message) {
 export function readError(error, fallback) {
     const message = String(error?.message || '');
     if (/column|relation|table|view|schema cache|does not exist|permission denied/i.test(message)) {
-        console.error('[market]', message);
+        console.error('[kuikar]', message);
         return fallback;
     }
     return message || fallback;
@@ -536,14 +536,16 @@ export function reportSheet({ listingId = '', listingTitle = '', shopSlug = '', 
                 <button class="icon-btn find-close" type="button" data-report-close
                         aria-label="Close the report">${icon('x')}</button>
             </div>
-            ${subject
-                ? `<p class="report-subject">${icon('package', { class: 'mk-ico-sm' })}<span>About</span> ${esc(subject)}</p>`
-                : `<label class="field">Which shop or listing
-                        <input class="input" name="about" maxlength="200" autocomplete="off"
-                            placeholder="The shop name, or a listing link that starts with /l/">
-                    </label>`}
+            <!-- Both the subject line and the free-text field live inside the form: the send reads the
+                 answer out of FormData, so a field left outside would never reach the report. -->
             <form id="market-report" class="report-form"
                   data-listing="${esc(listingId)}" data-shop="${esc(shopSlug)}">
+                ${subject
+                    ? `<p class="report-subject">${icon('package', { class: 'mk-ico-sm' })}<span>About</span> ${esc(subject)}</p>`
+                    : `<label class="field">Which shop or listing
+                            <input class="input" name="about" maxlength="200" autocomplete="off"
+                                placeholder="The shop name, or a listing link that starts with /l/">
+                        </label>`}
                 <p class="report-label">What is wrong?</p>
                 <div class="report-reasons">
                     ${REPORT_REASONS.map(([value, label], i) => `

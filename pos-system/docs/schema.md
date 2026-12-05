@@ -242,6 +242,52 @@ Storage shares the public `item_images` bucket under `market/{vendor_id}/...`, w
 insert/delete policies (section 8 of migration 015). The business path `org/{id}/...` and its
 policies are untouched.
 
+## Job board (`jobs.kuikar.com`)
+
+The third board on the same database and the same Worker (migration `022_job_board.sql`). It is
+deliberately a copy of the marketplace's shape rather than a new system: companies rent nothing,
+candidates pay nothing, and Kuikar is not in any payment path — it only reads an application and
+hands it to the company.
+
+Six tables: `job_employers` (the company, and the account's owner), `job_categories` (the fields,
+`active` and `sort_order`, seeded once), `job_postings` (a vacancy; `status` is `live`, `closed` or
+`removed`), `job_applications` (one per candidate per vacancy), `job_reports`, and
+`job_moderation_log` — the same two queues the marketplace got in migration 021, in their own
+namespace so a job report cannot appear in a shop's queue.
+
+Sign-in is the third instance of the same trick: a company account is
+`<company-slug>.<username>@jobs.kuikar.com`, and no `profiles` row exists for it, so it cannot see a
+business's data and a business account cannot moderate the board. The three namespaces mean one
+username can be used on all three boards without a collision.
+
+Five public routes go through the backend, each rate limited per IP and each behind the
+`company_website` honeypot: `register` (5/hour — it creates the auth user and a `pending` company,
+and deletes the auth user again if the row insert fails), `resolve-company` (20/10 min),
+`apply` (20/hour), `report` (5/hour) and `view` (120/10 min, read-then-write). Browsing, searching,
+a company's own vacancies and its applicant list all go straight to Postgres through PostgREST under
+RLS. `job_applications` has **no insert policy at all**: an application can only arrive through the
+backend, which is what keeps a candidate's `contact` from being written by anyone else's form.
+
+Three rules the board enforces twice — once in the database, once in the page:
+
+- **Fifteen live vacancies per company** (`guard_job_posting_cap`). The form says so before the
+  sixteenth is refused.
+- **A company cannot edit its own standing** (`guard_job_employer`): `status`, `is_demo`, `user_id`
+  and `company_slug` are stripped from the update, and the profile form never sends them.
+- **A salary without a period is a lie** (`salary_period` is required unless the price is "say at
+  interview"), which is also what the posting form's own check does before it sends.
+
+`is_demo` means the same thing here as on the marketplace: the company is ours, written to show what
+a page looks like, and an application sent to it goes nowhere — so the page shows *Example* and no
+form at all.
+
+**Hosting.** `worker.js` already answers `jobs.kuikar.com` (the `JOBS_HOSTS` branch serves
+`/jobs/home.html` for every extensionless path), and `pos-system/frontend/jobs/` borrows the
+marketplace's stylesheet, icons and shortlist module by absolute URL. What does not exist yet is the
+hostname itself: no DNS record or Cloudflare custom domain has been attached, and the console's Jobs
+section is not built, so nothing on the live site links to it. The frontend is untested against real
+rows until migration 022 is applied.
+
 ## Tenant isolation
 
 Every table above carries `organization_id`. Row Level Security policies restrict all
@@ -338,6 +384,13 @@ sidebar is refused by the router and refused again by the database.
     **Deploy the code and this migration together**: `js/api.js` selects `is_demo` on every board
     page, so a board without the column answers 42703 for every visitor. Until it runs, the only
     marketplace page that works is `/support`, which needs no data.
+23. `migrations/022_job_board.sql` — the six `job_*` tables, the seeded fields,
+    `current_job_employer_id()`, the 15-live-vacancy cap, the employer guard and the salary check,
+    with RLS on all of them and no insert policy on `job_applications`. It adds tables and touches no
+    existing column, so it cannot break the POS, the console or the marketplace, and the job board
+    has no hostname yet — nothing links to it. Until it runs every `jobs.kuikar.com` page answers
+    "these vacancies could not be loaded", which is what was seen when the frontend was built; the
+    pages that need no table (`/support`, `/start-hiring`, `/sign-in`) render.
 
 ## Known gaps
 
