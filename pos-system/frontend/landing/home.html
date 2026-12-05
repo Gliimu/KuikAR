@@ -3,15 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kuikar — Tools that keep your business moving</title>
-    <meta name="description" content="Kuikar builds simple tools for African businesses: a point-of-sale terminal that is almost ready, plus a marketplace and a job board on the way.">
-    <link rel="icon" type="image/png" href="/assets/favicon.png">
-    <link rel="apple-touch-icon" href="/assets/logo.png">
+    <title>KuikAR — Tools that keep your business moving</title>
+    <meta name="description" content="KuikAR builds simple tools for African businesses: a point-of-sale terminal and an open marketplace, both live today, with a job board on the way.">
+    <link rel="canonical" href="https://kuikar.com/">
+    <link rel="icon" type="image/png" href="/assets/favicon.png?v=48">
+    <link rel="apple-touch-icon" href="/assets/logo.png?v=48">
     <meta name="theme-color" content="#fbf3ea">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/landing/landing.css">
+    <!-- A link to this page is how most people here hear about a business, and it is sent on
+         WhatsApp. Without these tags that link arrives as bare blue text; with them it arrives
+         with a picture. The image is an absolute URL because the crawler reads it from its own
+         server, never from this page's cache, and it carries no cache token so a ?v bump cannot
+         invalidate a preview a platform has already cached for months. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR">
+    <meta property="og:title" content="KuikAR — Tools that keep your business moving">
+    <meta property="og:description" content="Ring up sales and track stock from any phone at pos.kuikar.com, or rent a stall and sell on the board at shop.kuikar.com. A job board is on the way.">
+    <meta property="og:url" content="https://kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The KuikAR mark beside the words Point of sale, Marketplace and Jobs soon.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR — Tools that keep your business moving">
+    <meta name="twitter:description" content="A point-of-sale terminal and an open marketplace, both live today, with a job board on the way.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Organization",
+                "@id": "https://kuikar.com/#company",
+                "name": "KuikAR",
+                "url": "https://kuikar.com/",
+                "logo": "https://kuikar.com/assets/logo.png",
+                "sameAs": ["https://pos.kuikar.com/", "https://shop.kuikar.com/"]
+            },
+            {
+                "@type": "WebSite",
+                "@id": "https://kuikar.com/#site",
+                "name": "KuikAR",
+                "url": "https://kuikar.com/",
+                "publisher": { "@id": "https://kuikar.com/#company" }
+            }
+        ]
+    }
+    </script>
+    <link rel="stylesheet" href="/landing/landing.css?v=48">
 </head>
 <body>
     <div class="clay-blobs" aria-hidden="true">
@@ -22,11 +60,12 @@
 
     <header class="nav">
         <a class="brand" href="/">
-            <img src="/assets/logo.png" alt="" width="44" height="44">
-            <span>Kuikar</span>
+            <img src="/assets/logo.png?v=48" alt="" width="44" height="44">
+            <span>KuikAR</span>
         </a>
         <nav class="nav-links">
             <a href="#products">Products</a>
+            <a href="https://shop.kuikar.com">Marketplace</a>
             <a class="clay-btn clay-btn-sm" href="https://pos.kuikar.com">Sign in</a>
         </nav>
     </header>
@@ -35,11 +74,11 @@
         <section class="hero">
             <div class="hero-copy">
                 <p class="eyebrow">Simple tools, built for African businesses</p>
-                <h1>Kuikar</h1>
-                <p class="lede">Sell, track and grow from one place. A terminal that is almost ready, with a marketplace and a job board on the way.</p>
+                <h1>KuikAR</h1>
+                <p class="lede">Sell, track and grow from one place. The terminal is open, the marketplace is open, and a job board is on the way.</p>
                 <div class="hero-actions">
                     <a class="clay-btn clay-btn-primary" href="https://pos.kuikar.com">Open the terminal</a>
-                    <a class="clay-btn" href="#products">See what's coming</a>
+                    <a class="clay-btn" href="https://shop.kuikar.com">Browse the marketplace</a>
                 </div>
             </div>
 
@@ -60,7 +99,7 @@
                     <strong>₦128,400</strong>
                 </div>
                 <div class="clay-badge badge-chevrons">
-                    <img src="/assets/logo.png" alt="" width="40" height="40">
+                    <img src="/assets/logo.png?v=48" alt="" width="40" height="40">
                 </div>
                 <span class="float-dot dot-1"></span>
                 <span class="float-dot dot-2"></span>
@@ -70,7 +109,7 @@
 
         <section class="products" id="products">
             <div class="section-head">
-                <p class="eyebrow">What we are building</p>
+                <p class="eyebrow">What we make</p>
                 <h2>Three tools, one company</h2>
             </div>
 
@@ -79,17 +118,17 @@
                     <div class="card-icon icon-store" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"></path><path d="M3 9v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9"></path><path d="M9 21v-6h6v6"></path></svg>
                     </div>
-                    <span class="pill pill-soon">Coming soon</span>
+                    <span class="pill pill-live">Live now</span>
                     <h3>Marketplace</h3>
-                    <p>Shop the things your business runs on, delivered where you are.</p>
-                    <p class="card-address">kuikar.com</p>
+                    <p>Rent a stall for nothing and sell goods or services to buyers near you. Verified vendors, prices in naira, enquiries straight to the seller.</p>
+                    <a class="clay-btn clay-btn-sm card-link" href="https://shop.kuikar.com">Open the marketplace</a>
                 </article>
 
                 <article class="clay-card card-featured">
                     <div class="card-icon icon-pos" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M7 9h10"></path><path d="M7 13h4"></path><path d="M15 13h2"></path><path d="M7 17h2"></path></svg>
                     </div>
-                    <span class="pill pill-live">Almost done</span>
+                    <span class="pill pill-live">Live now</span>
                     <h3>POS / Terminal</h3>
                     <p>Ring up sales, track stock and see your numbers from any phone, tablet or computer.</p>
                     <a class="clay-btn clay-btn-sm card-link" href="https://pos.kuikar.com">Try it now</a>
@@ -110,15 +149,17 @@
 
     <footer class="footer">
         <div class="brand footer-brand">
-            <img src="/assets/logo.png" alt="" width="32" height="32">
-            <span>Kuikar</span>
+            <img src="/assets/logo.png?v=48" alt="" width="32" height="32">
+            <span>KuikAR</span>
         </div>
         <nav class="footer-links">
+            <a href="https://shop.kuikar.com">Marketplace</a>
+            <a href="https://pos.kuikar.com">Terminal</a>
             <a href="https://pos.kuikar.com/terms">Terms</a>
             <a href="https://pos.kuikar.com/privacy">Privacy</a>
             <a href="https://pos.kuikar.com/support">Contact</a>
         </nav>
-        <p>&copy; 2026 Kuikar. All rights reserved.</p>
+        <p>&copy; 2026 KuikAR. All rights reserved.</p>
     </footer>
 </body>
 </html>

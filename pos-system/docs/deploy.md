@@ -450,6 +450,19 @@ own content type. Same trick as the landing page: every extensionless path gets 
 shell, and a path with a file extension goes to the asset layer, which is how `/market/market.css`
 and `/market/js/*.js` load. Marketplace routes never contain a dot, so the rule cannot swallow one.
 
+`jobs.kuikar.com` is recognised by the Worker but has neither a page nor a DNS record yet. The job
+board is a fourth host on this same Worker, so the reservation is written down now and attaching it
+later is a dashboard action rather than a code change.
+
+**`/robots.txt` and `/sitemap.xml` are answered by the Worker, not by files in `frontend/`.** They
+cannot be files, because on every host an unmatched path deliberately returns a *page* — so a
+crawler asking for robots.txt would be handed an HTML document with a 200, which reads as a site
+with no rules and gets reported as a soft 404. `admin.kuikar.com` is disallowed in both files and
+every response from it carries `X-Robots-Tag: noindex`: the console's sign-in screen is the same
+public shell as the app, and a search result that names it is an invitation to try passwords
+against it. `www.kuikar.com` is served but never named — the sitemap and the page's own
+`rel=canonical` both speak of the apex, so the two hosts do not compete as duplicate content.
+
 Because `run_worker_first` is on, **every** request now runs the Worker before the files are
 served — including each CSS, JS and image fetch. The Workers free plan covers 100,000 requests
 a day, which is far more than this app makes, but it is the reason the plan is no longer pure
@@ -479,6 +492,11 @@ there and re-run; do not edit the generated module. `node tools/build-mark.mjs` 
 for the brand: it rasterises the mark geometry in `market/js/main.js` into the PNG favicons in
 `market/img/` (Safari ignores SVG favicons) using a hand-written PNG encoder, so no image library
 or `node_modules` is involved. Re-run it after changing the tile radius or the chevrons.
+`node tools/build-share.mjs` is the third generator: it rasterises `tools/share/kuikar-share.svg`
+into the 1200×630 picture that `og:image` points at, because the crawler that draws a WhatsApp
+preview reads that file from its own server and never runs the page. Unlike the other two it does
+need sharp, which is deliberately not a dependency of this repo — point `SHARP_MODULE_DIR` at a
+folder that has it, or leave the committed PNG as it is.
 
 ## Things that remember the old address
 
@@ -504,7 +522,10 @@ answers: a renamed service keeps serving its old hostname until its next success
    `index.html`.
 2. `https://pos.kuikar.com` signs in, `/payments` shows a bill, `/terms` shows the rate table.
    Content pages open at their own path (`/terms`, `/about-kuikar`), never `/#terms`.
-3. `https://kuikar.com` shows the landing page, not the sign-in screen.
+3. `https://kuikar.com` shows the landing page, not the sign-in screen. `https://kuikar.com/robots.txt`
+   answers plain text (an HTML body here means the Worker did not run), `admin.kuikar.com` answers
+   `X-Robots-Tag: noindex`, and pasting the kuikar.com address into WhatsApp produces a card with
+   the share picture on it.
 4. `https://admin.kuikar.com` signs a platform admin into the console and signs out anybody else.
    The console's **Marketplace** section lists applications, listings and categories.
 5. `https://shop.kuikar.com` shows the marketplace board, `/start-selling` takes an application,

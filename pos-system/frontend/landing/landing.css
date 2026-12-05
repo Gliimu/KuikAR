@@ -1,5 +1,33 @@
 /* landing.css — claymorphism landing page for kuikar.com */
 
+/* Nunito, served from this repo (SIL Open Font License 1.1) the way the marketplace serves
+   its own serif, instead of pulling three weights across the network at render time. One
+   variable file carries 200-1000, so a first visit downloads the alphabet once and nothing
+   here waits on a third party. The naira sign sits in the latin-ext subset, so the hero's
+   ₦128,400 needs both files. Same ranges as market/fonts.css. */
+
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 200 1000;
+    font-display: swap;
+    src: url("/assets/fonts/nunito-latin.woff2?v=48") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+        U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 200 1000;
+    font-display: swap;
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=48") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+        U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
+        U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
     --clay: #fbf3ea;
     --ink: #263332;
@@ -153,6 +181,16 @@ a { color: inherit; }
 }
 
 .clay-btn-sm { padding: 11px 20px; font-size: 15px; }
+
+/* Everything else on this page answers the pointer; this is the only thing that answers the
+   keyboard. Teal rather than the amber hover, because the ring has to read against both the
+   clay page and an amber button face. An outline follows the element's own radius, so no
+   shape is restated here. */
+a:focus-visible,
+button:focus-visible {
+    outline: 3px solid var(--teal);
+    outline-offset: 3px;
+}
 
 /* ---------- Hero ---------- */
 
@@ -406,7 +444,10 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .footer-brand { font-size: 20px; }
 .footer-brand img { border-radius: 9px; box-shadow: 4px 4px 10px rgba(240, 138, 18, 0.3), -3px -3px 8px rgba(255, 255, 255, 0.9); }
 
-.footer-links { display: flex; gap: 22px; }
+/* Five links, not the three this row was drawn for: it has to wrap, because the page cannot
+   scroll sideways to reach what overflows — body clips it — so a row too wide is a link
+   nobody can press. */
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; }
 .footer-links a { text-decoration: none; font-weight: 700; color: var(--ink-soft); }
 .footer-links a:hover { color: var(--ink); }
 
