@@ -58,6 +58,20 @@ When checking a deploy from the outside, three things have fooled people here:
   `e3b0c44298fc2c6f…` is the hash of an **empty body**, on either side of the comparison.
 - Compare against `git cat-file blob HEAD:<path>` printed once, outside the loop.
 
+## One copy of each thing
+
+- **Legal words belong to the company, not to a product.** Terms, privacy and contact are static files in
+  `pos-system/frontend/legal/`, served at `kuikar.com/terms`, `/privacy` and `/contact`. No app renders its own
+  copy: the Worker 301s the old legal paths from every other host, the router redirects `#terms`/`#privacy`, and
+  the footer prints its own links so a console page titled "Terms of Usage" cannot grow a second version.
+- **Live numbers stay where they are set.** The figures a bill is made of are read from `/api/pricing` and
+  printed on the Usage page; the Terms document describes the rules and points there for amounts.
+- **A product that is not open gets an address, not a button.** The landing page lists six tools in three
+  tiers and only links the ones a person can actually use today; `pay.`, `ads.`, `ship.` and `jobs.` appear as
+  text. Nothing anywhere should advertise a page that answers nothing.
+- **No page tells anyone to write to an email that has no mailbox.** Until `support@kuikar.com` is routed, the
+  only intake is the form at `kuikar.com/contact`, which lands in the console's queries queue.
+
 ## How the owner wants to be worked with
 
 Not a programmer. Plain language, no jargon, no wall of steps for something that can simply be done.
@@ -65,14 +79,16 @@ Do the work and report what changed; only ask for the parts that genuinely requi
 secrets, payments, and anything that touches production dashboards. Prefer free tiers and name the quota
 before recommending a paid service. SMS is not to be spent on; email and in-app messaging are enough.
 
-## Open items as of 2026-12-04
+## Open items as of 2026-12-05
 
 - The POS frontend still points at the original backend host; the switch to the renamed Render service is
   pending, not forgotten.
 - Starter passwords for members and Paystack webhook verification both wait on one migration, and the
   webhook URL still has to be entered in the Paystack dashboard.
 - The Paystack account still needs its live domain and the backend's `FRONTEND_URL`.
-- `job.kuikar.com` needs its Worker route rule.
-- `support@kuikar.com` has no MX record, so mail sent there goes nowhere.
+- `jobs.kuikar.com` needs its Cloudflare custom domain and DNS record. The Worker already routes it and the
+  landing page already describes it, so the board waits on an address rather than on work.
+- `support@kuikar.com` has no MX record, so mail sent there goes nowhere. Every page now sends people to the
+  form at `kuikar.com/contact` instead; the address can be printed again once Email Routing exists.
 - Two seeded test shops (and their sample listings) exist for verification and must be removed before
   the board is opened to the public.

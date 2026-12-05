@@ -1,8 +1,8 @@
 // worker.js
-// One Worker serves three sites from one set of static files: the business app
-// at pos.kuikar.com (and admin.kuikar.com), the company landing page at
-// kuikar.com and the marketplace at shop.kuikar.com. Static files always win;
-// a host's other paths fall back to that host's own entry page.
+// One Worker serves every KuikAR host from one set of static files: the business app at
+// pos.kuikar.com (and admin.kuikar.com), the company site at kuikar.com — its landing page plus
+// the terms, privacy and contact documents — and the marketplace at shop.kuikar.com. Static
+// files always win; a host's other paths fall back to that host's own entry page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
 const MARKET_HOSTS = new Set(['shop.kuikar.com']);
@@ -17,6 +17,21 @@ const ADMIN_HOSTS = new Set(['admin.kuikar.com']);
 const LANDING_PAGE = '/landing/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
+
+/* The rules are written once, at the apex, so six products can share one set instead of each
+   carrying its own copy. Three paths mean documents rather than the brochure — without this map,
+   kuikar.com/terms would answer with the landing page and a crawler would file it as a soft 404
+   while a customer reads marketing where they came for terms. */
+const LANDING_DOCS = {
+    '/terms': '/legal/terms',
+    '/privacy': '/legal/privacy',
+    '/contact': '/legal/contact'
+};
+
+/* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
+   bookmark, or an older build of another product is moved at the edge instead of waiting for
+   script to notice: a legal URL that lands on a page the app no longer renders is a dead end. */
+const MOVED_TO_APEX = { '/terms': 'https://kuikar.com/terms', '/privacy': 'https://kuikar.com/privacy' };
 
 // Every marketplace route is extensionless (/search, /l/<id>, /shop/<slug>,
 // /dashboard/enquiries), so a path ending in a file name is one of the market's
@@ -50,10 +65,10 @@ function robots(host) {
 function sitemap(host) {
     const origin = originOf(host);
     const paths = LANDING_HOSTS.has(host)
-        ? ['/']
+        ? ['/', '/terms', '/privacy', '/contact']
         : MARKET_HOSTS.has(host) || JOBS_HOSTS.has(host)
             ? ['/', '/search']
-            : ['/', '/terms', '/privacy', '/support'];
+            : ['/', '/support'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
     return text(
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
@@ -68,10 +83,23 @@ export default {
         if (url.pathname === '/robots.txt') return robots(url.hostname);
         if (url.pathname === '/sitemap.xml') return sitemap(url.hostname);
 
+        // The apex owns these two documents, so every other host that used to draw its own copy
+        // hands the visitor there rather than serving a shell with no page in it.
+        const moved = MOVED_TO_APEX[url.pathname];
+        if (moved && !LANDING_HOSTS.has(url.hostname)) return Response.redirect(moved + url.search, 301);
+
         if (LANDING_HOSTS.has(url.hostname)) {
-            // The landing page's own files keep their addresses; everything else on
-            // the apex shows the landing page.
-            const passthrough = url.pathname.startsWith('/assets/') || url.pathname.startsWith('/landing/');
+            const doc = LANDING_DOCS[url.pathname];
+            if (doc) return env.ASSETS.fetch(new Request(new URL(doc, url), request));
+            /* The landing page's own files keep their addresses; everything else on
+               the apex shows the landing page. /js/config/backend.js is allowed through on
+               its own — the contact form needs the backend hostname and must not repeat it,
+               while opening the whole /js tree would hand the apex the app bundle and turn a
+               mistyped path into a script instead of the page a visitor expected. */
+            const passthrough = url.pathname.startsWith('/assets/')
+                || url.pathname.startsWith('/landing/')
+                || url.pathname.startsWith('/legal/')
+                || url.pathname === '/js/config/backend.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(LANDING_PAGE, url), request));
         }

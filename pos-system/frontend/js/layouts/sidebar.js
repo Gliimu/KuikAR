@@ -1,7 +1,7 @@
 // sidebar.js
-import { state } from '../state.js?v=49';
-import { brandingOf } from '../utils/theme.js?v=49';
-import { canOpen, isBackOffice } from '../utils/access.js?v=49';
+import { state } from '../state.js?v=50';
+import { brandingOf } from '../utils/theme.js?v=50';
+import { canOpen, isBackOffice } from '../utils/access.js?v=50';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

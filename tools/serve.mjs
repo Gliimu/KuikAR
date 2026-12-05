@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing] [port]  →  http://127.0.0.1:4173
+/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex] [port]  →  http://127.0.0.1:4173
    Dev only. Mirrors worker.js closely enough to catch the two things that are
    invisible when opening files in a browser: a wrong Content-Type on a module,
    and a path that the Worker would have sent to a shell instead of a file. */
@@ -13,9 +13,18 @@ const args = process.argv.slice(2);
 const SHELLS = {
     '--shop': '/market/home.html',
     '--jobs': '/jobs/home.html',
-    '--landing': '/landing/home.html'
+    '--landing': '/landing/home.html',
+    '--apex': '/landing/home.html'
 };
-const shell = SHELLS[args.find((arg) => arg in SHELLS) || ''] || '/index.html';
+/* kuikar.com owns three extensionless documents of its own. Without this map the preview answers
+   the landing page for /terms, so a link check passes for the wrong reason. */
+const APEX_DOCS = {
+    '/terms': '/legal/terms.html',
+    '/privacy': '/legal/privacy.html',
+    '/contact': '/legal/contact.html'
+};
+const MODE = args.find((arg) => arg in SHELLS) || '';
+const shell = SHELLS[MODE] || '/index.html';
 const PORT = Number(args.find((arg) => !(arg in SHELLS))) || 4173;
 
 const TYPES = {
@@ -39,10 +48,11 @@ const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 
 createServer((req, res) => {
     const path = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
-    const target = resolve(ROOT, '.' + path);
+    const doc = MODE === '--apex' ? APEX_DOCS[path] : undefined;
+    const target = resolve(ROOT, '.' + (doc || path));
     // Anything outside the frontend folder is a miss, never a read.
     const inside = target === ROOT || target.startsWith(ROOT + sep);
-    const wantsFile = FILE_PATH.test(path);
+    const wantsFile = FILE_PATH.test(path) || !!doc;
     if (inside && wantsFile && existsSync(target) && statSync(target).isFile()) {
         res.writeHead(200, {
             'Content-Type': TYPES[extname(target)] || 'application/octet-stream',

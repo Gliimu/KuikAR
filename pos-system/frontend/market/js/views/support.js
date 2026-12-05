@@ -6,10 +6,10 @@
 // there are no orders, no refunds and no Kuikar-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=49';
-import { icon } from '../icons.js?v=49';
-import { reportButton } from './parts.js?v=49';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=49';
+import { esc } from '../format.js?v=50';
+import { icon } from '../icons.js?v=50';
+import { reportButton } from './parts.js?v=50';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=50';
 
 const FAQS = [
     [
@@ -46,7 +46,7 @@ const FAQS = [
     ],
     [
         'I forgot my shop password.',
-        'There is no self-service reset for a marketplace shop yet. Write to support@kuikar.com from the email address on the shop\'s own record, with your shop name and username, and Kuikar will verify you and set a new password by hand.'
+        'There is no self-service reset for a marketplace shop yet. Use the form at kuikar.com/contact from the email address on the shop\'s own record, with your shop name and username, and Kuikar will verify you and set a new password by hand.'
     ]
 ];
 
@@ -143,9 +143,9 @@ export async function renderSupport(page) {
                 <p class="muted">Everything on this page describes what the board does today. If what you
                     are seeing is different, that is worth telling us.</p>
                 <ul class="point-list">
-                    <li>${icon('mail', { class: 'mk-ico-sm' })}<span><strong>Email</strong> <a href="mailto:support@kuikar.com">support@kuikar.com</a> — say whether you are a buyer or a shop, and include the listing or shop name.</span></li>
+                    <li>${icon('mail', { class: 'mk-ico-sm' })}<span><strong>Write to us</strong> at <a href="https://kuikar.com/contact">kuikar.com/contact</a> — say whether you are a buyer or a shop, and include the listing or shop name.</span></li>
                     <li>${icon('store', { class: 'mk-ico-sm' })}<span><strong>Running a business on KuikAR?</strong> Your app support desk is at <a href="https://pos.kuikar.com/support">pos.kuikar.com/support</a>, where an agent can see your tenant.</span></li>
-                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>The rules</strong> are at <a href="https://pos.kuikar.com/terms">Terms</a> and <a href="https://pos.kuikar.com/privacy">Privacy</a>.</span></li>
+                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>The rules</strong> are at <a href="https://kuikar.com/terms">Terms</a> and <a href="https://kuikar.com/privacy">Privacy</a>.</span></li>
                 </ul>
             </div>
         </div>`;

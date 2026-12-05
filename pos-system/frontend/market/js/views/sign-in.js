@@ -2,10 +2,10 @@
 // Shop sign-in. Same three boxes the business app asks for, so nobody has to
 // learn a second habit.
 
-import { signIn } from '../session.js?v=49';
-import { go } from '../nav.js?v=49';
-import { esc } from '../format.js?v=49';
-import { icon } from '../icons.js?v=49';
+import { signIn } from '../session.js?v=50';
+import { go } from '../nav.js?v=50';
+import { esc } from '../format.js?v=50';
+import { icon } from '../icons.js?v=50';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';

@@ -1,27 +1,27 @@
 // router.js
-import { renderLogin } from './views/login.js?v=49';
-import { renderDashboard } from './views/dashboard.js?v=49';
-import { renderPos } from './views/pos.js?v=49';
-import { renderInventory } from './views/inventory.js?v=49';
-import { renderTeam } from './views/team.js?v=49';
-import { renderSettings } from './views/settings.js?v=49';
-import { renderPayments } from './views/payments.js?v=49';
-import { renderInfoPage } from './views/pages.js?v=49';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=49';
-import { renderSignup } from './views/signup.js?v=49';
-import { renderAdmin } from './views/admin.js?v=49';
-import { renderProfile } from './views/profile.js?v=49';
-import { renderPort } from './views/port.js?v=49';
-import { renderDeviceLogin } from './views/device.js?v=49';
-import { renderSetPassword } from './views/set-password.js?v=49';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=49';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=49';
-import { loadSignInProfile } from './utils/profile.js?v=49';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=49';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=49';
-import { supabase } from './config/supabaseClient.js?v=49';
-import { showModal } from './utils/modal.js?v=49';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=49';
+import { renderLogin } from './views/login.js?v=50';
+import { renderDashboard } from './views/dashboard.js?v=50';
+import { renderPos } from './views/pos.js?v=50';
+import { renderInventory } from './views/inventory.js?v=50';
+import { renderTeam } from './views/team.js?v=50';
+import { renderSettings } from './views/settings.js?v=50';
+import { renderPayments } from './views/payments.js?v=50';
+import { renderInfoPage } from './views/pages.js?v=50';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=50';
+import { renderSignup } from './views/signup.js?v=50';
+import { renderAdmin } from './views/admin.js?v=50';
+import { renderProfile } from './views/profile.js?v=50';
+import { renderPort } from './views/port.js?v=50';
+import { renderDeviceLogin } from './views/device.js?v=50';
+import { renderSetPassword } from './views/set-password.js?v=50';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=50';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=50';
+import { loadSignInProfile } from './utils/profile.js?v=50';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=50';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=50';
+import { supabase } from './config/supabaseClient.js?v=50';
+import { showModal } from './utils/modal.js?v=50';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=50';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -34,8 +34,6 @@ const routes = {
     '#team': renderTeam,
     '#settings': renderSettings,
     '#payments': renderPayments,
-    '#terms': (app) => renderInfoPage(app, { slug: 'terms', navKey: 'terms', heading: 'Terms of Usage' }),
-    '#privacy': (app) => renderInfoPage(app, { slug: 'privacy', navKey: 'privacy', heading: 'Privacy Policy' }),
     '#support': (app) => renderInfoPage(app, { slug: 'support', navKey: 'support', heading: 'Contact Support' }),
     '#blog': (app) => renderInfoPage(app, { slug: 'blog', navKey: 'blog', heading: 'Blog' }),
     '#training': (app) => renderInfoPage(app, { slug: 'training', navKey: 'training', heading: 'Training' }),
@@ -48,6 +46,14 @@ const routes = {
     '#set-password': renderSetPassword
 };
 
+// The company's rules are written once, at kuikar.com, so every product can point at one copy
+// instead of maintaining six. These names still resolve — an old bookmark or a link in somebody's
+// notes is followed to the current document rather than landing on a page this app no longer draws.
+const CANONICAL_PAGES = {
+    '#terms': 'https://kuikar.com/terms',
+    '#privacy': 'https://kuikar.com/privacy'
+};
+
 const FEATURE_ROUTES = {
     '#dashboard': 'analytics',
     '#pos': 'pos',
@@ -57,13 +63,14 @@ const FEATURE_ROUTES = {
     '#port': 'port'
 };
 
-// A page opens at a clean one-segment path: /terms, /about-kuikar. Deeper paths
+// A page opens at a clean one-segment path: /support, /about-kuikar. Deeper paths
 // would resolve the app's relative asset URLs against the wrong folder, and the
 // folder names below are real files, not page names.
 const RESERVED_PATHS = ['assets', 'css', 'js', 'landing'];
-const ROUTE_SLUGS = Object.keys(routes)
-    .filter(key => key.startsWith('#'))
-    .map(key => key.slice(1));
+const ROUTE_SLUGS = [
+    ...Object.keys(routes).filter(key => key.startsWith('#')),
+    ...Object.keys(CANONICAL_PAGES)
+].map(key => key.slice(1));
 
 function pathRoute() {
     if (window.location.hash) return null;
@@ -74,7 +81,7 @@ function pathRoute() {
 }
 
 function isPublicPage(path) {
-    return path === '#terms' || path === '#privacy' || path === '#support' || path.startsWith('#page/');
+    return path === '#support' || path.startsWith('#page/');
 }
 
 // A redirect issued from a clean page path moves back to the root first, so
@@ -194,6 +201,12 @@ async function router() {
     const { data: { session } } = await supabase.auth.getSession();
     const rawHash = pathRoute() || window.location.hash || '#login';
     const path = rawHash.split('?')[0];
+    // Written once, read everywhere: the rules live at kuikar.com, so this app never renders a
+    // second copy that could disagree with the one a customer is bound by.
+    if (CANONICAL_PAGES[path]) {
+        window.location.replace(CANONICAL_PAGES[path]);
+        return;
+    }
     // The footer's install link is handled on click, so a stray #install-app
     // address (someone copied it) falls back to the normal landing behaviour.
     if (path === '#install-app') {

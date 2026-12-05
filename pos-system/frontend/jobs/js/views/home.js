@@ -5,11 +5,11 @@
 // art exists for jobs yet and a picture of a stranger is a lie on a board whose whole promise is that
 // the companies are checked. The hero is set in type instead, on the same tokens as the rest of Kuikar.
 
-import { browsePostings } from '../api.js?v=49';
-import { esc } from '../format.js?v=49';
-import { getRegion } from '/market/js/prefs.js?v=49';
-import { icon } from '/market/js/icons.js?v=49';
-import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=49';
+import { browsePostings } from '../api.js?v=50';
+import { esc } from '../format.js?v=50';
+import { getRegion } from '/market/js/prefs.js?v=50';
+import { icon } from '/market/js/icons.js?v=50';
+import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=50';
 
 function hero() {
     return `

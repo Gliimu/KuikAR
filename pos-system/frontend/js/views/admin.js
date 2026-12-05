@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=49';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=49';
-import { getTopbar } from '../layouts/topbar.js?v=49';
-import { supabase } from '../config/supabaseClient.js?v=49';
-import { showModal, showConfirm } from '../utils/modal.js?v=49';
-import { getFooter } from '../layouts/footer.js?v=49';
-import { invalidate } from '../utils/cache.js?v=49';
+import { state } from '../state.js?v=50';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=50';
+import { getTopbar } from '../layouts/topbar.js?v=50';
+import { supabase } from '../config/supabaseClient.js?v=50';
+import { showModal, showConfirm } from '../utils/modal.js?v=50';
+import { getFooter } from '../layouts/footer.js?v=50';
+import { invalidate } from '../utils/cache.js?v=50';
 
-import { BACKEND_URL } from '../config/backend.js?v=49';
+import { BACKEND_URL } from '../config/backend.js?v=50';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -263,6 +263,7 @@ export async function renderAdmin(container) {
                                 <label>Content<textarea id="page-content" rows="14" placeholder="Page content"></textarea></label>
                                 <button type="submit" class="btn primary">Save page</button>
                             </form>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">Saving a page called <code>terms</code> or <code>privacy</code> changes nothing a customer reads: both documents now live at kuikar.com and are written in the codebase, so every product can quote one copy.</p>
                         </div>
                         <div class="card">
                             <h3 style="margin-bottom: 16px;">Add a new page</h3>

@@ -394,6 +394,11 @@ sidebar is refused by the router and refused again by the database.
 
 ## Known gaps
 
+- Two `platform_pages` rows are now dead text. Read through PostgREST on 2026-12-05, the live table holds
+  `terms`, `privacy`, `support`, `blog` and `training`, and the `privacy` row's seeded copy still names
+  `support@kuikar.com` — an address with no mailbox behind it. Neither legal row renders anywhere: the router
+  sends both names to kuikar.com and the footer prints its own links. Rewriting or deleting them is a console
+  tidy-up, not a dependency of anything.
 - Existing accounts created before 014 may still sit on the old shared password; nothing in
   the database can tell which, so a manager who suspects one uses Reset password, which now
   issues a random one and flags it.

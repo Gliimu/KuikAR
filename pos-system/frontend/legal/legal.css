@@ -1,0 +1,199 @@
+/* legal.css — the document pages at kuikar.com/terms, /privacy and /contact.
+   Landing.css carries the tokens, the font and the clay nav/footer; this file adds only what a long piece of
+   reading needs, because a page of rules has to be scanned by a person who is not trying to enjoy it.
+   Nothing here is a second design system: no new hue exists that landing.css or the brand does not already use,
+   with one addition — --link, a deep amber, because the site's amber (#f59e1b) is 2.1:1 on clay and a link you
+   cannot read is not a link. */
+
+.doc {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+}
+
+.doc-kicker {
+    margin: 26px 0 6px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.doc h1 {
+    margin: 0 0 12px;
+    font-size: clamp(38px, 6vw, 58px);
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+}
+
+.doc-meta {
+    margin: 0 0 26px;
+    max-width: 62ch;
+    font-size: 18px;
+    color: var(--ink-soft);
+}
+
+/* The contents row is a scannable list, not a nav to click through: a reader looking for "what do I pay" should
+   jump, not scroll. It wraps because six or thirteen chips cannot fit one line at 360px, and a page that scrolls
+   sideways loses the chips that fell off. */
+.doc-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 44px;
+    padding: 18px;
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.doc-toc a {
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.62);
+}
+
+.doc-toc a:hover { color: var(--ink); background: #fff; }
+.doc-toc a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+.doc section { margin: 0 0 34px; scroll-margin-top: 18px; }
+.doc h2 {
+    margin: 0 0 12px;
+    padding-top: 26px;
+    border-top: 2px solid rgba(176, 142, 110, 0.22);
+    font-size: clamp(23px, 3.2vw, 28px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+}
+.doc h3 { margin: 22px 0 8px; font-size: 17px; font-weight: 900; letter-spacing: 0.01em; color: var(--ink-soft); }
+.doc p { margin: 0 0 14px; max-width: 68ch; font-size: 16.5px; }
+.doc ul { margin: 0 0 14px; padding-left: 22px; max-width: 66ch; }
+.doc li { margin-bottom: 9px; font-size: 16.5px; }
+.doc li::marker { color: var(--amber-deep); }
+.doc strong { font-weight: 900; }
+.doc em { font-style: normal; font-weight: 800; }
+
+.doc a {
+    color: #8a4b00;
+    font-weight: 700;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+}
+.doc a:hover { color: #6d3a00; }
+
+.doc code {
+    padding: 1px 6px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.8);
+    font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+    font-size: 0.92em;
+    word-break: break-word;
+}
+
+.doc-foot {
+    margin-top: 40px;
+    padding-top: 22px;
+    border-top: 2px solid rgba(176, 142, 110, 0.22);
+    font-size: 15px;
+    color: var(--ink-soft);
+}
+
+/* ---------- The contact page ---------- */
+
+.doc-wide { max-width: 1080px; }
+
+.doc-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 26px;
+    align-items: start;
+}
+
+.card-soft {
+    margin-bottom: 26px;
+    padding: 26px 24px;
+    border-radius: 28px;
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.card-soft h2 {
+    margin: 0 0 10px;
+    padding-top: 0;
+    border-top: 0;
+    font-size: 21px;
+}
+
+.card-soft p { font-size: 15.5px; }
+.card-soft ul { padding-left: 20px; margin: 0; }
+.card-soft li { font-size: 15.5px; }
+
+.small { font-size: 14px; color: var(--ink-soft); }
+
+.set-list { display: grid; gap: 12px; margin: 4px 0 14px; }
+.set-list div { display: flex; justify-content: space-between; gap: 14px; }
+.set-list dt { font-weight: 900; }
+.set-list dd { margin: 0; color: var(--ink-soft); text-align: right; }
+
+.door-list li { margin-bottom: 12px; }
+
+.fld { display: block; margin-bottom: 16px; font-size: 14px; font-weight: 800; }
+
+.inp {
+    display: block;
+    width: 100%;
+    margin-top: 7px;
+    padding: 13px 15px;
+    border: 0;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: inset 3px 3px 7px rgba(176, 142, 110, 0.26), inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    resize: vertical;
+}
+
+.inp:focus {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+    background: #fff;
+}
+
+.form-status { min-height: 21px; margin: 14px 0 0; font-size: 15px; font-weight: 700; }
+.form-status[data-state="good"] { color: #0e5d52; }
+.form-status[data-state="bad"] { color: #a13c22; }
+
+.privacy-note { margin: 16px 0 0; }
+
+.warn-card { border-left: 6px solid rgba(178, 58, 34, 0.55); }
+
+/* ---------- Small screens, then print ---------- */
+
+@media (max-width: 900px) {
+    .doc-cols { grid-template-columns: 1fr; }
+    .doc-toc { margin-bottom: 30px; }
+}
+
+@media (max-width: 520px) {
+    .doc { padding: 12px 18px 34px; }
+    .doc-meta { font-size: 16.5px; }
+    .card-soft { padding: 22px 18px; }
+}
+
+/* A person who wants to complain to a regulator prints the terms. Shadows, blobs and cream are for the screen. */
+@media print {
+    body { background: #fff; }
+    .nav, .footer, .doc-toc, .contact-form, .clay-blobs { display: none; }
+    .doc { max-width: none; padding: 0; }
+    .card-soft, .doc h2, .doc-foot { box-shadow: none; background: none; }
+    .doc a { color: inherit; }
+}

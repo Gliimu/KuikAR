@@ -2,9 +2,10 @@
 // One table says who may open a page. The sidebar builds its links from it and
 // the router refuses anything the table does not allow, so a page a POS attendant
 // is not shown is also a page they cannot reach by typing the address.
-// Public pages (#terms, #support, #page/…) and the sign-in flow are deliberately
-// absent: an unlisted page is open to anyone.
-import { state } from '../state.js?v=49';
+// Public pages (#support, #page/…) and the sign-in flow are deliberately
+// absent: an unlisted page is open to anyone. Terms and privacy are not routes at all —
+// they are documents at kuikar.com, which every product links to.
+import { state } from '../state.js?v=50';
 
 const EVERYONE = ['manager', 'admin', 'pos_attendant'];
 const BACK_OFFICE = ['manager', 'admin'];

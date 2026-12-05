@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=49';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=49';
-import { esc, initials } from './format.js?v=49';
-import { icon } from './icons.js?v=49';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=49';
-import { renderHome } from './views/home.js?v=49';
-import { renderResults } from './views/results.js?v=49';
-import { renderListing } from './views/listing.js?v=49';
-import { renderShop } from './views/shop.js?v=49';
-import { renderApply } from './views/apply.js?v=49';
-import { renderSignIn } from './views/sign-in.js?v=49';
-import { renderDashboard } from './views/dashboard.js?v=49';
-import { renderEnquiries } from './views/enquiries.js?v=49';
-import { renderShopDetails } from './views/shop-details.js?v=49';
-import { renderListingForm } from './views/listing-form.js?v=49';
-import { renderSupport } from './views/support.js?v=49';
-import { renderShortlist } from './views/shortlist.js?v=49';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=49';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=49';
+import { currentVendor, signOut } from './session.js?v=50';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=50';
+import { esc, initials } from './format.js?v=50';
+import { icon } from './icons.js?v=50';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=50';
+import { renderHome } from './views/home.js?v=50';
+import { renderResults } from './views/results.js?v=50';
+import { renderListing } from './views/listing.js?v=50';
+import { renderShop } from './views/shop.js?v=50';
+import { renderApply } from './views/apply.js?v=50';
+import { renderSignIn } from './views/sign-in.js?v=50';
+import { renderDashboard } from './views/dashboard.js?v=50';
+import { renderEnquiries } from './views/enquiries.js?v=50';
+import { renderShopDetails } from './views/shop-details.js?v=50';
+import { renderListingForm } from './views/listing-form.js?v=50';
+import { renderSupport } from './views/support.js?v=50';
+import { renderShortlist } from './views/shortlist.js?v=50';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=50';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=50';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -441,8 +441,9 @@ function footer() {
             <span>&copy; ${new Date().getFullYear()} Kuikar</span>
             <nav class="footer-links">
                 <a href="https://kuikar.com">About Kuikar</a>
-                <a href="https://pos.kuikar.com/terms">Terms</a>
-                <a href="https://pos.kuikar.com/privacy">Privacy</a>
+                <a href="https://kuikar.com/terms">Terms</a>
+                <a href="https://kuikar.com/privacy">Privacy</a>
+                <a href="https://kuikar.com/contact">Contact</a>
                 <a href="/support">Support</a>
                 <a href="https://pos.kuikar.com">Business owners: KuikAR POS</a>
             </nav>

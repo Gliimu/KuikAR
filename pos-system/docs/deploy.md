@@ -9,7 +9,7 @@ never committed, how commits and pushes are handled, and what the owner wants �
 
 ## Frontend
 
-Two looks live in this folder, deliberately:
+Several looks live in this folder, deliberately:
 
 - `pos-system/frontend/landing/` is the **claymorphism** marketing page at `kuikar.com` —
   soft, rounded, lit from one corner.
@@ -309,12 +309,47 @@ Two looks live in this folder, deliberately:
   have never been pointed at real rows** — they were verified against fixtures with the exact shapes and
   types migration 022 creates (`job_employers` as the embed name, `closes_at` as a `date`, not a
   timestamp) and stay unverifiable in production until `022_job_board.sql` is applied.
+- `pos-system/frontend/legal/` is **the one copy of the company's rules**: `terms.html`, `privacy.html` and
+  `contact.html`, served at `kuikar.com/terms`, `/privacy` and `/contact`. They are plain HTML with one
+  stylesheet (`legal.css`) and no framework, because a legal page has to open on a phone with a dead session,
+  a slow connection and a reader who is not signed in to anything. `terms.html` and `privacy.html` carry no
+  script at all. `contact.html` loads `legal.js`, the only module in the folder, and it exists for one job:
+  post the form to the same rate-limited `/api/queries` endpoint the marketplace's help page uses, so a
+  message from a person with no account lands in the same console queue as a message from a shop owner.
+  The two long documents share the skeleton — a kicker, a one-line summary of who the document speaks to,
+  a wrapping row of `#anchor` chips, then `section[id]` blocks — and the chips wrap rather than scroll
+  because thirteen of them cannot fit one line at 360px and a sideways strip on a legal page reads as an ad.
 
 Do not "unify" them. A board of other people's goods has to read as a ledger, not a toy, so
 `market.css` shares no class names or tokens with the landing page's clay styles. The business
 app (`js/`, `css/`) keeps the clay vocabulary it was built with. The jobs board is the exception by
 design: it is the same ledger, for other people's vacancies, and re-deriving it would mean two places
 to fix every trust sentence.
+
+### One copy of the rules
+
+Six products cannot each hold their own terms, or the company ends up with six documents that disagree. So the
+rules are **documents at the apex, not pages inside an app**, and every product links to them:
+
+- `worker.js` maps `/terms`, `/privacy` and `/contact` to the `/legal/…` files, but only on `kuikar.com`
+  (`LANDING_DOCS`). On every other host those two legal paths answer a **301 to the apex** (`MOVED_TO_APEX`),
+  because a `terms` URL that lands on a shell with nothing in it is a dead end for the person who most needs
+  to read it.
+- `js/router.js` keeps the same two names in `CANONICAL_PAGES` and redirects before it looks at a session, so a
+  hash bookmark (`pos.kuikar.com/#terms`) still arrives at the current wording. `js/layouts/footer.js` prints the
+  two links itself, ahead of whatever pages the console holds, so the app's footer cannot lose them and cannot
+  gain a second copy: a console row still titled *Terms of Usage* changes nothing a customer reads.
+- `#terms` and `#privacy` are gone from the app's route table, and the old `billingCard()` is gone from
+  `js/views/pages.js` with them. **A page a role may not open is refused by `js/utils/access.js`, and a
+  document at kuikar.com is not a route at all** — that is the cheaper answer for text nobody edits from a phone.
+- The split is by how often a line changes. The **figures** a bill is made of are read from `/api/pricing` and
+  printed on the Usage page (`ratesCard()` in `js/views/payments.js`) because the owner sets them in the console
+  and they move; the **rules** those figures run on are written in `legal/terms.html` under `#pricing`, which
+  sends the reader back to the Usage page for amounts. Each side says so, and neither repeats the other.
+- Nothing in the app or on any board advertises `support@kuikar.com` any more. That address has no MX record,
+  so a page pointing at it invites a customer to send a message into nothing. The intake is the form at
+  `kuikar.com/contact`; the mailbox stays on the owner's list in *Things that remember the old address* until
+  Email Routing exists, and only then should an address be printed anywhere.
 
 ### Who may open what
 
@@ -480,7 +515,9 @@ answers every request with the landing page, except `/assets/` and `/landing/`, 
 through so the page can load its own files. It asks the asset layer for **`/landing/home`**,
 the extensionless page key, because a request for `landing/home.html` or a directory index
 returns a canonicalizing redirect and would move the address bar off `kuikar.com`. Every
-reference inside the page is root-absolute, so it renders correctly at the bare apex.
+reference inside the page is root-absolute, so it renders correctly at the bare apex. Three paths on the apex are
+**not** the landing page: `/terms`, `/privacy` and `/contact` come from `frontend/legal/` (`LANDING_DOCS`), and
+`/legal/` and `/assets/` are the folders those documents load their own files from.
 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.
@@ -523,12 +560,16 @@ catch the mistakes that are invisible when you open a file in a browser.
 | `node tools/check-tokens.mjs` | does every `var(--x)` name a custom property that is defined somewhere |
 | `node tools/serve.mjs --shop 4173` | serve the marketplace locally, routing paths the way the Worker does |
 | `node tools/serve.mjs --jobs 4173` | serve the job board locally — same files, different shell |
+| `node tools/serve.mjs --apex 4173` | serve kuikar.com locally, including the three `/legal/` documents at their clean paths |
 | `node tools/probe.mjs --shop 4173` | after that server is up: ask it for every asset and route, and print any wrong content type |
 
-`--shop` serves the marketplace, `--jobs` the job board, `--landing` the kuikar.com page, and no flag the
-business app. The flag changes only which page answers an extensionless path — every file under
+`--shop` serves the marketplace, `--jobs` the job board, `--landing` the kuikar.com page, `--apex` the same page
+plus the legal documents, and no flag the business app. The flag changes only which page answers an extensionless
+path — every file under
 `frontend/` is reachable on every instance, which is what lets the job board import `/market/js/*` locally
-exactly as it will on the live host.
+exactly as it will on the live host. `serve.mjs` carries `APEX_DOCS` for the same reason `worker.js` carries
+`LANDING_DOCS`: without it, `kuikar.com/terms` in preview answers the landing page and a link check passes for
+the wrong reason.
 A missing file with an extension answers **404** here rather than falling back to the app shell
 the way Cloudflare does, because a module that quietly returns HTML is the hardest thing to
 notice in a browser.
@@ -560,7 +601,8 @@ folder that has it, or leave the committed PNG as it is.
 | Supabase → SQL Editor | run `migrations/021_market_trust.sql` **before** the trust pass deploys | `market/js/api.js` now selects `is_demo` inside the shop embed on every board page, so without the column `shop.kuikar.com` answers 42703 everywhere and the board goes blank. The same file creates the report queue, the moderation trail and the 20-listing cap. `/support` is the only marketplace page that works before it |
 | Supabase → SQL Editor | run `migrations/022_job_board.sql` **before** the jobs board is pointed at real rows | `jobs/js/api.js` reads `job_vacancies` and the `job_employers` embed, so without the tables every route answers *"These vacancies could not be loaded"*. The same file sets the rules the interface already obeys — 15 live vacancies per company, a salary period unless the pay is `on_request`, and no INSERT policy on `job_applications` |
 | Cloudflare → Workers & Pages → kuikar → Settings → Domains & Routes | add `jobs.kuikar.com` | the Worker routes it and the app is served at `/jobs/home` already; without the record the board has no address, so the landing page and the sitemap name no door to it |
-| Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | the Terms, Privacy and Support pages tell buyers and staff to write there, and **nothing receives it today**: `kuikar.com` has no MX record at all. Routing is free on the plan this zone already uses |
+| Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | **nothing in the product asks anyone to use that address today** — every page sends the reader to the form at `kuikar.com/contact` instead, because `kuikar.com` has no MX record and mail sent there goes nowhere. Routing is free on the plan this zone already uses; switch it on, then an address can be printed |
+| Supabase → SQL Editor (optional tidy) | `delete from platform_pages where slug in ('terms','privacy');` | those two rows still hold the old short wording from before the documents moved to `frontend/legal/`, and the console still offers them for editing. Nothing renders them: the router redirects both names to kuikar.com and the footer builds its links from the same table. Delete them only if you want the console to stop offering text nobody reads — the footer keeps Terms and Privacy either way |
 
 The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render
 service means editing that line — but only after the new `*.onrender.com` hostname actually

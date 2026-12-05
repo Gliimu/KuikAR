@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* node tools/probe.mjs [--shop|--landing] [port]
+/* node tools/probe.mjs [--shop|--jobs|--landing|--apex] [port]
    Asks the preview server for every asset the shells reference, so a wrong path
    or a missing file shows up as a line of text instead of a blank icon in the
    browser. Pairs with tools/check-links.mjs, which does the same job from the
@@ -10,8 +10,25 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend');
 const args = process.argv.slice(2);
-const SHELLS = { '--shop': '/market/home.html', '--landing': '/landing/home.html' };
-const shellPath = SHELLS[args.find((a) => a in SHELLS) || ''] || '/index.html';
+const SHELLS = {
+    '--shop': '/market/home.html',
+    '--jobs': '/jobs/home.html',
+    '--landing': '/landing/home.html',
+    '--apex': '/landing/home.html'
+};
+/* The extensionless routes each host is supposed to answer. worker.js owns the real mapping and
+   serve.mjs copies it, so a route added to one belongs in the other two — a list left behind here
+   is a route nobody checks. */
+const ROUTES = {
+    '--shop': ['/', '/search', '/c/provisions', '/dashboard', '/dashboard/enquiries', '/dashboard/shop',
+        '/dashboard/new', '/start-selling', '/sign-in', '/sign-out', '/l/00000000-0000-4000-8000-000000000000',
+        '/shop/baibatr'],
+    '--jobs': ['/', '/search'],
+    '--landing': ['/', '/terms', '/privacy', '/contact'],
+    '--apex': ['/', '/terms', '/privacy', '/contact']
+};
+const MODE = args.find((a) => a in SHELLS) || '';
+const shellPath = SHELLS[MODE] || '/index.html';
 const port = Number(args.find((a) => !(a in SHELLS))) || 4173;
 const base = `http://127.0.0.1:${port}`;
 
@@ -22,11 +39,7 @@ const refs = [...shell.matchAll(/(?:href|src)="([^"]+)"/g)]
     .map((m) => m[1])
     .filter((u) => u.startsWith('/') && !u.includes('${'));
 
-const routes = shellPath === '/market/home.html'
-    ? ['/', '/search', '/c/provisions', '/dashboard', '/dashboard/enquiries', '/dashboard/shop',
-       '/dashboard/new', '/start-selling', '/sign-in', '/sign-out', '/l/00000000-0000-4000-8000-000000000000',
-       '/shop/baibatr']
-    : ['/', '/marketplace'];
+const routes = ROUTES[MODE] || ['/'];
 
 let bad = 0;
 const seen = new Set();

@@ -5,10 +5,10 @@
 // here describes the board as it works today: there are no interviews, no offers and no Kuikar-held
 // money to explain, because there are none.
 
-import { esc } from '../format.js?v=49';
-import { icon } from '/market/js/icons.js?v=49';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=49';
-import { reportButton } from './parts.js?v=49';
+import { esc } from '../format.js?v=50';
+import { icon } from '/market/js/icons.js?v=50';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=50';
+import { reportButton } from './parts.js?v=50';
 
 const FAQS = [
     [
@@ -45,7 +45,7 @@ const FAQS = [
     ],
     [
         'I forgot my company password.',
-        'There is no self-service reset for a company account yet. Write to support@kuikar.com with your company name and username, from a contact detail on the company\'s own record, and Kuikar will verify you and set a new password by hand.'
+        'There is no self-service reset for a company account yet. Use the form at kuikar.com/contact with your company name and username, from a contact detail on the company\'s own record, and Kuikar will verify you and set a new password by hand.'
     ]
 ];
 
@@ -145,10 +145,10 @@ export async function renderSupport(page) {
                 <p class="muted">Everything on this page describes what the board does today. If what you are
                     seeing is different, that is worth telling us.</p>
                 <ul class="point-list">
-                    <li>${icon('mail', { class: 'mk-ico-sm' })}<span><strong>Email</strong> <a href="mailto:support@kuikar.com">support@kuikar.com</a> — say whether you are a candidate or a company, and include the vacancy or company name.</span></li>
+                    <li>${icon('mail', { class: 'mk-ico-sm' })}<span><strong>Write to us</strong> at <a href="https://kuikar.com/contact">kuikar.com/contact</a> — say whether you are a candidate or a company, and include the vacancy or company name.</span></li>
                     <li>${icon('building-2', { class: 'mk-ico-sm' })}<span><strong>Buying and selling too?</strong> The marketplace is at <a href="https://shop.kuikar.com">shop.kuikar.com</a>, and it has its own help page.</span></li>
                     <li>${icon('briefcase', { class: 'mk-ico-sm' })}<span><strong>Running a business on KuikAR?</strong> Your app support desk is at <a href="https://pos.kuikar.com/support">pos.kuikar.com/support</a>, where an agent can see your tenant.</span></li>
-                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>The rules</strong> are at <a href="https://pos.kuikar.com/terms">Terms</a> and <a href="https://pos.kuikar.com/privacy">Privacy</a>.</span></li>
+                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>The rules</strong> are at <a href="https://kuikar.com/terms">Terms</a> and <a href="https://kuikar.com/privacy">Privacy</a>.</span></li>
                 </ul>
             </div>
         </div>`;
