@@ -6,18 +6,20 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=48';
-import { BACKEND_URL } from '/js/config/backend.js?v=48';
+import { supabase } from '/js/config/supabaseClient.js?v=49';
+import { BACKEND_URL } from '/js/config/backend.js?v=49';
 
 export const PAGE_SIZE = 24;
 
 // The shop is embedded with !inner, so a listing whose vendor is no longer
 // approved simply stops appearing rather than showing a broken seller card.
+// is_demo rides along because it belongs to the shop: a listing written by a
+// sample seller has to be labelled with the same word as the seller itself.
 const LISTING_SELECT = `
     id, title, description, kind, condition, price_type, price, city, state,
     images, views, status, created_at, category_id,
     marketplace_categories ( slug, name ),
-    marketplace_vendors!inner ( shop_slug, shop_name, city, state )
+    marketplace_vendors!inner ( shop_slug, shop_name, city, state, is_demo )
 `;
 
 function cleanTerm(term) {
@@ -125,7 +127,7 @@ export async function getRelated(listing) {
 export async function getShop(slug) {
     const { data: vendor, error } = await supabase
         .from('marketplace_vendors')
-        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, status')
+        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, status, is_demo')
         .eq('shop_slug', slug)
         .eq('status', 'approved')
         .maybeSingle();
@@ -159,6 +161,13 @@ async function post(path, body) {
 
 export function sendEnquiry(payload) {
     return post('/api/market/enquiry', payload);
+}
+
+/* Telling Kuikar a shop or a listing is wrong. Through the backend for the same
+   two reasons an enquiry is: the address can be rate limited there, and the shop
+   the report belongs to is looked up from the listing rather than typed in. */
+export function sendReport(payload) {
+    return post('/api/market/report', payload);
 }
 
 export function applyAsVendor(payload) {

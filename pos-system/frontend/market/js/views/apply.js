@@ -1,11 +1,11 @@
 // apply.js
-// Opening a shop. The application is checked by Kuikar before the shop appears,
-// which is what makes the "Verified shop" badge on a listing worth anything.
+// Opening a shop. A person reads every application before the shop appears on the board,
+// which is all the "Approved by Kuikar" pill on a shop page claims: that a human saw it.
 
-import { applyAsVendor } from '../api.js?v=48';
-import { go } from '../nav.js?v=48';
-import { esc, NIGERIAN_STATES } from '../format.js?v=48';
-import { icon } from '../icons.js?v=48';
+import { applyAsVendor } from '../api.js?v=49';
+import { go } from '../nav.js?v=49';
+import { esc, NIGERIAN_STATES } from '../format.js?v=49';
+import { icon } from '../icons.js?v=49';
 
 export async function renderApply(page) {
     page.innerHTML = `
@@ -13,7 +13,7 @@ export async function renderApply(page) {
             <div class="page-head">
                 <h1>Rent space on the marketplace</h1>
                 <p class="muted">Space is free while Kuikar is filling the board. You keep your own prices and your
-                    own customers; we check who you are so buyers trust what they see.</p>
+                    own customers; a person reads every application before a shop goes live.</p>
             </div>
 
             <div class="split">

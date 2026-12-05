@@ -6,14 +6,19 @@
 // there are no orders, no refunds and no Kuikar-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=48';
-import { icon } from '../icons.js?v=48';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=48';
+import { esc } from '../format.js?v=49';
+import { icon } from '../icons.js?v=49';
+import { reportButton } from './parts.js?v=49';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=49';
 
 const FAQS = [
     [
+        'Are the shops on this board real?',
+        'Some are and some are ours. A shop marked Example was written by Kuikar to show what a shop page looks like while sellers are still arriving — nobody is selling from it, and an enquiry sent there goes to a shop that does not exist. A shop marked Approved applied on its own and was accepted by a person.'
+    ],
+    [
         'Why does a shop have to be checked before it opens?',
-        'Because a stranger is about to give that shop a phone number. Kuikar looks at the details an applicant gives, and only an approved shop can post listings. The tick on a listing means a person saw the application — it is not a guarantee of the goods, the price, or what happens after you agree a deal.'
+        'Because a stranger is about to give that shop a phone number. Kuikar reads the details an applicant gives, and only an approved shop can post listings. The mark beside a shop\'s name means a person saw the application — it is not a guarantee of the goods, the price, or what happens after you agree a deal.'
     ],
     [
         'Can I pay through Kuikar?',
@@ -53,7 +58,10 @@ function faq([q, a]) {
         </details>`;
 }
 
-function helpCard(id, kicker, title, rows) {
+// `extra` is raw markup placed under the steps — the one place a help card needs to hand
+// the reader an action rather than an instruction (the report sheet lives on this page, so a
+// card can open it instead of telling someone to write an email).
+function helpCard(id, kicker, title, rows, extra = '') {
     return `
         <section class="help-card" id="${id}">
             <p class="help-kicker">${esc(kicker)}</p>
@@ -61,6 +69,7 @@ function helpCard(id, kicker, title, rows) {
             <ol class="help-steps">
                 ${rows.map(step => `<li>${esc(step)}</li>`).join('')}
             </ol>
+            ${extra}
         </section>`;
 }
 
@@ -81,7 +90,7 @@ export async function renderSupport(page) {
                 ${helpCard('buying', 'For buyers', 'Finding something and asking about it', [
                     'Search, or open Categories and pick a department. Both lead to the same list of live listings.',
                     'Narrow it with the filters on the results page: goods or services, the state, a maximum price, and the order the list comes back in.',
-                    'Open a listing to see the shop, the location and what the seller wrote. A shop with a tick has been checked by Kuikar before being allowed to post.',
+                    'Open a listing to see the shop, the location and what the seller wrote. A shop marked Approved was accepted by a person before it could post; a shop marked Example is ours.',
                     'Use the enquiry form on the listing to ask your question. The shop answers on the phone or email you give, not inside Kuikar.',
                     'Agree the price, see the item, then pay the shop. Kuikar does not hold money on a listing.'
                 ])}
@@ -101,11 +110,11 @@ export async function renderSupport(page) {
                     'If a price is far under what the same thing costs everywhere else, that is the warning, not the bargain.'
                 ])}
                 ${helpCard('report', 'When something is wrong', 'Telling Kuikar about a shop or a listing', [
-                    'Write to support@kuikar.com with the listing address (it starts with /l/) or the shop name, and say what happened.',
-                    'A screenshot of what you were asked for helps, especially if money was requested before anything was seen.',
-                    'Kuikar can hide a listing and put a shop on hold without waiting for the buyer and the shop to agree. A shop on hold stops appearing on the board.',
+                    'Use the report form on the listing or the shop page: say what is wrong, and add the shop or listing if the form did not already know it.',
+                    'Say plainly what happened, including whether money was asked for before anything was seen. A quote from the message is worth more than a summary.',
+                    'A person reads every report. Kuikar can hide a listing and put a shop on hold without waiting for the buyer and the shop to agree, and a shop on hold stops appearing on the board.',
                     'Kuikar is not a court: it cannot refund a payment made directly to a shop. For a paid dispute, the police or the payment provider you used is the route.'
-                ])}
+                ], `<p class="help-act">${reportButton({ primary: true })}</p>`)}
             </div>
 
             <div class="card card-gap" id="your-device">

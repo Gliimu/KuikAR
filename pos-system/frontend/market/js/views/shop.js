@@ -1,10 +1,10 @@
 // shop.js
 // A vendor's own page on the board.
 
-import { getShop } from '../api.js?v=48';
-import { listingGrid, verifiedPill, errorBox, emptyBox, safetyStrip } from './parts.js?v=48';
-import { esc, initials } from '../format.js?v=48';
-import { icon } from '../icons.js?v=48';
+import { getShop } from '../api.js?v=49';
+import { listingGrid, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=49';
+import { esc, initials } from '../format.js?v=49';
+import { icon } from '../icons.js?v=49';
 
 export async function renderShop(page, { slug }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the shop&hellip;</div></div>';
@@ -13,7 +13,7 @@ export async function renderShop(page, { slug }) {
     try {
         shop = await getShop(slug);
     } catch (error) {
-        page.innerHTML = `<div class="wrap">${errorBox(error.message || 'This shop could not be loaded.')}</div>`;
+        page.innerHTML = `<div class="wrap">${errorBox(readError(error, 'This shop could not be loaded.'))}</div>`;
         return;
     }
 
@@ -35,8 +35,10 @@ export async function renderShop(page, { slug }) {
                     : `<span class="shop-mark" aria-hidden="true">${esc(initials(vendor.shop_name))}</span>`}
                 <div class="shop-names">
                     <h1>${esc(vendor.shop_name)}</h1>
-                    <p class="shop-marks">${verifiedPill()}${town ? ` <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(town)}</span>` : ''}${vendor.category ? ` <span class="pill">${icon('tag', { class: 'mk-ico-sm' })}${esc(vendor.category)}</span>` : ''}</p>
+                    <p class="shop-marks">${shopPill(vendor)}${town ? ` <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(town)}</span>` : ''}${vendor.category ? ` <span class="pill">${icon('tag', { class: 'mk-ico-sm' })}${esc(vendor.category)}</span>` : ''}</p>
                     <p class="muted">${esc(vendor.description || 'This shop has not written a description yet.')}</p>
+                    ${isSample(vendor) ? sampleNote('shop') : ''}
+                    <p class="report-line">${reportButton({ shopSlug: vendor.shop_slug, shopName: vendor.shop_name })}</p>
                 </div>
             </div>
 

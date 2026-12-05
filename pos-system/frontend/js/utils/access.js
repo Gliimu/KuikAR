@@ -4,7 +4,7 @@
 // is not shown is also a page they cannot reach by typing the address.
 // Public pages (#terms, #support, #page/…) and the sign-in flow are deliberately
 // absent: an unlisted page is open to anyone.
-import { state } from '../state.js?v=48';
+import { state } from '../state.js?v=49';
 
 const EVERYONE = ['manager', 'admin', 'pos_attendant'];
 const BACK_OFFICE = ['manager', 'admin'];

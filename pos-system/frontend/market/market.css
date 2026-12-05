@@ -2162,6 +2162,10 @@ select.input {
 .pill-service { color: var(--ink-2); }
 .pill-sold { color: var(--warn); border-color: var(--warn); }
 
+/* A shop we wrote is not assurance, so it cannot wear the amber. It is quiet ink on the same opaque
+   ground every other card flag uses, so it still reads over a photograph. */
+.pill-demo { color: var(--ink-2); border-color: var(--rule-2); background: var(--paper); }
+
 /* ---------- Listing detail ---------- */
 
 .gallery { display: grid; gap: 10px; }
@@ -2341,6 +2345,171 @@ select.input {
 .point-list li { display: flex; align-items: flex-start; gap: 10px; }
 .point-list strong { color: var(--ink); font-weight: 600; }
 .point-list .mk-ico { color: var(--accent-ink); margin-top: 4px; }
+
+/* ---------- Telling Kuikar something is wrong ---------- */
+
+/* The board's only two-way door: a buyer says a shop or a listing is wrong and a person reads it. It
+   opens centred over the page it was pressed from rather than as a route of its own, because the thing
+   being reported has to stay behind the glass — a report written once the listing is out of sight
+   describes a memory. Painted on <body> like every other panel here, since a blurred ancestor is the
+   box a fixed panel is measured against. */
+:root.show-report { overflow: hidden; }
+
+.report-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--scrim);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--t), visibility 0s linear 120ms;
+}
+
+:root.show-report .report-scrim { opacity: 1; visibility: visible; transition: opacity var(--t), visibility 0s; }
+
+.report {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 41;
+    display: grid;
+    gap: 13px;
+    /* Percentage of the viewport, not 100vw: a window's scrollbar is counted in vw. A form this tall is
+       read from the top, so the panel takes the height the window allows and scrolls inside it — the room
+       under the last row belongs to the sticky foot, not to the panel padding. */
+    width: min(560px, calc(100% - 28px));
+    max-height: min(90vh, 780px);
+    overflow-y: auto;
+    padding: 14px 16px 0;
+    background: var(--paper);
+    border: 1px solid var(--rule-2);
+    border-radius: var(--r-2);
+    color: var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -48%);
+    transition: opacity var(--t), transform var(--t), visibility 0s linear 120ms;
+}
+
+:root.show-report .report {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, -50%);
+    transition: opacity var(--t), transform var(--t), visibility 0s;
+}
+
+/* Where the sheet was opened from a listing or a shop, that thing is named once here, so the form has
+    only one job left: saying what is wrong. */
+.report-subject {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper-2);
+    color: var(--ink);
+    font-size: var(--fs-14);
+    line-height: 1.5;
+}
+
+.report-subject .mk-ico { width: 15px; height: 15px; color: var(--ink-3); }
+
+.report-subject > span {
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+/* A column rather than a grid so the send row below can slide: a grid traps each item inside its own
+   cell, and a stuck footer would have nowhere to travel. */
+.report-form { display: flex; flex-direction: column; gap: 13px; }
+
+.report-label {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+/* Six ways to say something is wrong, asked as sentences rather than a field of chips: the answer is a
+   category a person sorts the queue by, so it has to be one of six rather than free text. */
+.report-reasons { display: grid; gap: 1px; margin: 0; padding: 0; border: 0; }
+
+.report-reason {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: var(--r);
+    color: var(--ink);
+    font-size: var(--fs-14);
+    font-weight: 400;
+    line-height: 1.45;
+    cursor: pointer;
+    transition: background var(--t), color var(--t);
+}
+
+.report-reason:hover { background: var(--paper-2); color: var(--accent-ink); }
+
+.report-reason input {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 3px 0 0;
+    accent-color: var(--accent-ink);
+}
+
+/* The chosen row is filled, because six quiet rows that all look unpressed after an answer is given is
+   a form nobody can check. Where :has is not understood the radio still carries the state. */
+.report-reason:has(input:checked) { background: var(--accent-3); color: var(--accent-ink); }
+.report-reason:has(input:checked) input { accent-color: var(--accent-ink); }
+
+.report-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+
+/* The sentence that stops a complaint arriving as a chargeback: this reaches Kuikar, not the shop. */
+.report-fact {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 11px 0 0;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-2);
+    font-size: var(--fs-13);
+    line-height: 1.55;
+}
+
+.report-fact .mk-ico { flex: none; width: 14px; height: 14px; margin-top: 3px; color: var(--ink-3); }
+
+/* The reasons have to be read before the note is written, so the send button cannot wait at the end of a
+   column taller than the window: the foot holds the bottom edge of the panel while the form scrolls under
+   it. The negative margins are the panel's own side padding, pulled back so the hairline spans across. */
+.report .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -16px;
+    padding: 12px 16px 14px;
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
+}
+
+/* The quiet way in, under the thing it is about. It is a line of its own on a shop page and a row under
+   the bookmark on a listing, so both wrappers take the same hairline. */
+.report-line {
+    display: block;
+    margin: 12px 0 0;
+    padding-top: 11px;
+    border-top: 1px solid var(--rule);
+}
+
+.help-act { margin: 14px 0 0; }
 
 /* ---------- Vendor dashboard ---------- */
 
@@ -2558,6 +2727,10 @@ select.input {
     /* The flyout has no room to sit beside a 300px drawer on a 360px screen, so it takes nearly the
        whole width and lands on top of it — which main.js's clamp already aims for. */
     .sub-fly { width: min(280px, calc(100vw - 24px)); max-height: min(52vh, 330px); }
+    /* A report is typed with one thumb holding the phone, so the optional name and contact stack and
+       every reason row becomes a line a thumb can hit without aiming. */
+    .report-two { grid-template-columns: minmax(0, 1fr); }
+    .report-reason { padding: 11px 10px; }
 }
 
 @media (max-width: 560px) {

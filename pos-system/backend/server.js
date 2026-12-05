@@ -1801,6 +1801,7 @@ const marketApplyAttempts = new Map();
 const marketShopAttempts = new Map();
 const marketEnquiryAttempts = new Map();
 const marketViewAttempts = new Map();
+const marketReportAttempts = new Map();
 
 function clientIp(req) {
   return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip;
@@ -2021,7 +2022,99 @@ app.post('/api/market/view', async (req, res) => {
   res.json({ ok: true });
 });
 
+// A buyer telling us a shop or a listing is wrong. The /support page has named
+// this door since the board opened, and until now it led nowhere.
+//
+// Same shape as an enquiry: it goes through the backend so a stranger cannot
+// invent a vendor_id, so it is rate limited per address, and so the honeypot has
+// somewhere to be checked. The database stays shut to anon.
+app.post('/api/market/report', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(marketReportAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'You have sent several reports already. Try again later.' });
+  }
+
+  if (req.body?.company_website) return res.json({ message: 'Thank you' });
+
+  const reasons = ['fake', 'dead', 'price', 'prohibited', 'offensive', 'other'];
+  const reason = String(req.body?.reason || '');
+  const note = String(req.body?.note || '').trim();
+  const name = String(req.body?.name || '').trim();
+  const contact = String(req.body?.contact || '').trim();
+  const listingId = req.body?.listing_id;
+
+  if (!reasons.includes(reason)) return res.status(400).json({ error: 'Pick what is wrong' });
+  if (listingId && !isUuid(listingId)) return res.status(400).json({ error: 'That listing reference is not right' });
+  if (note.length > 1000) return res.status(400).json({ error: 'That description is too long' });
+  if (contact && (contact.length < 3 || contact.length > 120)) {
+    return res.status(400).json({ error: 'That contact is too long to be a phone number or email' });
+  }
+
+  // The report is filed against a shop, so the shop comes from the row rather
+  // than from the caller: a report about a shop that does not exist is dropped
+  // silently, which is what a bot deserves and what a stale link needs.
+  let vendorId = null;
+  let shopName = null;
+  if (listingId) {
+    const { data: listing } = await supabaseAdmin
+      .from('marketplace_listings')
+      .select('id, vendor_id, marketplace_vendors ( shop_name )')
+      .eq('id', listingId)
+      .maybeSingle();
+    if (!listing) return res.status(404).json({ error: 'That listing is not on the board' });
+    vendorId = listing.vendor_id;
+    shopName = listing.marketplace_vendors?.shop_name || null;
+  } else {
+    const shop = String(req.body?.shop || '').trim().toLowerCase();
+    if (!shop) return res.status(400).json({ error: 'Say which shop you mean' });
+    const { data: vendor } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .select('id, shop_name')
+      .eq('shop_slug', shop.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, ''))
+      .maybeSingle();
+    if (!vendor) return res.status(404).json({ error: 'No shop by that name' });
+    vendorId = vendor.id;
+    shopName = vendor.shop_name;
+  }
+
+  const { error } = await supabaseAdmin
+    .from('marketplace_reports')
+    .insert({
+      vendor_id: vendorId,
+      listing_id: listingId || null,
+      reason,
+      note,
+      reporter_name: name.slice(0, 80) || null,
+      reporter_contact: contact.slice(0, 120) || null,
+      reporter_ip: ip || null
+    });
+  if (error) {
+    console.error('Marketplace report error:', error);
+    return res.status(500).json({ error: 'Your report was not sent. Try again.' });
+  }
+
+  res.json({ message: 'Thank you. Someone reads every report.', shop_name: shopName });
+});
+
 // ---------- Marketplace moderation, from the platform console ----------
+
+// Every decision the console makes about the board gets a row, because a shop
+// that is taken down and put back twice has to be able to say who did it and
+// why. A failed audit write must not undo the decision it describes, so this
+// only logs its own trouble.
+async function logMarketModeration(caller, action, targetTable, targetId, detail) {
+  const { error } = await supabaseAdmin
+    .from('marketplace_moderation_log')
+    .insert({
+      actor: caller.user.id,
+      actor_email: caller.user.email || null,
+      action,
+      target_table: targetTable,
+      target_id: String(targetId),
+      detail: String(detail || '').slice(0, 500)
+    });
+  if (error) console.error('Marketplace moderation log error:', error);
+}
 
 app.get('/api/admin/market/vendors', async (req, res) => {
   const caller = await getCaller(req);
@@ -2036,7 +2129,7 @@ app.get('/api/admin/market/vendors', async (req, res) => {
 
   let query = supabaseAdmin
     .from('marketplace_vendors')
-    .select('id, shop_slug, shop_name, username, owner_name, phone, email, city, state, category, description, logo_url, status, review_note, created_at');
+    .select('id, shop_slug, shop_name, username, owner_name, phone, email, city, state, category, description, logo_url, status, is_demo, review_note, created_at');
   if (status) query = query.eq('status', status);
   const { data: vendors, error } = await query.order('created_at', { ascending: false }).limit(300);
   if (error) return res.status(500).json({ error: error.message });
@@ -2048,6 +2141,9 @@ app.get('/api/admin/market/vendors', async (req, res) => {
   const { data: enquiries } = await supabaseAdmin
     .from('marketplace_enquiries')
     .select('vendor_id, status');
+  const { data: reports } = await supabaseAdmin
+    .from('marketplace_reports')
+    .select('vendor_id, status');
 
   const tally = (rows, key, filter) => (rows || []).reduce((acc, row) => {
     if (filter && !filter(row)) return acc;
@@ -2057,12 +2153,14 @@ app.get('/api/admin/market/vendors', async (req, res) => {
 
   const live = tally(listings, 'vendor_id', row => row.status === 'live');
   const open = tally(enquiries, 'vendor_id', row => row.status !== 'closed');
+  const reported = tally(reports, 'vendor_id', row => row.status === 'open');
 
   res.json({
     vendors: (vendors || []).map(vendor => ({
       ...vendor,
       live_listings: live[vendor.id] || 0,
-      open_enquiries: open[vendor.id] || 0
+      open_enquiries: open[vendor.id] || 0,
+      open_reports: reported[vendor.id] || 0
     }))
   });
 });
@@ -2079,6 +2177,13 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
     return res.status(400).json({ error: 'That shop status is not one we know' });
   }
 
+  const { data: before } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, shop_name, shop_slug, status')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!before) return res.status(404).json({ error: 'No shop by that id' });
+
   const { error } = await supabaseAdmin
     .from('marketplace_vendors')
     .update({
@@ -2092,13 +2197,21 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
 
   // A shop that closes takes its board with it, so nothing keeps selling from
   // a suspended or rejected vendor.
+  let takenDown = 0;
   if (status !== 'approved') {
-    await supabaseAdmin
+    const { data: removed } = await supabaseAdmin
       .from('marketplace_listings')
       .update({ status: 'removed' })
       .eq('vendor_id', req.params.id)
-      .eq('status', 'live');
+      .eq('status', 'live')
+      .select('id');
+    takenDown = (removed || []).length;
   }
+
+  await logMarketModeration(caller, `vendor.${status}`, 'vendor', req.params.id,
+    `${before.shop_name} (${before.shop_slug}): ${before.status} to ${status}`
+    + (takenDown ? `, ${takenDown} listing${takenDown === 1 ? '' : 's'} taken down with it` : '')
+    + (req.body?.note ? ` — ${String(req.body.note).slice(0, 300)}` : ''));
 
   res.json({ message: `Shop marked ${status}` });
 });
@@ -2117,7 +2230,7 @@ app.get('/api/admin/market/listings', async (req, res) => {
 
   let query = supabaseAdmin
     .from('marketplace_listings')
-    .select('id, title, description, price, price_type, kind, condition, city, state, status, views, created_at, images, marketplace_vendors ( id, shop_name, shop_slug, status ), marketplace_categories ( slug, name )');
+    .select('id, title, description, price, price_type, kind, condition, city, state, status, views, created_at, images, marketplace_vendors ( id, shop_name, shop_slug, status, is_demo ), marketplace_categories ( slug, name )');
   if (status) query = query.eq('status', status);
   if (term) query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
 
@@ -2137,13 +2250,164 @@ app.post('/api/admin/market/listings/:id/status', async (req, res) => {
   if (!['live', 'removed'].includes(status)) {
     return res.status(400).json({ error: 'Only live or taken down' });
   }
+  // A takedown with no reason written is the hole this pass exists to close: an
+  // owner is owed a sentence, and whoever comes after them needs to know what was
+  // decided. Putting a listing back does not need one.
+  const reason = String(req.body?.note || '').trim().slice(0, 500);
+  if (status === 'removed' && !reason) {
+    return res.status(400).json({ error: 'Say why before taking a listing down' });
+  }
+
+  const { data: before } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select('id, title, status, marketplace_vendors ( shop_name )')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!before) return res.status(404).json({ error: 'No listing by that id' });
 
   const { error } = await supabaseAdmin
     .from('marketplace_listings')
     .update({ status })
     .eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
+
+  await logMarketModeration(caller, `listing.${status}`, 'listing', req.params.id,
+    `"${before.title}" in ${before.marketplace_vendors?.shop_name || 'a shop'}: ${before.status} to ${status}${reason ? ` — ${reason}` : ''}`);
+
   res.json({ message: status === 'live' ? 'Listing put back' : 'Listing taken down' });
+});
+
+// ---------- The report queue and the moderation trail ----------
+
+app.get('/api/admin/market/reports', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = ['open', 'actioned', 'dismissed'].includes(req.query.status) ? req.query.status : null;
+
+  let query = supabaseAdmin
+    .from('marketplace_reports')
+    .select(`
+      id, reason, note, status, resolution, reporter_name, reporter_contact, created_at,
+      resolved_at, listing_id, vendor_id,
+      marketplace_vendors ( shop_name, shop_slug, status, is_demo ),
+      marketplace_listings ( id, title, status, price, price_type, images )
+    `);
+  if (status) query = query.eq('status', status);
+
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ reports: data || [] });
+});
+
+// Closing a report. `remove_listing` is the reason the queue exists: the console
+// reads what a buyer wrote and, if it is right, takes that thing down in the same
+// press instead of switching pages and losing the thread.
+app.post('/api/admin/market/reports/:id/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = String(req.body?.status || '');
+  if (!['actioned', 'dismissed', 'open'].includes(status)) {
+    return res.status(400).json({ error: 'That report status is not one we know' });
+  }
+  const resolution = String(req.body?.resolution || '').trim().slice(0, 1000);
+  if (status !== 'open' && !resolution) {
+    return res.status(400).json({ error: 'Write what you decided, so the next person does not redo it' });
+  }
+
+  const { data: report } = await supabaseAdmin
+    .from('marketplace_reports')
+    .select('id, reason, note, status, listing_id, vendor_id, marketplace_vendors ( shop_name )')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!report) return res.status(404).json({ error: 'No report by that id' });
+
+  const { error } = await supabaseAdmin
+    .from('marketplace_reports')
+    .update({
+      status,
+      resolution,
+      resolved_by: caller.user.id,
+      resolved_at: new Date().toISOString()
+    })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  let takenDown = 0;
+  if (req.body?.remove_listing && report.listing_id && status === 'actioned') {
+    const { error: downError } = await supabaseAdmin
+      .from('marketplace_listings')
+      .update({ status: 'removed' })
+      .eq('id', report.listing_id)
+      .eq('status', 'live');
+    if (downError) console.error('Marketplace report takedown error:', downError);
+    else {
+      takenDown = 1;
+      await logMarketModeration(caller, 'listing.removed', 'listing', report.listing_id,
+        `taken down from report ${report.id} (${report.reason}) — ${resolution}`);
+    }
+  }
+
+  await logMarketModeration(caller, `report.${status}`, 'report', req.params.id,
+    `${report.reason} against ${report.marketplace_vendors?.shop_name || 'a shop'}${takenDown ? ', listing taken down' : ''} — ${resolution}`);
+
+  res.json({ message: takenDown ? 'Report closed and listing taken down' : 'Report updated' });
+});
+
+app.get('/api/admin/market/log', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('marketplace_moderation_log')
+    .select('id, actor_email, action, target_table, target_id, detail, created_at')
+    .order('created_at', { ascending: false })
+    .limit(150);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ entries: data || [] });
+});
+
+// The demo mark is the one thing on a shop the console may move on its own, so
+// it has its own route rather than riding along with an approval: lifting it is
+// how a sample shop becomes real, and pressing it hides a shop from nobody.
+app.post('/api/admin/market/vendors/:id/demo', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const isDemo = !!req.body?.is_demo;
+  const { data: vendor } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, shop_name, shop_slug, is_demo')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!vendor) return res.status(404).json({ error: 'No shop by that id' });
+  if (vendor.is_demo === isDemo) {
+    return res.json({ message: isDemo ? 'Already marked as an example' : 'Already a real shop' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .update({ is_demo: isDemo })
+    .eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  await logMarketModeration(caller, isDemo ? 'vendor.mark_demo' : 'vendor.unmark_demo', 'vendor', req.params.id,
+    `${vendor.shop_name} (${vendor.shop_slug}) ${isDemo ? 'marked as an example' : 'lifted to a real shop'}`);
+
+  res.json({ message: isDemo ? 'Marked as an example' : 'Treated as a real shop' });
 });
 
 app.get('/api/admin/market/categories', async (req, res) => {
@@ -2207,7 +2471,8 @@ app.get('/api/admin/market/stats', async (req, res) => {
     pending_vendors: await count('marketplace_vendors', { status: 'pending' }),
     approved_vendors: await count('marketplace_vendors', { status: 'approved' }),
     live_listings: await count('marketplace_listings', { status: 'live' }),
-    new_enquiries: await count('marketplace_enquiries', { status: 'new' })
+    new_enquiries: await count('marketplace_enquiries', { status: 'new' }),
+    open_reports: await count('marketplace_reports', { status: 'open' })
   });
 });
 

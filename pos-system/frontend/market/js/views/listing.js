@@ -1,10 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=48';
-import { parseImages, verifiedPill, errorBox, emptyBox, listingGrid, keepRow } from './parts.js?v=48';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=48';
-import { icon } from '../icons.js?v=48';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=49';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=49';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=49';
+import { icon } from '../icons.js?v=49';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -15,7 +15,7 @@ export async function renderListing(page, { id }) {
     try {
         listing = await getListing(id);
     } catch (error) {
-        page.innerHTML = `<div class="wrap">${errorBox(error.message || 'This listing could not be loaded.')}</div>`;
+        page.innerHTML = `<div class="wrap">${errorBox(readError(error, 'This listing could not be loaded.'))}</div>`;
         return;
     }
 
@@ -39,6 +39,13 @@ export async function renderListing(page, { id }) {
     ].filter(Boolean);
     // Printed only when the reader has asked to read prices in another money.
     const alt = moneyPlain(listing);
+    const demo = isSample(shop);
+    const report = reportButton({
+        listingId: listing.id,
+        listingTitle: listing.title,
+        shopSlug: shop.shop_slug || '',
+        shopName: shop.shop_name || ''
+    });
 
     page.innerHTML = `
         <div class="wrap">
@@ -67,15 +74,25 @@ export async function renderListing(page, { id }) {
                         <p class="price-line"${moneyNote(listing.price) ? ` title="${esc(moneyNote(listing.price))}"` : ''}>${esc(priceLabel(listing))}</p>
                         ${alt ? `<p class="price-alt small muted">${icon('banknote', { class: 'mk-ico-sm' })}${esc(alt)}</p>` : ''}
                         <h3>${esc(shop.shop_name || 'Kuikar shop')}</h3>
-                        <p class="small muted">${verifiedPill()} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
+                        <p class="small muted">${shopPill(shop)} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
                         <p class="small muted">Posted ${esc(timeAgo(listing.created_at))}</p>
                         <dl>
                             <dt>Shop</dt><dd><a href="/shop/${esc(shop.shop_slug || '')}">${icon('store', { class: 'mk-ico-sm' })}See everything</a></dd>
                             <dt>Selling</dt><dd>${esc(listing.kind === 'service' ? 'a service' : 'goods')}</dd>
                         </dl>
                         ${keepRow(listing)}
+                        <p class="report-line">${report}</p>
                     </div>
 
+                    ${demo ? `
+                    <div class="card">
+                        <h3>${icon('info')}About this listing</h3>
+                        ${sampleNote()}
+                        <p class="small muted">The board has a few of these while real shops are still
+                            arriving, so there is no enquiry form on this page: nobody is behind it to
+                            read a message. Every other part of the page is exactly what a shop's own
+                            listing looks like.</p>
+                    </div>` : `
                     <div class="card">
                         <h3>${icon('message-square')}Ask about this</h3>
                         <p class="small muted">The shop gets your message in its dashboard and replies on the contact you leave.</p>
@@ -103,7 +120,7 @@ export async function renderListing(page, { id }) {
                                 <span class="small muted" id="enquiry-state"></span>
                             </div>
                         </form>
-                    </div>
+                    </div>`}
                 </div>
             </div>
 
@@ -127,7 +144,8 @@ export async function renderListing(page, { id }) {
 
     const form = document.getElementById('enquiry-form');
     const state = document.getElementById('enquiry-state');
-    form.addEventListener('submit', async event => {
+    // An example listing has no form: there is no shop to receive the message.
+    form?.addEventListener('submit', async event => {
         event.preventDefault();
         const fields = new FormData(form);
         const button = form.querySelector('button[type="submit"]');

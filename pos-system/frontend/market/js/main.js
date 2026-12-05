@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=48';
-import { getCategories, getPopularCategories } from './api.js?v=48';
-import { esc, initials } from './format.js?v=48';
-import { icon } from './icons.js?v=48';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=48';
-import { renderHome } from './views/home.js?v=48';
-import { renderResults } from './views/results.js?v=48';
-import { renderListing } from './views/listing.js?v=48';
-import { renderShop } from './views/shop.js?v=48';
-import { renderApply } from './views/apply.js?v=48';
-import { renderSignIn } from './views/sign-in.js?v=48';
-import { renderDashboard } from './views/dashboard.js?v=48';
-import { renderEnquiries } from './views/enquiries.js?v=48';
-import { renderShopDetails } from './views/shop-details.js?v=48';
-import { renderListingForm } from './views/listing-form.js?v=48';
-import { renderSupport } from './views/support.js?v=48';
-import { renderShortlist } from './views/shortlist.js?v=48';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=48';
-import { accountMenu, cartFab, drawer, findModal, headFind, regionSheet, subPanel } from './views/parts.js?v=48';
+import { currentVendor, signOut } from './session.js?v=49';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=49';
+import { esc, initials } from './format.js?v=49';
+import { icon } from './icons.js?v=49';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=49';
+import { renderHome } from './views/home.js?v=49';
+import { renderResults } from './views/results.js?v=49';
+import { renderListing } from './views/listing.js?v=49';
+import { renderShop } from './views/shop.js?v=49';
+import { renderApply } from './views/apply.js?v=49';
+import { renderSignIn } from './views/sign-in.js?v=49';
+import { renderDashboard } from './views/dashboard.js?v=49';
+import { renderEnquiries } from './views/enquiries.js?v=49';
+import { renderShopDetails } from './views/shop-details.js?v=49';
+import { renderListingForm } from './views/listing-form.js?v=49';
+import { renderSupport } from './views/support.js?v=49';
+import { renderShortlist } from './views/shortlist.js?v=49';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=49';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=49';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -53,6 +53,7 @@ const DRAWER_CLASS = 'show-drawer';
 const ACCOUNT_CLASS = 'show-account';
 const SHEET_CLASS = 'show-region';
 const SEARCH_CLASS = 'show-search';
+const REPORT_CLASS = 'show-report';
 
 /* The brand mark, drawn here instead of loaded as a picture so it can take the two
    colours the theme sets: by day a near-black tile punched out of the white glass with
@@ -180,6 +181,22 @@ function paintFind() {
         document.body.appendChild(findHost);
     }
     findHost.innerHTML = findModal(new URLSearchParams(window.location.search).get('q') || '');
+}
+
+/* The report sheet is the one panel whose contents depend on what you are looking at, so it is built
+   when it is opened rather than on every route: a listing hands over its own id, a shop page hands over
+   its handle, and the support page hands over nothing and asks the buyer to name the shop. It is painted
+   on <body> with the other four because the bar blurs, and a blurred ancestor is the box a fixed panel is
+   measured against. */
+let reportHost = null;
+
+function paintReport(ctx) {
+    if (!reportHost) {
+        reportHost = document.createElement('div');
+        reportHost.className = 'report-host';
+        document.body.appendChild(reportHost);
+    }
+    reportHost.innerHTML = reportSheet(ctx);
 }
 
 /* ---------- A department's sub-categories, opened beside it ---------- */
@@ -312,6 +329,27 @@ const setSheet = (open, restoreFocus = false) =>
 // closing hands focus back to the switch, because the field it was in has just been put away.
 const setSearch = (open, restoreFocus = false) =>
     setOpen(SEARCH_CLASS, open, '[data-search-toggle]', '.search-input', restoreFocus);
+// The report opens from a button on the page, so the switch whose aria-expanded is written is whichever
+// one was pressed — a listing's or a shop's. Focus goes to its own cross and comes back to that button.
+const setReport = (open, restoreFocus = false) =>
+    setOpen(REPORT_CLASS, open, '[data-report]', '#market-report-box [data-report-close]', restoreFocus);
+
+// One overlay at a time: a panel over the field the buyer is typing into, or a settings sheet behind an
+// account menu, is one layer too many to read. Held at module level because the report sheet is opened by
+// a button on the page rather than by the bar, and still has to obey the rule.
+function closeOthers(except) {
+    if (except !== DRAWER_CLASS) setDrawer(false);
+    if (except !== ACCOUNT_CLASS) setAccount(false);
+    if (except !== SHEET_CLASS) setSheet(false);
+    if (except !== SEARCH_CLASS) setSearch(false);
+    if (except !== REPORT_CLASS) setReport(false);
+}
+
+function openReport(ctx) {
+    closeOthers(REPORT_CLASS);
+    paintReport(ctx);
+    setReport(true);
+}
 
 // On a wide screen every word in the bar is shown. On a phone the bar is a bottom nav, and four glyphs
 // with captions under them is not a nav — so the group's words go and the `aria-label` (plus a tooltip
@@ -396,7 +434,7 @@ function footer() {
     return `
         <footer class="footer">
             <ul class="footer-trust">
-                <li>${icon('shield-check', { class: 'mk-ico-sm' })}Every shop is checked by Kuikar before it opens</li>
+                <li>${icon('shield-check', { class: 'mk-ico-sm' })}A person approves every shop before it can post</li>
                 <li>${icon('banknote', { class: 'mk-ico-sm' })}Kuikar does not take payment on your listing</li>
                 <li>${icon('message-square', { class: 'mk-ico-sm' })}Enquiries go straight to the shop</li>
             </ul>
@@ -592,20 +630,63 @@ document.addEventListener('submit', event => {
     render();
 });
 
+/* A report is the one thing a buyer sends that is not meant for a shop, so it goes to Kuikar rather than
+   to the seller's dashboard. What it is about comes from the button that opened the sheet; on the support
+   page there is no button carrying a subject, so the free-text field is read as a listing link (anything
+   holding /l/<id>) and otherwise as a shop handle — which is what a buyer has when someone sent them a
+   screenshot. The backend resolves both, so a made-up shop name simply answers "no shop by that name". */
+document.addEventListener('submit', async event => {
+    const form = event.target;
+    if (form.id !== 'market-report') return;
+    event.preventDefault();
+
+    const fields = new FormData(form);
+    const button = form.querySelector('button[type="submit"]');
+    const state = document.getElementById('report-state');
+    const about = String(fields.get('about') || '').trim();
+    let listingId = form.dataset.listing || '';
+    let shop = form.dataset.shop || '';
+
+    if (!listingId && !shop && about) {
+        const link = /\/l\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(about);
+        if (link) listingId = link[1];
+        else shop = about.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+    if (!listingId && !shop) {
+        state.textContent = 'Say which shop or listing you mean.';
+        return;
+    }
+    if (!fields.get('reason')) {
+        state.textContent = 'Pick what is wrong.';
+        return;
+    }
+
+    button.disabled = true;
+    state.textContent = 'Sending...';
+    try {
+        await sendReport({
+            listing_id: listingId || null,
+            shop,
+            reason: fields.get('reason'),
+            note: fields.get('note'),
+            name: fields.get('name'),
+            contact: fields.get('contact'),
+            company_website: fields.get('company_website')
+        });
+        form.innerHTML = `<div class="notice notice-trust">${icon('check', { class: 'mk-ico-sm' })}Received. A person reads every report before anything is decided about the shop.</div>`;
+    } catch (error) {
+        state.textContent = '';
+        button.disabled = false;
+        form.insertAdjacentHTML('afterbegin', errorBox(error.message || 'Your report was not sent. Try again.'));
+    }
+});
+
 // The switches, kept at document level because render() replaces the bar on every
 // route and two of the three panels are not in the bar at all. Each retouches what is
 // already there instead of calling render(), which would re-fetch the vendor session and
 // jump the page to the top.
 document.addEventListener('click', event => {
     const opened = document.documentElement.classList;
-    // One overlay at a time: a panel over the field the buyer is typing into, or a settings
-    // sheet behind an account menu, is one layer too many to read.
-    const closeOthers = except => {
-        if (except !== DRAWER_CLASS) setDrawer(false);
-        if (except !== ACCOUNT_CLASS) setAccount(false);
-        if (except !== SHEET_CLASS) setSheet(false);
-        if (except !== SEARCH_CLASS) setSearch(false);
-    };
 
     if (event.target.closest('[data-drawer-toggle]')) {
         const open = !opened.contains(DRAWER_CLASS);
@@ -658,6 +739,24 @@ document.addEventListener('click', event => {
     }
     if (event.target.closest('[data-region-close]')) {
         setSheet(false, true);
+        return;
+    }
+    // The report sheet opens from a button on the page rather than from the bar, and it carries its own
+    // subject: whatever the buyer was looking at when they decided it was wrong. Pressing the same button
+    // again is the way back out, so the switch behaves like the other four.
+    const reporter = event.target.closest('[data-report]');
+    if (reporter) {
+        if (opened.contains(REPORT_CLASS)) setReport(false, true);
+        else openReport({
+            listingId: reporter.dataset.listing || '',
+            listingTitle: reporter.dataset.title || '',
+            shopSlug: reporter.dataset.shop || '',
+            shopName: reporter.dataset.shopName || ''
+        });
+        return;
+    }
+    if (event.target.closest('[data-report-close]')) {
+        setReport(false, true);
         return;
     }
     // Every filter row carries the key it changes and the value it sets, so the bar's sheet and the
@@ -763,10 +862,15 @@ window.addEventListener('popstate', render);
 
 // "/" opens the panel and drops the caret into it, the way every other board the buyer already
 // behaves. Typing in a field must not steal the key, so the target is checked. Escape answers the
-// smallest thing open: a department's sub-list, then the search panel, then the account menu, then
-// the sheet, then the category list — each handing focus back to the switch that opened it.
+// smallest thing open: a report sheet, then a department's sub-list, then the search panel, then the
+// account menu, then the sheet, then the category list — each handing focus back to the switch that
+// opened it.
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
+        if (document.documentElement.classList.contains(REPORT_CLASS)) {
+            setReport(false, true);
+            return;
+        }
         if (subHost?.classList.contains('is-open')) {
             const back = document.querySelector('#market-drawer .sub-toggle[aria-expanded="true"]');
             hideSub();
@@ -802,10 +906,7 @@ document.addEventListener('keydown', event => {
 });
 
 function closeAll() {
-    setDrawer(false);
-    setAccount(false);
-    setSheet(false);
-    setSearch(false);
+    closeOthers(null);
 }
 
 // A returning reader who left the board reading dollars should not have to ask twice, so the

@@ -23,9 +23,11 @@ moved the accounts that were built under `@ramsypos.app`.
 | `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
 | `marketplace_categories` | id, slug, name, sort_order, active | What the board is chopped into. Seeded with 14 categories; read-only to anybody, edited from the console. |
-| `marketplace_vendors` | id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, logo_url, status (`pending`/`approved`/`rejected`/`suspended`), review_note, reviewed_by | One shop per person. Approval belongs to KuikAR alone: a trigger blocks a vendor from changing their own `status`, `user_id` or `shop_slug`. |
-| `marketplace_listings` | id, vendor_id, category_id, title, description, kind (`goods`/`service`), condition, price_type (`fixed`/`negotiable`/`on_request`), price, city, state, images (jsonb), status (`live`/`sold`/`removed`), views | The board itself. Only an approved shop may post; live listings are world-readable, the rest only to their vendor. |
+| `marketplace_vendors` | id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, logo_url, status (`pending`/`approved`/`rejected`/`suspended`), is_demo, review_note, reviewed_by | One shop per person. Approval belongs to KuikAR alone: a trigger blocks a vendor from changing their own `status`, `is_demo`, `user_id` or `shop_slug`. |
+| `marketplace_listings` | id, vendor_id, category_id, title, description, kind (`goods`/`service`), condition, price_type (`fixed`/`negotiable`/`on_request`), price, city, state, images (jsonb), status (`live`/`sold`/`removed`), views | The board itself. Only an approved shop may post; live listings are world-readable, the rest only to their vendor. A trigger caps a signed-in shop at 20 `live` rows at a time. |
 | `marketplace_enquiries` | id, listing_id, vendor_id, buyer_name, buyer_contact, message, status (`new`/`read`/`closed`), vendor_reply | Buyer → shop messages. **No INSERT policy**: the only way in is `POST /api/market/enquiry`, so a bot cannot invent a `vendor_id`. |
+| `marketplace_reports` | id, vendor_id, listing_id, reason (`fake`/`dead`/`price`/`prohibited`/`offensive`/`other`), note, reporter_name, reporter_contact, reporter_ip, status (`open`/`actioned`/`dismissed`), resolution, resolved_by, resolved_at | What a buyer says is wrong about a shop or one of its listings. RLS is enabled with **zero policies**: anon and the shop itself read nothing, so a seller cannot see who reported them. The only way in is `POST /api/market/report`; the only way out is the console. |
+| `marketplace_moderation_log` | id, actor, actor_email, action (`vendor.approved`, `listing.removed`, `report.actioned`, …), target_table, target_id, detail, created_at | Every decision the console makes about the board, appended, never overwritten. Also **zero policies** — readable only through `GET /api/admin/market/log`. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
 and storage RLS enforces it (migration 003). Older objects at the bucket root remain
@@ -215,16 +217,26 @@ A marketplace account has no `profiles` row, so `current_org_id()` returns null 
 cannot see a business's data; a business account has no `marketplace_vendors` row, so
 `current_market_vendor_id()` returns null for it and it cannot moderate the board.
 
-Four routes are public and go through the backend, each rate limited per IP and each with the
+Five routes are public and go through the backend, each rate limited per IP and each with the
 `company_website` honeypot: `apply` (5/hour, creates the auth user and a `pending` shop, and
 deletes the auth user again if the row insert fails), `resolve-shop` (20/10 min),
-`enquiry` (10/hour) and `view` (120/10 min, read-then-write because the bundled
+`enquiry` (10/hour), `report` (5/hour) and `view` (120/10 min, read-then-write because the bundled
 postgrest-js has no `.increment()`). Everything else — browsing, searching, a shop's own
 listings and enquiries — reads and writes Postgres straight through PostgREST under RLS, the
 same way the business app does.
 
+**What the board is allowed to claim.** `is_demo` is what a shop page shows instead of the
+approval tick: a marked shop wears *Example* and its listings carry the same word, because the
+shops seeded to prove the board work were written by us and nobody is selling from them.
+"Lifted to a real shop" is a console press of its own (`POST /api/admin/market/vendors/:id/demo`),
+not something that rides along with an approval. A report reaches a queue, never the shop, and the
+copy on `/support` and the application page says that plainly — Kuikar is not in the payment path
+and cannot refund a transfer made to a seller.
+
 Suspension is not just a badge: marking a shop `rejected` or `suspended` from the console also
 sets its `live` listings to `removed`, so a closed shop cannot keep selling from an old link.
+Both that and a single listing takedown now require a sentence explaining why, and write a row to
+`marketplace_moderation_log` (migration 021).
 
 Storage shares the public `item_images` bucket under `market/{vendor_id}/...`, with its own
 insert/delete policies (section 8 of migration 015). The business path `org/{id}/...` and its
@@ -313,6 +325,19 @@ sidebar is refused by the router and refused again by the database.
     migration together**: a browser that builds `@pos.kuikar.com` cannot sign in to an account
     still stored as `@ramsypos.app`. Open sessions are unaffected (tokens carry the user id), so
     run it right after the deploy lands, when nobody is mid-sign-in.
+18. `migrations/017_demo_listing_photos.sql` — points the seeded listings at their pictures.
+    Applied and verified 2026-12-04.
+19. `migrations/018_receipt_name.sql` — `organizations.receipt_name`. Until it runs the Settings
+    page cannot save a receipt name; the slip falls back to the business name.
+20. `migrations/019_app_icon.sql` — `organizations.app_icon_url` for the installable-app icon.
+21. `migrations/020_role_gating.sql` — the manager/admin/attendant split written into row-level
+    security, matching `js/utils/access.js`.
+22. `migrations/021_market_trust.sql` — `is_demo` on `marketplace_vendors`, the
+    `marketplace_reports` and `marketplace_moderation_log` tables (both with RLS on and no
+    policies), the 20-live-listing cap, and the vendor guard restated to include `is_demo`.
+    **Deploy the code and this migration together**: `js/api.js` selects `is_demo` on every board
+    page, so a board without the column answers 42703 for every visitor. Until it runs, the only
+    marketplace page that works is `/support`, which needs no data.
 
 ## Known gaps
 

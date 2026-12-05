@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=48';
-import { icon } from '../icons.js?v=48';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=48';
-import { isSaved, shortlistCount } from '../shortlist.js?v=48';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=49';
+import { icon } from '../icons.js?v=49';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=49';
+import { isSaved, shortlistCount } from '../shortlist.js?v=49';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -14,6 +14,12 @@ export function listingCard(listing) {
     const photo = firstImage(listing);
     const shop = listing.marketplace_vendors || {};
     const note = moneyNote(listing.price);
+    // Two flags can sit on a photo, and only these two: what the thing is, and whether anybody is
+    // selling it. A sample listing wears its label on the picture rather than in a line of text below
+    // it because a buyer scans the pictures and reads the words afterwards.
+    const flags = [];
+    if (listing.kind === 'service') flags.push('<span class="pill pill-service">Service</span>');
+    if (isSample(shop)) flags.push(`<span class="pill pill-demo" title="${SAMPLE_TITLE}">${icon('info', { class: 'mk-ico-sm' })}Example</span>`);
     return `
         <div class="listing">
             <a class="listing-hit" href="/l/${esc(listing.id)}">
@@ -22,7 +28,7 @@ export function listingCard(listing) {
                         ? `<img src="${esc(photo)}" alt="" loading="lazy">`
                         : `<span class="placeholder">${esc(initials(shop.shop_name || listing.title))}</span>
                            <span class="no-photo">${icon('camera', { class: 'mk-ico-sm' })}No photo</span>`}
-                    ${listing.kind === 'service' ? `<div class="listing-flags"><span class="pill pill-service">Service</span></div>` : ''}
+                    ${flags.length ? `<div class="listing-flags">${flags.join('')}</div>` : ''}
                 </div>
                 <div class="listing-body">
                     <p class="listing-price"${note ? ` title="${esc(note)}"` : ''}>${esc(priceLabel(listing))}</p>
@@ -432,6 +438,19 @@ export function errorBox(message) {
     return `<div class="notice notice-warn">${icon('triangle-alert', { class: 'mk-ico-sm' })}${esc(message)}</div>`;
 }
 
+/* A Postgres error names the table or column it could not find. That is a sentence no buyer can act on,
+   and it hands a stranger the shape of the database, so the board shows the plain words instead while the
+   real message stays in the console for whoever is reading the site. A message written by the backend for
+   a person — "Say which shop you mean" — has none of those words in it and passes straight through. */
+export function readError(error, fallback) {
+    const message = String(error?.message || '');
+    if (/column|relation|table|view|schema cache|does not exist|permission denied/i.test(message)) {
+        console.error('[market]', message);
+        return fallback;
+    }
+    return message || fallback;
+}
+
 export function emptyBox(title, body, action = '', glyph = 'info') {
     return `
         <div class="empty">
@@ -442,8 +461,124 @@ export function emptyBox(title, body, action = '', glyph = 'info') {
         </div>`;
 }
 
-export function verifiedPill() {
-    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Verified shop</span>`;
+/* ---------- What a shop is allowed to claim about itself ---------- */
+
+/* The board is young and the two shops on it were written by Kuikar, not applied
+   for. Saying so is not a confession: a buyer who finds out on their own that a
+   "verified" seller was never a seller stops believing the label as well as the
+   listing. `is_demo` comes from the shop row (migration 021), so a listing inherits
+   the honest word from the only place that knows it, and a real shop that replaces a
+   sample needs its flag lifted in the console rather than new markup. */
+const SAMPLE_TITLE = 'An example shop Kuikar wrote to show the board working. Nobody is selling this.';
+
+export function isSample(shop) {
+    return !!shop?.is_demo;
+}
+
+/* The tick means one thing and it means it exactly: a person at Kuikar read this
+   application and let the shop open. It is not an inspection of goods, and the
+   support page says so in those words, so the pill may not say more than that. */
+export function shopPill(shop) {
+    if (isSample(shop)) {
+        return `<span class="pill pill-demo" title="${esc(SAMPLE_TITLE)}">${icon('info', { class: 'mk-ico-sm' })}Example shop</span>`;
+    }
+    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Approved by Kuikar</span>`;
+}
+
+export function sampleNote(what = 'listing') {
+    return `
+        <p class="notice notice-trust">
+            ${icon('info', { class: 'mk-ico-sm' })}
+            <strong>An example, not an offer.</strong> Kuikar wrote this ${esc(what)} to show what the board
+            looks like. Nobody is selling anything here, so do not send an enquiry about it.
+        </p>`;
+}
+
+/* ---------- Telling Kuikar something is wrong ---------- */
+
+/* The words match the database: a report lands in the moderation queue (migration
+   021) where a person reads it, and it is not a message to the shop. Saying that
+   plainly is what stops a buyer waiting for a reply that will never come. */
+const REPORT_REASONS = [
+    ['fake', 'A scam, or the item is not real'],
+    ['dead', 'Already sold, or never available'],
+    ['price', 'The price is not what it seems'],
+    ['prohibited', 'Something not allowed on this board'],
+    ['offensive', 'Offensive, abusive, or dishonest messages'],
+    ['other', 'Something else']
+];
+
+/* One button, three subjects: pressed under a listing it reports that listing, pressed on a shop page it
+   reports the shop, and pressed from the support page it carries nothing and lets the buyer name what they
+   mean. Only the support one is filled — that page has no other way into the queue. */
+export function reportButton({ listingId = '', listingTitle = '', shopSlug = '', shopName = '', primary = false } = {}) {
+    const about = listingId ? 'this listing' : shopSlug ? 'this shop' : 'a shop or a listing';
+    return `
+        <button class="btn btn-sm ${primary ? 'btn-primary' : 'btn-ghost'} report-btn" type="button" data-report
+                data-listing="${esc(listingId)}" data-title="${esc(listingTitle)}"
+                data-shop="${esc(shopSlug)}" data-shop-name="${esc(shopName)}"
+                aria-expanded="false" aria-controls="market-report-box">
+            ${icon('triangle-alert', { class: 'mk-ico-sm' })}Report ${about}
+        </button>`;
+}
+
+/* `about` only appears when the sheet was opened with nothing in hand — from the
+   support page, where a buyer has a shop name or a link they were sent rather than the
+   listing they are standing on. main.js reads a /l/<id> out of it as a listing, and
+   treats anything else as a shop handle. */
+export function reportSheet({ listingId = '', listingTitle = '', shopSlug = '', shopName = '' } = {}) {
+    const subject = [listingTitle, shopName].filter(Boolean).join(' — ');
+    return `
+        <div class="report-scrim" data-report-close></div>
+        <div class="report" id="market-report-box" role="dialog" aria-modal="true" aria-labelledby="report-title">
+            <div class="find-head">
+                <p class="find-title" id="report-title">Report to Kuikar</p>
+                <button class="icon-btn find-close" type="button" data-report-close
+                        aria-label="Close the report">${icon('x')}</button>
+            </div>
+            ${subject
+                ? `<p class="report-subject">${icon('package', { class: 'mk-ico-sm' })}<span>About</span> ${esc(subject)}</p>`
+                : `<label class="field">Which shop or listing
+                        <input class="input" name="about" maxlength="200" autocomplete="off"
+                            placeholder="The shop name, or a listing link that starts with /l/">
+                    </label>`}
+            <form id="market-report" class="report-form"
+                  data-listing="${esc(listingId)}" data-shop="${esc(shopSlug)}">
+                <p class="report-label">What is wrong?</p>
+                <div class="report-reasons">
+                    ${REPORT_REASONS.map(([value, label], i) => `
+                        <label class="report-reason">
+                            <input type="radio" name="reason" value="${value}"${i === 0 ? ' required' : ''}>
+                            <span>${esc(label)}</span>
+                        </label>`).join('')}
+                </div>
+                <label class="field">Say more, if you want
+                    <textarea class="input box" name="note" maxlength="1000"
+                        placeholder="What did the shop say or ask for? Money asked for before an item is seen is the detail that matters."></textarea>
+                </label>
+                <div class="report-two">
+                    <label class="field">Your name
+                        <input class="input" name="name" maxlength="80" autocomplete="name" placeholder="Optional">
+                    </label>
+                    <label class="field">How to reach you
+                        <input class="input" name="contact" maxlength="120" autocomplete="email" placeholder="Optional — only if you want an answer">
+                    </label>
+                </div>
+                <div class="honeypot" aria-hidden="true">
+                    <label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
+                </div>
+                <p class="report-fact">
+                    ${icon('info', { class: 'mk-ico-sm' })}
+                    This goes to Kuikar, not to the shop. A person reads every report and can take a
+                    listing down or put a shop on hold. Kuikar cannot refund money you paid a shop
+                    directly, and nothing here opens a chat with the seller.
+                </p>
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit">${icon('send', { class: 'mk-ico-sm' })}Send report</button>
+                    <span class="small muted" id="report-state"></span>
+                </div>
+            </form>
+        </div>`;
 }
 
 /* Standing safety line. Worded for what is true today: Kuikar is not in the

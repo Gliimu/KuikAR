@@ -255,6 +255,20 @@ Two looks live in this folder, deliberately:
   `market/<vendor id>/` through `js/upload.js`; the two demo shops' photos are static files in
   `market/img/listings/` instead, wired in by `migrations/017_demo_listing_photos.sql`, because
   those rows were created as data and have no seller session behind them.
+  **Those two shops are ours, and the board now says so.** `marketplace_vendors.is_demo`
+  (migration 021) turns the approval pill into *Example shop*, the listing flag into *Example*, and
+  swaps a listing's enquiry form for a card that says nobody is selling. The word is `Example`, not
+  `Demo`: a buyer who cannot guess what made the row amber will not trust the next row either. On a
+  listing page the report door is a quiet text button in `.listing-actions` — same family as
+  `.share-btn`, and deliberately not a `.btn ghost`, which in the card body has to read as "nothing
+  is for sale here" — and one delegated listener in `main.js` builds the sheet lazily and keeps it
+  between routes, since it has no data of its own to fetch. The sheet is the tall kind: its foot is
+  `position: sticky` inside the panel, which needs the form to be a flex column, because a grid
+  traps each item in its own cell and a stuck footer would have nowhere to travel. A board read that
+  fails goes through `readError()` in `views/parts.js`, which swaps a Postgres sentence
+  ("column marketplace_vendors_1.is_demo does not exist") for the plain one and logs the real text to
+  the console: a stranger on the board is told the listings could not be loaded, not which column is
+  missing.
   **Hover is one rule: the word or glyph turns `--accent-ink`.** No grey wash arriving under a row, no
   border gaining weight, no underline appearing, no card lifting. Controls that are already an amber
   fill deepen to `--accent-2` and keep their `--on-accent` ink, since amber on amber cannot be read.
@@ -510,6 +524,7 @@ folder that has it, or leave the committed PNG as it is.
 | Supabase → SQL Editor | run `migrations/015_marketplace.sql` | until it runs, every marketplace page answers "Could not find the table 'public.marketplace_listings' in the schema cache" and applications cannot be saved |
 | Supabase → SQL Editor | run `migrations/016_email_namespaces.sql` **right after** this batch deploys | login handles move from `@ramsypos.app` / `@kuikarvendor.app` to `@pos.kuikar.com` / `@shop.kuikar.com`. Code and data have to move together: a browser on the new domain cannot open an account still stored on the old one. Sessions already open are unaffected |
 | Supabase → SQL Editor | ~~run `migrations/017_demo_listing_photos.sql`~~ **done, verified 2026-12-04** | all 14 live listings now return an `images` path and the demo cards show their photographs |
+| Supabase → SQL Editor | run `migrations/021_market_trust.sql` **before** the trust pass deploys | `market/js/api.js` now selects `is_demo` inside the shop embed on every board page, so without the column `shop.kuikar.com` answers 42703 everywhere and the board goes blank. The same file creates the report queue, the moderation trail and the 20-listing cap. `/support` is the only marketplace page that works before it |
 | Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | the Terms, Privacy and Support pages tell buyers and staff to write there, and **nothing receives it today**: `kuikar.com` has no MX record at all. Routing is free on the plan this zone already uses |
 
 The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render
@@ -527,9 +542,14 @@ answers: a renamed service keeps serving its old hostname until its next success
    `X-Robots-Tag: noindex`, and pasting the kuikar.com address into WhatsApp produces a card with
    the share picture on it.
 4. `https://admin.kuikar.com` signs a platform admin into the console and signs out anybody else.
-   The console's **Marketplace** section lists applications, listings and categories.
+   The console's **Marketplace** section has five subtabs — Shops, Listings, Reports, Categories,
+   History. A shop row shows an `example` badge and an open-report count; taking a listing down
+   refuses to run without a reason; closing a report refuses to run without a decision written down.
+   Anything that happened to the board but has no line in **History** was not done from here.
 5. `https://shop.kuikar.com` shows the marketplace board, `/start-selling` takes an application,
-   and a signed-in shop sees its own dashboard.
+   and a signed-in shop sees its own dashboard. The two seeded shops read *Example shop* rather than
+   wearing an approval tick, every listing card and shop page ends with a **Report** line, and that
+   sheet posts to `/api/market/report` and appears in the console's Reports tab within a second.
 6. Test-mode Paystack payment lands a `subscriptions` row and the badge goes current.
 7. On a phone: the sidebar is a scrollable strip of names at the top (no hamburger), the footer
    offers **Get the app**, and a tenant with an uploaded logo shows that logo in the tab.

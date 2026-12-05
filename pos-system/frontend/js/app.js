@@ -1,9 +1,9 @@
 // app.js
 import './router.js';
-import { clearUser } from './state.js?v=48';
-import { supabase } from './config/supabaseClient.js?v=48';
-import { isAdminHost } from './utils/env.js?v=48';
-import { promptInstall } from './utils/install.js?v=48';
+import { clearUser } from './state.js?v=49';
+import { supabase } from './config/supabaseClient.js?v=49';
+import { isAdminHost } from './utils/env.js?v=49';
+import { promptInstall } from './utils/install.js?v=49';
 
 // Apply dark mode on initial load
 if (localStorage.getItem('darkMode') === 'true') {

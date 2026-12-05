@@ -3,11 +3,11 @@
 // this browser and nowhere else — which is the honest version of a cart on a board that takes no
 // payment, and it is written as one: no totals, no checkout, no promise that a shop is waiting.
 
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=48';
-import { icon } from '../icons.js?v=48';
-import { getListings } from '../api.js?v=48';
-import { savedEntries } from '../shortlist.js?v=48';
-import { firstImage, emptyBox, errorBox, safetyStrip } from './parts.js?v=48';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=49';
+import { icon } from '../icons.js?v=49';
+import { getListings } from '../api.js?v=49';
+import { savedEntries } from '../shortlist.js?v=49';
+import { firstImage, emptyBox, errorBox, readError, safetyStrip } from './parts.js?v=49';
 
 function shell(body) {
     return `
@@ -72,7 +72,7 @@ export async function renderShortlist(page) {
     try {
         rows = await getListings(kept.map(entry => entry.id));
     } catch (error) {
-        page.innerHTML = shell(errorBox(`The shortlist could not be read: ${error.message}`));
+        page.innerHTML = shell(errorBox(readError(error, 'The shortlist could not be read.')));
         return;
     }
 

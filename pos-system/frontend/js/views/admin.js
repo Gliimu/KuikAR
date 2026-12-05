@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=48';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=48';
-import { getTopbar } from '../layouts/topbar.js?v=48';
-import { supabase } from '../config/supabaseClient.js?v=48';
-import { showModal, showConfirm } from '../utils/modal.js?v=48';
-import { getFooter } from '../layouts/footer.js?v=48';
-import { invalidate } from '../utils/cache.js?v=48';
+import { state } from '../state.js?v=49';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=49';
+import { getTopbar } from '../layouts/topbar.js?v=49';
+import { supabase } from '../config/supabaseClient.js?v=49';
+import { showModal, showConfirm } from '../utils/modal.js?v=49';
+import { getFooter } from '../layouts/footer.js?v=49';
+import { invalidate } from '../utils/cache.js?v=49';
 
-import { BACKEND_URL } from '../config/backend.js?v=48';
+import { BACKEND_URL } from '../config/backend.js?v=49';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -289,7 +289,9 @@ export async function renderAdmin(container) {
                     <div class="seg-tabs" id="market-subtabs">
                         <button class="seg-btn active" data-mtab="vendors">Shops</button>
                         <button class="seg-btn" data-mtab="listings">Listings</button>
+                        <button class="seg-btn" data-mtab="reports">Reports</button>
                         <button class="seg-btn" data-mtab="categories">Categories</button>
+                        <button class="seg-btn" data-mtab="log">History</button>
                     </div>
 
                     <div class="mk-panel" data-mpanel="vendors">
@@ -359,6 +361,40 @@ export async function renderAdmin(container) {
                         </div>
                     </div>
 
+                    <div class="mk-panel hidden" data-mpanel="reports">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Buyer reports</h3>
+                                <button class="btn ghost sm" id="refresh-market-reports">Refresh</button>
+                            </div>
+                            <div class="filter-row" id="market-report-filters">
+                                <button class="filter-btn active" data-status="open">Open</button>
+                                <button class="filter-btn" data-status="actioned">Actioned</button>
+                                <button class="filter-btn" data-status="dismissed">Dismissed</button>
+                                <button class="filter-btn" data-status="">All</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Reported</th>
+                                            <th>What is wrong</th>
+                                            <th>Buyer</th>
+                                            <th>Arrived</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="market-reports-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                A report is a buyer telling Kuikar about a shop, not a message to the shop: the seller
+                                never sees who wrote it or what was written. Closing one needs a sentence about what
+                                was decided, and that sentence goes into the history tab.
+                            </p>
+                        </div>
+                    </div>
+
                     <div class="mk-panel hidden" data-mpanel="categories">
                         <div class="two-col">
                             <div class="card">
@@ -392,6 +428,31 @@ export async function renderAdmin(container) {
                                     The marketplace browse page shows active categories only, in this order.
                                 </p>
                             </div>
+                        </div>
+                    </div>
+                    <div class="mk-panel hidden" data-mpanel="log">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Moderation history</h3>
+                                <button class="btn ghost sm" id="refresh-market-log">Refresh</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>When</th>
+                                            <th>Who</th>
+                                            <th>What</th>
+                                            <th>Detail</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="market-log-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                Every decision this console has made about the board, newest first, with the account
+                                that made it. A takedown or a suspension with no line here was not made from here.
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -969,15 +1030,86 @@ export async function renderAdmin(container) {
 
     let marketVendorStatus = 'pending';
     let marketListingStatus = 'live';
+    let marketReportStatus = 'open';
 
-    async function promptNote(title, label, confirmText) {
+    // The six answers a buyer may pick on the board, in the words the console uses for them. They match
+    // the check on marketplace_reports.reason, so a report can never arrive with a label nobody wrote.
+    const REPORT_REASONS = {
+        fake: 'A scam, or the item is not real',
+        dead: 'Already sold, or never available',
+        price: 'The price is not what it seems',
+        prohibited: 'Not allowed on this board',
+        offensive: 'Offensive, abusive, or dishonest messages',
+        other: 'Something else'
+    };
+
+    /* Closing a report is a decision, so the console asks for it in one press: what was decided, and
+       whether the listing came down with it. The tick only appears when a live listing is attached —
+       a report about a shop has nothing to remove in the same action. */
+    function promptResolution(listingId) {
+        return new Promise((resolve) => {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal-card">
+                    <h3 style="margin-bottom: 6px;">Close this report</h3>
+                    <p class="muted" style="font-size: 13px; margin-bottom: 12px;">
+                        Written for the next person at Kuikar, and kept in the history tab. The shop is not shown it.
+                    </p>
+                    <label style="display: block; margin-bottom: 12px;">What was decided
+                        <textarea id="mk-res-body" rows="3" maxlength="1000" style="width: 100%;"
+                            placeholder="e.g. Called the shop, the item sold last week. Listing taken down, shop warned."></textarea>
+                    </label>
+                    ${listingId
+                        ? `<label style="display: block; margin-bottom: 14px;">
+                                <input type="checkbox" id="mk-res-remove" style="width: auto; margin-right: 7px;"> Take the listing down as well
+                           </label>`
+                        : ''}
+                    <div class="modal-actions">
+                        <button class="btn ghost" id="mk-res-cancel">Cancel</button>
+                        <button class="btn danger" id="mk-res-action">Mark actioned</button>
+                        <button class="btn primary" id="mk-res-dismiss">Dismiss</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(overlay);
+            const close = (value) => { overlay.remove(); resolve(value); };
+            const read = (status) => {
+                const resolution = overlay.querySelector('#mk-res-body').value.trim();
+                if (!resolution) {
+                    overlay.querySelector('#mk-res-body').focus();
+                    return null;
+                }
+                return {
+                    status,
+                    resolution,
+                    remove: status === 'actioned' && listingId
+                        ? overlay.querySelector('#mk-res-remove').checked
+                        : false
+                };
+            };
+            overlay.querySelector('#mk-res-cancel').addEventListener('click', () => close(null));
+            overlay.querySelector('#mk-res-action').addEventListener('click', () => {
+                const answer = read('actioned');
+                if (answer) close(answer);
+            });
+            overlay.querySelector('#mk-res-dismiss').addEventListener('click', () => {
+                const answer = read('dismissed');
+                if (answer) close(answer);
+            });
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+        });
+    }
+
+    // `hint` says who reads the note, because two of the three places ask for a reason that is never
+    // shown to anyone but the next person at Kuikar.
+    async function promptNote(title, label, confirmText, hint = 'The vendor sees this note on their dashboard.') {
         return new Promise((resolve) => {
             const overlay = document.createElement('div');
             overlay.className = 'modal-overlay';
             overlay.innerHTML = `
                 <div class="modal-card">
                     <h3 style="margin-bottom: 6px;">${esc(title)}</h3>
-                    <p class="muted" style="font-size: 13px; margin-bottom: 12px;">The vendor sees this note on their dashboard.</p>
+                    <p class="muted" style="font-size: 13px; margin-bottom: 12px;">${esc(hint)}</p>
                     <label style="display: block; margin-bottom: 12px;">${esc(label)}
                         <textarea id="mk-note-body" rows="3" maxlength="500" style="width: 100%;"></textarea>
                     </label>
@@ -1007,7 +1139,8 @@ export async function renderAdmin(container) {
                 stat('Awaiting approval', s.pending_vendors),
                 stat('Approved shops', s.approved_vendors),
                 stat('Live listings', s.live_listings),
-                stat('New enquiries', s.new_enquiries)
+                stat('New enquiries', s.new_enquiries),
+                stat('Open reports', s.open_reports)
             ].join('<div class="stat-divider"></div>');
         } catch (error) {
             strip.innerHTML = `<p class="muted">${esc(error.message)}</p>`;
@@ -1038,12 +1171,13 @@ export async function renderAdmin(container) {
                     v.status !== 'approved' ? `<button class="btn primary sm mk-approve" data-id="${v.id}">Approve</button>` : '',
                     v.status === 'approved' ? `<button class="btn ghost sm mk-suspend" data-id="${v.id}">Suspend</button>` : '',
                     v.status === 'pending' ? `<button class="btn danger sm mk-reject" data-id="${v.id}">Reject</button>` : '',
-                    (v.status === 'rejected' || v.status === 'suspended') ? `<button class="btn ghost sm mk-reopen" data-id="${v.id}">Reopen</button>` : ''
+                    (v.status === 'rejected' || v.status === 'suspended') ? `<button class="btn ghost sm mk-reopen" data-id="${v.id}">Reopen</button>` : '',
+                    `<button class="btn ghost sm mk-demo" data-id="${v.id}" data-on="${v.is_demo ? '0' : '1'}">${v.is_demo ? 'Mark real' : 'Mark example'}</button>`
                 ].join('');
                 return `
                     <tr>
                         <td>
-                            <div>${shop} ${VENDOR_BADGES[v.status] || ''}</div>
+                            <div>${shop} ${VENDOR_BADGES[v.status] || ''}${v.is_demo ? ' <span class="badge">example</span>' : ''}</div>
                             <div class="muted small">${esc(v.category || 'No category')} · ${esc([v.city, v.state].filter(Boolean).join(', ') || 'Location not given')}</div>
                             ${v.review_note ? `<div class="muted small">Note: ${esc(v.review_note)}</div>` : ''}
                         </td>
@@ -1052,7 +1186,8 @@ export async function renderAdmin(container) {
                             <div>${esc(v.phone)}</div>
                             <div class="muted small">${esc(v.email || '')}</div>
                         </td>
-                        <td>${v.live_listings} live<div class="muted small">${v.open_enquiries} open ${v.open_enquiries === 1 ? 'enquiry' : 'enquiries'}</div></td>
+                        <td>${v.live_listings} live<div class="muted small">${v.open_enquiries} open ${v.open_enquiries === 1 ? 'enquiry' : 'enquiries'}</div>
+                            ${v.open_reports ? `<div class="muted small">${v.open_reports} open ${v.open_reports === 1 ? 'report' : 'reports'}</div>` : ''}</td>
                         <td class="muted small">${new Date(v.created_at).toLocaleDateString()}</td>
                         <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>
                     </tr>`;
@@ -1084,6 +1219,20 @@ export async function renderAdmin(container) {
                 const note = await promptNote('Reject this application?', 'Reason shown to the vendor', 'Reject');
                 if (note === null) return;
                 await decide(id, 'rejected', note);
+            }));
+            /* Marking a shop real or not is the one change that moves no gate: it only puts or removes the
+               word "Example" on the board, which is why it needs no reason. */
+            tbody.querySelectorAll('.mk-demo').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                try {
+                    await api(`/api/admin/market/vendors/${id}/demo`, {
+                        method: 'POST',
+                        body: JSON.stringify({ is_demo: e.currentTarget.dataset.on === '1' })
+                    });
+                    await Promise.all([loadMarketVendors(), loadMarketListings()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
             }));
         } catch (error) {
             tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px;">${esc(error.message)}</td></tr>`;
@@ -1124,22 +1273,27 @@ export async function renderAdmin(container) {
                     </tr>`;
             }).join('');
 
-            const setStatus = async (id, status) => {
+            const setStatus = async (id, status, note) => {
                 try {
                     await api(`/api/admin/market/listings/${id}/status`, {
                         method: 'POST',
-                        body: JSON.stringify({ status })
+                        body: JSON.stringify({ status, note })
                     });
-                    await Promise.all([loadMarketListings(), loadMarketStats()]);
+                    await Promise.all([loadMarketListings(), loadMarketStats(), loadMarketLog(), loadMarketReports()]);
                 } catch (error) {
                     await showModal(error.message);
                 }
             };
+            // A takedown now needs a sentence before the backend accepts it, so the reason is asked for here
+            // rather than the press being sent and coming back as an error.
             tbody.querySelectorAll('.mk-takedown').forEach(b => b.addEventListener('click', async (e) => {
-                if (!(await showConfirm('Take this listing off the board?', 'Remove listing'))) return;
-                await setStatus(e.currentTarget.dataset.id, 'removed');
+                const id = e.currentTarget.dataset.id;
+                const note = await promptNote('Take this listing off the board?', 'Why it came down', 'Take down',
+                    'Kept in the board history and shown to the shop on its dashboard.');
+                if (note === null || !note) return;
+                await setStatus(id, 'removed', note);
             }));
-            tbody.querySelectorAll('.mk-putback').forEach(b => b.addEventListener('click', (e) => setStatus(e.currentTarget.dataset.id, 'live')));
+            tbody.querySelectorAll('.mk-putback').forEach(b => b.addEventListener('click', (e) => setStatus(e.currentTarget.dataset.id, 'live', '')));
         } catch (error) {
             tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px;">${esc(error.message)}</td></tr>`;
         }
@@ -1188,11 +1342,103 @@ export async function renderAdmin(container) {
         }
     }
 
+    async function loadMarketReports() {
+        const tbody = document.getElementById('market-reports-table');
+        tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { reports } = await api(`/api/admin/market/reports?status=${marketReportStatus}`);
+            if (!reports.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="muted" style="padding: 20px;">No ${marketReportStatus || 'closed'} reports.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = reports.map(r => {
+                const vendor = r.marketplace_vendors || {};
+                const listing = r.marketplace_listings || {};
+                const about = listing.id
+                    ? `<a href="${MARKET_ORIGIN}/l/${listing.id}" target="_blank" rel="noopener">${esc(listing.title)}</a>
+                       <div class="muted small">${vendor.shop_slug
+                            ? `<a href="${MARKET_ORIGIN}/shop/${encodeURIComponent(vendor.shop_slug)}" target="_blank" rel="noopener">${esc(vendor.shop_name)}</a>`
+                            : esc(vendor.shop_name || 'a shop')}${listing.status === 'live' ? '' : ` · listing ${esc(listing.status)}`}</div>`
+                    : (vendor.shop_slug
+                        ? `<a href="${MARKET_ORIGIN}/shop/${encodeURIComponent(vendor.shop_slug)}" target="_blank" rel="noopener">${esc(vendor.shop_name)}</a>
+                           <div class="muted small">the shop itself</div>`
+                        : '<span class="muted">No shop found in the report</span>');
+                const said = [r.note, r.status !== 'open' ? `Decided: ${r.resolution}` : ''].filter(Boolean).join(' — ');
+                return `
+                    <tr>
+                        <td>${about}</td>
+                        <td>
+                            <div>${esc(REPORT_REASONS[r.reason] || r.reason)}</div>
+                            ${said ? `<div class="muted small">${esc(said)}</div>` : ''}
+                        </td>
+                        <td>
+                            <div>${esc(r.reporter_name || 'Not given')}</div>
+                            <div class="muted small">${esc(r.reporter_contact || '')}</div>
+                        </td>
+                        <td class="muted small">${new Date(r.created_at).toLocaleString()}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">
+                            ${r.status === 'open'
+                                ? `<button class="btn danger sm mk-report-close" data-id="${r.id}" data-listing="${listing.id && listing.status === 'live' ? listing.id : ''}">Decide</button>`
+                                : `<button class="btn ghost sm mk-report-reopen" data-id="${r.id}">Reopen</button>`}
+                        </div></td>
+                    </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('.mk-report-close').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                const listingId = e.currentTarget.dataset.listing;
+                const answer = await promptResolution(listingId);
+                if (!answer) return;
+                await closeReport(id, answer);
+            }));
+            tbody.querySelectorAll('.mk-report-reopen').forEach(b => b.addEventListener('click', async (e) => {
+                await closeReport(e.currentTarget.dataset.id, { status: 'open', resolution: '', remove: false });
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    async function closeReport(id, { status, resolution, remove }) {
+        try {
+            await api(`/api/admin/market/reports/${id}/status`, {
+                method: 'POST',
+                body: JSON.stringify({ status, resolution, remove_listing: remove })
+            });
+            await Promise.all([loadMarketReports(), loadMarketLog(), loadMarketStats(), loadMarketVendors(), loadMarketListings()]);
+        } catch (error) {
+            await showModal(error.message);
+        }
+    }
+
+    async function loadMarketLog() {
+        const tbody = document.getElementById('market-log-table');
+        tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { entries } = await api('/api/admin/market/log');
+            if (!entries.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Nothing has been decided on the board yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = entries.map(en => `
+                <tr>
+                    <td class="muted small">${new Date(en.created_at).toLocaleString()}</td>
+                    <td class="muted small">${esc(en.actor_email || 'unknown')}</td>
+                    <td><span class="badge${/\.(approved|live|put_back|unmark_demo|open)$/.test(en.action) ? ' ok' : ' off'}">${esc(en.action)}</span></td>
+                    <td class="small">${esc(en.detail || '')}<div class="muted small">${esc(en.target_table)} ${esc(en.target_id)}</div></td>
+                </tr>`).join('');
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
     function loadMarket() {
         loadMarketStats();
         loadMarketVendors();
         loadMarketListings();
+        loadMarketReports();
         loadMarketCategories();
+        loadMarketLog();
     }
 
     // The marketplace panel keeps its own sub-tab strip: the console's global
@@ -1229,8 +1475,20 @@ export async function renderAdmin(container) {
         e.preventDefault();
         loadMarketListings();
     });
+
+    document.getElementById('market-report-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        marketReportStatus = btn.dataset.status;
+        document.querySelectorAll('#market-report-filters .filter-btn')
+            .forEach(b => b.classList.toggle('active', b === btn));
+        loadMarketReports();
+    });
+
     document.getElementById('refresh-market-vendors').addEventListener('click', loadMarketVendors);
     document.getElementById('refresh-market-listings').addEventListener('click', loadMarketListings);
+    document.getElementById('refresh-market-reports').addEventListener('click', loadMarketReports);
+    document.getElementById('refresh-market-log').addEventListener('click', loadMarketLog);
     document.getElementById('refresh-market-categories').addEventListener('click', loadMarketCategories);
 
     document.getElementById('market-category-form').addEventListener('submit', async (e) => {
