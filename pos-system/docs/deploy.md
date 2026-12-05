@@ -340,6 +340,44 @@ your Git account"*, GitHub shows no check run on the commit, and the site keeps 
 last published version. Adding the repository clears it within a minute; nothing else about
 the build (root `/`, deploy command, branch `main`) needs changing.
 
+### The installed app: whose icon and name the browser offers
+
+A business's own logo is used in three places, and only two of them were automatic. The tab icon
+and the receipt header already follow `logo_url`. The **installed** app — what Chrome shows in its
+address bar for *Install …*, and what Windows pins to the taskbar and the Start menu — took its name
+and picture from `manifest.webmanifest`, one static KuikAR file shared by every tenant.
+
+`js/utils/theme.js` now builds that manifest per business in `applyBranding()` and points
+`<link rel="manifest">` at it, so the app name, the brand colour and the icon all come from the
+tenant's row. Three details in there are load-bearing:
+
+- **The blob URL cannot hold relative paths.** A `blob:` address has no folder, so `start_url` and
+    `scope` are written out in full from `location.origin` — with the same values the static file
+    resolves to, which matters because a browser keys the installed app on them. Give them different
+    values and every existing install becomes a *second* app.
+- **The stock 192 icon stays in the list** even when a tenant icon exists. If that tenant file ever
+    goes missing, the site is still installable instead of quietly dropping out of the browser menu.
+- **It only swaps once per change.** `applyBranding` runs on every navigation; the JSON is compared
+    first so the link is not rewritten on each one.
+
+`js/utils/appicon.js` is the other half. A company logo is usually a wide banner, and a launcher
+crops an app icon to a circle or squircle, so uploading a logo also draws it centred on a 512×512
+white square with the artwork kept inside the middle 84% and uploads that as
+`org/<id>/app_icon_<timestamp>.png`, stored in `organizations.app_icon_url` (migration **019**).
+Settings previews both: the logo as it prints, and the square as Windows will show it.
+
+Two limits to expect, neither of which the code can work around:
+
+- **The sign-in page is still KuikAR.** The business is only known after someone signs in, and
+    nothing caches the tenant locally, so the browser has already read the shared manifest by then.
+    Branding applies to a signed-in session.
+- **A computer that installed the app earlier keeps the icon it grabbed at install time.** Chrome
+    re-reads the manifest but does not repaint an existing shortcut; a re-install picks up the
+    company's own. New installs get it immediately.
+
+A logo the browser cannot decode (an SVG or HEIC) is not a failure: the logo still saves and prints,
+the square is simply skipped, the preview says so, and the desktop keeps the icon it had.
+
 ## Hostnames
 
 Custom domains need an **exact** hostname match (no wildcards), and Cloudflare creates the

@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=47';
-import { getSidebar } from '../layouts/sidebar.js?v=47';
-import { getTopbar } from '../layouts/topbar.js?v=47';
-import { supabase } from '../config/supabaseClient.js?v=47';
-import { showModal } from '../utils/modal.js?v=47';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=47';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=47';
-import { getFooter } from '../layouts/footer.js?v=47';
-import { cached, invalidate } from '../utils/cache.js?v=47';
+import { state, setOrganization } from '../state.js?v=48';
+import { getSidebar } from '../layouts/sidebar.js?v=48';
+import { getTopbar } from '../layouts/topbar.js?v=48';
+import { supabase } from '../config/supabaseClient.js?v=48';
+import { showModal } from '../utils/modal.js?v=48';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=48';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=48';
+import { getFooter } from '../layouts/footer.js?v=48';
+import { cached, invalidate } from '../utils/cache.js?v=48';
 
-import { BACKEND_URL } from '../config/backend.js?v=47';
+import { BACKEND_URL } from '../config/backend.js?v=48';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -229,7 +229,7 @@ export async function renderPayments(container) {
                     .from('organizations')
                     .update({ enabled_features: [...WORKSPACE_FEATURES, ...addons] })
                     .eq('id', state.organizationId)
-                    .select('name, app_name, receipt_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .select('name, app_name, receipt_name, app_icon_url, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .single();
                 if (error) throw error;
                 clearSubscriptionCache();

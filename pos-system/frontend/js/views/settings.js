@@ -1,11 +1,12 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=47';
-import { getSidebar } from '../layouts/sidebar.js?v=47';
-import { getTopbar } from '../layouts/topbar.js?v=47';
-import { supabase } from '../config/supabaseClient.js?v=47';
-import { showModal } from '../utils/modal.js?v=47';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=47';
-import { getFooter } from '../layouts/footer.js?v=47';
+import { state, setOrganization } from '../state.js?v=48';
+import { getSidebar } from '../layouts/sidebar.js?v=48';
+import { getTopbar } from '../layouts/topbar.js?v=48';
+import { supabase } from '../config/supabaseClient.js?v=48';
+import { showModal } from '../utils/modal.js?v=48';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=48';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=48';
+import { getFooter } from '../layouts/footer.js?v=48';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -79,10 +80,15 @@ export async function renderSettings(container) {
                             <input type="text" id="brand-receipt-name" placeholder="Name printed on receipts" value="${esc(org?.receipt_name || '')}">
                             <input type="text" id="brand-address" placeholder="Address on receipts" value="${esc(brand.address)}">
                             <input type="text" id="brand-phone" placeholder="Phone on receipts" value="${esc(brand.phone)}">
-                            <label style="display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 14px; grid-column: 1 / -1;">
+                            <label style="display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 14px; grid-column: 1 / -1; flex-wrap: wrap;">
                                 <img id="brand-logo-preview" src="${esc(brand.logoUrl)}" alt="logo" style="height: 40px; max-width: 90px; object-fit: contain; background: white; border-radius: 6px; padding: 4px;">
-                                <input type="file" id="brand-logo" accept="image/*">
+                                <img id="app-icon-preview" src="${esc(brand.appIconUrl || brand.logoUrl)}" alt="desktop app icon" title="Used for the installed desktop app and a phone home screen" style="width: 52px; height: 52px; border-radius: 12px; object-fit: contain; background: white; border: 1px solid var(--border); padding: 5px;">
+                                <input type="file" id="brand-logo" accept="image/*" style="flex: 1; min-width: 170px;">
                             </label>
+                            <p class="muted small" style="grid-column: 1 / -1; margin: -6px 0 0;">
+                                The first is your logo as it prints. The second is the square version built from it for
+                                the installed desktop app and a phone's home screen.
+                            </p>
 
                             <div style="grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 15px;">
                                 <p style="color: var(--text-muted); font-size: 13px;">
@@ -207,9 +213,27 @@ export async function renderSettings(container) {
     });
 
     if (canBrand) {
-        document.getElementById('brand-logo').addEventListener('change', (e) => {
+        // Built once when the file is chosen, so the preview and the saved icon are
+        // the same picture rather than two guesses.
+        let pendingIcon = null;
+
+        document.getElementById('brand-logo').addEventListener('change', async (e) => {
             const file = e.target.files[0];
-            if (file) document.getElementById('brand-logo-preview').src = URL.createObjectURL(file);
+            if (!file) return;
+            document.getElementById('brand-logo-preview').src = URL.createObjectURL(file);
+            const iconEl = document.getElementById('app-icon-preview');
+            pendingIcon = null;
+            iconEl.style.opacity = '0.35';
+            try {
+                pendingIcon = await squareIconBlob(file, '#ffffff');
+                iconEl.src = URL.createObjectURL(pendingIcon);
+            } catch {
+                // A picture the browser cannot decode (an SVG or HEIC, say) still
+                // saves as a logo; it just cannot become the desktop icon.
+                iconEl.title = 'This file could not be turned into a square icon, so the desktop icon stays as it is.';
+            } finally {
+                iconEl.style.opacity = '1';
+            }
         });
 
         document.getElementById('branding-form').addEventListener('submit', async (e) => {
@@ -220,6 +244,8 @@ export async function renderSettings(container) {
             const button = e.target.querySelector('button[type="submit"]');
             button.disabled = true;
             button.textContent = 'Saving...';
+
+            let iconFailed = false;
 
             try {
                 const updates = {
@@ -243,19 +269,28 @@ export async function renderSettings(container) {
                     if (uploadError) throw uploadError;
                     const { data: urlData } = supabase.storage.from('item_images').getPublicUrl(path);
                     updates.logo_url = urlData.publicUrl;
+                    if (pendingIcon) {
+                        try {
+                            updates.app_icon_url = await uploadAppIcon(orgId, pendingIcon);
+                        } catch {
+                            iconFailed = true;
+                        }
+                    }
                 }
 
                 const { data: updated, error } = await supabase
                     .from('organizations')
                     .update(updates)
                     .eq('id', orgId)
-                    .select('name, app_name, receipt_name, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .select('name, app_name, receipt_name, app_icon_url, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .single();
                 if (error) throw error;
 
                 setOrganization(updated);
                 applyBranding(updated);
-                await showModal('Branding saved!');
+                await showModal(iconFailed
+                    ? 'Branding saved. Your logo is set, but the square desktop icon could not be uploaded, so it stays as it was.'
+                    : 'Branding saved!');
                 renderSettings(container);
             } catch (error) {
                 await showModal('Could not save branding: ' + error.message);

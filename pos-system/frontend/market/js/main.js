@@ -5,25 +5,25 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=47';
-import { getCategories, getPopularCategories } from './api.js?v=47';
-import { esc, initials } from './format.js?v=47';
-import { icon } from './icons.js?v=47';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=47';
-import { renderHome } from './views/home.js?v=47';
-import { renderResults } from './views/results.js?v=47';
-import { renderListing } from './views/listing.js?v=47';
-import { renderShop } from './views/shop.js?v=47';
-import { renderApply } from './views/apply.js?v=47';
-import { renderSignIn } from './views/sign-in.js?v=47';
-import { renderDashboard } from './views/dashboard.js?v=47';
-import { renderEnquiries } from './views/enquiries.js?v=47';
-import { renderShopDetails } from './views/shop-details.js?v=47';
-import { renderListingForm } from './views/listing-form.js?v=47';
-import { renderSupport } from './views/support.js?v=47';
-import { renderShortlist } from './views/shortlist.js?v=47';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=47';
-import { accountMenu, cartFab, drawer, findModal, headFind, regionSheet, subPanel } from './views/parts.js?v=47';
+import { currentVendor, signOut } from './session.js?v=48';
+import { getCategories, getPopularCategories } from './api.js?v=48';
+import { esc, initials } from './format.js?v=48';
+import { icon } from './icons.js?v=48';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=48';
+import { renderHome } from './views/home.js?v=48';
+import { renderResults } from './views/results.js?v=48';
+import { renderListing } from './views/listing.js?v=48';
+import { renderShop } from './views/shop.js?v=48';
+import { renderApply } from './views/apply.js?v=48';
+import { renderSignIn } from './views/sign-in.js?v=48';
+import { renderDashboard } from './views/dashboard.js?v=48';
+import { renderEnquiries } from './views/enquiries.js?v=48';
+import { renderShopDetails } from './views/shop-details.js?v=48';
+import { renderListingForm } from './views/listing-form.js?v=48';
+import { renderSupport } from './views/support.js?v=48';
+import { renderShortlist } from './views/shortlist.js?v=48';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=48';
+import { accountMenu, cartFab, drawer, findModal, headFind, regionSheet, subPanel } from './views/parts.js?v=48';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
