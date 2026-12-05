@@ -18,6 +18,7 @@ import { state, setUser, setOrganization, clearUser, setSubscription, setPlatfor
 import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=48';
 import { loadSignInProfile } from './utils/profile.js?v=48';
 import { isAdminHost, adminAllowedHere } from './utils/env.js?v=48';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=48';
 import { supabase } from './config/supabaseClient.js?v=48';
 import { showModal } from './utils/modal.js?v=48';
 import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=48';
@@ -98,6 +99,7 @@ function needsNewPassword(path) {
 }
 
 let warningShown = false;
+let suspensionShown = false;
 
 const FOOTER_CACHE_TTL = 10 * 60 * 1000;
 
@@ -310,17 +312,35 @@ async function router() {
             }
         }
 
-        // Selling stops while a bill is unpaid (POS, Port and the Forum close)
+        // Selling stops while a bill is unpaid (POS, Port and the Forum close). The
+        // bill is the manager's page, so an attendant is sent to their own profile
+        // with the reason instead — Usage stays closed to a role that cannot pay it.
         if (['#pos', '#port', '#forum'].includes(path) && !state.isPlatformAdmin) {
             await subscriptionJob;
             if (!isSubscriptionActive(state.subscriptionData)) {
-                navigate('#payments');
+                if (isBackOffice()) {
+                    navigate('#payments');
+                } else {
+                    if (!suspensionShown) {
+                        suspensionShown = true;
+                        await showModal('Selling is paused because this business has an unpaid bill. Ask the manager to settle it, then come back to the till.');
+                    }
+                    navigate('#profile');
+                }
                 return;
             }
         }
 
+        // A page outside the role is refused here, not merely left out of the menu.
+        // With no role resolved (the profile fetch failed) the gate stands down: the
+        // views have their own fallbacks, and bouncing would only loop.
+        if (state.user?.role && !canOpen(path)) {
+            navigate(homePage());
+            return;
+        }
+
         if (path === '#login' || path === '/' || path === '#signup') {
-            if (state.user && (state.user.role === 'manager' || state.user.role === 'admin')) {
+            if (state.user && isBackOffice(state.user.role)) {
                 navigate('#dashboard');
             } else {
                 navigate('#pos');
@@ -328,8 +348,8 @@ async function router() {
             return;
         }
 
-        // Remind the manager about a bill that is closing or already unpaid
-        if (!state.isPlatformAdmin) {
+        // Remind whoever can pay about a bill that is closing
+        if (!state.isPlatformAdmin && isBackOffice()) {
             subscriptionJob.then(() => {
                 if (isWithinWarningPeriod(state.subscriptionData) && !warningShown) {
                     warningShown = true;

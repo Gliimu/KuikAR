@@ -48,6 +48,12 @@ function isManager(profile) {
   return profile?.role === 'manager' || profile?.role === 'admin';
 }
 
+// Adding, changing or removing members is the manager's alone. An admin runs the
+// floor and the stock, but does not own the roster.
+function isOwner(profile) {
+  return profile?.role === 'manager';
+}
+
 async function isPlatformAdmin(userId) {
   const { data } = await supabaseAdmin
     .from('platform_admins')
@@ -365,8 +371,8 @@ app.get('/', (req, res) => {
 app.post('/api/create-user', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!isManager(caller.profile)) {
-    return res.status(403).json({ error: 'Only managers can add users' });
+  if (!isOwner(caller.profile)) {
+    return res.status(403).json({ error: 'Only the business manager can add users' });
   }
 
   const { username, full_name, role, category, job_title, department } = req.body;
@@ -464,8 +470,8 @@ app.post('/api/create-user', async (req, res) => {
 app.post('/api/reset-password', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!isManager(caller.profile)) {
-    return res.status(403).json({ error: 'Only managers can reset passwords' });
+  if (!isOwner(caller.profile)) {
+    return res.status(403).json({ error: 'Only the business manager can reset passwords' });
   }
 
   const { user_id } = req.body;
@@ -850,8 +856,8 @@ app.post('/api/paystack/webhook', async (req, res) => {
 app.post('/api/delete-user', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!isManager(caller.profile)) {
-    return res.status(403).json({ error: 'Only managers can delete users' });
+  if (!isOwner(caller.profile)) {
+    return res.status(403).json({ error: 'Only the business manager can delete users' });
   }
 
   const { user_id, manager_password } = req.body;
@@ -1162,10 +1168,14 @@ app.get('/api/pricing', async (req, res) => {
   }
 });
 
-// The caller's running bill, broken down for the Usage page.
+// The caller's running bill, broken down for the Usage page. Only the roles that
+// see that page may read it.
 app.get('/api/usage', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!isManager(caller.profile) && !(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Only managers can view the bill' });
+  }
 
   try {
     res.json({ ...await getBill(caller.profile.organization_id), mode: 'postpaid' });

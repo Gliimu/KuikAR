@@ -275,6 +275,49 @@ Do not "unify" them. A board of other people's goods has to read as a ledger, no
 `market.css` shares no class names or tokens with the landing page's clay styles. The business
 app (`js/`, `css/`) keeps the clay vocabulary it was built with.
 
+### Who may open what
+
+`js/utils/access.js` holds one table — `PAGE_ROLES` — of which of the three roles
+(`manager`, `admin`, `pos_attendant`) may open a page. Two things read it:
+`getSidebar()` builds its links from it, and the router refuses a page that is not in
+it for the signed-in role. That pair is the point: a page a role is not shown is a page
+that role cannot reach by typing the address, so the menu is a summary of the rule rather
+than the rule itself. An unlisted page (`#terms`, `#support`, `#profile`, anything a
+business has not bought) is open to everyone signed in, and a platform admin is exempt
+from the whole table — they answer to no business role.
+
+The current split, and why:
+
+| Page | manager | admin | attendant |
+| --- | --- | --- | --- |
+| Analytics, Inventory, Usage | yes | yes | no |
+| Management | yes | **no** | no |
+| POS, Forum, Port, Settings | yes | yes | yes |
+| Support | in the menu | in the menu | not in the menu |
+
+Support is the one place where the menu and the gate disagree on purpose: `/support` is a
+public page — anyone can reach it, signed in or not, which is how a business asks a
+question before it buys anything. Hiding it from an attendant's sidebar keeps the sidebar
+about the till; it cannot block the page without blocking the sign-in-free visitor too.
+
+**Management is the manager's.** The roster, the named roles, the departments and the item
+categories are the owner's decisions, not a senior cashier's, so `#team` is gated to
+`manager` in the table, the member endpoints in `backend/server.js` check `isOwner()`
+(`role === 'manager'`) instead of `isManager()` (which also admits an admin), and
+migration `020` narrows `org_options` writes and other people's `profiles` rows to the
+manager. `isManager()` still governs billing lookups — an admin may read whose bill is
+open, they may not change who is on the team.
+
+Migration `020` is what makes the rest of the table true rather than cosmetic: items may
+be read by anyone in the business (the till cannot sell a list it cannot read) but only a
+manager or an admin may add, reprice or delete one, and the sales ledger is readable by
+those two roles only. A sale is still *written* by whoever stands at the till.
+
+One consequence is worth knowing: while a bill is unpaid the till, Port and the Forum
+close, and the router sends a manager or admin to Usage to settle it but an attendant to
+their Profile page with the reason — the bill is not theirs to look at, and bouncing them
+into a page they cannot use would only invite a redirect loop.
+
 ### The till: who authorises a sale, and whose name is on the slip
 
 `js/views/pos.js` runs one rule at the counter: **nothing is written until the person selling

@@ -242,6 +242,14 @@ Both are `SECURITY DEFINER` (owned by postgres) so they bypass profiles' own RLS
 cannot recurse. The backend uses the `service_role` key, which bypasses RLS entirely —
 that is why backend writes must set `organization_id` in code.
 
+Inside an org, `current_user_role()` also gates *who* (migration `020_role_gating.sql`):
+an item may be read by any member — the till needs the list — but only a manager or an
+admin may add, reprice or delete one; the sales ledger is readable by those two roles only,
+though anyone at the till may write a sale; and `org_options` (named roles, departments,
+item categories) plus another member's `profiles` row answer to the manager alone. The
+frontend reads the same rules from `js/utils/access.js`, so a page missing from a role's
+sidebar is refused by the router and refused again by the database.
+
 ## Rollout
 
 1. `migrations/001_multi_tenant_orgs.sql` — orgs table, `organization_id` columns with a
