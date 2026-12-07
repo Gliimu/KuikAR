@@ -1,12 +1,12 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=58';
-import { getSidebar } from '../layouts/sidebar.js?v=58';
-import { getTopbar } from '../layouts/topbar.js?v=58';
-import { supabase } from '../config/supabaseClient.js?v=58';
-import { showModal } from '../utils/modal.js?v=58';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=58';
-import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=58';
-import { getFooter } from '../layouts/footer.js?v=58';
+import { state, setOrganization } from '../state.js?v=59';
+import { getSidebar } from '../layouts/sidebar.js?v=59';
+import { getTopbar } from '../layouts/topbar.js?v=59';
+import { supabase } from '../config/supabaseClient.js?v=59';
+import { showModal } from '../utils/modal.js?v=59';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=59';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=59';
+import { getFooter } from '../layouts/footer.js?v=59';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
