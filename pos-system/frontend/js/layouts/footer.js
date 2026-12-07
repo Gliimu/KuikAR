@@ -1,10 +1,10 @@
 // footer.js
-import { state } from '../state.js?v=54';
-import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=54';
+import { state } from '../state.js?v=55';
+import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=55';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Terms and privacy are the company's, written once at kuikar.com so all seven products can quote
+// Terms and privacy are the company's, written once at kuikar.com so all eleven products can quote
 // the same sentence. A page an admin wrote in the console — support, or anything added later —
 // stays here, at a clean one-segment path: deeper paths would resolve the app's relative assets
 // wrongly, and the Worker serves this shell for anything the folder names do not cover.
