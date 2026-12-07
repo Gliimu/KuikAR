@@ -13,9 +13,9 @@
 // The address is a handle, not a mailbox: <username>@kuikar.com never receives anything, which is
 // why a forgotten password with no recovery contact typed in has no way back. The form says so.
 
-import { supabase } from '/js/config/supabaseClient.js?v=57';
-import { BACKEND_URL } from '/js/config/backend.js?v=57';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=57';
+import { supabase } from '/js/config/supabaseClient.js?v=58';
+import { BACKEND_URL } from '/js/config/backend.js?v=58';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=58';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

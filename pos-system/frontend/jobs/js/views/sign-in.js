@@ -2,10 +2,10 @@
 // Company sign-in. The same three boxes the business app and the marketplace ask for, so nobody has
 // to learn a second habit for a third board.
 
-import { signIn } from '../session.js?v=57';
-import { go } from '/market/js/nav.js?v=57';
-import { esc } from '../format.js?v=57';
-import { icon } from '/market/js/icons.js?v=57';
+import { signIn } from '../session.js?v=58';
+import { go } from '/market/js/nav.js?v=58';
+import { esc } from '../format.js?v=58';
+import { icon } from '/market/js/icons.js?v=58';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';
