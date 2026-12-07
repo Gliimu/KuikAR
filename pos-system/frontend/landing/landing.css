@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=55") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=56") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=55") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=56") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -400,7 +400,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     gap: 28px;
 }
 
-/* The eight planned tools sit in a 2×4 rather than three-plus-a-lonely-row, so the drawing board
+/* The six planned tools sit in a 2×3 rather than three-plus-a-lonely-row, so the drawing board
    reads as one table. Below 960px the single-column rule on .cards above already takes over. */
 .cards-planned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -444,10 +444,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .icon-pay { background: linear-gradient(145deg, #6aa5ff, #2f6ede); box-shadow: 8px 8px 18px rgba(47, 110, 222, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.45); }
 .icon-ads { background: linear-gradient(145deg, #b98cf0, #7a45c8); box-shadow: 8px 8px 18px rgba(122, 69, 200, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.45); }
 .icon-ship { background: linear-gradient(145deg, #8fb2c9, #40607a); box-shadow: 8px 8px 18px rgba(64, 96, 122, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.4); }
-.icon-team { background: linear-gradient(145deg, #a8d648, #5f8f1e); box-shadow: 8px 8px 18px rgba(95, 143, 30, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.5); }
-.icon-consult { background: linear-gradient(145deg, #d46a86, #9c2f52); box-shadow: 8px 8px 18px rgba(156, 47, 82, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.45); }
+.icon-support { background: linear-gradient(145deg, #a8d648, #5f8f1e); box-shadow: 8px 8px 18px rgba(95, 143, 30, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.5); }
 .icon-blog { background: linear-gradient(145deg, #63c9da, #1d7f93); box-shadow: 8px 8px 18px rgba(29, 127, 147, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.5); }
-.icon-loan { background: linear-gradient(145deg, #5cbf86, #237a4f); box-shadow: 8px 8px 18px rgba(35, 122, 79, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.45); }
 .icon-earn { background: linear-gradient(145deg, #f27ba6, #c22f6b); box-shadow: 8px 8px 18px rgba(194, 47, 107, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.45); }
 
 .pill {

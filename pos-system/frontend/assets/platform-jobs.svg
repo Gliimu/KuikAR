@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color="#ffffff">
   <defs><linearGradient id="tile" x1="6.437240360636153" y1="-4.50740422578523" x2="57.56275963936385" y2="68.50740422578522" gradientUnits="userSpaceOnUse"><stop stop-color="#f4a68c"/><stop offset="1" stop-color="#e2735a"/></linearGradient></defs>
   <rect width="64" height="64" rx="16" fill="url(#tile)"/>
-  <svg x="10" y="10" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"></path><rect x="3.5" y="7.5" width="17" height="12.5" rx="2.5"></rect><path d="M9.5 17.5L12 15l2.5 2.5"></path><path d="M9.5 13.5L12 11l2.5 2.5"></path></svg>
+  <svg x="10" y="10" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></svg>
 </svg>
