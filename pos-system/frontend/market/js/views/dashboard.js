@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=51';
-import { go } from '../nav.js?v=51';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=51';
-import { tabs } from './tabs.js?v=51';
-import { emptyBox } from './parts.js?v=51';
-import { icon } from '../icons.js?v=51';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=52';
+import { go } from '../nav.js?v=52';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=52';
+import { tabs } from './tabs.js?v=52';
+import { emptyBox } from './parts.js?v=52';
+import { icon } from '../icons.js?v=52';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,

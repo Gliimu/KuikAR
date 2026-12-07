@@ -1,7 +1,7 @@
 // sidebar.js
-import { state } from '../state.js?v=51';
-import { brandingOf } from '../utils/theme.js?v=51';
-import { canOpen, isBackOffice } from '../utils/access.js?v=51';
+import { state } from '../state.js?v=52';
+import { brandingOf } from '../utils/theme.js?v=52';
+import { canOpen, isBackOffice } from '../utils/access.js?v=52';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -21,10 +21,9 @@ const ICONS = {
 // administers, no business tabs. Items switch the panels already wired on
 // #admin-tabs, so each one carries its panel key.
 export function getConsoleSidebar(activeKey, sections) {
-    const brand = brandingOf(state.organization);
     return `
         <div class="sidebar-brand">
-            <img class="brand-logo" src="${esc(brand.logoUrl)}" alt="KuikAR">
+            <img class="brand-logo" src="/assets/logo.png?v=52" alt="KuikAR">
             <span class="brand-name">KuikAR</span>
         </div>
         <div class="nav-console-label">Platform console</div>

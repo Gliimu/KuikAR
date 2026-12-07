@@ -4,25 +4,25 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=51';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=51';
-import { esc, initials } from './format.js?v=51';
-import { icon } from '/market/js/icons.js?v=51';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=51';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=51';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=51';
-import { renderHome } from './views/home.js?v=51';
-import { renderResults } from './views/results.js?v=51';
-import { renderPosting } from './views/posting.js?v=51';
-import { renderCompany } from './views/company.js?v=51';
-import { renderRegister } from './views/register.js?v=51';
-import { renderSignIn } from './views/sign-in.js?v=51';
-import { renderDashboard } from './views/dashboard.js?v=51';
-import { renderApplicants } from './views/applicants.js?v=51';
-import { renderCompanyDetails } from './views/company-details.js?v=51';
-import { renderPostingForm } from './views/posting-form.js?v=51';
-import { renderSupport } from './views/support.js?v=51';
-import { renderSaved } from './views/saved.js?v=51';
+import { currentEmployer, signOut } from './session.js?v=52';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=52';
+import { esc, initials } from './format.js?v=52';
+import { icon } from '/market/js/icons.js?v=52';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=52';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=52';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=52';
+import { renderHome } from './views/home.js?v=52';
+import { renderResults } from './views/results.js?v=52';
+import { renderPosting } from './views/posting.js?v=52';
+import { renderCompany } from './views/company.js?v=52';
+import { renderRegister } from './views/register.js?v=52';
+import { renderSignIn } from './views/sign-in.js?v=52';
+import { renderDashboard } from './views/dashboard.js?v=52';
+import { renderApplicants } from './views/applicants.js?v=52';
+import { renderCompanyDetails } from './views/company-details.js?v=52';
+import { renderPostingForm } from './views/posting-form.js?v=52';
+import { renderSupport } from './views/support.js?v=52';
+import { renderSaved } from './views/saved.js?v=52';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -54,19 +54,6 @@ const SHEET_CLASS = 'show-region';
 const SEARCH_CLASS = 'show-search';
 const REPORT_CLASS = 'show-report';
 
-/* The brand mark, drawn here rather than loaded as a picture so it can take the two colours the
-   theme sets. It is the marketplace's mark and the marketplace's word: one brand, two boards, and
-   the "Jobs" tag beside the name is what tells a reader which one they are on. */
-const mark = () => `
-    <svg class="mk-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <rect class="mark-tile" x="4" y="4" width="56" height="56" rx="15" stroke-width="3"></rect>
-        <path class="mark-arrow" d="M19 21 L29 32 L19 43"></path>
-        <path class="mark-arrow" d="M35 21 L45 32 L35 43"></path>
-    </svg>`;
-
-// home.html already chose light or dark before the stylesheet loaded, so the board never flashes
-// white at a night reader. This keeps the address-bar tint and the tab icon in step with that
-// choice, and only the click remembers it.
 function setTheme(theme, remember) {
     document.documentElement.dataset.theme = theme;
     const tint = document.querySelector('meta[name="theme-color"]');
@@ -76,9 +63,6 @@ function setTheme(theme, remember) {
         tint.setAttribute('content',
             getComputedStyle(document.documentElement).getPropertyValue('--head-tint').trim()
             || (theme === 'dark' ? '#ffffff' : '#0e1110'));
-    }
-    for (const iconLink of document.querySelectorAll('link[rel="icon"][data-dark]')) {
-        iconLink.setAttribute('href', theme === 'dark' ? iconLink.dataset.dark : iconLink.dataset.light);
     }
     if (!remember) return;
     try {
@@ -341,7 +325,7 @@ function header(employer) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    ${mark()}<span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs.svg?v=52" width="38" height="38" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

@@ -13,9 +13,6 @@
 
 /* ---------- The bar: which of the two boards this is ---------- */
 
-/* The wordmark is the marketplace's, unchanged, because it is the same brand. This tag is the only
-   addition, and it is the one part of the bar that answers nothing: a reader must be able to tell the
-   name of the company from the name of the board, and only the name is a link's worth of colour. */
 .head-tag {
     padding: 1px 5px;
     border: 1px solid var(--head-line);

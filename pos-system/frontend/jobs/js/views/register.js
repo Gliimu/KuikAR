@@ -2,10 +2,10 @@
 // Registering a company. A person reads every application before the company can post, which is all
 // the "Approved by Kuikar" pill on a company page claims: that a human saw it.
 
-import { registerCompany } from '../api.js?v=51';
-import { go } from '/market/js/nav.js?v=51';
-import { esc, NIGERIAN_STATES } from '../format.js?v=51';
-import { icon } from '/market/js/icons.js?v=51';
+import { registerCompany } from '../api.js?v=52';
+import { go } from '/market/js/nav.js?v=52';
+import { esc, NIGERIAN_STATES } from '../format.js?v=52';
+import { icon } from '/market/js/icons.js?v=52';
 
 export async function renderRegister(page) {
     page.innerHTML = `

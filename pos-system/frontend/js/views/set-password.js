@@ -1,9 +1,10 @@
 // set-password.js
-import { state } from '../state.js?v=51';
-import { supabase } from '../config/supabaseClient.js?v=51';
-import { BACKEND_URL } from '../config/backend.js?v=51';
-import { showModal } from '../utils/modal.js?v=51';
-import { isAdminHost } from '../utils/env.js?v=51';
+import { state } from '../state.js?v=52';
+import { supabase } from '../config/supabaseClient.js?v=52';
+import { BACKEND_URL } from '../config/backend.js?v=52';
+import { showModal } from '../utils/modal.js?v=52';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=52';
+import { isAdminHost } from '../utils/env.js?v=52';
 
 // Shown instead of the app to anyone whose password a manager set for them, so
 // the handed-out value stops working as soon as the person uses it.
@@ -13,7 +14,7 @@ export function renderSetPassword(container) {
         <div class="login-container">
             <div class="login-card">
                 <div class="login-header">
-                    <img src="/assets/logo.png" alt="KuikAR">
+                    <img src="${DEFAULT_LOGO}" alt="KuikAR">
                     <h1>Choose your password</h1>
                     <p>Welcome, ${name}. The password below was set for you — replace it with one only you know.</p>
                 </div>

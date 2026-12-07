@@ -1,13 +1,14 @@
 // pos.js
-import { state } from '../state.js?v=51';
-import { getItems, saveSale } from '../api.js?v=51';
-import { getSidebar } from '../layouts/sidebar.js?v=51';
-import { getTopbar } from '../layouts/topbar.js?v=51';
-import { printReceipt } from '../utils/print.js?v=51';
-import { supabase } from '../config/supabaseClient.js?v=51';
-import { showModal } from '../utils/modal.js?v=51';
-import { getFooter } from '../layouts/footer.js?v=51';
-import { getItemCategories } from '../utils/categories.js?v=51';
+import { state } from '../state.js?v=52';
+import { getItems, saveSale } from '../api.js?v=52';
+import { getSidebar } from '../layouts/sidebar.js?v=52';
+import { getTopbar } from '../layouts/topbar.js?v=52';
+import { printReceipt } from '../utils/print.js?v=52';
+import { supabase } from '../config/supabaseClient.js?v=52';
+import { showModal } from '../utils/modal.js?v=52';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=52';
+import { getFooter } from '../layouts/footer.js?v=52';
+import { getItemCategories } from '../utils/categories.js?v=52';
 
 let cart = [];
 let currentCategory = 'all';
@@ -341,7 +342,7 @@ async function confirmCheckout(total) {
         overlay.innerHTML = `
             <div style="background: var(--glass-strong); backdrop-filter: blur(24px); border: 1px solid var(--glass-border); padding: 28px; border-radius: 16px; width: 400px; max-width: 90%; box-shadow: var(--shadow-lg); text-align: center;">
                 <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px;">
-                    <img src="/assets/logo.png" style="height: 30px; border-radius: 8px;">
+                    <img src="${DEFAULT_LOGO}" style="height: 30px; border-radius: 8px;">
                     <h3 style="color: var(--text); margin: 0; font-size: 18px;">Confirm your password</h3>
                 </div>
                 <p style="color: var(--text); font-size: 14px; margin-bottom: 18px; line-height: 1.5;">

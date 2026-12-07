@@ -1,16 +1,16 @@
 // app.js
-import './router.js';
-import { clearUser } from './state.js?v=51';
-import { supabase } from './config/supabaseClient.js?v=51';
-import { isAdminHost } from './utils/env.js?v=51';
-import { promptInstall } from './utils/install.js?v=51';
+import './router.js?v=52';
+import { clearUser } from './state.js?v=52';
+import { supabase } from './config/supabaseClient.js?v=52';
+import { applyBranding } from './utils/theme.js?v=52';
+import { promptInstall } from './utils/install.js?v=52';
+
+applyBranding(null);
 
 // Apply dark mode on initial load
 if (localStorage.getItem('darkMode') === 'true') {
     document.body.classList.add('dark-mode');
 }
-
-if (isAdminHost()) document.title = 'KuikAR — Platform Console';
 
 // Top-right user menu: avatar + name opens a dropdown with Profile and
 // Sign out. Delegated so every view gets it from the shared markup.

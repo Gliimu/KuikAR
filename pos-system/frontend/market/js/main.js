@@ -5,28 +5,28 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=51';
-import { currentAccount, loadSaved, signOutAccount } from './account.js?v=51';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=51';
-import { esc, initials } from './format.js?v=51';
-import { icon } from './icons.js?v=51';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=51';
-import { renderHome } from './views/home.js?v=51';
-import { renderResults } from './views/results.js?v=51';
-import { renderListing } from './views/listing.js?v=51';
-import { renderShop } from './views/shop.js?v=51';
-import { renderApply } from './views/apply.js?v=51';
-import { renderSignIn } from './views/sign-in.js?v=51';
-import { renderJoin } from './views/join.js?v=51';
-import { renderAccount } from './views/account.js?v=51';
-import { renderDashboard } from './views/dashboard.js?v=51';
-import { renderEnquiries } from './views/enquiries.js?v=51';
-import { renderShopDetails } from './views/shop-details.js?v=51';
-import { renderListingForm } from './views/listing-form.js?v=51';
-import { renderSupport } from './views/support.js?v=51';
-import { renderShortlist } from './views/shortlist.js?v=51';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=51';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=51';
+import { currentVendor } from './session.js?v=52';
+import { currentAccount, loadSaved, signOutAccount } from './account.js?v=52';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=52';
+import { esc, initials } from './format.js?v=52';
+import { icon } from './icons.js?v=52';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=52';
+import { renderHome } from './views/home.js?v=52';
+import { renderResults } from './views/results.js?v=52';
+import { renderListing } from './views/listing.js?v=52';
+import { renderShop } from './views/shop.js?v=52';
+import { renderApply } from './views/apply.js?v=52';
+import { renderSignIn } from './views/sign-in.js?v=52';
+import { renderJoin } from './views/join.js?v=52';
+import { renderAccount } from './views/account.js?v=52';
+import { renderDashboard } from './views/dashboard.js?v=52';
+import { renderEnquiries } from './views/enquiries.js?v=52';
+import { renderShopDetails } from './views/shop-details.js?v=52';
+import { renderListingForm } from './views/listing-form.js?v=52';
+import { renderSupport } from './views/support.js?v=52';
+import { renderShortlist } from './views/shortlist.js?v=52';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=52';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=52';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -60,17 +60,6 @@ const SHEET_CLASS = 'show-region';
 const SEARCH_CLASS = 'show-search';
 const REPORT_CLASS = 'show-report';
 
-/* The brand mark, drawn here instead of loaded as a picture so it can take the two
-   colours the theme sets: by day a near-black tile punched out of the white glass with
-   white chevrons, at night the same tile turned over to warm white with dark chevrons.
-   market/img/mark-*.svg is the same geometry for the browser tab. */
-const mark = () => `
-    <svg class="mk-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <rect class="mark-tile" x="4" y="4" width="56" height="56" rx="15" stroke-width="3"></rect>
-        <path class="mark-arrow" d="M19 21 L29 32 L19 43"></path>
-        <path class="mark-arrow" d="M35 21 L45 32 L35 43"></path>
-    </svg>`;
-
 // home.html already chose light or dark before the stylesheet loaded, so the
 // board never flashes white at a night reader. This keeps the address-bar tint
 // and the button in step with that choice, and only the click remembers it.
@@ -86,11 +75,6 @@ function setTheme(theme, remember) {
         tint.setAttribute('content',
             getComputedStyle(document.documentElement).getPropertyValue('--head-tint').trim()
             || (theme === 'dark' ? '#ffffff' : '#0e1110'));
-    }
-    // The tab icon is the same mark as the one in the bar, so it follows the board
-    // rather than the operating system — a night reader never gets a white tile.
-    for (const iconLink of document.querySelectorAll('link[rel="icon"][data-dark]')) {
-        iconLink.setAttribute('href', theme === 'dark' ? iconLink.dataset.dark : iconLink.dataset.light);
     }
     if (!remember) return;
     try {
@@ -401,8 +385,8 @@ function header(vendor, account) {
     return `
         <header class="topbar">
             <div class="head-row">
-                <a class="brand" href="/" aria-label="KuikAR">
-                    ${mark()}<span>KuikAR</span>
+                <a class="brand" href="/" aria-label="KuikAR Marketplace">
+                    <img class="mk-mark" src="/assets/platform-market.svg?v=52" width="38" height="38" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

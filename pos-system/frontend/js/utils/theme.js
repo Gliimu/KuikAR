@@ -2,12 +2,16 @@
 // Resolves an organization row into the branding the UI uses, with KuikAR
 // defaults when the tenant has not customized anything yet.
 
+import { isAdminHost } from './env.js?v=52';
+
 // Workspace features are part of every business; add-ons are optional extras
 // that managers buy on the Usage page.
 export const WORKSPACE_FEATURES = ['analytics', 'pos', 'inventory'];
 export const ADDON_FEATURES = ['management', 'forum', 'port'];
 export const ALL_FEATURES = [...WORKSPACE_FEATURES, ...ADDON_FEATURES];
-export const DEFAULT_LOGO = '/assets/logo.png';
+export const DEFAULT_LOGO = isAdminHost() ? '/assets/logo.png?v=52' : '/assets/platform-pos.svg?v=52';
+const DEFAULT_FAVICON = isAdminHost() ? '/assets/favicon.png?v=52' : '/assets/platform-pos-favicon.png?v=52';
+const DEFAULT_TOUCH_ICON = isAdminHost() ? '/assets/logo.png?v=52' : '/assets/platform-pos-touch.png?v=52';
 
 export const DEFAULT_FOOTER_LINKS = [
     { slug: 'terms', title: 'Terms of Usage' },
@@ -54,10 +58,14 @@ function setLink(rel, href) {
     if (link.getAttribute('href') !== href) link.setAttribute('href', href);
 }
 
-const STOCK_ICONS = [
-    { src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png' },
-    { src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png' },
-    { src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+const STOCK_ICONS = isAdminHost() ? [
+    { src: '/assets/icon-192.png?v=52', sizes: '192x192', type: 'image/png' },
+    { src: '/assets/icon-512.png?v=52', sizes: '512x512', type: 'image/png' },
+    { src: '/assets/icon-512.png?v=52', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+] : [
+    { src: '/assets/platform-pos-192.png?v=52', sizes: '192x192', type: 'image/png' },
+    { src: '/assets/platform-pos-512.png?v=52', sizes: '512x512', type: 'image/png' },
+    { src: '/assets/platform-pos-maskable.png?v=52', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
 ];
 
 // The name and picture a browser shows for "Install <app>" come from here, so a
@@ -70,10 +78,10 @@ function installManifestOf(b) {
     const origin = window.location.origin;
     const icons = b.appIconUrl
         ? [
-            { src: b.appIconUrl, sizes: '192x192 512x512', type: 'image/png' },
-            { src: b.appIconUrl, sizes: '192x192 512x512', type: 'image/png', purpose: 'maskable' },
             // Left in so a business whose icon file goes missing is still installable.
-            { src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png' }
+            STOCK_ICONS[0],
+            { src: b.appIconUrl, sizes: '192x192 512x512', type: 'image/png' },
+            { src: b.appIconUrl, sizes: '192x192 512x512', type: 'image/png', purpose: 'maskable' }
         ]
         : STOCK_ICONS;
     return {
@@ -85,7 +93,7 @@ function installManifestOf(b) {
         display: 'standalone',
         background_color: b.primaryColor,
         theme_color: b.primaryColor,
-        icons
+        icons: icons.map(icon => ({ ...icon, src: new URL(icon.src, origin).href }))
     };
 }
 
@@ -93,17 +101,19 @@ let manifestJson = '';
 let manifestUrl = '';
 
 export function applyBranding(org) {
-    const b = brandingOf(org);
-    document.title = b.appName;
+    const onConsole = isAdminHost();
+    const b = brandingOf(onConsole ? null : org);
+    document.title = onConsole ? 'KuikAR — Platform Console' : b.appName;
     document.documentElement.style.setProperty('--primary', b.primaryColor);
     document.documentElement.style.setProperty('--button-bg', b.buttonColor);
     document.body.classList.remove('layout-classic', 'layout-compact');
     document.body.classList.add(`layout-${b.layout}`);
-    // The tab icon follows the uploaded logo; an unchanged tenant keeps the
-    // smaller KuikAR favicon.
     if (b.logoUrl !== DEFAULT_LOGO) {
         setLink('icon', b.logoUrl);
         setLink('apple-touch-icon', b.appIconUrl || b.logoUrl);
+    } else {
+        setLink('icon', DEFAULT_FAVICON);
+        setLink('apple-touch-icon', b.appIconUrl || DEFAULT_TOUCH_ICON);
     }
     const json = JSON.stringify(installManifestOf(b));
     if (json === manifestJson) return;

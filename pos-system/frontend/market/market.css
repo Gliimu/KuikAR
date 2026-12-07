@@ -79,11 +79,6 @@
        moved under the banner and the search became a modal, so all three are painted on paper with the
        page's own tokens, and the account became a disc — so the bar carries ink and nothing else. -- */
 
-    /* ---- The mark: a tile and a line, the pair turned over at night so the same
-       drawing works on both papers without a second file ---- */
-    --mark-fill: #ffffff;
-    --mark-line: #000000;
-
     /* ---- What the board goes behind when the category panel is open ---- */
     --scrim: rgba(15, 18, 17, 0.42);
 
@@ -176,9 +171,6 @@
     /* The page's --accent-ink is 3.46:1 here and its lifted twin is 1.27:1, so the bar takes the
        same hue one step darker and gets 4.76:1 — burnt amber, still unmistakably the accent. */
     --head-accent: #96400a;
-
-    --mark-fill: #000000;
-    --mark-line: #ffffff;
 
     --scrim: rgba(6, 8, 7, 0.58);
 }
@@ -579,20 +571,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .brand:hover { color: var(--head-ink); text-decoration: none; }
 
-/* Drawn in the page instead of loaded as a picture, so the tile and its line can take
-   the two tokens the theme sets: a white tile with a black line by day, the same tile
-   turned black with a white line at night. The browser tab uses market/img/mark-*.svg,
-   which is the identical geometry. */
-.mk-mark { flex: none; width: 38px; height: 38px; }
-.mark-tile { fill: var(--mark-fill); stroke: var(--mark-line); }
-.mark-arrow { fill: none; stroke: var(--mark-line); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
-
-/* On the glass the mark is drawn in the bar's own ink rather than the page's: --head-ink is always
-   the colour that contrasts with the bar, so the tile is warm white on black glass by day and
-   near-black on white glass at night, with the chevrons cut out of the bar's solid tint. It inverts
-   with the theme, which is the whole point of a bar that is the opposite paper to its board. */
-.topbar .mark-tile { fill: var(--head-ink); stroke: var(--head-ink); }
-.topbar .mark-arrow { stroke: var(--head-tint); }
+.mk-mark { display: block; flex: none; width: 38px; height: 38px; object-fit: contain; }
 
 /* Categories, filters, search, lights: switches rather than destinations, so none of them carries a
    frame or a fill. A glyph does the identifying and a quiet word — hidden on a phone, where the
