@@ -1,12 +1,12 @@
 // join.js
-// Opening a Kuikar account: the one login a person uses on this board, and later on every
-// Kuikar product. No shop, no application, nobody approving it — the whole point of this page is
+// Opening a KuikAR account: the one login a person uses on this board, and later on every
+// KuikAR product. No shop, no application, nobody approving it — the whole point of this page is
 // that a buyer can be typing a username and looking at their saved list thirty seconds later.
 
-import { joinAccount } from '../account.js?v=52';
-import { go } from '../nav.js?v=52';
-import { esc } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
+import { joinAccount } from '../account.js?v=53';
+import { go } from '../nav.js?v=53';
+import { esc } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
 
 export async function renderJoin(page, { query }) {
     const next = query.get('next') || '/account';
@@ -14,7 +14,7 @@ export async function renderJoin(page, { query }) {
     page.innerHTML = `
         <div class="wrap">
             <div class="card card-narrow">
-                <h1>Open a Kuikar account</h1>
+                <h1>Open a KuikAR account</h1>
                 <p class="small muted">Free, and it opens the moment you press the button — nothing is checked and
                     nobody approves it. Your saved list then waits for you on any phone you sign in to.</p>
 
@@ -22,7 +22,7 @@ export async function renderJoin(page, { query }) {
                     <label class="field">Pick a username
                         <input class="input" name="username" required minlength="3" maxlength="30"
                             autocomplete="username" placeholder="lowercase, no spaces">
-                        <span class="hint">This is how you are known on Kuikar. One name, one person, across every
+                        <span class="hint">This is how you are known on KuikAR. One name, one person, across every
                             product.</span>
                     </label>
                     <label class="field">Password
@@ -37,7 +37,7 @@ export async function renderJoin(page, { query }) {
                         <input class="input" name="recovery_contact" maxlength="160" autocomplete="email"
                             placeholder="Only used if you forget your password">
                         <span class="hint">Leave it blank and there is no way back into this account if the password
-                            is forgotten: nothing is emailed, and Kuikar cannot verify it was you.</span>
+                            is forgotten: nothing is emailed, and KuikAR cannot verify it was you.</span>
                     </label>
 
                     <div class="honeypot" aria-hidden="true">
@@ -53,7 +53,7 @@ export async function renderJoin(page, { query }) {
 
                 <p class="notice notice-trust notice-final">
                     ${icon('shield-check', { class: 'mk-ico-sm' })}An account lets you keep a list. It does not pay for
-                    anything, reserve an item, or prove who you are to a shop — Kuikar takes no money on the board today.
+                    anything, reserve an item, or prove who you are to a shop — KuikAR takes no money on the board today.
                     Selling needs a shop, and that is
                     <a href="/start-selling">opened here</a>.
                 </p>

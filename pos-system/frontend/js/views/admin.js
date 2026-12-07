@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=52';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=52';
-import { getTopbar } from '../layouts/topbar.js?v=52';
-import { supabase } from '../config/supabaseClient.js?v=52';
-import { showModal, showConfirm } from '../utils/modal.js?v=52';
-import { getFooter } from '../layouts/footer.js?v=52';
-import { invalidate } from '../utils/cache.js?v=52';
+import { state } from '../state.js?v=53';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=53';
+import { getTopbar } from '../layouts/topbar.js?v=53';
+import { supabase } from '../config/supabaseClient.js?v=53';
+import { showModal, showConfirm } from '../utils/modal.js?v=53';
+import { getFooter } from '../layouts/footer.js?v=53';
+import { invalidate } from '../utils/cache.js?v=53';
 
-import { BACKEND_URL } from '../config/backend.js?v=52';
+import { BACKEND_URL } from '../config/backend.js?v=53';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -389,7 +389,7 @@ export async function renderAdmin(container) {
                                 </table>
                             </div>
                             <p class="muted" style="font-size: 12px; margin-top: 12px;">
-                                A report is a buyer telling Kuikar about a shop, not a message to the shop: the seller
+                                A report is a buyer telling KuikAR about a shop, not a message to the shop: the seller
                                 never sees who wrote it or what was written. Closing one needs a sentence about what
                                 was decided, and that sentence goes into the history tab.
                             </p>
@@ -1055,7 +1055,7 @@ export async function renderAdmin(container) {
                 <div class="modal-card">
                     <h3 style="margin-bottom: 6px;">Close this report</h3>
                     <p class="muted" style="font-size: 13px; margin-bottom: 12px;">
-                        Written for the next person at Kuikar, and kept in the history tab. The shop is not shown it.
+                        Written for the next person at KuikAR, and kept in the history tab. The shop is not shown it.
                     </p>
                     <label style="display: block; margin-bottom: 12px;">What was decided
                         <textarea id="mk-res-body" rows="3" maxlength="1000" style="width: 100%;"
@@ -1102,7 +1102,7 @@ export async function renderAdmin(container) {
     }
 
     // `hint` says who reads the note, because two of the three places ask for a reason that is never
-    // shown to anyone but the next person at Kuikar.
+    // shown to anyone but the next person at KuikAR.
     async function promptNote(title, label, confirmText, hint = 'The vendor sees this note on their dashboard.') {
         return new Promise((resolve) => {
             const overlay = document.createElement('div');

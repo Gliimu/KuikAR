@@ -3,11 +3,11 @@
 // this browser and nowhere else — which is the honest version of a cart on a board that takes no
 // payment, and it is written as one: no totals, no checkout, no promise that a shop is waiting.
 
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
-import { getListings } from '../api.js?v=52';
-import { isAccountList, savedEntries, savedSyncFailed } from '../shortlist.js?v=52';
-import { firstImage, emptyBox, errorBox, readError, safetyStrip } from './parts.js?v=52';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { getListings } from '../api.js?v=53';
+import { isAccountList, savedEntries, savedSyncFailed } from '../shortlist.js?v=53';
+import { firstImage, emptyBox, errorBox, readError, safetyStrip } from './parts.js?v=53';
 
 function shell(body) {
     return `
@@ -45,7 +45,7 @@ function liveRow(listing) {
             <div class="sl-body">
                 <p class="listing-price">${esc(priceLabel(listing))}</p>
                 <p class="listing-title">${esc(listing.title)}</p>
-                <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'Kuikar shop')}</p>
+                <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'KuikAR shop')}</p>
                 <p class="listing-meta">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))} · ${esc(timeAgo(listing.created_at))}</p>
             </div>
             <div class="sl-actions">
@@ -62,7 +62,7 @@ export async function renderShortlist(page) {
     if (!kept.length) {
         page.innerHTML = shell(emptyBox(
             'Nothing kept yet',
-            'Tap the bookmark on any listing and it waits here. Kuikar does not hold an item or take payment, so keeping one reserves nothing — it is a list for you to work from.',
+            'Tap the bookmark on any listing and it waits here. KuikAR does not hold an item or take payment, so keeping one reserves nothing — it is a list for you to work from.',
             `<a class="btn btn-primary" href="/">Browse the board</a>${onAccount
                 ? '' : ' <a class="btn" href="/join">Keep it on every device</a>'}`,
             'bookmark'
@@ -100,7 +100,7 @@ export async function renderShortlist(page) {
             ? ` — ${offBoard} ${offBoard === 1 ? 'is' : 'are'} no longer on the board` : ''}.
             Nothing here is reserved and no shop is told: prices and stock move, so ask the shop before you travel.</p>
         ${onAccount ? '' : `<p class="small muted">${icon('user-plus', { class: 'mk-ico-sm' })}This list lives in this
-            browser only. <a href="/join">Opening a Kuikar account</a> takes a minute, needs no approval, and the
+            browser only. <a href="/join">Opening a KuikAR account</a> takes a minute, needs no approval, and the
             list follows you to any phone you sign in on.</p>`}
         ${unsynced}
         <div class="row-actions">

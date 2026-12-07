@@ -1,12 +1,12 @@
 // company.js
 // A company's own page: what it says about itself, and the vacancies it has open.
 
-import { getCompany } from '../api.js?v=52';
-import { esc, initials } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
+import { getCompany } from '../api.js?v=53';
+import { esc, initials } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
 import {
     companyPill, emptyBox, errorBox, isSample, loadingRows, postingGrid, readError, reportButton, safetyStrip
-} from './parts.js?v=52';
+} from './parts.js?v=53';
 
 export async function renderCompany(page, { slug }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the company&hellip;</div></div>';
@@ -44,7 +44,7 @@ export async function renderCompany(page, { slug }) {
                     <ul class="jobs-facts">
                         <li>${icon('briefcase', { class: 'mk-ico-sm' })}<span>${postings.length} open ${postings.length === 1 ? 'vacancy' : 'vacancies'}</span></li>
                         <li>${icon('clock', { class: 'mk-ico-sm' })}<span>On the board since ${esc(new Date(employer.created_at).toLocaleDateString('en-NG', { month: 'long', year: 'numeric' }))}</span></li>
-                        ${site ? `<li>${icon('globe', { class: 'mk-ico-sm' })}<span><a href="${esc(site)}" target="_blank" rel="noopener noreferrer nofollow">Their own site</a> — Kuikar has not checked it</span></li>` : ''}
+                        ${site ? `<li>${icon('globe', { class: 'mk-ico-sm' })}<span><a href="${esc(site)}" target="_blank" rel="noopener noreferrer nofollow">Their own site</a> — KuikAR has not checked it</span></li>` : ''}
                     </ul>
                     ${isSample(employer) ? sampleBand() : ''}
                     <p class="report-line">${reportButton({ companySlug: employer.company_slug, companyName: employer.company_name })}</p>
@@ -71,7 +71,7 @@ function sampleBand() {
     return `
         <p class="notice notice-trust">
             ${icon('info', { class: 'mk-ico-sm' })}
-            <strong>An example company.</strong> Kuikar wrote this page to show what a company's own page looks
+            <strong>An example company.</strong> KuikAR wrote this page to show what a company's own page looks
             like. Nobody works here and the vacancies under it are not open, so do not apply to them.
         </p>`;
 }

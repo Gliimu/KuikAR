@@ -1,18 +1,18 @@
 // register.js
 // Registering a company. A person reads every application before the company can post, which is all
-// the "Approved by Kuikar" pill on a company page claims: that a human saw it.
+// the "Approved by KuikAR" pill on a company page claims: that a human saw it.
 
-import { registerCompany } from '../api.js?v=52';
-import { go } from '/market/js/nav.js?v=52';
-import { esc, NIGERIAN_STATES } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
+import { registerCompany } from '../api.js?v=53';
+import { go } from '/market/js/nav.js?v=53';
+import { esc, NIGERIAN_STATES } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
 
 export async function renderRegister(page) {
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
                 <h1>Post vacancies on the job board</h1>
-                <p class="muted">Registering is free while Kuikar is filling the board, and posting costs nothing per
+                <p class="muted">Registering is free while KuikAR is filling the board, and posting costs nothing per
                     applicant. A person reads each application before a company goes live.</p>
             </div>
 
@@ -79,7 +79,7 @@ export async function renderRegister(page) {
                     <label class="field field-check">
                         <input type="checkbox" name="agree" required>
                         <span class="small">I work for this company, I will not ask candidates for money, and I
-                            understand Kuikar reads each application before the company can post.</span>
+                            understand KuikAR reads each application before the company can post.</span>
                     </label>
 
                     <div class="form-actions">
@@ -99,8 +99,8 @@ export async function renderRegister(page) {
                         </ol>
                     </div>
                     <div class="card">
-                        <h3>${icon('shield-check', { class: 'mk-ico-sm' })}What Kuikar does not do</h3>
-                        <p class="small muted">Kuikar is not the employer and never touches a salary. We do not interview,
+                        <h3>${icon('shield-check', { class: 'mk-ico-sm' })}What KuikAR does not do</h3>
+                        <p class="small muted">KuikAR is not the employer and never touches a salary. We do not interview,
                             referee, or guarantee anyone — including the company you are reading about. Charging a
                             candidate for an application, training or transport is not allowed on this board, and a
                             company that does it is taken down.</p>

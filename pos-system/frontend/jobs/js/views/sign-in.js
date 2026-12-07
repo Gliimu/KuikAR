@@ -2,10 +2,10 @@
 // Company sign-in. The same three boxes the business app and the marketplace ask for, so nobody has
 // to learn a second habit for a third board.
 
-import { signIn } from '../session.js?v=52';
-import { go } from '/market/js/nav.js?v=52';
-import { esc } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
+import { signIn } from '../session.js?v=53';
+import { go } from '/market/js/nav.js?v=53';
+import { esc } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';
@@ -34,7 +34,7 @@ export async function renderSignIn(page, { query }) {
                 </form>
                 <p class="notice notice-trust notice-final">
                     ${icon('shield-check', { class: 'mk-ico-sm' })}Signing in here opens the job board only. It is a
-                    separate account from a Kuikar business on pos.kuikar.com and from a shop on shop.kuikar.com,
+                    separate account from a KuikAR business on pos.kuikar.com and from a shop on shop.kuikar.com,
                     even where the same person runs all three.
                 </p>
             </div>

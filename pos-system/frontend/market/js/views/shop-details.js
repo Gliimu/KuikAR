@@ -1,12 +1,12 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails } from '../api.js?v=52';
-import { uploadShopImage } from '../upload.js?v=52';
-import { go } from '../nav.js?v=52';
-import { esc, NIGERIAN_STATES } from '../format.js?v=52';
-import { tabs } from './tabs.js?v=52';
-import { icon } from '../icons.js?v=52';
+import { saveShopDetails } from '../api.js?v=53';
+import { uploadShopImage } from '../upload.js?v=53';
+import { go } from '../nav.js?v=53';
+import { esc, NIGERIAN_STATES } from '../format.js?v=53';
+import { tabs } from './tabs.js?v=53';
+import { icon } from '../icons.js?v=53';
 
 export async function renderShopDetails(page, { vendor }) {
     page.innerHTML = `
@@ -37,7 +37,7 @@ export async function renderShopDetails(page, { vendor }) {
                         </label>
                     </div>
                     <div class="form-two">
-                        <label class="field">Your phone (for Kuikar to reach you)
+                        <label class="field">Your phone (for KuikAR to reach you)
                             <input class="input" name="phone" maxlength="24" value="${esc(vendor.phone || '')}">
                         </label>
                         <label class="field">Email

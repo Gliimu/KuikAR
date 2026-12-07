@@ -1,18 +1,18 @@
 // apply.js
 // Opening a shop. A person reads every application before the shop appears on the board,
-// which is all the "Approved by Kuikar" pill on a shop page claims: that a human saw it.
+// which is all the "Approved by KuikAR" pill on a shop page claims: that a human saw it.
 
-import { applyAsVendor } from '../api.js?v=52';
-import { go } from '../nav.js?v=52';
-import { esc, NIGERIAN_STATES } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
+import { applyAsVendor } from '../api.js?v=53';
+import { go } from '../nav.js?v=53';
+import { esc, NIGERIAN_STATES } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
 
 export async function renderApply(page) {
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
                 <h1>Rent space on the marketplace</h1>
-                <p class="muted">Space is free while Kuikar is filling the board. You keep your own prices and your
+                <p class="muted">Space is free while KuikAR is filling the board. You keep your own prices and your
                     own customers; a person reads every application before a shop goes live.</p>
             </div>
 
@@ -71,7 +71,7 @@ export async function renderApply(page) {
 
                     <label class="field field-check">
                         <input type="checkbox" name="agree" required>
-                        <span class="small">I will sell only what I am allowed to sell, and I understand Kuikar reviews
+                        <span class="small">I will sell only what I am allowed to sell, and I understand KuikAR reviews
                             each application before the shop opens.</span>
                     </label>
 

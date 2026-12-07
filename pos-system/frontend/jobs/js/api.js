@@ -5,14 +5,14 @@
 // stranger could spam (an application, a report, a company registration) goes through the
 // backend instead, where it can be rate limited and where the honeypot is checked.
 
-import { supabase } from '/js/config/supabaseClient.js?v=52';
-import { BACKEND_URL } from '/js/config/backend.js?v=52';
+import { supabase } from '/js/config/supabaseClient.js?v=53';
+import { BACKEND_URL } from '/js/config/backend.js?v=53';
 
 export const PAGE_SIZE = 20;
 
 // The company is embedded with !inner, so a vacancy whose employer is no longer approved
 // stops appearing rather than opening a page for a company that is not on the board.
-// is_demo rides along with the company because it belongs to it: a vacancy Kuikar wrote
+// is_demo rides along with the company because it belongs to it: a vacancy KuikAR wrote
 // has to wear the same word as the firm above it.
 const POSTING_SELECT = `
     id, title, description, requirements, employment_type, work_mode, experience_years,
@@ -167,7 +167,7 @@ export function sendApplication(payload) {
     return post('/api/jobs/apply', payload);
 }
 
-/* Telling Kuikar a company or a vacancy is wrong. Through the backend for the same two
+/* Telling KuikAR a company or a vacancy is wrong. Through the backend for the same two
    reasons an application is: the address can be rate limited there, and the company the
    report belongs to is read from the row rather than typed in by the caller. */
 export function sendReport(payload) {

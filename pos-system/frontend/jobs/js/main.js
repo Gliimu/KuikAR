@@ -4,25 +4,25 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=52';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=52';
-import { esc, initials } from './format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=52';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=52';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=52';
-import { renderHome } from './views/home.js?v=52';
-import { renderResults } from './views/results.js?v=52';
-import { renderPosting } from './views/posting.js?v=52';
-import { renderCompany } from './views/company.js?v=52';
-import { renderRegister } from './views/register.js?v=52';
-import { renderSignIn } from './views/sign-in.js?v=52';
-import { renderDashboard } from './views/dashboard.js?v=52';
-import { renderApplicants } from './views/applicants.js?v=52';
-import { renderCompanyDetails } from './views/company-details.js?v=52';
-import { renderPostingForm } from './views/posting-form.js?v=52';
-import { renderSupport } from './views/support.js?v=52';
-import { renderSaved } from './views/saved.js?v=52';
+import { currentEmployer, signOut } from './session.js?v=53';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=53';
+import { esc, initials } from './format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=53';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=53';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=53';
+import { renderHome } from './views/home.js?v=53';
+import { renderResults } from './views/results.js?v=53';
+import { renderPosting } from './views/posting.js?v=53';
+import { renderCompany } from './views/company.js?v=53';
+import { renderRegister } from './views/register.js?v=53';
+import { renderSignIn } from './views/sign-in.js?v=53';
+import { renderDashboard } from './views/dashboard.js?v=53';
+import { renderApplicants } from './views/applicants.js?v=53';
+import { renderCompanyDetails } from './views/company-details.js?v=53';
+import { renderPostingForm } from './views/posting-form.js?v=53';
+import { renderSupport } from './views/support.js?v=53';
+import { renderSaved } from './views/saved.js?v=53';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -325,7 +325,7 @@ function header(employer) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs.svg?v=52" width="38" height="38" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=53" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -363,17 +363,17 @@ function footer() {
         <footer class="footer">
             <ul class="footer-trust">
                 <li>${icon('shield-check', { class: 'mk-ico-sm' })}A person approves every company before it can post</li>
-                <li>${icon('ban', { class: 'mk-ico-sm' })}Kuikar never asks a candidate to pay for a job</li>
+                <li>${icon('ban', { class: 'mk-ico-sm' })}KuikAR never asks a candidate to pay for a job</li>
                 <li>${icon('mail', { class: 'mk-ico-sm' })}Applications go straight to the company</li>
             </ul>
-            <span>&copy; ${new Date().getFullYear()} Kuikar</span>
+            <span>&copy; ${new Date().getFullYear()} KuikAR</span>
             <nav class="footer-links">
-                <a href="https://kuikar.com">About Kuikar</a>
+                <a href="https://kuikar.com">About KuikAR</a>
                 <a href="https://kuikar.com/terms">Terms</a>
                 <a href="https://kuikar.com/privacy">Privacy</a>
                 <a href="https://kuikar.com/contact">Contact</a>
                 <a href="/support">Support</a>
-                <a href="https://shop.kuikar.com">Buy and sell: Kuikar marketplace</a>
+                <a href="https://shop.kuikar.com">Buy and sell: KuikAR marketplace</a>
             </nav>
         </footer>`;
 }
@@ -552,7 +552,7 @@ document.addEventListener('submit', event => {
     render();
 });
 
-/* A report is the one thing a candidate sends that is not meant for a company, so it goes to Kuikar
+/* A report is the one thing a candidate sends that is not meant for a company, so it goes to KuikAR
    rather than to the employer's dashboard. What it is about comes from the button that opened the
    sheet; on the support page there is no button carrying a subject, so the free-text field is read as
    a vacancy link (anything holding /j/<id>) and otherwise as a company handle — which is all a reader

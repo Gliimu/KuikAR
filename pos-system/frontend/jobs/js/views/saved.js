@@ -3,11 +3,11 @@
 // held here and nowhere else — which is the honest version of an "applied" tracker on a board that
 // cannot see what a company does afterwards. No statuses, no totals, no promise a company is waiting.
 
-import { getPostings } from '../api.js?v=52';
-import { esc, salaryLabel, place, timeAgo } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
-import { savedEntries } from '/market/js/shortlist.js?v=52';
-import { emptyBox, errorBox, keepRow, loadingRows, readError, safetyStrip } from './parts.js?v=52';
+import { getPostings } from '../api.js?v=53';
+import { esc, salaryLabel, place, timeAgo } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
+import { savedEntries } from '/market/js/shortlist.js?v=53';
+import { emptyBox, errorBox, keepRow, loadingRows, readError, safetyStrip } from './parts.js?v=53';
 
 function goneRow(entry) {
     return `
@@ -15,7 +15,7 @@ function goneRow(entry) {
             <div class="jp-body">
                 <p class="jp-title">${esc(entry.title || 'A vacancy')}</p>
                 <p class="jp-meta">This one is no longer on the board — the company filled it, took it down, or
-                    Kuikar removed it. Anything you wrote down from it, like a phone number, is still yours.</p>
+                    KuikAR removed it. Anything you wrote down from it, like a phone number, is still yours.</p>
             </div>
             <div class="jp-actions">
                 <button class="btn btn-sm" type="button" data-save="${esc(entry.id)}" data-title="${esc(entry.title || '')}">
@@ -33,7 +33,7 @@ function liveRow(posting) {
                     <p class="jp-title">${esc(posting.title)}</p>
                     <p class="jp-pay">${esc(salaryLabel(posting))}</p>
                 </div>
-                <p class="jp-company">${icon('building-2', { class: 'mk-ico-sm' })}${esc(company.company_name || 'Kuikar company')}</p>
+                <p class="jp-company">${icon('building-2', { class: 'mk-ico-sm' })}${esc(company.company_name || 'KuikAR company')}</p>
                 <p class="jp-meta">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(posting))} · posted ${esc(timeAgo(posting.created_at))}</p>
             </a>
             <div class="jp-actions">
@@ -48,7 +48,7 @@ export async function renderSaved(page) {
     if (!kept.length) {
         page.innerHTML = `<div class="wrap">${emptyBox(
             'Nothing kept yet',
-            'Press the bookmark on any vacancy and it waits here. Kuikar holds nothing and promises nothing, so keeping one reserves no interview — it is a list for you to work from.',
+            'Press the bookmark on any vacancy and it waits here. KuikAR holds nothing and promises nothing, so keeping one reserves no interview — it is a list for you to work from.',
             '<a class="btn btn-primary" href="/">Browse the board</a>',
             'bookmark'
         )}</div>`;

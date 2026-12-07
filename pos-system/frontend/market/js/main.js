@@ -5,28 +5,28 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=52';
-import { currentAccount, loadSaved, signOutAccount } from './account.js?v=52';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=52';
-import { esc, initials } from './format.js?v=52';
-import { icon } from './icons.js?v=52';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=52';
-import { renderHome } from './views/home.js?v=52';
-import { renderResults } from './views/results.js?v=52';
-import { renderListing } from './views/listing.js?v=52';
-import { renderShop } from './views/shop.js?v=52';
-import { renderApply } from './views/apply.js?v=52';
-import { renderSignIn } from './views/sign-in.js?v=52';
-import { renderJoin } from './views/join.js?v=52';
-import { renderAccount } from './views/account.js?v=52';
-import { renderDashboard } from './views/dashboard.js?v=52';
-import { renderEnquiries } from './views/enquiries.js?v=52';
-import { renderShopDetails } from './views/shop-details.js?v=52';
-import { renderListingForm } from './views/listing-form.js?v=52';
-import { renderSupport } from './views/support.js?v=52';
-import { renderShortlist } from './views/shortlist.js?v=52';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=52';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=52';
+import { currentVendor } from './session.js?v=53';
+import { currentAccount, loadSaved, signOutAccount } from './account.js?v=53';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=53';
+import { esc, initials } from './format.js?v=53';
+import { icon } from './icons.js?v=53';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=53';
+import { renderHome } from './views/home.js?v=53';
+import { renderResults } from './views/results.js?v=53';
+import { renderListing } from './views/listing.js?v=53';
+import { renderShop } from './views/shop.js?v=53';
+import { renderApply } from './views/apply.js?v=53';
+import { renderSignIn } from './views/sign-in.js?v=53';
+import { renderJoin } from './views/join.js?v=53';
+import { renderAccount } from './views/account.js?v=53';
+import { renderDashboard } from './views/dashboard.js?v=53';
+import { renderEnquiries } from './views/enquiries.js?v=53';
+import { renderShopDetails } from './views/shop-details.js?v=53';
+import { renderListingForm } from './views/listing-form.js?v=53';
+import { renderSupport } from './views/support.js?v=53';
+import { renderShortlist } from './views/shortlist.js?v=53';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=53';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=53';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -386,7 +386,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Marketplace">
-                    <img class="mk-mark" src="/assets/platform-market.svg?v=52" width="38" height="38" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=53" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -426,12 +426,12 @@ function footer() {
         <footer class="footer">
             <ul class="footer-trust">
                 <li>${icon('shield-check', { class: 'mk-ico-sm' })}A person approves every shop before it can post</li>
-                <li>${icon('banknote', { class: 'mk-ico-sm' })}Kuikar does not take payment on your listing</li>
+                <li>${icon('banknote', { class: 'mk-ico-sm' })}KuikAR does not take payment on your listing</li>
                 <li>${icon('message-square', { class: 'mk-ico-sm' })}Enquiries go straight to the shop</li>
             </ul>
-            <span>&copy; ${new Date().getFullYear()} Kuikar</span>
+            <span>&copy; ${new Date().getFullYear()} KuikAR</span>
             <nav class="footer-links">
-                <a href="https://kuikar.com">About Kuikar</a>
+                <a href="https://kuikar.com">About KuikAR</a>
                 <a href="https://kuikar.com/terms">Terms</a>
                 <a href="https://kuikar.com/privacy">Privacy</a>
                 <a href="https://kuikar.com/contact">Contact</a>
@@ -570,7 +570,7 @@ async function render(keepOverlays) {
     if (spec.accountOnly && !account) {
         const next = encodeURIComponent(path);
         page.innerHTML = noticePage('This is your account page',
-            'It shows what a Kuikar account holds: the list you kept, and the contact detail that gets you back in if you forget your password. Creating one takes a minute and nobody reviews it.',
+            'It shows what a KuikAR account holds: the list you kept, and the contact detail that gets you back in if you forget your password. Creating one takes a minute and nobody reviews it.',
             `<a class="btn btn-primary" href="/join?next=${next}">Create an account</a>
              <a class="btn" href="/sign-in">Sign in</a>`);
         return;
@@ -646,7 +646,7 @@ document.addEventListener('submit', event => {
     render();
 });
 
-/* A report is the one thing a buyer sends that is not meant for a shop, so it goes to Kuikar rather than
+/* A report is the one thing a buyer sends that is not meant for a shop, so it goes to KuikAR rather than
    to the seller's dashboard. What it is about comes from the button that opened the sheet; on the support
    page there is no button carrying a subject, so the free-text field is read as a listing link (anything
    holding /l/<id>) and otherwise as a shop handle — which is what a buyer has when someone sent them a

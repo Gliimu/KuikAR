@@ -1,16 +1,16 @@
 // posting.js
 // One vacancy, the company behind it, and the application that reaches them.
 
-import { countView, getPosting, getSimilar, sendApplication } from '../api.js?v=52';
+import { countView, getPosting, getSimilar, sendApplication } from '../api.js?v=53';
 import {
     closesLabel, employmentLabel, esc, expLabel, modeLabel, openingsLabel,
     plainSalary, place, salaryLabel, salaryNote, timeAgo
-} from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
+} from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
 import {
     companyPill, emptyBox, errorBox, isSample, keepRow, loadingRows, postingGrid, readError,
     reportButton, safetyStrip
-} from './parts.js?v=52';
+} from './parts.js?v=53';
 
 export async function renderPosting(page, { id }) {
     page.innerHTML = '<div class="wrap"><div class="split"><div class="card">Loading the vacancy&hellip;</div></div></div>';
@@ -25,7 +25,7 @@ export async function renderPosting(page, { id }) {
 
     if (!posting || posting.status !== 'live') {
         page.innerHTML = `<div class="wrap">${emptyBox('This vacancy is gone',
-            'The company has filled it, taken it down, or Kuikar has removed it. The company may still be hiring for something else.',
+            'The company has filled it, taken it down, or KuikAR has removed it. The company may still be hiring for something else.',
             '<a class="btn btn-primary" href="/">Back to the board</a>', 'briefcase')}</div>`;
         return;
     }
@@ -66,7 +66,7 @@ export async function renderPosting(page, { id }) {
 
                 <div>
                     <div class="card seller-card">
-                        <h3>${esc(company.company_name || 'Kuikar company')}</h3>
+                        <h3>${esc(company.company_name || 'KuikAR company')}</h3>
                         <p class="small muted">${companyPill(company)} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc([company.city, company.state].filter(Boolean).join(', ') || 'Nigeria')}</span></p>
                         <p class="small muted">Posted ${esc(timeAgo(posting.created_at))}</p>
                         <dl>
@@ -93,7 +93,7 @@ export async function renderPosting(page, { id }) {
                     </div>` : `
                     <div class="card">
                         <h3>${icon('send')}Apply for this</h3>
-                        <p class="small muted">Your details go to ${esc(company.company_name || 'the company')} alone. Kuikar
+                        <p class="small muted">Your details go to ${esc(company.company_name || 'the company')} alone. KuikAR
                             does not forward them anywhere else, and sending an application reserves nothing: the
                             company decides who to contact.</p>
                         <form id="apply-form" class="form-grid" autocomplete="on">

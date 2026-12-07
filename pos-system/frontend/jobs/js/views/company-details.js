@@ -1,12 +1,12 @@
 // company-details.js
 // The company's own card: what candidates see at the top of its page.
 
-import { saveCompanyDetails } from '../api.js?v=52';
-import { uploadCompanyLogo } from '../upload.js?v=52';
-import { go } from '/market/js/nav.js?v=52';
-import { esc, NIGERIAN_STATES } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
-import { dashTabs } from './parts.js?v=52';
+import { saveCompanyDetails } from '../api.js?v=53';
+import { uploadCompanyLogo } from '../upload.js?v=53';
+import { go } from '/market/js/nav.js?v=53';
+import { esc, NIGERIAN_STATES } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
+import { dashTabs } from './parts.js?v=53';
 
 export async function renderCompanyDetails(page, { employer }) {
     page.innerHTML = `
@@ -37,7 +37,7 @@ export async function renderCompanyDetails(page, { employer }) {
                         </label>
                     </div>
                     <div class="form-two">
-                        <label class="field">Your phone (for Kuikar to reach you)
+                        <label class="field">Your phone (for KuikAR to reach you)
                             <input class="input" name="phone" maxlength="24" inputmode="tel" value="${esc(employer.phone || '')}">
                         </label>
                         <label class="field">Email
@@ -56,7 +56,7 @@ export async function renderCompanyDetails(page, { employer }) {
                     <div class="notice notice-trust notice-final">
                         ${icon('shield-check', { class: 'mk-ico-sm' })}Candidates reach you through the application form on
                         your vacancies, so your phone and email are not printed on your company page. A website you
-                        write here is shown, but labelled as yours and unclaimed by Kuikar.
+                        write here is shown, but labelled as yours and unclaimed by KuikAR.
                     </div>
                     <div class="form-actions">
                         <button class="btn btn-primary" type="submit">${icon('check', { class: 'mk-ico-sm' })}Save changes</button>
@@ -82,7 +82,7 @@ export async function renderCompanyDetails(page, { employer }) {
     const state = document.getElementById('company-state');
 
     // Written key by key rather than passed through from the form: the approval, the handle, the
-    // username and the Example mark belong to Kuikar, and a field a company should not be able to
+    // username and the Example mark belong to KuikAR, and a field a company should not be able to
     // touch must never reach the request at all.
     form.addEventListener('submit', async event => {
         event.preventDefault();

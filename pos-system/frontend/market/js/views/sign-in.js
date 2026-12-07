@@ -4,11 +4,11 @@
 // only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
 // wondering why the first field asked for a name they had not applied with.
 
-import { signInAccount } from '../account.js?v=52';
-import { signIn } from '../session.js?v=52';
-import { go } from '../nav.js?v=52';
-import { esc } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
+import { signInAccount } from '../account.js?v=53';
+import { signIn } from '../session.js?v=53';
+import { go } from '../nav.js?v=53';
+import { esc } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '';
@@ -24,7 +24,7 @@ export async function renderSignIn(page, { query }) {
             <div class="split split-even">
                 <form class="card form-grid" id="account-form" autocomplete="on">
                     <h2>${icon('user', { class: 'mk-ico-sm' })}I am buying</h2>
-                    <p class="small muted">A Kuikar account: your username and your password. It carries your saved
+                    <p class="small muted">A KuikAR account: your username and your password. It carries your saved
                         list to any device you sign in on.</p>
                     <label class="field">Username
                         <input class="input" name="username" required autocomplete="username" placeholder="tunde">
@@ -62,7 +62,7 @@ export async function renderSignIn(page, { query }) {
 
             <p class="notice notice-trust notice-final">
                 ${icon('shield-check', { class: 'mk-ico-sm' })}One login at a time in a browser: the shop and the
-                buyer account are separate, so signing in as one puts the other away. Kuikar never asks a shop for
+                buyer account are separate, so signing in as one puts the other away. KuikAR never asks a shop for
                 bank details or a payment to stay open — space on the board is free while it is growing.
             </p>
         </div>`;

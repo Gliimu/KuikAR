@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=52';
-import { isSaved, shortlistCount } from '../shortlist.js?v=52';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=53';
+import { isSaved, shortlistCount } from '../shortlist.js?v=53';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -33,7 +33,7 @@ export function listingCard(listing) {
                 <div class="listing-body">
                     <p class="listing-price"${note ? ` title="${esc(note)}"` : ''}>${esc(priceLabel(listing))}</p>
                     <p class="listing-title">${esc(listing.title)}</p>
-                    <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'Kuikar shop')}</p>
+                    <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'KuikAR shop')}</p>
                     <p class="listing-meta">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</p>
                     <p class="listing-meta">${icon('clock', { class: 'mk-ico-sm' })}${esc(timeAgo(listing.created_at))}</p>
                 </div>
@@ -474,38 +474,38 @@ export function emptyBox(title, body, action = '', glyph = 'info') {
 
 /* ---------- What a shop is allowed to claim about itself ---------- */
 
-/* The board is young and the two shops on it were written by Kuikar, not applied
+/* The board is young and the two shops on it were written by KuikAR, not applied
    for. Saying so is not a confession: a buyer who finds out on their own that a
    "verified" seller was never a seller stops believing the label as well as the
    listing. `is_demo` comes from the shop row (migration 021), so a listing inherits
    the honest word from the only place that knows it, and a real shop that replaces a
    sample needs its flag lifted in the console rather than new markup. */
-const SAMPLE_TITLE = 'An example shop Kuikar wrote to show the board working. Nobody is selling this.';
+const SAMPLE_TITLE = 'An example shop KuikAR wrote to show the board working. Nobody is selling this.';
 
 export function isSample(shop) {
     return !!shop?.is_demo;
 }
 
-/* The tick means one thing and it means it exactly: a person at Kuikar read this
+/* The tick means one thing and it means it exactly: a person at KuikAR read this
    application and let the shop open. It is not an inspection of goods, and the
    support page says so in those words, so the pill may not say more than that. */
 export function shopPill(shop) {
     if (isSample(shop)) {
         return `<span class="pill pill-demo" title="${esc(SAMPLE_TITLE)}">${icon('info', { class: 'mk-ico-sm' })}Example shop</span>`;
     }
-    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Approved by Kuikar</span>`;
+    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Approved by KuikAR</span>`;
 }
 
 export function sampleNote(what = 'listing') {
     return `
         <p class="notice notice-trust">
             ${icon('info', { class: 'mk-ico-sm' })}
-            <strong>An example, not an offer.</strong> Kuikar wrote this ${esc(what)} to show what the board
+            <strong>An example, not an offer.</strong> KuikAR wrote this ${esc(what)} to show what the board
             looks like. Nobody is selling anything here, so do not send an enquiry about it.
         </p>`;
 }
 
-/* ---------- Telling Kuikar something is wrong ---------- */
+/* ---------- Telling KuikAR something is wrong ---------- */
 
 /* The words match the database: a report lands in the moderation queue (migration
    021) where a person reads it, and it is not a message to the shop. Saying that
@@ -543,7 +543,7 @@ export function reportSheet({ listingId = '', listingTitle = '', shopSlug = '', 
         <div class="report-scrim" data-report-close></div>
         <div class="report" id="market-report-box" role="dialog" aria-modal="true" aria-labelledby="report-title">
             <div class="find-head">
-                <p class="find-title" id="report-title">Report to Kuikar</p>
+                <p class="find-title" id="report-title">Report to KuikAR</p>
                 <button class="icon-btn find-close" type="button" data-report-close
                         aria-label="Close the report">${icon('x')}</button>
             </div>
@@ -582,8 +582,8 @@ export function reportSheet({ listingId = '', listingTitle = '', shopSlug = '', 
                 </div>
                 <p class="report-fact">
                     ${icon('info', { class: 'mk-ico-sm' })}
-                    This goes to Kuikar, not to the shop. A person reads every report and can take a
-                    listing down or put a shop on hold. Kuikar cannot refund money you paid a shop
+                    This goes to KuikAR, not to the shop. A person reads every report and can take a
+                    listing down or put a shop on hold. KuikAR cannot refund money you paid a shop
                     directly, and nothing here opens a chat with the seller.
                 </p>
                 <div class="form-actions">
@@ -594,14 +594,14 @@ export function reportSheet({ listingId = '', listingTitle = '', shopSlug = '', 
         </div>`;
 }
 
-/* Standing safety line. Worded for what is true today: Kuikar is not in the
+/* Standing safety line. Worded for what is true today: KuikAR is not in the
    payment path yet, so the buyer pays the shop and only after seeing the item.
    The delivery and consignment phase has to revisit every sentence here. */
 export function safetyStrip() {
     return `
         <p class="safety-strip">
             ${icon('shield-check')}
-            <span><strong>Kuikar does not take payment here.</strong> Agree the price with the shop,
+            <span><strong>KuikAR does not take payment here.</strong> Agree the price with the shop,
             see the item, then pay the shop directly.</span>
         </p>`;
 }

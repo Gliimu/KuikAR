@@ -1,5 +1,5 @@
 // account.js
-// A buyer's own Kuikar account, and the shortlist that travels with it.
+// A buyer's own KuikAR account, and the shortlist that travels with it.
 //
 // One login per human, opened in one form with nobody approving it: reading the board, keeping a
 // list and coming back on another phone are things a stranger cannot hurt anyone with. The shop
@@ -13,9 +13,9 @@
 // The address is a handle, not a mailbox: <username>@kuikar.com never receives anything, which is
 // why a forgotten password with no recovery contact typed in has no way back. The form says so.
 
-import { supabase } from '/js/config/supabaseClient.js?v=52';
-import { BACKEND_URL } from '/js/config/backend.js?v=52';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=52';
+import { supabase } from '/js/config/supabaseClient.js?v=53';
+import { BACKEND_URL } from '/js/config/backend.js?v=53';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=53';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -83,7 +83,7 @@ export async function signInAccount(username, password) {
     const found = await currentAccount();
     if (!found) {
         await supabase.auth.signOut();
-        throw new Error('No Kuikar account is open under that username. Creating one takes a minute and nobody approves it.');
+        throw new Error('No KuikAR account is open under that username. Creating one takes a minute and nobody approves it.');
     }
     await loadSaved(true);
     if (await mergeDeviceList()) await loadSaved(true);

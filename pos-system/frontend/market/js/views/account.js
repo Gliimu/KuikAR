@@ -3,10 +3,10 @@
 // forgotten password is a nuisance or the end of the list. Nothing here is a profile other people
 // read — the board shows a shop, never a buyer.
 
-import { updateAccount } from '../account.js?v=52';
-import { esc } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
-import { isAccountList, shortlistCount } from '../shortlist.js?v=52';
+import { updateAccount } from '../account.js?v=53';
+import { esc } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { isAccountList, shortlistCount } from '../shortlist.js?v=53';
 
 function day(value) {
     const date = new Date(value);
@@ -63,9 +63,9 @@ export async function renderAccount(page, { account }) {
             </div>
 
             <p class="notice notice-trust notice-final">
-                ${icon('shield-check', { class: 'mk-ico-sm' })}Kuikar takes no payment on the board today, so an
+                ${icon('shield-check', { class: 'mk-ico-sm' })}KuikAR takes no payment on the board today, so an
                 account never holds your card or bank details. Anyone asking you to pay to release an account, a shop
-                or a job is not Kuikar.
+                or a job is not KuikAR.
             </p>
         </div>`;
 

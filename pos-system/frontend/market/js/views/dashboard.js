@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=52';
-import { go } from '../nav.js?v=52';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=52';
-import { tabs } from './tabs.js?v=52';
-import { emptyBox } from './parts.js?v=52';
-import { icon } from '../icons.js?v=52';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=53';
+import { go } from '../nav.js?v=53';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=53';
+import { tabs } from './tabs.js?v=53';
+import { emptyBox } from './parts.js?v=53';
+import { icon } from '../icons.js?v=53';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -26,7 +26,7 @@ export async function renderDashboard(page, { vendor }) {
             ${tabs('listings')}
             <div class="notice notice-trust">
                 ${icon('shield-check', { class: 'mk-ico-sm' })}
-                Kuikar never collects money from a buyer for you. Take payment when you hand the item over —
+                KuikAR never collects money from a buyer for you. Take payment when you hand the item over —
                 a shop that asks for a deposit first is the one buyers walk away from.
             </div>
             <div class="section-head">

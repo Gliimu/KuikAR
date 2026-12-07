@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=52';
-import { BACKEND_URL } from '/js/config/backend.js?v=52';
+import { supabase } from '/js/config/supabaseClient.js?v=53';
+import { BACKEND_URL } from '/js/config/backend.js?v=53';
 
 export const PAGE_SIZE = 24;
 
@@ -163,7 +163,7 @@ export function sendEnquiry(payload) {
     return post('/api/market/enquiry', payload);
 }
 
-/* Telling Kuikar a shop or a listing is wrong. Through the backend for the same
+/* Telling KuikAR a shop or a listing is wrong. Through the backend for the same
    two reasons an enquiry is: the address can be rate limited there, and the shop
    the report belongs to is looked up from the listing rather than typed in. */
 export function sendReport(payload) {

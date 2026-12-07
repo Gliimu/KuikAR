@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- jobs/home.html — the Kuikar job board shell, to be served at jobs.kuikar.com.
+<!-- jobs/home.html — the KuikAR job board shell, served live at jobs.kuikar.com.
      The Worker already answers every extensionless path on that host with this file
      (see KUIKAR/worker.js: JOBS_HOSTS → /jobs/home), so jobs/js/main.js decides which
      page the path means. Every URL is root-absolute because the file is read from paths
@@ -12,11 +12,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kuikar Jobs</title>
-    <meta name="description" content="Find work in Nigeria, or post a vacancy. A person at Kuikar reads every company application before a job can appear, and Kuikar never asks a candidate for money.">
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-jobs-favicon.png?v=52">
-    <link rel="icon" type="image/svg+xml" href="/assets/platform-jobs.svg?v=52">
-    <link rel="apple-touch-icon" href="/assets/platform-jobs-touch.png?v=52">
+    <title>KuikAR Jobs — find work, or post a vacancy</title>
+    <meta name="description" content="Find work in Nigeria, or post a vacancy. A person at KuikAR reads every company application before a job can appear, and KuikAR never asks a candidate for money.">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-jobs-favicon.png?v=53">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-jobs.svg?v=53">
+    <link rel="apple-touch-icon" href="/assets/platform-jobs-touch.png?v=53">
+    <!-- A board link travels through WhatsApp more often than anywhere else, so it gets the same
+         preview treatment as kuikar.com: a title, a sentence and the shared card. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR">
+    <meta property="og:title" content="KuikAR Jobs — find work, or post a vacancy">
+    <meta property="og:description" content="Companies are checked before they can post, applications go straight to the company, and a candidate is never asked for money. Free for candidates, free to post today.">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR Jobs — find work, or post a vacancy">
+    <meta name="twitter:description" content="Companies are checked before they can post, applications go straight to the company, and a candidate is never asked for money.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
     <!-- The day value of the bar, opaque. setTheme() rewrites it from --head-tint as soon as the
          stylesheet is read, so a night visitor's chrome goes white with the board. -->
     <meta name="theme-color" content="#0e1110">
@@ -33,14 +46,14 @@
             document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         })();
     </script>
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=52">
-    <link rel="stylesheet" href="/market/fonts.css?v=52">
-    <link rel="stylesheet" href="/market/market.css?v=52">
-    <link rel="stylesheet" href="/jobs/jobs.css?v=52">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=53">
+    <link rel="stylesheet" href="/market/fonts.css?v=53">
+    <link rel="stylesheet" href="/market/market.css?v=53">
+    <link rel="stylesheet" href="/jobs/jobs.css?v=53">
 </head>
 <body>
     <div id="jobs-root"></div>
 
-    <script type="module" src="/jobs/js/main.js?v=52"></script>
+    <script type="module" src="/jobs/js/main.js?v=53"></script>
 </body>
 </html>

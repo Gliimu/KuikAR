@@ -1,10 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=52';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=52';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=53';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=53';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -21,7 +21,7 @@ export async function renderListing(page, { id }) {
 
     if (!listing || listing.status !== 'live') {
         page.innerHTML = `<div class="wrap">${emptyBox('This listing is gone',
-            'The shop has sold it, taken it down, or Kuikar has removed it. The shop may still have other things on.',
+            'The shop has sold it, taken it down, or KuikAR has removed it. The shop may still have other things on.',
             '<a class="btn btn-primary" href="/">Back to the board</a>', 'box')}</div>`;
         return;
     }
@@ -73,7 +73,7 @@ export async function renderListing(page, { id }) {
                     <div class="card seller-card">
                         <p class="price-line"${moneyNote(listing.price) ? ` title="${esc(moneyNote(listing.price))}"` : ''}>${esc(priceLabel(listing))}</p>
                         ${alt ? `<p class="price-alt small muted">${icon('banknote', { class: 'mk-ico-sm' })}${esc(alt)}</p>` : ''}
-                        <h3>${esc(shop.shop_name || 'Kuikar shop')}</h3>
+                        <h3>${esc(shop.shop_name || 'KuikAR shop')}</h3>
                         <p class="small muted">${shopPill(shop)} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
                         <p class="small muted">Posted ${esc(timeAgo(listing.created_at))}</p>
                         <dl>
@@ -111,7 +111,7 @@ export async function renderListing(page, { id }) {
                             </div>
                             <div class="notice notice-warn">
                                 ${icon('triangle-alert', { class: 'mk-ico-sm' })}
-                                <strong>Pay only after you have seen it.</strong> Kuikar never collects money for a
+                                <strong>Pay only after you have seen it.</strong> KuikAR never collects money for a
                                 listing, so anyone asking you to send a deposit, a delivery charge or a release fee
                                 first is not us.
                             </div>

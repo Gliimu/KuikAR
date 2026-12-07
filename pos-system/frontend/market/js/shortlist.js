@@ -1,8 +1,8 @@
 // shortlist.js
 // What a buyer asks the board to hold on to. Two places it can be held, and only one of them
-// is real at a time: while nobody is signed in it is this browser, and while a Kuikar account is
+// is real at a time: while nobody is signed in it is this browser, and while a KuikAR account is
 // open it is the account, so the same list is waiting on the other phone. Nothing here reserves
-// an item or notifies the shop: Kuikar takes no payment on a listing, so the most a board can
+// an item or notifies the shop: KuikAR takes no payment on a listing, so the most a board can
 // honestly promise is a list that is still there when you come back. Titles are stored with the
 // ids so a listing the shop has since taken down can still say what it was.
 

@@ -2,10 +2,10 @@
 // What candidates left, in one list. Nothing is answered inside the board: the company replies on the
 // phone or email the candidate left, and this inbox is the record that it happened.
 
-import { loadApplications, markApplication } from '../api.js?v=52';
-import { esc, timeAgo } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
-import { dashTabs, emptyBox } from './parts.js?v=52';
+import { loadApplications, markApplication } from '../api.js?v=53';
+import { esc, timeAgo } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
+import { dashTabs, emptyBox } from './parts.js?v=53';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
@@ -32,7 +32,7 @@ export async function renderApplicants(page, { employer, query }) {
             <div class="page-head">
                 <h1>Applications</h1>
                 <p class="muted">Reply on the contact each person left. Closing an application only keeps your own list
-                    tidy — Kuikar cannot see what you decide afterwards.</p>
+                    tidy — KuikAR cannot see what you decide afterwards.</p>
             </div>
             ${dashTabs('applicants')}
             <nav class="chips" aria-label="Which applications to show">

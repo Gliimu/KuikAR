@@ -19,6 +19,11 @@ const dy = -Math.cos(angle);
 const length = 64 * (Math.abs(dx) + Math.abs(dy));
 const gradient = `x1="${32 - dx * length / 2}" y1="${32 - dy * length / 2}" x2="${32 + dx * length / 2}" y2="${32 + dy * length / 2}" gradientUnits="userSpaceOnUse"`;
 
+// The bare glyph, worn by a product's own header and sign-in card in place of the tile. One ink per
+// platform, picked so the drawing clears 3:1 against both a white board and the near-black one, since
+// the bar flips with the theme and an image cannot follow a CSS colour.
+const GLYPH_INK = { market: '#c9760a', pos: '#1c7f6f', jobs: '#d95f45' };
+
 for (const product of ['market', 'pos', 'jobs']) {
     const glyph = landing.match(new RegExp(`<div class="card-icon icon-${product}"[^>]*>\\s*(<svg[\\s\\S]*?<\\/svg>)`))?.[1];
     const colours = styles.match(new RegExp(`\\.icon-${product}\\s*\\{[^}]*linear-gradient\\(145deg,\\s*(#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, 'i'));
@@ -31,6 +36,9 @@ for (const product of ['market', 'pos', 'jobs']) {
 `;
     const stem = resolve(FRONTEND, 'assets', `platform-${product}`);
     writeFileSync(`${stem}.svg`, svg);
+    writeFileSync(`${stem}-glyph.svg`, glyph
+        .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ')
+        .replace('stroke="currentColor"', `stroke="${GLYPH_INK[product]}"`) + '\n');
     const outputs = [['favicon', 64, false], ['touch', 180, true]];
     if (product === 'pos') outputs.push(['192', 192, false], ['512', 512, false], ['maskable', 512, true]);
     for (const [name, size, fullBleed] of outputs) {

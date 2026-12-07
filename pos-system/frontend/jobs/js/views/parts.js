@@ -4,12 +4,12 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=52';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=52';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=52';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=52';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=53';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=53';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=53';
+import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=53';
 
 export { errorBox, readError, emptyBox };
 
@@ -36,7 +36,7 @@ export function postingRow(posting) {
                     <p class="jp-title">${esc(posting.title)}</p>
                     <p class="jp-pay"${salaryNote(posting) ? ` title="${esc(salaryNote(posting))}"` : ''}>${esc(salaryLabel(posting))}</p>
                 </div>
-                <p class="jp-company">${icon('building-2', { class: 'mk-ico-sm' })}${esc(company.company_name || 'Kuikar company')}</p>
+                <p class="jp-company">${icon('building-2', { class: 'mk-ico-sm' })}${esc(company.company_name || 'KuikAR company')}</p>
                 <div class="jp-chips">${chips.join('')}</div>
                 <p class="jp-meta">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(posting))} · ${esc(timeAgo(posting.created_at))}</p>
             </a>
@@ -398,10 +398,10 @@ export function dashTabs(active) {
 /* ---------- What a company is allowed to be called ---------- */
 
 /* The board is empty until real companies register, so the vacancies written at the start are
-   Kuikar's own. Saying so is what keeps the words that follow believable: a candidate who finds out
+   KuikAR's own. Saying so is what keeps the words that follow believable: a candidate who finds out
    alone stops trusting the label as well as the vacancy. `is_demo` comes from the company row
    (migration 022), so a vacancy inherits the honest word from the only place that knows it. */
-const SAMPLE_TITLE = 'An example company Kuikar wrote to show the board working. Nobody is hiring.';
+const SAMPLE_TITLE = 'An example company KuikAR wrote to show the board working. Nobody is hiring.';
 
 export function isSample(company) {
     return !!company?.is_demo;
@@ -411,19 +411,19 @@ export function companyPill(company) {
     if (isSample(company)) {
         return `<span class="pill pill-demo" title="${esc(SAMPLE_TITLE)}">${icon('info', { class: 'mk-ico-sm' })}Example company</span>`;
     }
-    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Approved by Kuikar</span>`;
+    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Approved by KuikAR</span>`;
 }
 
 export function sampleNote(what = 'vacancy') {
     return `
         <p class="notice notice-trust">
             ${icon('info', { class: 'mk-ico-sm' })}
-            <strong>An example, not an opening.</strong> Kuikar wrote this ${esc(what)} to show what the board
+            <strong>An example, not an opening.</strong> KuikAR wrote this ${esc(what)} to show what the board
             looks like. Nobody is hiring for it, so do not apply to it.
         </p>`;
 }
 
-/* ---------- Telling Kuikar something is wrong ---------- */
+/* ---------- Telling KuikAR something is wrong ---------- */
 
 /* `fee` is its own reason rather than a line inside "other": a vacancy that asks a candidate for
    money before an interview is the standard scam on a Nigerian job board, and a moderator has to be
@@ -455,7 +455,7 @@ export function reportSheet({ postingId = '', postingTitle = '', companySlug = '
         <div class="report-scrim" data-report-close></div>
         <div class="report" id="jobs-report-box" role="dialog" aria-modal="true" aria-labelledby="report-title">
             <div class="find-head">
-                <p class="find-title" id="report-title">Report to Kuikar</p>
+                <p class="find-title" id="report-title">Report to KuikAR</p>
                 <button class="icon-btn find-close" type="button" data-report-close
                         aria-label="Close the report">${icon('x')}</button>
             </div>
@@ -494,8 +494,8 @@ export function reportSheet({ postingId = '', postingTitle = '', companySlug = '
                 </div>
                 <p class="report-fact">
                     ${icon('info', { class: 'mk-ico-sm' })}
-                    This goes to Kuikar, not to the company. A person reads every report and can take a
-                    vacancy down or put a company on hold. Kuikar cannot refund money you paid a company
+                    This goes to KuikAR, not to the company. A person reads every report and can take a
+                    vacancy down or put a company on hold. KuikAR cannot refund money you paid a company
                     directly, and nothing here opens a chat with them.
                 </p>
                 <div class="form-actions">
@@ -506,14 +506,14 @@ export function reportSheet({ postingId = '', postingTitle = '', companySlug = '
         </div>`;
 }
 
-/* The standing line on a job board is not about payment — Kuikar never touches the salary — it is
+/* The standing line on a job board is not about payment — KuikAR never touches the salary — it is
    about the one request that is always a warning sign. Every sentence here is true today; the day the
    board sells anything, this has to be revisited. */
 export function safetyStrip() {
     return `
         <p class="safety-strip">
             ${icon('shield-check')}
-            <span><strong>Kuikar never asks you to pay for a job.</strong> No application fee, no training
+            <span><strong>KuikAR never asks you to pay for a job.</strong> No application fee, no training
             fee, no money for a form. If a company asks, report it before you send anything.</span>
         </p>`;
 }

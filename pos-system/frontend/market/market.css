@@ -571,7 +571,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .brand:hover { color: var(--head-ink); text-decoration: none; }
 
-.mk-mark { display: block; flex: none; width: 38px; height: 38px; object-fit: contain; }
+.mk-mark { display: block; flex: none; width: 30px; height: 30px; object-fit: contain; }
 
 /* Categories, filters, search, lights: switches rather than destinations, so none of them carries a
    frame or a fill. A glyph does the identifying and a quiet word — hidden on a phone, where the
@@ -1376,7 +1376,7 @@ select.input {
 /* Jumia's account row opens onto a panel that is half shop and half help centre, and that
    pairing is the thing worth copying: a buyer who cannot find an answer goes looking for a
    person, so the two are one click apart. What is listed is only what this board really does —
-   there is no order to follow and nothing to refund, because Kuikar never holds the money.
+   there is no order to follow and nothing to refund, because KuikAR never holds the money.
 
    The panel is written inside the button group so a keyboard reaches it in order, but it is
    positioned by the bar and opens below the whole thing, right-aligned to the same margin the
@@ -2310,7 +2310,7 @@ select.input {
 .notice-warn { border-left-color: var(--warn); color: var(--warn); background: var(--warn-3); }
 .notice .mk-ico { margin-right: 6px; }
 
-/* Says the same thing on every page that keeps money out of Kuikar's hands. */
+/* Says the same thing on every page that keeps money out of KuikAR's hands. */
 .safety-strip {
     display: flex;
     align-items: baseline;
@@ -2340,7 +2340,7 @@ select.input {
 .point-list strong { color: var(--ink); font-weight: 600; }
 .point-list .mk-ico { color: var(--accent-ink); margin-top: 4px; }
 
-/* ---------- Telling Kuikar something is wrong ---------- */
+/* ---------- Telling KuikAR something is wrong ---------- */
 
 /* The board's only two-way door: a buyer says a shop or a listing is wrong and a person reads it. It
    opens centred over the page it was pressed from rather than as a route of its own, because the thing
@@ -2467,7 +2467,7 @@ select.input {
 
 .report-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 
-/* The sentence that stops a complaint arriving as a chargeback: this reaches Kuikar, not the shop. */
+/* The sentence that stops a complaint arriving as a chargeback: this reaches KuikAR, not the shop. */
 .report-fact {
     display: flex;
     gap: 8px;
@@ -2695,7 +2695,7 @@ select.input {
 @media (max-width: 620px) {
     .icon-btn { padding: 0 7px; }
     .brand { gap: 8px; font-size: var(--fs-17); }
-    .mk-mark { width: 30px; height: 30px; }
+    .mk-mark { width: 26px; height: 26px; }
     /* A panel wider than this on a 360px phone leaves no board to close it onto. */
     .drawer { width: min(300px, 86vw); }
     .sheet { width: min(360px, 94vw); }
@@ -2769,7 +2769,7 @@ select.input {
    furniture. */
 @media (max-width: 360px) {
     .brand { gap: 6px; font-size: var(--fs-15); }
-    .mk-mark { width: 26px; height: 26px; }
+    .mk-mark { width: 22px; height: 22px; }
 }
 
 /* ---------- Reduced motion ---------- */

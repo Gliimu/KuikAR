@@ -1,16 +1,16 @@
 // dashboard.js
 // The company's own board: what is posted, how many people read it, and the buttons that change it.
 
-import { loadApplications, loadEmployerPostings, removePosting, setPostingStatus } from '../api.js?v=52';
-import { go } from '/market/js/nav.js?v=52';
-import { closesLabel, employmentLabel, esc, salaryLabel, timeAgo } from '../format.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
-import { dashTabs, emptyBox } from './parts.js?v=52';
+import { loadApplications, loadEmployerPostings, removePosting, setPostingStatus } from '../api.js?v=53';
+import { go } from '/market/js/nav.js?v=53';
+import { closesLabel, employmentLabel, esc, salaryLabel, timeAgo } from '../format.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
+import { dashTabs, emptyBox } from './parts.js?v=53';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
     closed: `<span class="pill pill-sold">${icon('user-check', { class: 'mk-ico-sm' })}Marked filled</span>`,
-    removed: `<span class="pill">${icon('eye-off', { class: 'mk-ico-sm' })}Taken down by Kuikar</span>`
+    removed: `<span class="pill">${icon('eye-off', { class: 'mk-ico-sm' })}Taken down by KuikAR</span>`
 };
 
 export async function renderDashboard(page, { employer }) {
@@ -19,12 +19,12 @@ export async function renderDashboard(page, { employer }) {
             <div class="page-head">
                 <h1>${esc(employer.company_name)}</h1>
                 <p class="muted">A vacancy you save appears on the board at once. Candidates cannot see one you have
-                    marked filled, and a vacancy Kuikar has taken down stays down until the team reopens it.</p>
+                    marked filled, and a vacancy KuikAR has taken down stays down until the team reopens it.</p>
             </div>
             ${dashTabs('postings')}
             <div class="notice notice-trust">
                 ${icon('shield-check', { class: 'mk-ico-sm' })}
-                Kuikar never charges a candidate to apply, and never touches a salary. Ask nothing of the people who
+                KuikAR never charges a candidate to apply, and never touches a salary. Ask nothing of the people who
                 apply — no application fee, no training fee, no transport money — because a company that does is
                 taken off the board.
             </div>

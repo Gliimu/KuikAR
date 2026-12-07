@@ -3,30 +3,30 @@
 // header because a buyer who needs it is usually part-way through something — an enquiry
 // they cannot send, a shop they do not trust — and an answer buried in a flyout they have
 // to keep open is not an answer. Every sentence here describes the board as it works today:
-// there are no orders, no refunds and no Kuikar-held payments to explain, because there are
+// there are no orders, no refunds and no KuikAR-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=52';
-import { icon } from '../icons.js?v=52';
-import { reportButton } from './parts.js?v=52';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=52';
+import { esc } from '../format.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { reportButton } from './parts.js?v=53';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=53';
 
 const FAQS = [
     [
         'Are the shops on this board real?',
-        'Some are and some are ours. A shop marked Example was written by Kuikar to show what a shop page looks like while sellers are still arriving — nobody is selling from it, and an enquiry sent there goes to a shop that does not exist. A shop marked Approved applied on its own and was accepted by a person.'
+        'Some are and some are ours. A shop marked Example was written by KuikAR to show what a shop page looks like while sellers are still arriving — nobody is selling from it, and an enquiry sent there goes to a shop that does not exist. A shop marked Approved applied on its own and was accepted by a person.'
     ],
     [
         'Why does a shop have to be checked before it opens?',
-        'Because a stranger is about to give that shop a phone number. Kuikar reads the details an applicant gives, and only an approved shop can post listings. The mark beside a shop\'s name means a person saw the application — it is not a guarantee of the goods, the price, or what happens after you agree a deal.'
+        'Because a stranger is about to give that shop a phone number. KuikAR reads the details an applicant gives, and only an approved shop can post listings. The mark beside a shop\'s name means a person saw the application — it is not a guarantee of the goods, the price, or what happens after you agree a deal.'
     ],
     [
-        'Can I pay through Kuikar?',
-        'No. Today Kuikar is not in the payment path at all: you agree the price with the shop, you see the item, then you pay the shop directly. Anyone who says Kuikar will hold your money, or asks for a deposit to "reserve" a listing, is not using this board the way it works.'
+        'Can I pay through KuikAR?',
+        'No. Today KuikAR is not in the payment path at all: you agree the price with the shop, you see the item, then you pay the shop directly. Anyone who says KuikAR will hold your money, or asks for a deposit to "reserve" a listing, is not using this board the way it works.'
     ],
     [
         'How does a buyer contact a shop?',
-        'Open the listing and use its enquiry form. The message arrives in that shop\'s dashboard, and the shop replies on the phone number or email address you left. There is no chat inside Kuikar yet, so keep the details you give reachable.'
+        'Open the listing and use its enquiry form. The message arrives in that shop\'s dashboard, and the shop replies on the phone number or email address you left. There is no chat inside KuikAR yet, so keep the details you give reachable.'
     ],
     [
         'I asked a question and nobody answered. What now?',
@@ -41,12 +41,12 @@ const FAQS = [
         'Goods and services a real shop can actually deliver in Nigeria, in the departments the board lists. Weapons, prescription medicine, live animals for slaughter, land without documents and anything else illegal are not posted here, and a listing we see breaking that comes down.'
     ],
     [
-        'Does Kuikar charge a shop today?',
+        'Does KuikAR charge a shop today?',
         'No rent and no commission while the marketplace is filling. If that changes, the rate goes on the Terms page before any charge appears, and a shop is told on its dashboard.'
     ],
     [
         'I forgot my shop password.',
-        'There is no self-service reset for a marketplace shop yet. Use the form at kuikar.com/contact from the email address on the shop\'s own record, with your shop name and username, and Kuikar will verify you and set a new password by hand.'
+        'There is no self-service reset for a marketplace shop yet. Use the form at kuikar.com/contact from the email address on the shop\'s own record, with your shop name and username, and KuikAR will verify you and set a new password by hand.'
     ]
 ];
 
@@ -91,12 +91,12 @@ export async function renderSupport(page) {
                     'Search, or open Categories and pick a department. Both lead to the same list of live listings.',
                     'Narrow it with the filters on the results page: goods or services, the state, a maximum price, and the order the list comes back in.',
                     'Open a listing to see the shop, the location and what the seller wrote. A shop marked Approved was accepted by a person before it could post; a shop marked Example is ours.',
-                    'Use the enquiry form on the listing to ask your question. The shop answers on the phone or email you give, not inside Kuikar.',
-                    'Agree the price, see the item, then pay the shop. Kuikar does not hold money on a listing.'
+                    'Use the enquiry form on the listing to ask your question. The shop answers on the phone or email you give, not inside KuikAR.',
+                    'Agree the price, see the item, then pay the shop. KuikAR does not hold money on a listing.'
                 ])}
                 ${helpCard('selling', 'For shops', 'Opening a shop and posting listings', [
                     'Apply at Start selling. You give the shop name, who owns it, where it is, what it sells, and how a buyer reaches you.',
-                    'A person at Kuikar reviews the application. Until it is approved nothing you write goes live.',
+                    'A person at KuikAR reviews the application. Until it is approved nothing you write goes live.',
                     'Sign in with the shop name, your username and your password. Handles on this board end in @shop.kuikar.com.',
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
                     'Buyer enquiries arrive in Enquiries. You can mark one read or archive it, and reply to the buyer directly.',
@@ -109,11 +109,11 @@ export async function renderSupport(page) {
                     'Keep the receipts, and keep your side of the agreement in messages rather than only in a call.',
                     'If a price is far under what the same thing costs everywhere else, that is the warning, not the bargain.'
                 ])}
-                ${helpCard('report', 'When something is wrong', 'Telling Kuikar about a shop or a listing', [
+                ${helpCard('report', 'When something is wrong', 'Telling KuikAR about a shop or a listing', [
                     'Use the report form on the listing or the shop page: say what is wrong, and add the shop or listing if the form did not already know it.',
                     'Say plainly what happened, including whether money was asked for before anything was seen. A quote from the message is worth more than a summary.',
-                    'A person reads every report. Kuikar can hide a listing and put a shop on hold without waiting for the buyer and the shop to agree, and a shop on hold stops appearing on the board.',
-                    'Kuikar is not a court: it cannot refund a payment made directly to a shop. For a paid dispute, the police or the payment provider you used is the route.'
+                    'A person reads every report. KuikAR can hide a listing and put a shop on hold without waiting for the buyer and the shop to agree, and a shop on hold stops appearing on the board.',
+                    'KuikAR is not a court: it cannot refund a payment made directly to a shop. For a paid dispute, the police or the payment provider you used is the route.'
                 ], `<p class="help-act">${reportButton({ primary: true })}</p>`)}
             </div>
 

@@ -1,11 +1,11 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=52';
-import { esc } from '../format.js?v=52';
-import { getRegion } from '../prefs.js?v=52';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=52';
-import { icon } from '../icons.js?v=52';
+import { browseListings } from '../api.js?v=53';
+import { esc } from '../format.js?v=53';
+import { getRegion } from '../prefs.js?v=53';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=53';
+import { icon } from '../icons.js?v=53';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
@@ -17,22 +17,22 @@ const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=52',
-        imgM: '/market/img/carousel-selling-m.jpg?v=52',
+        img: '/market/img/carousel-selling.jpg?v=53',
+        imgM: '/market/img/carousel-selling-m.jpg?v=53',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=52',
-        imgM: '/market/img/carousel-verified-m.jpg?v=52',
+        img: '/market/img/carousel-verified.jpg?v=53',
+        imgM: '/market/img/carousel-verified-m.jpg?v=53',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=52',
-        imgM: '/market/img/carousel-services-m.jpg?v=52',
+        img: '/market/img/carousel-services.jpg?v=53',
+        imgM: '/market/img/carousel-services-m.jpg?v=53',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
     }
 ];
@@ -132,13 +132,13 @@ export async function renderHome(page) {
             <div id="home-grid">${loadingGrid(8)}</div>
             <div class="card card-gap">
                 <h2>Selling something? Rent space free</h2>
-                <p class="muted">Kuikar is filling the marketplace first and charging later, so a shop costs nothing
+                <p class="muted">KuikAR is filling the marketplace first and charging later, so a shop costs nothing
                     to open today. Tell us who you are, we check you, then you can post goods and services.</p>
                 <ul class="point-list">
                     <li>${icon('banknote', { class: 'mk-ico-sm' })}<span><strong>No commission on a sale.</strong>
                         The buyer pays you, not us.</span></li>
                     <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>We check you first.</strong>
-                        A shop opens only after Kuikar has seen the details.</span></li>
+                        A shop opens only after KuikAR has seen the details.</span></li>
                     <li>${icon('message-square', { class: 'mk-ico-sm' })}<span><strong>Enquiries land in your dashboard.</strong>
                         Reply on the phone or email the buyer leaves.</span></li>
                     <li>${icon('store', { class: 'mk-ico-sm' })}<span><strong>Your own page.</strong>

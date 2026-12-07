@@ -3,21 +3,21 @@
 //
 // The marketplace opens with printed campaign art; this board deliberately does not, because no such
 // art exists for jobs yet and a picture of a stranger is a lie on a board whose whole promise is that
-// the companies are checked. The hero is set in type instead, on the same tokens as the rest of Kuikar.
+// the companies are checked. The hero is set in type instead, on the same tokens as the rest of KuikAR.
 
-import { browsePostings } from '../api.js?v=52';
-import { esc } from '../format.js?v=52';
-import { getRegion } from '/market/js/prefs.js?v=52';
-import { icon } from '/market/js/icons.js?v=52';
-import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=52';
+import { browsePostings } from '../api.js?v=53';
+import { esc } from '../format.js?v=53';
+import { getRegion } from '/market/js/prefs.js?v=53';
+import { icon } from '/market/js/icons.js?v=53';
+import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=53';
 
 function hero() {
     return `
         <section class="jobs-hero">
-            <p class="jobs-kicker">Kuikar jobs · Nigeria</p>
+            <p class="jobs-kicker">KuikAR jobs · Nigeria</p>
             <h1>Work, from companies we have actually seen.</h1>
             <p class="jobs-lede">Every company on this board applied and was read by a person before it could post.
-                Applications go straight to the company, and Kuikar never asks you to pay for a job —
+                Applications go straight to the company, and KuikAR never asks you to pay for a job —
                 not for a form, not for training, not for transport.</p>
             <div class="jobs-actions">
                 <button class="btn btn-primary" type="button" data-search-toggle>
@@ -53,7 +53,7 @@ export async function renderHome(page, { categories }) {
                 </div>` : ''}
             <div class="card card-gap">
                 <h2>Hiring? Post the vacancy free</h2>
-                <p class="muted">Kuikar is filling the job board first and charging later, so a company costs nothing
+                <p class="muted">KuikAR is filling the job board first and charging later, so a company costs nothing
                     to register today. Tell us who you are, we check you, then you can post vacancies and read
                     the applications they receive.</p>
                 <ul class="point-list">

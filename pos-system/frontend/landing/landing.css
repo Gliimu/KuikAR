@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=52") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=53") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=52") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=53") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -400,9 +400,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     gap: 28px;
 }
 
-.cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cards-1 { grid-template-columns: minmax(0, 1fr); }
-
 .clay-card {
     position: relative;
     display: flex;
@@ -417,10 +414,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
    leads nowhere must not answer the pointer. */
 .card-doored { transition: transform 0.2s ease; }
 .card-doored:hover { transform: translateY(-6px); }
-
-.card-featured {
-    background: linear-gradient(145deg, #ffffff 0%, #ffeccb 100%);
-}
 
 .card-plan {
     box-shadow: 10px 10px 24px rgba(176, 142, 110, 0.26), -9px -9px 20px rgba(255, 255, 255, 0.9), var(--shadow-in);
@@ -461,7 +454,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 }
 
 .pill-live { color: #fff; background: linear-gradient(145deg, #1c7f6f, #0e5d52); }
-.pill-next { color: #8a5200; background: linear-gradient(145deg, #ffe9c2, #ffd59a); }
 .pill-plan { color: #4f5c5a; background: linear-gradient(145deg, #f7efe5, #e6d9c9); }
 
 .clay-card h3 { margin: 0 0 10px; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
@@ -474,28 +466,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 }
 
 .card-link { margin-top: 20px; align-self: flex-start; }
-
-/* Wrappers so the pill keeps sitting on its own line and the copy stays a block whether the card
-   is stacked or spread across three columns. */
-.card-copy, .card-side { display: flex; flex-direction: column; min-width: 0; }
-.card-note { margin-top: 10px; font-size: 13.5px; }
-
-@media (min-width: 961px) {
-    .card-wide {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr);
-        align-items: center;
-        gap: 30px;
-    }
-
-    .card-wide .card-icon { margin-bottom: 0; }
-    .card-wide .card-link { margin-top: 0; }
-
-    .card-wide .card-side {
-        padding-left: 28px;
-        border-left: 2px solid rgba(176, 142, 110, 0.28);
-    }
-}
 
 /* ---------- Footer ---------- */
 
@@ -513,7 +483,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .footer-brand { font-size: 20px; }
 .footer-brand img { border-radius: 9px; box-shadow: 4px 4px 10px rgba(240, 138, 18, 0.3), -3px -3px 8px rgba(255, 255, 255, 0.9); }
 
-/* Five links, not the three this row was drawn for: it has to wrap, because the page cannot
+/* Six links, not the three this row was drawn for: it has to wrap, because the page cannot
    scroll sideways to reach what overflows — body clips it — so a row too wide is a link
    nobody can press. */
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; }
@@ -530,10 +500,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     .lede { margin-left: auto; margin-right: auto; }
     .hero-art { margin-top: 24px; transform: scale(0.9); }
     .cards { grid-template-columns: 1fr; }
-    /* The wide job card has no third column to push into, so its side block stacks under the copy
-       and turns its rule from a vertical divider into a horizontal one. */
-    .card-wide .card-side { margin-top: 20px; padding-top: 18px; border-top: 2px solid rgba(176, 142, 110, 0.28); }
-    .card-wide .card-address { margin-top: 0; }
 }
 
 @media (max-width: 480px) {
