@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color="#ffffff">
   <defs><linearGradient id="tile" x1="6.437240360636153" y1="-4.50740422578523" x2="57.56275963936385" y2="68.50740422578522" gradientUnits="userSpaceOnUse"><stop stop-color="#1c7f6f"/><stop offset="1" stop-color="#0e5d52"/></linearGradient></defs>
   <rect width="64" height="64" rx="16" fill="url(#tile)"/>
-  <svg x="10" y="10" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></svg>
+  <svg x="10" y="10" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4.2" y="1.9" width="15.6" height="20.2" rx="2.6"></rect>
+                                <rect x="7.2" y="4.4" width="9.6" height="9" rx="1"></rect>
+                                <path d="M8.2 16.2h.01M12 16.2h.01M15.8 16.2h.01M8.2 19.3h.01M12 19.3h.01M15.8 19.3h.01"></path>
+                                <g transform="translate(7.3 4.1) scale(0.4)" stroke-width="5"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>
+                            </svg>
 </svg>

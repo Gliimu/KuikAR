@@ -1,12 +1,12 @@
 // inventory.js
-import { state } from '../state.js?v=56';
-import { getSidebar } from '../layouts/sidebar.js?v=56';
-import { getTopbar } from '../layouts/topbar.js?v=56';
-import { getItems, addItem, deleteItem, updateItem } from '../api.js?v=56';
-import { supabase } from '../config/supabaseClient.js?v=56';
-import { showModal } from '../utils/modal.js?v=56';
-import { getFooter } from '../layouts/footer.js?v=56';
-import { getItemCategories, withCurrent } from '../utils/categories.js?v=56';
+import { state } from '../state.js?v=57';
+import { getSidebar } from '../layouts/sidebar.js?v=57';
+import { getTopbar } from '../layouts/topbar.js?v=57';
+import { getItems, addItem, deleteItem, updateItem } from '../api.js?v=57';
+import { supabase } from '../config/supabaseClient.js?v=57';
+import { showModal } from '../utils/modal.js?v=57';
+import { getFooter } from '../layouts/footer.js?v=57';
+import { getItemCategories, withCurrent } from '../utils/categories.js?v=57';
 
 export async function renderInventory(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
