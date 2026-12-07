@@ -94,10 +94,15 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   form at `kuikar.com/contact` instead; the address can be printed again once Email Routing exists.
 - Two seeded test shops (and their sample listings) exist for verification and must be removed before
   the board is opened to the public.
-- **Four commits are written and held back until SQL is pasted.** Nothing goes to `main` until the owner
-  runs `021_market_trust.sql` and `023_buyer_accounts.sql` in the Supabase SQL Editor: the first adds the
-  column every board page now selects (without it the marketplace answers 42703), the second is what the
-  buyer's `/join` writes to. The code and the migration are meant to move together.
+- **Migrations 021, 022 and 023 are applied and the four commits they were holding went out on
+  2026-12-07.** `origin/main` is `65ee495`, every host serves `?v=51`, and the marketplace files were
+  byte-compared against the committed blobs rather than trusted. The rule that kept them back still holds
+  and is worth repeating to whoever picks this up next: **code and its migration move together** — a
+  migration is not "done" because someone says so, it is done when the live schema answers for it. Here
+  that meant seeing `is_demo` come back on a vendor, the two account tables come back empty, and an
+  anonymous insert into either one refused with `42501`. Because each file is written as one
+  `begin`/`commit`, the tables being present also proves the row-level security and the triggers in the
+  same file were created.
 - A buyer's account has **no password reset**. That is honest for today — `kuikar.com` has no mail
   sending at all — and the form says so before anyone opens one. The reset path that was agreed needs a
   sender first (Cloudflare Email Routing for receiving, or Resend/Brevo free tiers for sending), then an

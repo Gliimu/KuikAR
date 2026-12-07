@@ -415,6 +415,8 @@ sidebar is refused by the router and refused again by the database.
     **Deploy the code and this migration together**: `js/api.js` selects `is_demo` on every board
     page, so a board without the column answers 42703 for every visitor. Until it runs, the only
     marketplace page that works is `/support`, which needs no data.
+    **Applied and verified 2026-12-07**: `is_demo` reads back `true` on both sample shops and the report and
+    moderation tables answer empty rather than 404.
 23. `migrations/022_job_board.sql` — the six `job_*` tables, the seeded fields,
     `current_job_employer_id()`, the 15-live-vacancy cap, the employer guard and the salary check,
     with RLS on all of them and no insert policy on `job_applications`. It adds tables and touches no
@@ -422,13 +424,17 @@ sidebar is refused by the router and refused again by the database.
     has no hostname yet — nothing links to it. Until it runs every `jobs.kuikar.com` page answers
     "these vacancies could not be loaded", which is what was seen when the frontend was built; the
     pages that need no table (`/support`, `/start-hiring`, `/sign-in`) render.
+    **Applied and verified 2026-12-07**: all six tables exist, the 14 seeded categories and the four sample
+    vacancies come back through the board's own query, so the job board waits on a hostname, not on SQL.
 24. `migrations/023_buyer_accounts.sql` — `kuikar_accounts` and `market_saved`, `current_kuikar_account_id()`,
     the 200-item cap, RLS for a buyer's own rows, and **no insert policy** on `kuikar_accounts` so an account
     can only be opened through `/api/account/join`. It adds tables and touches nothing existing, so it cannot
     break the POS, the console, the marketplace or the job board. Until it runs, `/join` answers *"That account
     could not be opened"* and a buyer keeps their list on the device as before — which is the behaviour that
-    shipped on every earlier pass, so nothing is broken by a delay. **Run it before this batch deploys**, or
-    the buyer doors on `shop.kuikar.com` will be visible and refuse to open.
+    shipped on every earlier pass, so nothing is broken by a delay.
+    **Applied and verified 2026-12-07**: both tables exist, `current_kuikar_account_id()` returns null for a
+    signed-out caller, and an anonymous insert into either one is refused with `42501` — so the row-level
+    security is enforced, not merely declared, and the buyer doors on `shop.kuikar.com` open.
 
 ## Known gaps
 
