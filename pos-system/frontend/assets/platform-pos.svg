@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color="#ffffff">
-  <defs><linearGradient id="tile" x1="6.437240360636153" y1="-4.50740422578523" x2="57.56275963936385" y2="68.50740422578522" gradientUnits="userSpaceOnUse"><stop stop-color="#1c7f6f"/><stop offset="1" stop-color="#0e5d52"/></linearGradient></defs>
-  <rect width="64" height="64" rx="16" fill="url(#tile)"/>
-  <svg x="10" y="10" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                                <g transform="translate(4.25 -0.83) scale(0.66)" stroke-width="2.58"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>
-                                <g stroke-width="1.15"><ellipse cx="8.97" cy="15.5" rx="0.95" ry="1.5"></ellipse><path d="M8.13 14v4.8"></path><ellipse cx="11.97" cy="15.5" rx="1.05" ry="1.5"></ellipse><path d="M15.92 14.55c-0.25-0.4-1.55-0.55-1.6 0.35-0.02 0.45 0.5 0.6 0.95 0.75 0.45 0.15 0.95 0.35 0.9 0.85-0.05 0.6-1.35 0.75-1.85 0.15"></path></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none">
+                                <defs><clipPath id="badge-pos"><rect width="24" height="24" rx="5.6"></rect></clipPath></defs>
+                                <rect width="24" height="24" rx="5.6" fill="#ffffff"></rect>
+                                <g transform="translate(2.6 -0.4) scale(0.8)" stroke="#1c7f6f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>
+                                <path d="M0 16.4Q12 20.5 24 16.75V24H0Z" fill="#0b3b34" clip-path="url(#badge-pos)"></path>
+                                <text x="12" y="22.5" text-anchor="middle" textLength="7.3" lengthAdjust="spacingAndGlyphs" font-family="Nunito, 'Segoe UI', 'Arial Black', sans-serif" font-weight="900" font-size="3.9" fill="#ffffff">POS</text>
                             </svg>
-</svg>
