@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=53';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=53';
-import { getTopbar } from '../layouts/topbar.js?v=53';
-import { supabase } from '../config/supabaseClient.js?v=53';
-import { showModal, showConfirm } from '../utils/modal.js?v=53';
-import { getFooter } from '../layouts/footer.js?v=53';
-import { invalidate } from '../utils/cache.js?v=53';
+import { state } from '../state.js?v=54';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=54';
+import { getTopbar } from '../layouts/topbar.js?v=54';
+import { supabase } from '../config/supabaseClient.js?v=54';
+import { showModal, showConfirm } from '../utils/modal.js?v=54';
+import { getFooter } from '../layouts/footer.js?v=54';
+import { invalidate } from '../utils/cache.js?v=54';
 
-import { BACKEND_URL } from '../config/backend.js?v=53';
+import { BACKEND_URL } from '../config/backend.js?v=54';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -87,6 +87,7 @@ const TABS = [
     { key: 'queries', label: 'Queries' },
     { key: 'pricing', label: 'Pricing' },
     { key: 'market', label: 'Marketplace' },
+    { key: 'jobs', label: 'Jobs' },
     { key: 'pages', label: 'Pages & Footer' }
 ];
 
@@ -124,7 +125,7 @@ export async function renderAdmin(container) {
             <aside class="sidebar">${getConsoleSidebar(activeSection, TABS)}</aside>
             ${getTopbar('Platform Console')}
             <main class="main-content">
-                <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox, the marketplace and public pages.</p>
+                <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox, the marketplace, the job board and public pages.</p>
 
                 <!-- Panel switching is driven from the console sidebar. -->
                 <nav class="seg-tabs" id="admin-tabs" hidden>
@@ -458,6 +459,184 @@ export async function renderAdmin(container) {
                     </div>
                 </section>
 
+                <section class="admin-panel hidden" data-panel="jobs">
+                    <div class="card" style="margin-bottom: 18px;">
+                        <div class="stat-strip" id="jobs-stats" style="margin-bottom: 0;">
+                            <p class="muted">Loading...</p>
+                        </div>
+                    </div>
+
+                    <div class="seg-tabs" id="jobs-subtabs">
+                        <button class="seg-btn active" data-jtab="companies">Companies</button>
+                        <button class="seg-btn" data-jtab="postings">Vacancies</button>
+                        <button class="seg-btn" data-jtab="reports">Reports</button>
+                        <button class="seg-btn" data-jtab="categories">Categories</button>
+                        <button class="seg-btn" data-jtab="log">History</button>
+                    </div>
+
+                    <div class="jp-panel" data-jpanel="companies">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Company accounts</h3>
+                                <button class="btn ghost sm" id="refresh-jobs-companies">Refresh</button>
+                            </div>
+                            <div class="filter-row" id="jobs-company-filters">
+                                <button class="filter-btn active" data-status="pending">Pending</button>
+                                <button class="filter-btn" data-status="approved">Approved</button>
+                                <button class="filter-btn" data-status="suspended">Suspended</button>
+                                <button class="filter-btn" data-status="rejected">Rejected</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Company</th>
+                                            <th>Contact</th>
+                                            <th>Board</th>
+                                            <th>Applied</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="jobs-companies-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                Approval is the only gate: an approved company may post freely. A suspended or rejected
+                                company has its live vacancies taken down with it.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="jp-panel hidden" data-jpanel="postings">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Vacancies</h3>
+                                <button class="btn ghost sm" id="refresh-jobs-postings">Refresh</button>
+                            </div>
+                            <div class="filter-row" id="jobs-posting-filters">
+                                <button class="filter-btn active" data-status="live">On the board</button>
+                                <button class="filter-btn" data-status="removed">Taken down</button>
+                                <button class="filter-btn" data-status="closed">Closed</button>
+                            </div>
+                            <form class="inline-form" id="jobs-posting-search" style="margin-bottom: 14px;">
+                                <label>Search<input type="text" id="jobs-posting-q" placeholder="title or description"></label>
+                                <button type="submit" class="btn ghost sm">Search</button>
+                            </form>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Vacancy</th>
+                                            <th>Company</th>
+                                            <th>Pay</th>
+                                            <th>Views</th>
+                                            <th>Posted</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="jobs-postings-table"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="jp-panel hidden" data-jpanel="reports">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Reader reports</h3>
+                                <button class="btn ghost sm" id="refresh-jobs-reports">Refresh</button>
+                            </div>
+                            <div class="filter-row" id="jobs-report-filters">
+                                <button class="filter-btn active" data-status="open">Open</button>
+                                <button class="filter-btn" data-status="actioned">Actioned</button>
+                                <button class="filter-btn" data-status="dismissed">Dismissed</button>
+                                <button class="filter-btn" data-status="">All</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Reported</th>
+                                            <th>What is wrong</th>
+                                            <th>Reader</th>
+                                            <th>Arrived</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="jobs-reports-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                A report is a reader telling KuikAR about a company or vacancy, not a message to the
+                                company. Closing one needs a sentence about what was decided, and that sentence goes
+                                into the history tab.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="jp-panel hidden" data-jpanel="categories">
+                        <div class="two-col">
+                            <div class="card">
+                                <div class="card-head">
+                                    <h3>Categories</h3>
+                                    <button class="btn ghost sm" id="refresh-jobs-categories">Refresh</button>
+                                </div>
+                                <div class="table-wrap">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Name</th>
+                                                <th>Address</th>
+                                                <th>Order</th>
+                                                <th style="text-align: right;">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="jobs-categories-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <h3 style="margin-bottom: 16px;">Add a category</h3>
+                                <form id="jobs-category-form" class="stack-form">
+                                    <label>Name<input type="text" id="job-cat-name" placeholder="e.g. Logistics" required></label>
+                                    <label>Address (slug)<input type="text" id="job-cat-slug" placeholder="built from the name"></label>
+                                    <label>Order<input type="number" id="job-cat-order" value="100" style="width: 120px;"></label>
+                                    <button type="submit" class="btn primary">Add category</button>
+                                </form>
+                                <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                    The job board shows active categories only, in this order.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="jp-panel hidden" data-jpanel="log">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Moderation history</h3>
+                                <button class="btn ghost sm" id="refresh-jobs-log">Refresh</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>When</th>
+                                            <th>Who</th>
+                                            <th>What</th>
+                                            <th>Detail</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="jobs-log-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                Every decision this console has made about the job board, newest first, with the
+                                account that made it.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
                 ${getFooter()}
             </main>
         </div>
@@ -479,6 +658,7 @@ export async function renderAdmin(container) {
             if (activeThreadOrg) openThread(activeThreadOrg);
         }
         if (btn.dataset.tab === 'market') loadMarket();
+        if (btn.dataset.tab === 'jobs') loadJobs();
     });
 
     function showTab(key) {
@@ -1513,4 +1693,467 @@ export async function renderAdmin(container) {
 
     await loadOrgs();
     await Promise.all([loadMembers(), loadSettings(), loadPages(), loadQueries(), loadThreads()]);
+
+    // ---------- Job board moderation ----------
+
+    const JOBS_ORIGIN = location.hostname.endsWith('kuikar.com')
+        ? 'https://jobs.kuikar.com'
+        : `${location.origin}/jobs`;
+
+    let jobCompanyStatus = 'pending';
+    let jobPostingStatus = 'live';
+    let jobReportStatus = 'open';
+
+    // The six answers a reader may pick on the board, in the console's words. They match the check on
+    // job_reports.reason, so a report can never arrive with a label nobody wrote.
+    const JOB_REPORT_REASONS = {
+        fee: 'They asked me for money',
+        fake: 'A scam, or the job is not real',
+        dead: 'Already filled, or never open',
+        prohibited: 'Something not allowed on this board',
+        offensive: 'Offensive, abusive, or dishonest messages',
+        other: 'Something else'
+    };
+
+    const JOB_SALARY_PERIODS = {
+        hourly: 'per hour', daily: 'per day', weekly: 'per week',
+        monthly: 'per month', yearly: 'per year', total: 'for the job'
+    };
+
+    /* Same decision sheet as the marketplace's, in a vacancy's words: what was decided, and whether
+       the vacancy comes down with it. The tick only appears when a live vacancy is attached. */
+    function promptJobResolution(postingId) {
+        return new Promise((resolve) => {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal-card">
+                    <h3 style="margin-bottom: 6px;">Close this report</h3>
+                    <p class="muted" style="font-size: 13px; margin-bottom: 12px;">
+                        Written for the next person at KuikAR, and kept in the history tab. The company is not shown it.
+                    </p>
+                    <label style="display: block; margin-bottom: 12px;">What was decided
+                        <textarea id="jb-res-body" rows="3" maxlength="1000" style="width: 100%;"
+                            placeholder="e.g. Phoned the company, they admit charging a training fee. Vacancy taken down, company suspended."></textarea>
+                    </label>
+                    ${postingId
+                        ? `<label style="display: block; margin-bottom: 14px;">
+                                <input type="checkbox" id="jb-res-remove" style="width: auto; margin-right: 7px;"> Take the vacancy down as well
+                           </label>`
+                        : ''}
+                    <div class="modal-actions">
+                        <button class="btn ghost" id="jb-res-cancel">Cancel</button>
+                        <button class="btn danger" id="jb-res-action">Mark actioned</button>
+                        <button class="btn primary" id="jb-res-dismiss">Dismiss</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(overlay);
+            const close = (value) => { overlay.remove(); resolve(value); };
+            const read = (status) => {
+                const resolution = overlay.querySelector('#jb-res-body').value.trim();
+                if (!resolution) {
+                    overlay.querySelector('#jb-res-body').focus();
+                    return null;
+                }
+                return {
+                    status,
+                    resolution,
+                    remove: status === 'actioned' && postingId
+                        ? overlay.querySelector('#jb-res-remove').checked
+                        : false
+                };
+            };
+            overlay.querySelector('#jb-res-cancel').addEventListener('click', () => close(null));
+            overlay.querySelector('#jb-res-action').addEventListener('click', () => {
+                const answer = read('actioned');
+                if (answer) close(answer);
+            });
+            overlay.querySelector('#jb-res-dismiss').addEventListener('click', () => {
+                const answer = read('dismissed');
+                if (answer) close(answer);
+            });
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+        });
+    }
+
+    async function loadJobStats() {
+        const strip = document.getElementById('jobs-stats');
+        try {
+            const s = await api('/api/admin/jobs/stats');
+            const stat = (label, value) => `
+                <div class="stat">
+                    <h3>${label}</h3>
+                    <div class="stat-value">${value}</div>
+                </div>`;
+            strip.innerHTML = [
+                stat('Awaiting approval', s.pending_companies),
+                stat('Approved companies', s.approved_companies),
+                stat('Live vacancies', s.live_postings),
+                stat('New applications', s.new_applications),
+                stat('Open reports', s.open_reports)
+            ].join('<div class="stat-divider"></div>');
+        } catch (error) {
+            strip.innerHTML = `<p class="muted">${esc(error.message)}</p>`;
+        }
+    }
+
+    const JOB_COMPANY_BADGES = {
+        pending: '<span class="badge">Pending</span>',
+        approved: '<span class="badge ok">Approved</span>',
+        rejected: '<span class="badge off">Rejected</span>',
+        suspended: '<span class="badge off">Suspended</span>'
+    };
+
+    async function loadJobCompanies() {
+        const tbody = document.getElementById('jobs-companies-table');
+        tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { companies } = await api(`/api/admin/jobs/companies?status=${jobCompanyStatus}`);
+            if (!companies.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="muted" style="padding: 20px;">No ${jobCompanyStatus} companies.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = companies.map(c => {
+                const name = c.company_slug
+                    ? `<a href="${JOBS_ORIGIN}/company/${encodeURIComponent(c.company_slug)}" target="_blank" rel="noopener">${esc(c.company_name)}</a>`
+                    : esc(c.company_name);
+                const actions = [
+                    c.status !== 'approved' ? `<button class="btn primary sm jb-approve" data-id="${c.id}">Approve</button>` : '',
+                    c.status === 'approved' ? `<button class="btn ghost sm jb-suspend" data-id="${c.id}">Suspend</button>` : '',
+                    c.status === 'pending' ? `<button class="btn danger sm jb-reject" data-id="${c.id}">Reject</button>` : '',
+                    (c.status === 'rejected' || c.status === 'suspended') ? `<button class="btn ghost sm jb-reopen" data-id="${c.id}">Reopen</button>` : '',
+                    `<button class="btn ghost sm jb-demo" data-id="${c.id}" data-on="${c.is_demo ? '0' : '1'}">${c.is_demo ? 'Mark real' : 'Mark example'}</button>`
+                ].join('');
+                return `
+                    <tr>
+                        <td>
+                            <div>${name} ${JOB_COMPANY_BADGES[c.status] || ''}${c.is_demo ? ' <span class="badge">example</span>' : ''}</div>
+                            <div class="muted small">${esc(c.industry || 'No industry')} · ${esc([c.city, c.state].filter(Boolean).join(', ') || 'Location not given')}</div>
+                            ${c.review_note ? `<div class="muted small">Note: ${esc(c.review_note)}</div>` : ''}
+                        </td>
+                        <td>${esc(c.contact_name)}<div class="muted small">@${esc(c.company_slug || c.username)}</div></td>
+                        <td>${c.live_postings} live <div class="muted small">${c.new_applications} new ${c.new_applications === 1 ? 'application' : 'applications'}</div>
+                            ${c.open_reports ? `<div class="muted small">${c.open_reports} open ${c.open_reports === 1 ? 'report' : 'reports'}</div>` : ''}</td>
+                        <td class="muted small">${new Date(c.created_at).toLocaleDateString()}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>
+                    </tr>`;
+            }).join('');
+
+            const decide = async (id, status, note) => {
+                try {
+                    await api(`/api/admin/jobs/companies/${id}/status`, {
+                        method: 'POST',
+                        body: JSON.stringify({ status, note })
+                    });
+                    await Promise.all([loadJobCompanies(), loadJobStats()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+
+            tbody.querySelectorAll('.jb-approve').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
+            tbody.querySelectorAll('.jb-reopen').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
+            tbody.querySelectorAll('.jb-suspend').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                if (!(await showConfirm('Suspend this company? Its live vacancies come down too.', 'Suspend company'))) return;
+                const note = await promptNote('Why is the company suspended?', 'Reason shown to the company', 'Suspend',
+                    'The company sees this note on its dashboard.');
+                if (note === null) return;
+                await decide(id, 'suspended', note);
+            }));
+            tbody.querySelectorAll('.jb-reject').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                const note = await promptNote('Reject this application?', 'Reason shown to the company', 'Reject',
+                    'The company sees this note on its dashboard.');
+                if (note === null) return;
+                await decide(id, 'rejected', note);
+            }));
+            tbody.querySelectorAll('.jb-demo').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                try {
+                    await api(`/api/admin/jobs/companies/${id}/demo`, {
+                        method: 'POST',
+                        body: JSON.stringify({ is_demo: e.currentTarget.dataset.on === '1' })
+                    });
+                    await Promise.all([loadJobCompanies(), loadJobPostings()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    async function loadJobPostings() {
+        const tbody = document.getElementById('jobs-postings-table');
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        const q = document.getElementById('jobs-posting-q').value.trim();
+        try {
+            const params = new URLSearchParams({ status: jobPostingStatus });
+            if (q) params.set('q', q);
+            const { postings } = await api(`/api/admin/jobs/postings?${params}`);
+            if (!postings.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Nothing here.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = postings.map(p => {
+                const company = p.job_employers || {};
+                const category = p.job_categories || {};
+                const pay = p.salary_type === 'on_request' || p.salary === null || p.salary === undefined
+                    ? 'On request'
+                    : `₦${Number(p.salary || 0).toLocaleString()} ${esc(JOB_SALARY_PERIODS[p.salary_period] || 'per month')}`;
+                return `
+                    <tr>
+                        <td>
+                            <a href="${JOBS_ORIGIN}/j/${p.id}" target="_blank" rel="noopener">${esc(p.title)}</a>
+                            <div class="muted small">${esc(category.name || 'Uncategorised')} · ${esc(String(p.employment_type || '').replace('_', ' '))}</div>
+                        </td>
+                        <td>${esc(company.company_name || '—')}${company.status === 'approved' ? '' : ' <span class="badge off">not approved</span>'}</td>
+                        <td>${pay}</td>
+                        <td>${p.views || 0}</td>
+                        <td class="muted small">${new Date(p.created_at).toLocaleDateString()}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">
+                            ${p.status === 'live'
+                                ? `<button class="btn danger sm jb-takedown" data-id="${p.id}">Take down</button>`
+                                : ''}
+                            ${p.status === 'removed'
+                                ? `<button class="btn ghost sm jb-putback" data-id="${p.id}">Put back</button>`
+                                : ''}
+                        </div></td>
+                    </tr>`;
+            }).join('');
+
+            const setStatus = async (id, status, note) => {
+                try {
+                    await api(`/api/admin/jobs/postings/${id}/status`, {
+                        method: 'POST',
+                        body: JSON.stringify({ status, note })
+                    });
+                    await Promise.all([loadJobPostings(), loadJobStats(), loadJobLog(), loadJobReports()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+            tbody.querySelectorAll('.jb-takedown').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                const note = await promptNote('Take this vacancy off the board?', 'Why it came down', 'Take down',
+                    'Kept in the board history; the company is not shown it.');
+                if (note === null || !note) return;
+                await setStatus(id, 'removed', note);
+            }));
+            tbody.querySelectorAll('.jb-putback').forEach(b => b.addEventListener('click', (e) => setStatus(e.currentTarget.dataset.id, 'live', '')));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    async function loadJobReports() {
+        const tbody = document.getElementById('jobs-reports-table');
+        tbody.innerHTML = '<tr><td colspan="5" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { reports } = await api(`/api/admin/jobs/reports?status=${jobReportStatus}`);
+            if (!reports.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="muted" style="padding: 20px;">No ${jobReportStatus || 'closed'} reports.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = reports.map(r => {
+                const company = r.job_employers || {};
+                const posting = r.job_postings || {};
+                const about = posting.id
+                    ? `<a href="${JOBS_ORIGIN}/j/${posting.id}" target="_blank" rel="noopener">${esc(posting.title)}</a>
+                       <div class="muted small">${company.company_slug
+                            ? `<a href="${JOBS_ORIGIN}/company/${encodeURIComponent(company.company_slug)}" target="_blank" rel="noopener">${esc(company.company_name)}</a>`
+                            : esc(company.company_name || 'a company')}${posting.status === 'live' ? '' : ` · vacancy ${esc(posting.status)}`}</div>`
+                    : (company.company_slug
+                        ? `<a href="${JOBS_ORIGIN}/company/${encodeURIComponent(company.company_slug)}" target="_blank" rel="noopener">${esc(company.company_name)}</a>
+                           <div class="muted small">the company itself</div>`
+                        : '<span class="muted">No company found in the report</span>');
+                const said = [r.note, r.status !== 'open' ? `Decided: ${r.resolution}` : ''].filter(Boolean).join(' — ');
+                return `
+                    <tr>
+                        <td>${about}</td>
+                        <td>
+                            <div>${esc(JOB_REPORT_REASONS[r.reason] || r.reason)}</div>
+                            ${said ? `<div class="muted small">${esc(said)}</div>` : ''}
+                        </td>
+                        <td>
+                            <div>${esc(r.reporter_name || 'Not given')}</div>
+                            <div class="muted small">${esc(r.reporter_contact || '')}</div>
+                        </td>
+                        <td class="muted small">${new Date(r.created_at).toLocaleString()}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">
+                            ${r.status === 'open'
+                                ? `<button class="btn danger sm jb-report-close" data-id="${r.id}" data-posting="${posting.id && posting.status === 'live' ? posting.id : ''}">Decide</button>`
+                                : `<button class="btn ghost sm jb-report-reopen" data-id="${r.id}">Reopen</button>`}
+                        </div></td>
+                    </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('.jb-report-close').forEach(b => b.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                const postingId = e.currentTarget.dataset.posting;
+                const answer = await promptJobResolution(postingId);
+                if (!answer) return;
+                await closeJobReport(id, answer);
+            }));
+            tbody.querySelectorAll('.jb-report-reopen').forEach(b => b.addEventListener('click', async (e) => {
+                await closeJobReport(e.currentTarget.dataset.id, { status: 'open', resolution: '', remove: false });
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    async function closeJobReport(id, { status, resolution, remove }) {
+        try {
+            await api(`/api/admin/jobs/reports/${id}/status`, {
+                method: 'POST',
+                body: JSON.stringify({ status, resolution, remove_posting: remove })
+            });
+            await Promise.all([loadJobReports(), loadJobLog(), loadJobStats(), loadJobCompanies(), loadJobPostings()]);
+        } catch (error) {
+            await showModal(error.message);
+        }
+    }
+
+    async function loadJobCategories() {
+        const tbody = document.getElementById('jobs-categories-table');
+        tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { categories } = await api('/api/admin/jobs/categories');
+            if (!categories.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">No categories yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = categories.map(c => `
+                <tr>
+                    <td>${esc(c.name)}${c.active ? '' : ' <span class="badge">hidden</span>'}</td>
+                    <td class="muted small">/${esc(c.slug)}</td>
+                    <td>${c.sort_order}</td>
+                    <td><div class="row-actions" style="justify-content: flex-end;">
+                        <button class="btn ghost sm jb-cat-toggle" data-id="${c.id}">${c.active ? 'Hide' : 'Show'}</button>
+                    </div></td>
+                </tr>`).join('');
+
+            tbody.querySelectorAll('.jb-cat-toggle').forEach(b => b.addEventListener('click', async (e) => {
+                const row = categories.find(c => String(c.id) === e.currentTarget.dataset.id);
+                if (!row) return;
+                try {
+                    await api('/api/admin/jobs/categories', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            id: row.id,
+                            slug: row.slug,
+                            name: row.name,
+                            sort_order: row.sort_order,
+                            active: !row.active
+                        })
+                    });
+                    await loadJobCategories();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    async function loadJobLog() {
+        const tbody = document.getElementById('jobs-log-table');
+        tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { entries } = await api('/api/admin/jobs/log');
+            if (!entries.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Nothing has been decided on the job board yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = entries.map(en => `
+                <tr>
+                    <td class="muted small">${new Date(en.created_at).toLocaleString()}</td>
+                    <td class="muted small">${esc(en.actor_email || 'unknown')}</td>
+                    <td><span class="badge${/\.(approved|live|open|unmark_demo)$/.test(en.action) ? ' ok' : ' off'}">${esc(en.action)}</span></td>
+                    <td class="small">${esc(en.detail || '')}<div class="muted small">${esc(en.target_table)} ${esc(en.target_id)}</div></td>
+                </tr>`).join('');
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    function loadJobs() {
+        loadJobStats();
+        loadJobCompanies();
+        loadJobPostings();
+        loadJobReports();
+        loadJobCategories();
+        loadJobLog();
+    }
+
+    const jobsSubtabs = document.getElementById('jobs-subtabs');
+    jobsSubtabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        jobsSubtabs.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.jp-panel').forEach(p => {
+            p.classList.toggle('hidden', p.dataset.jpanel !== btn.dataset.jtab);
+        });
+    });
+
+    document.getElementById('jobs-company-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        jobCompanyStatus = btn.dataset.status;
+        document.querySelectorAll('#jobs-company-filters .filter-btn')
+            .forEach(b => b.classList.toggle('active', b === btn));
+        loadJobCompanies();
+    });
+
+    document.getElementById('jobs-posting-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        jobPostingStatus = btn.dataset.status;
+        document.querySelectorAll('#jobs-posting-filters .filter-btn')
+            .forEach(b => b.classList.toggle('active', b === btn));
+        loadJobPostings();
+    });
+
+    document.getElementById('jobs-posting-search').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadJobPostings();
+    });
+
+    document.getElementById('jobs-report-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        jobReportStatus = btn.dataset.status;
+        document.querySelectorAll('#jobs-report-filters .filter-btn')
+            .forEach(b => b.classList.toggle('active', b === btn));
+        loadJobReports();
+    });
+
+    document.getElementById('refresh-jobs-companies').addEventListener('click', loadJobCompanies);
+    document.getElementById('refresh-jobs-postings').addEventListener('click', loadJobPostings);
+    document.getElementById('refresh-jobs-reports').addEventListener('click', loadJobReports);
+    document.getElementById('refresh-jobs-log').addEventListener('click', loadJobLog);
+    document.getElementById('refresh-jobs-categories').addEventListener('click', loadJobCategories);
+
+    document.getElementById('jobs-category-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            await api('/api/admin/jobs/categories', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: document.getElementById('job-cat-name').value.trim(),
+                    slug: document.getElementById('job-cat-slug').value.trim(),
+                    sort_order: Number(document.getElementById('job-cat-order').value) || 0
+                })
+            });
+            e.target.reset();
+            document.getElementById('job-cat-order').value = 100;
+            await loadJobCategories();
+        } catch (error) {
+            await showModal(error.message);
+        }
+    });
 }

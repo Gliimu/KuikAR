@@ -1,7 +1,7 @@
 // sidebar.js
-import { state } from '../state.js?v=53';
-import { brandingOf } from '../utils/theme.js?v=53';
-import { canOpen, isBackOffice } from '../utils/access.js?v=53';
+import { state } from '../state.js?v=54';
+import { brandingOf } from '../utils/theme.js?v=54';
+import { canOpen, isBackOffice } from '../utils/access.js?v=54';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -14,6 +14,8 @@ const ICONS = {
     queries: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
     pricing: '<line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>',
     pages: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line>',
+    market: '<path d="M3.5 9.5L5 4.5h14l1.5 5z"></path><path d="M4.5 9.5v9.5a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9.5"></path><path d="M9 12.5l2.5 2.5L9 17.5"></path><path d="M13.5 12.5L16 15l-2.5 2.5"></path>',
+    jobs: '<path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"></path><rect x="3.5" y="7.5" width="17" height="12.5" rx="2.5"></rect><path d="M9.5 17.5L12 15l2.5 2.5"></path><path d="M9.5 13.5L12 11l2.5 2.5"></path>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>'
 };
 
@@ -23,7 +25,7 @@ const ICONS = {
 export function getConsoleSidebar(activeKey, sections) {
     return `
         <div class="sidebar-brand">
-            <img class="brand-logo" src="/assets/logo.png?v=53" alt="KuikAR">
+            <img class="brand-logo" src="/assets/logo.png?v=54" alt="KuikAR">
             <span class="brand-name">KuikAR</span>
         </div>
         <div class="nav-console-label">Platform console</div>

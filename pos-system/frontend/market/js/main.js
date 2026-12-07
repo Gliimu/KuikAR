@@ -5,28 +5,28 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=53';
-import { currentAccount, loadSaved, signOutAccount } from './account.js?v=53';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=53';
-import { esc, initials } from './format.js?v=53';
-import { icon } from './icons.js?v=53';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=53';
-import { renderHome } from './views/home.js?v=53';
-import { renderResults } from './views/results.js?v=53';
-import { renderListing } from './views/listing.js?v=53';
-import { renderShop } from './views/shop.js?v=53';
-import { renderApply } from './views/apply.js?v=53';
-import { renderSignIn } from './views/sign-in.js?v=53';
-import { renderJoin } from './views/join.js?v=53';
-import { renderAccount } from './views/account.js?v=53';
-import { renderDashboard } from './views/dashboard.js?v=53';
-import { renderEnquiries } from './views/enquiries.js?v=53';
-import { renderShopDetails } from './views/shop-details.js?v=53';
-import { renderListingForm } from './views/listing-form.js?v=53';
-import { renderSupport } from './views/support.js?v=53';
-import { renderShortlist } from './views/shortlist.js?v=53';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=53';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=53';
+import { currentVendor } from './session.js?v=54';
+import { currentAccount, loadSaved, signOutAccount } from './account.js?v=54';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=54';
+import { esc, initials } from './format.js?v=54';
+import { icon } from './icons.js?v=54';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=54';
+import { renderHome } from './views/home.js?v=54';
+import { renderResults } from './views/results.js?v=54';
+import { renderListing } from './views/listing.js?v=54';
+import { renderShop } from './views/shop.js?v=54';
+import { renderApply } from './views/apply.js?v=54';
+import { renderSignIn } from './views/sign-in.js?v=54';
+import { renderJoin } from './views/join.js?v=54';
+import { renderAccount } from './views/account.js?v=54';
+import { renderDashboard } from './views/dashboard.js?v=54';
+import { renderEnquiries } from './views/enquiries.js?v=54';
+import { renderShopDetails } from './views/shop-details.js?v=54';
+import { renderListingForm } from './views/listing-form.js?v=54';
+import { renderSupport } from './views/support.js?v=54';
+import { renderShortlist } from './views/shortlist.js?v=54';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=54';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=54';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -386,7 +386,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Marketplace">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=53" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=54" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

@@ -18,7 +18,7 @@ const LANDING_PAGE = '/landing/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
 
-/* The rules are written once, at the apex, so six products can share one set instead of each
+/* The rules are written once, at the apex, so seven products can share one set instead of each
    carrying its own copy. Three paths mean documents rather than the brochure — without this map,
    kuikar.com/terms would answer with the landing page and a crawler would file it as a soft 404
    while a customer reads marketing where they came for terms. */
