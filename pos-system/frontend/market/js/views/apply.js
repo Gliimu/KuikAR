@@ -2,10 +2,10 @@
 // Opening a shop. A person reads every application before the shop appears on the board,
 // which is all the "Approved by KuikAR" pill on a shop page claims: that a human saw it.
 
-import { applyAsVendor } from '../api.js?v=59';
-import { go } from '../nav.js?v=59';
-import { esc, NIGERIAN_STATES } from '../format.js?v=59';
-import { icon } from '../icons.js?v=59';
+import { applyAsVendor } from '../api.js?v=60';
+import { go } from '../nav.js?v=60';
+import { esc, NIGERIAN_STATES } from '../format.js?v=60';
+import { icon } from '../icons.js?v=60';
 
 export async function renderApply(page) {
     page.innerHTML = `
