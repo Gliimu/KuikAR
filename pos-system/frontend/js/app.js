@@ -1,9 +1,9 @@
 // app.js
-import './router.js?v=63';
-import { clearUser } from './state.js?v=63';
-import { supabase } from './config/supabaseClient.js?v=63';
-import { applyBranding } from './utils/theme.js?v=63';
-import { promptInstall } from './utils/install.js?v=63';
+import './router.js?v=64';
+import { clearUser } from './state.js?v=64';
+import { supabase } from './config/supabaseClient.js?v=64';
+import { applyBranding } from './utils/theme.js?v=64';
+import { promptInstall } from './utils/install.js?v=64';
 
 applyBranding(null);
 

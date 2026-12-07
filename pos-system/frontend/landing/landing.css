@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=63") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=64") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=63") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=64") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -429,34 +429,25 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     width: 68px;
     height: 68px;
     margin-bottom: 22px;
-    border-radius: 22px;
+    border-radius: 16px;
     color: #fff;
 }
 
-.card-icon svg { width: 34px; height: 34px; }
+.card-icon svg { width: 40px; height: 40px; }
 
-/* One hue per product, restyled to the badge family: a vertical two-stop gradient, the same flat
-   tinted shadow as the five badges, and no clay bevel, so all nine tiles read as one set. */
+/* One recipe for all nine product logos: the product's hue as a vertical two-stop gradient, a
+   flat tinted shadow with no clay bevel, and a white line drawing of what the tool does. The
+   KuikAR chevrons sit inside every drawing at the same size and weight, so the row reads as one
+   family while each shape still says what the tool is. */
 .icon-market { background: linear-gradient(#ffbf45, #f08a12); box-shadow: 8px 8px 18px rgba(240, 138, 18, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
 .icon-ship { background: linear-gradient(#8fb2c9, #40607a); box-shadow: 8px 8px 18px rgba(64, 96, 122, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
 .icon-support { background: linear-gradient(#a8d648, #5f8f1e); box-shadow: 8px 8px 18px rgba(95, 143, 30, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
 .icon-earn { background: linear-gradient(#f27ba6, #c22f6b); box-shadow: 8px 8px 18px rgba(194, 47, 107, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
-
-.card-icon.icon-market, .card-icon.icon-ship, .card-icon.icon-support, .card-icon.icon-earn { border-radius: 16px; }
-.card-icon.icon-market svg, .card-icon.icon-ship svg, .card-icon.icon-support svg, .card-icon.icon-earn svg { width: 40px; height: 40px; }
-
-/* Five products wear an app badge: the product's own colour on the tile, the mark above and the
-   product's word in a deep band at the foot, the way OPay's Business icon stacks mark and name.
-   The SVG fills the tile and paints the badge, so the radius here must equal the badge's own
-   (5.6 of 24 = 23%) or the band would stop short of the rounded corner. */
-.icon-pos { background: #1c7f6f; box-shadow: 8px 8px 18px rgba(14, 93, 82, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
-.icon-jobs { background: #e2735a; box-shadow: 8px 8px 18px rgba(226, 115, 90, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
-.icon-pay { background: #3f78e8; box-shadow: 8px 8px 18px rgba(47, 110, 222, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
-.icon-ads { background: #7a45c8; box-shadow: 8px 8px 18px rgba(122, 69, 200, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
-.icon-blog { background: #1d7f93; box-shadow: 8px 8px 18px rgba(29, 127, 147, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
-
-.card-icon.icon-pos, .card-icon.icon-jobs, .card-icon.icon-pay, .card-icon.icon-ads, .card-icon.icon-blog { border-radius: 16px; }
-.card-icon.icon-pos svg, .card-icon.icon-jobs svg, .card-icon.icon-pay svg, .card-icon.icon-ads svg, .card-icon.icon-blog svg { width: 68px; height: 68px; }
+.icon-pos { background: linear-gradient(#1c7f6f, #0f5a4e); box-shadow: 8px 8px 18px rgba(14, 93, 82, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+.icon-jobs { background: linear-gradient(#e2735a, #c05440); box-shadow: 8px 8px 18px rgba(226, 115, 90, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+.icon-pay { background: linear-gradient(#3f78e8, #2455c4); box-shadow: 8px 8px 18px rgba(47, 110, 222, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+.icon-ads { background: linear-gradient(#7a45c8, #5a2f9e); box-shadow: 8px 8px 18px rgba(122, 69, 200, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+.icon-blog { background: linear-gradient(#1d7f93, #10606f); box-shadow: 8px 8px 18px rgba(29, 127, 147, 0.28), -6px -6px 14px rgba(255, 255, 255, 0.9); }
 
 .pill {
     align-self: flex-start;
