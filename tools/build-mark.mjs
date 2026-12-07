@@ -39,7 +39,7 @@ for (const product of ['market', 'pos', 'jobs']) {
         svg = card.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ');
         glyph = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="${BADGE_INK[product]}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${BRAND_MARK}</svg>\n`;
     } else {
-        const colours = styles.match(new RegExp(`\\.icon-${product}\\s*\\{[^}]*linear-gradient\\(145deg,\\s*(#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, 'i'));
+        const colours = styles.match(new RegExp(`\\.icon-${product}\\s*\\{[^}]*linear-gradient\\((?:145deg,\\s*)?(#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, 'i'));
         assert.ok(colours, `Missing landing gradient for ${product}`);
         svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color="#ffffff">
   <defs><linearGradient id="tile" ${gradient}><stop stop-color="${colours[1]}"/><stop offset="1" stop-color="${colours[2]}"/></linearGradient></defs>

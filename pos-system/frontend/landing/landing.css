@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=62") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=63") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=62") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=63") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -435,12 +435,15 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
 .card-icon svg { width: 34px; height: 34px; }
 
-/* One hue per product, and a shadow tinted to match it, so a tile reads as the same object lit by
-   its own colour rather than a generic drop shadow. */
-.icon-market { background: linear-gradient(145deg, #ffbf45, #f08a12); box-shadow: 8px 8px 18px rgba(240, 138, 18, 0.4), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.5); }
-.icon-ship { background: linear-gradient(145deg, #8fb2c9, #40607a); box-shadow: 8px 8px 18px rgba(64, 96, 122, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.4); }
-.icon-support { background: linear-gradient(145deg, #a8d648, #5f8f1e); box-shadow: 8px 8px 18px rgba(95, 143, 30, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.5); }
-.icon-earn { background: linear-gradient(145deg, #f27ba6, #c22f6b); box-shadow: 8px 8px 18px rgba(194, 47, 107, 0.38), -6px -6px 14px rgba(255, 255, 255, 0.9), inset 2px 2px 3px rgba(255, 255, 255, 0.45); }
+/* One hue per product, restyled to the badge family: a vertical two-stop gradient, the same flat
+   tinted shadow as the five badges, and no clay bevel, so all nine tiles read as one set. */
+.icon-market { background: linear-gradient(#ffbf45, #f08a12); box-shadow: 8px 8px 18px rgba(240, 138, 18, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+.icon-ship { background: linear-gradient(#8fb2c9, #40607a); box-shadow: 8px 8px 18px rgba(64, 96, 122, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+.icon-support { background: linear-gradient(#a8d648, #5f8f1e); box-shadow: 8px 8px 18px rgba(95, 143, 30, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+.icon-earn { background: linear-gradient(#f27ba6, #c22f6b); box-shadow: 8px 8px 18px rgba(194, 47, 107, 0.3), -6px -6px 14px rgba(255, 255, 255, 0.9); }
+
+.card-icon.icon-market, .card-icon.icon-ship, .card-icon.icon-support, .card-icon.icon-earn { border-radius: 16px; }
+.card-icon.icon-market svg, .card-icon.icon-ship svg, .card-icon.icon-support svg, .card-icon.icon-earn svg { width: 40px; height: 40px; }
 
 /* Five products wear an app badge: the product's own colour on the tile, the mark above and the
    product's word in a deep band at the foot, the way OPay's Business icon stacks mark and name.
