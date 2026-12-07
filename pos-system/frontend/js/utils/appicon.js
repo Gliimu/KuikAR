@@ -3,7 +3,7 @@
 // that square down to a circle or squircle. A company logo is usually a wide banner,
 // so it cannot be used as-is. This draws the logo centred inside a square with room
 // to spare, which is also what Settings previews as the desktop icon.
-import { supabase } from '../config/supabaseClient.js?v=64';
+import { supabase } from '../config/supabaseClient.js?v=65';
 
 const SIZE = 512;
 // Chrome crops the outer ring, so the artwork stays inside the middle 84%.

@@ -27,6 +27,15 @@
 
 /* ---------- The front page ---------- */
 
+/* The sign-in card carries the board's own mark: a reader who arrived from a link should recognise
+   the briefcase before reading the sentence under it. */
+.signin-mark {
+    display: block;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 6px;
+}
+
 /* The marketplace opens on printed campaign art; this board opens on a sentence, because there is no
    honest photograph of a job and a stranger's face would be a claim. */
 .jobs-hero {

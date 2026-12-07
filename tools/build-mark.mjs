@@ -14,13 +14,10 @@ const entry = paths ? resolver.resolve('sharp', { paths }) : resolver.resolve('s
 const sharp = (await import(pathToFileURL(entry).href)).default;
 
 // The tile every product wears is composed here: a 64px squircle in the product's own vertical
-// gradient with the landing card's white drawing inset. pos and jobs wear the bare brand arrows
-// in their bar, so only market's glyph is drawn from its card. The inks clear 3:1 against both a
-// white board and the near-black one, since the bar flips with the theme and an image cannot
-// follow a CSS colour.
-const GLYPH_INK = { market: '#c9760a' };
-const ARROW_INK = { pos: '#1c7f6f', jobs: '#e2735a' };
-const BRAND_MARK = '<path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path>';
+// gradient with the landing card's white drawing inset. The bar glyph is that same drawing in a
+// single ink. The inks clear 3:1 against both a white board and the near-black one, since the bar
+// flips with the theme and an image cannot follow a CSS colour.
+const GLYPH_INK = { market: '#c9760a', pos: '#1c7f6f', jobs: '#e2735a' };
 
 for (const product of ['market', 'pos', 'jobs']) {
     const card = landing.match(new RegExp(`<div class="card-icon icon-${product}"[^>]*>\\s*(<svg[\\s\\S]*?<\\/svg>)`))?.[1];
@@ -34,9 +31,7 @@ for (const product of ['market', 'pos', 'jobs']) {
   ${card.replace('<svg ', '<svg x="10" y="10" width="44" height="44" ')}
 </svg>
 `;
-    const glyph = ARROW_INK[product]
-        ? `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="${ARROW_INK[product]}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${BRAND_MARK}</svg>\n`
-        : card.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ').replace('stroke="currentColor"', `stroke="${GLYPH_INK[product]}"`) + '\n';
+    const glyph = card.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ').replace('stroke="currentColor"', `stroke="${GLYPH_INK[product]}"`) + '\n';
     writeFileSync(`${stem}.svg`, svg);
     writeFileSync(`${stem}-glyph.svg`, glyph);
     const outputs = [['favicon', 64, false], ['touch', 180, true]];

@@ -3,11 +3,11 @@
 // the shop replies on the phone or email the buyer left, and this inbox is the
 // record that it happened.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=64';
-import { esc, timeAgo } from '../format.js?v=64';
-import { tabs } from './tabs.js?v=64';
-import { emptyBox } from './parts.js?v=64';
-import { icon } from '../icons.js?v=64';
+import { loadEnquiries, markEnquiry } from '../api.js?v=65';
+import { esc, timeAgo } from '../format.js?v=65';
+import { tabs } from './tabs.js?v=65';
+import { emptyBox } from './parts.js?v=65';
+import { icon } from '../icons.js?v=65';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
