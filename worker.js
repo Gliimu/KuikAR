@@ -56,7 +56,8 @@ function robots(host) {
     const board = MARKET_HOSTS.has(host) || JOBS_HOSTS.has(host);
     const lines = ['User-agent: *'];
     // A vendor's own dashboard is not a page worth indexing; the board above it is.
-    if (board) lines.push('Allow: /', 'Disallow: /dashboard/');
+    // Neither is a buyer's account page, which only ever shows one person their own list.
+    if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
     else lines.push('Allow: /');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
     return text(`${lines.join('\n')}\n`);
@@ -64,11 +65,15 @@ function robots(host) {
 
 function sitemap(host) {
     const origin = originOf(host);
+    // A buyer's account page belongs on the board's list and nowhere else: the job
+    // board has its own sign-up, and the console is not in any index at all.
     const paths = LANDING_HOSTS.has(host)
         ? ['/', '/terms', '/privacy', '/contact']
-        : MARKET_HOSTS.has(host) || JOBS_HOSTS.has(host)
-            ? ['/', '/search']
-            : ['/', '/support'];
+        : MARKET_HOSTS.has(host)
+            ? ['/', '/search', '/join']
+            : JOBS_HOSTS.has(host)
+                ? ['/', '/search']
+                : ['/', '/support'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
     return text(
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,

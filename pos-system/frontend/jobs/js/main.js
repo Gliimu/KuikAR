@@ -4,25 +4,25 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=50';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=50';
-import { esc, initials } from './format.js?v=50';
-import { icon } from '/market/js/icons.js?v=50';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=50';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=50';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=50';
-import { renderHome } from './views/home.js?v=50';
-import { renderResults } from './views/results.js?v=50';
-import { renderPosting } from './views/posting.js?v=50';
-import { renderCompany } from './views/company.js?v=50';
-import { renderRegister } from './views/register.js?v=50';
-import { renderSignIn } from './views/sign-in.js?v=50';
-import { renderDashboard } from './views/dashboard.js?v=50';
-import { renderApplicants } from './views/applicants.js?v=50';
-import { renderCompanyDetails } from './views/company-details.js?v=50';
-import { renderPostingForm } from './views/posting-form.js?v=50';
-import { renderSupport } from './views/support.js?v=50';
-import { renderSaved } from './views/saved.js?v=50';
+import { currentEmployer, signOut } from './session.js?v=51';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=51';
+import { esc, initials } from './format.js?v=51';
+import { icon } from '/market/js/icons.js?v=51';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=51';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=51';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=51';
+import { renderHome } from './views/home.js?v=51';
+import { renderResults } from './views/results.js?v=51';
+import { renderPosting } from './views/posting.js?v=51';
+import { renderCompany } from './views/company.js?v=51';
+import { renderRegister } from './views/register.js?v=51';
+import { renderSignIn } from './views/sign-in.js?v=51';
+import { renderDashboard } from './views/dashboard.js?v=51';
+import { renderApplicants } from './views/applicants.js?v=51';
+import { renderCompanyDetails } from './views/company-details.js?v=51';
+import { renderPostingForm } from './views/posting-form.js?v=51';
+import { renderSupport } from './views/support.js?v=51';
+import { renderSaved } from './views/saved.js?v=51';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],

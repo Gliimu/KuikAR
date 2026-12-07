@@ -46,8 +46,9 @@ private is the owner's decision to make in GitHub settings.
 
 ## The cache token
 
-Every shipped pass bumps **one** version token, `?v=N`, across `pos-system/frontend/**` and `tools/*.mjs`.
-It is what forces phones and the Worker to drop old files, and all four hosts must agree on the number.
+Every shipped pass bumps **one** version token, `?v=N`, across `pos-system/frontend/**`. It is what
+forces phones and the Worker to drop old files, and every host must agree on the number. `tools/*.mjs`
+carry none — they are scripts run on a laptop, not files a browser caches.
 
 When checking a deploy from the outside, three things have fooled people here:
 
@@ -79,12 +80,13 @@ Do the work and report what changed; only ask for the parts that genuinely requi
 secrets, payments, and anything that touches production dashboards. Prefer free tiers and name the quota
 before recommending a paid service. SMS is not to be spent on; email and in-app messaging are enough.
 
-## Open items as of 2026-12-05
+## Open items as of 2026-12-07
 
 - The POS frontend still points at the original backend host; the switch to the renamed Render service is
   pending, not forgotten.
-- Starter passwords for members and Paystack webhook verification both wait on one migration, and the
-  webhook URL still has to be entered in the Paystack dashboard.
+- Starter passwords for new members wait on `014_first_login_password_change.sql`. **Paystack webhook
+  verification does not wait on any migration** — the signature check is in the code and answers `401` to
+  anything it cannot match; what is missing is the webhook URL in the Paystack dashboard.
 - The Paystack account still needs its live domain and the backend's `FRONTEND_URL`.
 - `jobs.kuikar.com` needs its Cloudflare custom domain and DNS record. The Worker already routes it and the
   landing page already describes it, so the board waits on an address rather than on work.
@@ -92,3 +94,17 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   form at `kuikar.com/contact` instead; the address can be printed again once Email Routing exists.
 - Two seeded test shops (and their sample listings) exist for verification and must be removed before
   the board is opened to the public.
+- **Four commits are written and held back until SQL is pasted.** Nothing goes to `main` until the owner
+  runs `021_market_trust.sql` and `023_buyer_accounts.sql` in the Supabase SQL Editor: the first adds the
+  column every board page now selects (without it the marketplace answers 42703), the second is what the
+  buyer's `/join` writes to. The code and the migration are meant to move together.
+- A buyer's account has **no password reset**. That is honest for today — `kuikar.com` has no mail
+  sending at all — and the form says so before anyone opens one. The reset path that was agreed needs a
+  sender first (Cloudflare Email Routing for receiving, or Resend/Brevo free tiers for sending), then an
+  email-verification step and a few questions only the owner would know. That is the trust layer now,
+  instead of the face scan first considered: a scan proves a person exists, not that they are honest, and
+  charges per check.
+- Sold features still unbuilt, in the order the owner gave them: more than one item per listing, short
+  clips on R2 (no egress fee is why that is affordable), live sessions, carousel ads, a customisable shop
+  page, and a verification tick that a person is given after visiting them. Ratings and reviews come with
+  the accounts, not before them.

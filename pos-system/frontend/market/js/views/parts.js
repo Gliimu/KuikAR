@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=50';
-import { icon } from '../icons.js?v=50';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=50';
-import { isSaved, shortlistCount } from '../shortlist.js?v=50';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=51';
+import { icon } from '../icons.js?v=51';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=51';
+import { isSaved, shortlistCount } from '../shortlist.js?v=51';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -213,12 +213,17 @@ const HELP_ROWS = [
     ['/support#report', 'Report a shop or a listing', 'triangle-alert']
 ];
 
-export function accountMenu(vendor) {
+export function accountMenu(vendor, account) {
     const theme = document.documentElement.dataset.theme;
     const light = `<button class="theme-opt" type="button" data-theme-set="light"
             aria-pressed="${theme !== 'dark'}">${icon('sun', { class: 'mk-ico-sm' })}Day</button>`;
     const dark = `<button class="theme-opt" type="button" data-theme-set="dark"
             aria-pressed="${theme === 'dark'}">${icon('moon', { class: 'mk-ico-sm' })}Night</button>`;
+    /* Three states, because a buyer with an account is not the same visitor as a shop or a stranger:
+       the shop's column is its work, the buyer's is the two things an account is actually for, and a
+       stranger gets the doors. No row repeats what the bar already holds — the board is searched from
+       the strip and the shortlist is the round tab, so neither is a link here. */
+    const title = vendor ? 'Your shop' : account ? 'Your account' : 'Your visit';
     const shop = vendor
         ? [
             ['/dashboard', 'Shop overview', 'layout-grid'],
@@ -226,10 +231,16 @@ export function accountMenu(vendor) {
             ['/dashboard/new', 'Post a listing', 'plus'],
             ['/dashboard/shop', 'Shop page and details', 'store']
         ]
-        : [
-            ['/sign-in', 'Sign in to your shop', 'user'],
-            ['/start-selling', 'Open a shop — free today', 'sparkles']
-        ];
+        : account
+            ? [
+                ['/account', 'Your account', 'user'],
+                ['/start-selling', 'Open a shop — free today', 'sparkles']
+            ]
+            : [
+                ['/join', 'Create an account — free', 'user-plus'],
+                ['/sign-in', 'Sign in', 'user'],
+                ['/start-selling', 'Open a shop — free today', 'sparkles']
+            ];
     const row = ([href, label, glyph]) =>
         `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
@@ -239,7 +250,7 @@ export function accountMenu(vendor) {
     return `
         <div class="acct" id="market-account" aria-label="Account and help">
             <div class="acct-col">
-                <p class="acct-title">${vendor ? 'Your shop' : 'Your visit'}</p>
+                <p class="acct-title">${title}</p>
                 ${shop.map(row).join('')}
             </div>
             <div class="acct-col">
@@ -254,7 +265,7 @@ export function accountMenu(vendor) {
             <div class="acct-foot">
                 <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}${esc(chosen)} · English · ${esc(CURRENCIES.find(c => c.code === getCurrency()).symbol)}</span>
             </div>
-            ${vendor ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
+            ${vendor || account ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
         </div>`;
 }
 

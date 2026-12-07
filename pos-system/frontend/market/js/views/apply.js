@@ -2,10 +2,10 @@
 // Opening a shop. A person reads every application before the shop appears on the board,
 // which is all the "Approved by Kuikar" pill on a shop page claims: that a human saw it.
 
-import { applyAsVendor } from '../api.js?v=50';
-import { go } from '../nav.js?v=50';
-import { esc, NIGERIAN_STATES } from '../format.js?v=50';
-import { icon } from '../icons.js?v=50';
+import { applyAsVendor } from '../api.js?v=51';
+import { go } from '../nav.js?v=51';
+import { esc, NIGERIAN_STATES } from '../format.js?v=51';
+import { icon } from '../icons.js?v=51';
 
 export async function renderApply(page) {
     page.innerHTML = `
@@ -86,10 +86,14 @@ export async function renderApply(page) {
                         <h3>${icon('check', { class: 'mk-ico-sm' })}What happens next</h3>
                         <ol class="muted steps">
                             <li>We check your name and phone against what you have written.</li>
-                            <li>Your shop opens, and you sign in with the shop name, your username and this password.</li>
+                            <li>A person reads the application and opens the shop. Nothing is emailed to you, so you
+                                sign back in with these details to see whether it has opened.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
                             <li>Buyers send enquiries into your dashboard, and you reply however you like.</li>
                         </ol>
+                        <p class="small muted">An account for buying is a separate thing and opens instantly —
+                            that one is <a href="/join">here</a>, and it is what carries your own saved list between
+                            phones.</p>
                     </div>
                     <div class="card">
                         <h3>${icon('banknote', { class: 'mk-ico-sm' })}What we do not do yet</h3>
@@ -135,6 +139,7 @@ export async function renderApply(page) {
                         <div class="notice notice-trust">
                             ${icon('shield-check', { class: 'mk-ico-sm' })}Shop name: <strong>${esc(result.shop_name)}</strong><br>
                             Username: <strong>${esc(result.username)}</strong>
+                            ${result.shop_slug ? `<br>Your page, once it opens: <strong>shop.kuikar.com/shop/${esc(result.shop_slug)}</strong>` : ''}
                         </div>
                         <div class="form-actions">
                             <button class="btn btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in to check</button>

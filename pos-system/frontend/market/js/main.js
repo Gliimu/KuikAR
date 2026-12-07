@@ -5,25 +5,28 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor, signOut } from './session.js?v=50';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=50';
-import { esc, initials } from './format.js?v=50';
-import { icon } from './icons.js?v=50';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=50';
-import { renderHome } from './views/home.js?v=50';
-import { renderResults } from './views/results.js?v=50';
-import { renderListing } from './views/listing.js?v=50';
-import { renderShop } from './views/shop.js?v=50';
-import { renderApply } from './views/apply.js?v=50';
-import { renderSignIn } from './views/sign-in.js?v=50';
-import { renderDashboard } from './views/dashboard.js?v=50';
-import { renderEnquiries } from './views/enquiries.js?v=50';
-import { renderShopDetails } from './views/shop-details.js?v=50';
-import { renderListingForm } from './views/listing-form.js?v=50';
-import { renderSupport } from './views/support.js?v=50';
-import { renderShortlist } from './views/shortlist.js?v=50';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=50';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=50';
+import { currentVendor } from './session.js?v=51';
+import { currentAccount, loadSaved, signOutAccount } from './account.js?v=51';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=51';
+import { esc, initials } from './format.js?v=51';
+import { icon } from './icons.js?v=51';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=51';
+import { renderHome } from './views/home.js?v=51';
+import { renderResults } from './views/results.js?v=51';
+import { renderListing } from './views/listing.js?v=51';
+import { renderShop } from './views/shop.js?v=51';
+import { renderApply } from './views/apply.js?v=51';
+import { renderSignIn } from './views/sign-in.js?v=51';
+import { renderJoin } from './views/join.js?v=51';
+import { renderAccount } from './views/account.js?v=51';
+import { renderDashboard } from './views/dashboard.js?v=51';
+import { renderEnquiries } from './views/enquiries.js?v=51';
+import { renderShopDetails } from './views/shop-details.js?v=51';
+import { renderListingForm } from './views/listing-form.js?v=51';
+import { renderSupport } from './views/support.js?v=51';
+import { renderShortlist } from './views/shortlist.js?v=51';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=51';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=51';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -35,6 +38,8 @@ const ROUTES = [
     [/^\/shop\/([a-z0-9-]+)$/, m => ({ view: renderShop, slug: m[1] })],
     [/^\/start-selling$/, () => ({ view: renderApply })],
     [/^\/sign-in$/, () => ({ view: renderSignIn })],
+    [/^\/join$/, () => ({ view: renderJoin })],
+    [/^\/account$/, () => ({ view: renderAccount, accountOnly: true })],
     [/^\/sign-out$/, () => ({ signOutHere: true })],
     [/^\/dashboard$/, () => ({ view: renderDashboard, vendorOnly: true })],
     [/^\/dashboard\/enquiries$/, () => ({ view: renderEnquiries, vendorOnly: true })],
@@ -356,7 +361,7 @@ function openReport(ctx) {
 // where one helps) carries the name instead. The two switches above keep theirs: they are a strip of
 // their own, with room for a word beside each glyph.
 
-function header(vendor) {
+function header(vendor, account) {
     // The bar is the name, then the two ways to narrow what you are looking at, then — at the far end —
     // the three ways out: search, what you kept, and yourself. On a phone the last three drop to the
     // bottom of the screen as a nav and the two switches pin to the top, which is where a thumb is
@@ -375,16 +380,18 @@ function header(vendor) {
                 ${icon('bookmark')}<span class="btn-label">Shortlist</span>${kept
                     ? `<span class="btn-count" aria-hidden="true">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
 
-    /* The account is a face, not a word: a disc wearing the shop's initials, or the person mark before a
-       shop exists, with the same caret the labelled button used to carry so the drop is still a thing you
-       can see is coming. A shop called "Mama Nkechi Natural Hair & Beauty Supplies" never fitted the row
-       anyway and had to be clipped — three letters do. The full name goes to the label and the tooltip. */
-    const who = vendor ? esc(vendor.shop_name) : 'Account and help';
-    const face = vendor ? esc(initials(vendor.shop_name)) : icon('user');
+    /* The account is a face, not a word: a disc wearing the shop's initials, or the buyer's own, or the
+       person mark before anyone is signed in — with the same caret the labelled button used to carry so the
+       drop is still a thing you can see is coming. A shop called "Mama Nkechi Natural Hair & Beauty Supplies"
+       never fitted the row anyway and had to be clipped — three letters do. The full name goes to the label
+       and the tooltip. */
+    const who = esc(vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '');
+    const name = vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '';
+    const face = name ? esc(initials(name)) : icon('user');
     const accountBtn = `<button class="avatar-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="market-account"
-                aria-label="${who}"${vendor ? ` title="${who}"` : ''}>
+                aria-label="${who || 'Account and help'}"${name ? ` title="${who}"` : ''}>
                 <span class="avatar-disc" aria-hidden="true">${face}</span>
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
@@ -403,7 +410,7 @@ function header(vendor) {
                     ${savedBtn}
                     ${accountBtn}
                 </nav>
-                ${accountMenu(vendor)}
+                ${accountMenu(vendor, account)}
             </div>
         </header>`;
 }
@@ -467,7 +474,9 @@ function statusGate(vendor) {
     // shown under every state — a rejection without it leaves the shop guessing.
     const note = vendor.review_note ? `<p class="small muted">${esc(vendor.review_note)}</p>` : '';
     const bodies = {
-        pending: 'We are checking your application. Approved shops can post listings. Nothing is emailed to you: come back with these same details to see whether the shop has opened.',
+        pending: 'We are checking your application. Approved shops can post listings. Nothing is emailed to you: '
+            + 'come back with these same details to see whether the shop has opened. Your shop page address is '
+            + `already yours — shop.kuikar.com/shop/${esc(vendor.shop_slug || '')} — it simply has nothing on it yet.`,
         rejected: 'We could not approve this shop. If you think that is a mistake, write to support with your shop name.',
         suspended: 'This shop is on hold. Buyers can no longer see its listings. Contact support to ask what is needed to reopen it.'
     };
@@ -531,10 +540,20 @@ async function render(keepOverlays) {
         console.warn('Vendor session lookup failed:', error);
     }
 
+    // The buyer's own account, which is a different row on the same session. Read before the bar is
+    // built, because the kept-count on the round tab is the account's list when there is one.
+    let account = null;
+    try {
+        account = await currentAccount();
+        if (account) await loadSaved();
+    } catch (error) {
+        console.warn('Account session lookup failed:', error);
+    }
+
     // The round tab is a way to the shortlist, so the shortlist itself is the one page that does not
     // carry it — a button pointing at the page you are standing on reads as a bug.
     const isShortlist = path === '/shortlist';
-    root.innerHTML = header(vendor) + '<div id="market-page"></div>'
+    root.innerHTML = header(vendor, account) + '<div id="market-page"></div>'
         + (isShortlist ? '' : cartFab()) + footer();
     // A term in the address is shown by the field, which the buyer opens when they want it: a dialog
     // sprung over the results it belongs to would hide the very thing the link was sent for.
@@ -557,8 +576,19 @@ async function render(keepOverlays) {
     const spec = matched[1](route);
 
     if (spec.signOutHere) {
-        await signOut();
+        // One Supabase session serves both kinds of login in a browser, so leaving
+        // is one call and the buyer's cached row goes with it.
+        await signOutAccount();
         window.location.assign('/');
+        return;
+    }
+
+    if (spec.accountOnly && !account) {
+        const next = encodeURIComponent(path);
+        page.innerHTML = noticePage('This is your account page',
+            'It shows what a Kuikar account holds: the list you kept, and the contact detail that gets you back in if you forget your password. Creating one takes a minute and nobody reviews it.',
+            `<a class="btn btn-primary" href="/join?next=${next}">Create an account</a>
+             <a class="btn" href="/sign-in">Sign in</a>`);
         return;
     }
 
@@ -566,7 +596,7 @@ async function render(keepOverlays) {
         if (!vendor) {
             const next = encodeURIComponent(path);
             page.innerHTML = noticePage('Sign in to open your shop',
-                'Your listings and buyer enquiries are behind a shop sign-in: the shop name you applied with, your username and your password.',
+                'Your listings and buyer enquiries are behind a shop sign-in: the shop name you applied with, your username and your password. A buyer\'s account is a different login and cannot reach a shop\'s dashboard.',
                 `<a class="btn btn-primary" href="/sign-in?next=${next}">Sign in</a>
                  <a class="btn" href="/start-selling">Start selling instead</a>`);
             return;
@@ -581,6 +611,7 @@ async function render(keepOverlays) {
     const cats = await categories().catch(() => []);
     await spec.view(page, {
         vendor,
+        account,
         categories: cats,
         id: spec.id,
         slug: spec.slug,

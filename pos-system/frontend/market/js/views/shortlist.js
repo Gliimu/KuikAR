@@ -3,11 +3,11 @@
 // this browser and nowhere else — which is the honest version of a cart on a board that takes no
 // payment, and it is written as one: no totals, no checkout, no promise that a shop is waiting.
 
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=50';
-import { icon } from '../icons.js?v=50';
-import { getListings } from '../api.js?v=50';
-import { savedEntries } from '../shortlist.js?v=50';
-import { firstImage, emptyBox, errorBox, readError, safetyStrip } from './parts.js?v=50';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=51';
+import { icon } from '../icons.js?v=51';
+import { getListings } from '../api.js?v=51';
+import { isAccountList, savedEntries, savedSyncFailed } from '../shortlist.js?v=51';
+import { firstImage, emptyBox, errorBox, readError, safetyStrip } from './parts.js?v=51';
 
 function shell(body) {
     return `
@@ -58,11 +58,13 @@ function liveRow(listing) {
 
 export async function renderShortlist(page) {
     const kept = savedEntries();
+    const onAccount = isAccountList();
     if (!kept.length) {
         page.innerHTML = shell(emptyBox(
             'Nothing kept yet',
             'Tap the bookmark on any listing and it waits here. Kuikar does not hold an item or take payment, so keeping one reserves nothing — it is a list for you to work from.',
-            '<a class="btn btn-primary" href="/">Browse the board</a>',
+            `<a class="btn btn-primary" href="/">Browse the board</a>${onAccount
+                ? '' : ' <a class="btn" href="/join">Keep it on every device</a>'}`,
             'bookmark'
         ));
         return;
@@ -82,12 +84,25 @@ export async function renderShortlist(page) {
         return listing && listing.status === 'live' ? liveRow(listing) : goneRow(entry);
     });
     const offBoard = kept.filter(entry => byId.get(entry.id)?.status !== 'live').length;
+    // A write that could not reach the database leaves the disc flipped on this device only.
+    // Saying so is the difference between a list and a promise.
+    const unsynced = onAccount && savedSyncFailed()
+        ? `<p class="notice notice-warn">${icon('triangle-alert', { class: 'mk-ico-sm' })}The last change did not
+            reach your account, so this list may not match the one on another device. It is saved on this
+            browser either way.</p>`
+        : '';
 
     page.innerHTML = shell(`
         <h1>Your shortlist</h1>
-        <p class="muted">${kept.length} ${kept.length === 1 ? 'thing' : 'things'} kept on this device${offBoard
+        <p class="muted">${kept.length} ${kept.length === 1 ? 'thing' : 'things'} kept ${onAccount
+            ? 'on your account, so they are here on any device you sign in to'
+            : 'on this device'}${offBoard
             ? ` — ${offBoard} ${offBoard === 1 ? 'is' : 'are'} no longer on the board` : ''}.
             Nothing here is reserved and no shop is told: prices and stock move, so ask the shop before you travel.</p>
+        ${onAccount ? '' : `<p class="small muted">${icon('user-plus', { class: 'mk-ico-sm' })}This list lives in this
+            browser only. <a href="/join">Opening a Kuikar account</a> takes a minute, needs no approval, and the
+            list follows you to any phone you sign in on.</p>`}
+        ${unsynced}
         <div class="row-actions">
             <a class="btn btn-sm" href="/">Keep browsing</a>
             <button class="btn btn-sm btn-ghost" type="button" data-clear-shortlist>

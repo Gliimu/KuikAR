@@ -288,9 +288,40 @@ hostname itself: no DNS record or Cloudflare custom domain has been attached, an
 section is not built, so nothing on the live site links to it. The frontend is untested against real
 rows until migration 022 is applied.
 
+## Kuikar accounts (`<username>@kuikar.com`)
+
+The fourth login namespace, and the only one a person opens without anyone reviewing it. It is the
+buyer's own account on the marketplace: one username, no shop, no application, no approval (migration
+`023_buyer_accounts.sql`).
+
+Two tables. `kuikar_accounts` is the person — `user_id` into `auth.users`, a unique lowercase
+`username`, an optional `display_name`, and an optional `recovery_contact`. `market_saved` is the list
+they keep: `account_id`, `listing_id`, the title as it was when it was saved, capped at 200 rows by
+`guard_market_saved_cap`.
+
+The table is named for the human and not for the board on purpose. When the other Kuikar products
+start accepting one login, nothing has to be renamed or moved — a POS staff member and a shop owner
+are still separate accounts with their own namespaces, and this row is what a *person* has.
+
+A `kuikar_accounts` user has no `profiles` row, so it cannot read a business's data; the row is also
+not a vendor, so it cannot post a listing. RLS lets the owner read and update their own account, and
+read/insert/delete their own saved rows. There is **no insert policy on `kuikar_accounts`**: opening
+an account goes through `POST /api/account/join`, which is the only place that can rate limit it per
+address (5/hour), refuse a filled-in honeypot, check the username is free, and delete the auth user
+again if the row insert fails.
+
+The address `<username>@kuikar.com` is a handle, not a mailbox — it never receives anything. That is
+why a forgotten password with no `recovery_contact` typed in has no way back, and why the form says so
+before the person presses the button. A reset is not built: it needs a sender (Cloudflare Email
+Routing, or Resend/Brevo on their free tiers) and that is a separate pass.
+
+`/sign-in` asks a visitor which of the two they are — *I am buying* (this namespace) or *I am selling*
+(`<slug>.<user>@shop.kuikar.com`). Both go through the same Supabase session, so a browser is one
+identity at a time; the device's own shortlist stays underneath and returns on sign-out.
+
 ## Tenant isolation
 
-Every table above carries `organization_id`. Row Level Security policies restrict all
+Every business table above carries `organization_id`. Row Level Security policies restrict all
 reads/writes to the caller's org via two helpers:
 
 - `current_org_id()` — the caller's `profiles.organization_id`
@@ -391,6 +422,13 @@ sidebar is refused by the router and refused again by the database.
     has no hostname yet — nothing links to it. Until it runs every `jobs.kuikar.com` page answers
     "these vacancies could not be loaded", which is what was seen when the frontend was built; the
     pages that need no table (`/support`, `/start-hiring`, `/sign-in`) render.
+24. `migrations/023_buyer_accounts.sql` — `kuikar_accounts` and `market_saved`, `current_kuikar_account_id()`,
+    the 200-item cap, RLS for a buyer's own rows, and **no insert policy** on `kuikar_accounts` so an account
+    can only be opened through `/api/account/join`. It adds tables and touches nothing existing, so it cannot
+    break the POS, the console, the marketplace or the job board. Until it runs, `/join` answers *"That account
+    could not be opened"* and a buyer keeps their list on the device as before — which is the behaviour that
+    shipped on every earlier pass, so nothing is broken by a delay. **Run it before this batch deploys**, or
+    the buyer doors on `shop.kuikar.com` will be visible and refuse to open.
 
 ## Known gaps
 

@@ -863,6 +863,17 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     color: var(--ink-2);
 }
 
+/* A field's own footnote: lighter than the label and not bold, so the eye reads
+   label, box, then the qualification — and a warning inside a signup form is the
+   last thing a person reads before they decide. */
+.hint {
+    font-weight: 400;
+    letter-spacing: 0;
+    font-size: var(--fs-12);
+    line-height: 1.45;
+    color: var(--ink-3);
+}
+
 .input,
 .search-input,
 select.input,
@@ -973,6 +984,10 @@ select.input {
 /* Each side of a split keeps its own rhythm, so a page never has to state the
    air between two of its own blocks. */
 .split > * { display: grid; gap: var(--gap); align-content: start; }
+
+/* The sign-in page puts two forms side by side as equal choices — a buyer and a
+   shop are not a main column and a sidebar — so the wide-first split is levelled. */
+.split.split-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* A card here is a hairline box, not a raised one. */
 .card {
@@ -2649,7 +2664,8 @@ select.input {
    name is clipped rather than removed, because it is the name of the business. What gives instead is the
    space between the brand and the group. */
 @media (max-width: 900px) {
-    .split { grid-template-columns: minmax(0, 1fr); }
+    .split,
+    .split.split-even { grid-template-columns: minmax(0, 1fr); }
     .head-row { gap: 10px; }
     /* Pinning a row beneath a bar that is itself the whole navigation on a phone
        spends half the screen on furniture. */

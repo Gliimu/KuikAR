@@ -1,22 +1,48 @@
 // sign-in.js
-// Shop sign-in. Same three boxes the business app asks for, so nobody has to
-// learn a second habit.
+// Two kinds of visitor arrive here and they are not the same person. A buyer wants the list they
+// kept yesterday, on the phone in their hand. A shop wants its enquiries. The board used to offer
+// only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
+// wondering why the first field asked for a name they had not applied with.
 
-import { signIn } from '../session.js?v=50';
-import { go } from '../nav.js?v=50';
-import { esc } from '../format.js?v=50';
-import { icon } from '../icons.js?v=50';
+import { signInAccount } from '../account.js?v=51';
+import { signIn } from '../session.js?v=51';
+import { go } from '../nav.js?v=51';
+import { esc } from '../format.js?v=51';
+import { icon } from '../icons.js?v=51';
 
 export async function renderSignIn(page, { query }) {
-    const next = query.get('next') || '/dashboard';
+    const next = query.get('next') || '';
 
     page.innerHTML = `
         <div class="wrap">
-            <div class="card card-narrow">
-                <h2>Sign in, or open a shop</h2>
-                <p class="small muted">Returning shops: use the shop name you applied with, your username and the
-                    password you chose. Never applied? The second button below opens a shop free, in one form.</p>
-                <form id="signin-form" class="form-grid">
+            <div class="page-head">
+                <h1>Sign in</h1>
+                <p class="muted">Two doors, because there are two things you might be. Neither one costs anything,
+                    and a buyer's account opens without waiting for anyone.</p>
+            </div>
+
+            <div class="split split-even">
+                <form class="card form-grid" id="account-form" autocomplete="on">
+                    <h2>${icon('user', { class: 'mk-ico-sm' })}I am buying</h2>
+                    <p class="small muted">A Kuikar account: your username and your password. It carries your saved
+                        list to any device you sign in on.</p>
+                    <label class="field">Username
+                        <input class="input" name="username" required autocomplete="username" placeholder="tunde">
+                    </label>
+                    <label class="field">Password
+                        <input class="input" name="password" type="password" required autocomplete="current-password">
+                    </label>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" type="submit">Sign in</button>
+                        <a class="btn btn-ghost" href="/join${next ? `?next=${encodeURIComponent(next)}` : ''}">${icon('user-plus', { class: 'mk-ico-sm' })}Open an account</a>
+                    </div>
+                    <p class="small muted" id="account-error"></p>
+                </form>
+
+                <form class="card form-grid" id="signin-form" autocomplete="on">
+                    <h2>${icon('store', { class: 'mk-ico-sm' })}I am selling</h2>
+                    <p class="small muted">A shop's own login, with the shop name in front: the same three boxes you
+                        applied with.</p>
                     <label class="field">Shop name
                         <input class="input" name="shop" required autocomplete="organization" placeholder="Aso Rock Provisions">
                     </label>
@@ -27,34 +53,53 @@ export async function renderSignIn(page, { query }) {
                         <input class="input" name="password" type="password" required autocomplete="current-password">
                     </label>
                     <div class="form-actions">
-                        <button class="btn btn-primary" type="submit">${icon('user', { class: 'mk-ico-sm' })}Open my shop</button>
+                        <button class="btn btn-primary" type="submit">Open my shop</button>
                         <a class="btn btn-ghost" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Open a shop</a>
                     </div>
                     <p class="small muted" id="signin-error"></p>
                 </form>
-                <p class="notice notice-trust notice-final">
-                    ${icon('shield-check', { class: 'mk-ico-sm' })}Kuikar never asks a shop for bank details or a
-                    payment to stay open. Space on the board is free while the marketplace is growing.
-                </p>
             </div>
+
+            <p class="notice notice-trust notice-final">
+                ${icon('shield-check', { class: 'mk-ico-sm' })}One login at a time in a browser: the shop and the
+                buyer account are separate, so signing in as one puts the other away. Kuikar never asks a shop for
+                bank details or a payment to stay open — space on the board is free while it is growing.
+            </p>
         </div>`;
 
-    const form = document.getElementById('signin-form');
-    const errorLine = document.getElementById('signin-error');
+    const buyer = document.getElementById('account-form');
+    const buyerError = document.getElementById('account-error');
+    const shop = document.getElementById('signin-form');
+    const shopError = document.getElementById('signin-error');
 
-    form.addEventListener('submit', async event => {
+    buyer.addEventListener('submit', async event => {
         event.preventDefault();
-        const fields = new FormData(form);
-        const button = form.querySelector('button[type="submit"]');
+        const fields = new FormData(buyer);
+        const button = buyer.querySelector('button[type="submit"]');
         button.disabled = true;
-        errorLine.textContent = 'Checking...';
-
+        buyerError.textContent = 'Checking...';
         try {
-            await signIn(fields.get('shop'), fields.get('username'), fields.get('password'));
-            go(next);
+            await signInAccount(fields.get('username'), fields.get('password'));
+            go(next || '/account');
         } catch (error) {
             button.disabled = false;
-            errorLine.innerHTML = `${esc(error.message || 'That sign-in was refused.')} `
+            buyerError.innerHTML = `${esc(error.message || 'That sign-in was refused.')} `
+                + 'New here? <a href="/join">An account takes a minute</a>.';
+        }
+    });
+
+    shop.addEventListener('submit', async event => {
+        event.preventDefault();
+        const fields = new FormData(shop);
+        const button = shop.querySelector('button[type="submit"]');
+        button.disabled = true;
+        shopError.textContent = 'Checking...';
+        try {
+            await signIn(fields.get('shop'), fields.get('username'), fields.get('password'));
+            go(next || '/dashboard');
+        } catch (error) {
+            button.disabled = false;
+            shopError.innerHTML = `${esc(error.message || 'That sign-in was refused.')} `
                 + 'If you have not opened a shop yet, <a href="/start-selling">that starts here</a>.';
         }
     });

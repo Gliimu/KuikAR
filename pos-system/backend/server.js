@@ -2477,6 +2477,102 @@ app.get('/api/admin/market/stats', async (req, res) => {
 });
 
 // =========================================
+// KUIKAR ACCOUNT (one person, used across the products)
+// =========================================
+
+/* A buyer's own account, opened instantly and reviewed by nobody. Nothing a
+   person does as a buyer — reading the board, keeping a list — puts anyone at
+   risk, so there is no reason to make them wait for a reply. The shop account
+   above still waits, because that is the one that lets a stranger sell to the
+   public. The address is a handle in the company's own domain and, like
+   @pos.kuikar.com and @shop.kuikar.com, it never receives mail. */
+const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
+
+// A person is not allowed to own a name that reads as the platform speaking.
+const RESERVED_USERNAMES = new Set([
+  'admin', 'administrator', 'support', 'help', 'info', 'sales', 'team', 'root', 'system',
+  'api', 'moderator', 'staff', 'kuikar', 'kuikaradmin', 'security'
+]);
+
+const accountJoinAttempts = new Map();
+
+// Creating the account is the only step here that needs a server: it writes an
+// auth user. Signing in with it is done by the browser directly, the way a shop
+// signs in, so there is no second session endpoint to keep honest.
+app.post('/api/account/join', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountJoinAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'Several accounts have just been opened from this address. Try again later.' });
+  }
+
+  const username = String(req.body?.username || '').toLowerCase().replace(/\s+/g, '');
+  const password = String(req.body?.password || '');
+  const displayName = String(req.body?.display_name || '').trim().slice(0, 60);
+  const recovery = String(req.body?.recovery_contact || '').trim().slice(0, 160);
+
+  // A filled hidden field is a script, not a person. Answer as though it worked.
+  if (req.body?.company_website) {
+    return res.json({ message: 'Account opened', username });
+  }
+
+  if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) {
+    return res.status(400).json({ error: 'A username is 3 to 30 characters: letters, numbers, dots, dashes, underscores — starting with a letter or number' });
+  }
+  if (RESERVED_USERNAMES.has(username)) {
+    return res.status(400).json({ error: 'That name belongs to Kuikar. Choose another.' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+  if (recovery && recovery.includes('@') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recovery)) {
+    return res.status(400).json({ error: 'That email address does not look right' });
+  }
+  if (recovery && !recovery.includes('@') && !/^[0-9+()\s-]{7,24}$/.test(recovery)) {
+    return res.status(400).json({ error: 'That phone number does not look right' });
+  }
+
+  const { data: taken } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id')
+    .eq('username', username)
+    .maybeSingle();
+  if (taken) return res.status(400).json({ error: 'That username is already taken. Try another, or sign in.' });
+
+  let createdUserId = null;
+  try {
+    const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
+      email: `${username}${ACCOUNT_EMAIL_DOMAIN}`,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: displayName || username, kuikar_account: true }
+    });
+    if (userError) throw userError;
+    createdUserId = created.user.id;
+
+    const { error: rowError } = await supabaseAdmin
+      .from('kuikar_accounts')
+      .insert({
+        user_id: createdUserId,
+        username,
+        display_name: displayName || null,
+        recovery_contact: recovery || null
+      });
+    if (rowError) throw rowError;
+
+    res.json({ message: 'Account opened', username });
+  } catch (error) {
+    if (createdUserId) {
+      try { await supabaseAdmin.auth.admin.deleteUser(createdUserId); } catch (e) { /* ignore cleanup errors */ }
+    }
+    console.error('Account join error:', error);
+    if (/already registered|already exists|duplicate/i.test(error.message || '')) {
+      return res.status(400).json({ error: 'That username is already taken. Try another, or sign in.' });
+    }
+    res.status(500).json({ error: 'That account could not be opened. Try again.' });
+  }
+});
+
+// =========================================
 // JOB BOARD (jobs.kuikar.com)
 // =========================================
 
