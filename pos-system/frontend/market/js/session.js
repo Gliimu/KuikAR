@@ -6,8 +6,8 @@
 // address is a handle, not a mailbox: the business app signs people in from
 // @pos.kuikar.com, and nothing is ever sent to either.
 
-import { supabase } from '/js/config/supabaseClient.js?v=68';
-import { resolveShop } from './api.js?v=68';
+import { supabase } from '/js/config/supabaseClient.js?v=69';
+import { resolveShop } from './api.js?v=69';
 
 const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 
@@ -40,7 +40,7 @@ export async function signIn(shop, username, password) {
     const vendor = await currentVendor();
     if (!vendor) {
         await supabase.auth.signOut();
-        throw new Error('No marketplace shop is linked to that login yet');
+        throw new Error('No shop is linked to that login yet');
     }
     return vendor;
 }

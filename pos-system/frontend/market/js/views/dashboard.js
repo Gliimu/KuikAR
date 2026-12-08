@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=68';
-import { go } from '../nav.js?v=68';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=68';
-import { tabs } from './tabs.js?v=68';
-import { emptyBox } from './parts.js?v=68';
-import { icon } from '../icons.js?v=68';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=69';
+import { go } from '../nav.js?v=69';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=69';
+import { tabs } from './tabs.js?v=69';
+import { emptyBox } from './parts.js?v=69';
+import { icon } from '../icons.js?v=69';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -43,7 +43,7 @@ export async function renderDashboard(page, { vendor }) {
             const listings = await loadVendorListings(vendor.id);
             if (!listings.length) {
                 target.innerHTML = emptyBox('Nothing posted yet',
-                    'Post your first good or service and it appears on the marketplace immediately.',
+                    'Post your first good or service and it appears on the market immediately.',
                     '<a class="btn btn-primary" href="/dashboard/new">Post something new</a>', 'package');
                 return;
             }

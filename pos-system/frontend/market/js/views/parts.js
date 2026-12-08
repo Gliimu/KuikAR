@@ -2,10 +2,10 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=68';
-import { icon } from '../icons.js?v=68';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=68';
-import { isSaved, shortlistCount } from '../shortlist.js?v=68';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=69';
+import { icon } from '../icons.js?v=69';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=69';
+import { isSaved, shortlistCount } from '../shortlist.js?v=69';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -415,7 +415,7 @@ export function headFind() {
 export function findModal(query) {
     return `
         <div class="find-scrim" data-search-close></div>
-        <div class="find-modal" id="market-find" role="dialog" aria-modal="true" aria-label="Search the marketplace">
+        <div class="find-modal" id="market-find" role="dialog" aria-modal="true" aria-label="Search the market">
             <div class="find-head">
                 <p class="find-title">Search the board</p>
                 <button class="icon-btn find-close" type="button" data-search-close
@@ -424,7 +424,7 @@ export function findModal(query) {
             <form class="search-form" id="market-search" action="/search" method="get">
                 <span class="search-lead">${icon('search')}</span>
                 <input class="search-input" type="search" name="q" value="${esc(query)}"
-                    placeholder="What are you looking for?" aria-label="Search the marketplace" autocomplete="off">
+                    placeholder="What are you looking for?" aria-label="Search the market" autocomplete="off">
                 <button class="search-go" type="submit">${icon('search', { class: 'mk-ico-sm' })}<span>Search</span></button>
             </form>
             <div class="find-hot" data-hot></div>

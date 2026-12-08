@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=68';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=68';
-import { getTopbar } from '../layouts/topbar.js?v=68';
-import { supabase } from '../config/supabaseClient.js?v=68';
-import { showModal, showConfirm } from '../utils/modal.js?v=68';
-import { getFooter } from '../layouts/footer.js?v=68';
-import { invalidate } from '../utils/cache.js?v=68';
+import { state } from '../state.js?v=69';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=69';
+import { getTopbar } from '../layouts/topbar.js?v=69';
+import { supabase } from '../config/supabaseClient.js?v=69';
+import { showModal, showConfirm } from '../utils/modal.js?v=69';
+import { getFooter } from '../layouts/footer.js?v=69';
+import { invalidate } from '../utils/cache.js?v=69';
 
-import { BACKEND_URL } from '../config/backend.js?v=68';
+import { BACKEND_URL } from '../config/backend.js?v=69';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -86,7 +86,7 @@ const TABS = [
     { key: 'messages', label: 'Messages' },
     { key: 'queries', label: 'Queries' },
     { key: 'pricing', label: 'Pricing' },
-    { key: 'market', label: 'Marketplace' },
+    { key: 'market', label: 'Market' },
     { key: 'jobs', label: 'Jobs' },
     { key: 'pages', label: 'Pages & Footer' }
 ];
@@ -125,7 +125,7 @@ export async function renderAdmin(container) {
             <aside class="sidebar">${getConsoleSidebar(activeSection, TABS)}</aside>
             ${getTopbar('Platform Console')}
             <main class="main-content">
-                <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox, the marketplace, the job board and public pages.</p>
+                <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox, the market, the job board and public pages.</p>
 
                 <!-- Panel switching is driven from the console sidebar. -->
                 <nav class="seg-tabs" id="admin-tabs" hidden>
@@ -427,7 +427,7 @@ export async function renderAdmin(container) {
                                     <button type="submit" class="btn primary">Add category</button>
                                 </form>
                                 <p class="muted" style="font-size: 12px; margin-top: 12px;">
-                                    The marketplace browse page shows active categories only, in this order.
+                                    The market browse page shows active categories only, in this order.
                                 </p>
                             </div>
                         </div>

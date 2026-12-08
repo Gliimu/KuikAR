@@ -5,10 +5,10 @@
 // here describes the board as it works today: there are no interviews, no offers and no KuikAR-held
 // money to explain, because there are none.
 
-import { esc } from '../format.js?v=68';
-import { icon } from '/market/js/icons.js?v=68';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=68';
-import { reportButton } from './parts.js?v=68';
+import { esc } from '../format.js?v=69';
+import { icon } from '/market/js/icons.js?v=69';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=69';
+import { reportButton } from './parts.js?v=69';
 
 const FAQS = [
     [
@@ -146,7 +146,7 @@ export async function renderSupport(page) {
                     seeing is different, that is worth telling us.</p>
                 <ul class="point-list">
                     <li>${icon('mail', { class: 'mk-ico-sm' })}<span><strong>Write to us</strong> at <a href="https://kuikar.com/contact">kuikar.com/contact</a> — say whether you are a candidate or a company, and include the vacancy or company name.</span></li>
-                    <li>${icon('building-2', { class: 'mk-ico-sm' })}<span><strong>Buying and selling too?</strong> The marketplace is at <a href="https://shop.kuikar.com">shop.kuikar.com</a>, and it has its own help page.</span></li>
+                    <li>${icon('building-2', { class: 'mk-ico-sm' })}<span><strong>Buying and selling too?</strong> The market is at <a href="https://shop.kuikar.com">shop.kuikar.com</a>, and it has its own help page.</span></li>
                     <li>${icon('briefcase', { class: 'mk-ico-sm' })}<span><strong>Running a business on KuikAR?</strong> Your app support desk is at <a href="https://pos.kuikar.com/support">pos.kuikar.com/support</a>, where an agent can see your tenant.</span></li>
                     <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>The rules</strong> are at <a href="https://kuikar.com/terms">Terms</a> and <a href="https://kuikar.com/privacy">Privacy</a>.</span></li>
                 </ul>

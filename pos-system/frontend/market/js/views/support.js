@@ -6,10 +6,10 @@
 // there are no orders, no refunds and no KuikAR-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=68';
-import { icon } from '../icons.js?v=68';
-import { reportButton } from './parts.js?v=68';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=68';
+import { esc } from '../format.js?v=69';
+import { icon } from '../icons.js?v=69';
+import { reportButton } from './parts.js?v=69';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=69';
 
 const FAQS = [
     [
@@ -42,11 +42,11 @@ const FAQS = [
     ],
     [
         'Does KuikAR charge a shop today?',
-        'No rent and no commission while the marketplace is filling. If that changes, the rate goes on the Terms page before any charge appears, and a shop is told on its dashboard.'
+        'No rent and no commission while the market is filling. If that changes, the rate goes on the Terms page before any charge appears, and a shop is told on its dashboard.'
     ],
     [
         'I forgot my shop password.',
-        'There is no self-service reset for a marketplace shop yet. Use the form at kuikar.com/contact from the email address on the shop\'s own record, with your shop name and username, and KuikAR will verify you and set a new password by hand.'
+        'There is no self-service reset for a market shop yet. Use the form at kuikar.com/contact from the email address on the shop\'s own record, with your shop name and username, and KuikAR will verify you and set a new password by hand.'
     ]
 ];
 
@@ -82,7 +82,7 @@ export async function renderSupport(page) {
             <div class="page-head">
                 <h1>Support</h1>
                 <p>How the board works for a buyer, how it works for a shop, and what to do when
-                    something on it is wrong. Written for the marketplace at shop.kuikar.com —
+                    something on it is wrong. Written for the market at shop.kuikar.com —
                     for the KuikAR business app, use the support desk inside your account.</p>
             </div>
 

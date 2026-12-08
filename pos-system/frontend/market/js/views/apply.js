@@ -2,16 +2,16 @@
 // Opening a shop. A person reads every application before the shop appears on the board,
 // which is all the "Approved by KuikAR" pill on a shop page claims: that a human saw it.
 
-import { applyAsVendor } from '../api.js?v=68';
-import { go } from '../nav.js?v=68';
-import { esc, NIGERIAN_STATES } from '../format.js?v=68';
-import { icon } from '../icons.js?v=68';
+import { applyAsVendor } from '../api.js?v=69';
+import { go } from '../nav.js?v=69';
+import { esc, NIGERIAN_STATES } from '../format.js?v=69';
+import { icon } from '../icons.js?v=69';
 
 export async function renderApply(page) {
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
-                <h1>Rent space on the marketplace</h1>
+                <h1>Rent space on the market</h1>
                 <p class="muted">Space is free while KuikAR is filling the board. You keep your own prices and your
                     own customers; a person reads every application before a shop goes live.</p>
             </div>
@@ -97,7 +97,7 @@ export async function renderApply(page) {
                     </div>
                     <div class="card">
                         <h3>${icon('banknote', { class: 'mk-ico-sm' })}What we do not do yet</h3>
-                        <p class="small muted">Money never passes through the marketplace today: no checkout, no fees,
+                        <p class="small muted">Money never passes through the market today: no checkout, no fees,
                             no delivery. Agree prices and collection with the buyer directly. When selling for vendors
                             and delivering is ready, we will tell you here.</p>
                     </div>

@@ -5,28 +5,28 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=68';
-import { currentAccount, loadSaved, signOutAccount } from './account.js?v=68';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=68';
-import { esc, initials } from './format.js?v=68';
-import { icon } from './icons.js?v=68';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=68';
-import { renderHome } from './views/home.js?v=68';
-import { renderResults } from './views/results.js?v=68';
-import { renderListing } from './views/listing.js?v=68';
-import { renderShop } from './views/shop.js?v=68';
-import { renderApply } from './views/apply.js?v=68';
-import { renderSignIn } from './views/sign-in.js?v=68';
-import { renderJoin } from './views/join.js?v=68';
-import { renderAccount } from './views/account.js?v=68';
-import { renderDashboard } from './views/dashboard.js?v=68';
-import { renderEnquiries } from './views/enquiries.js?v=68';
-import { renderShopDetails } from './views/shop-details.js?v=68';
-import { renderListingForm } from './views/listing-form.js?v=68';
-import { renderSupport } from './views/support.js?v=68';
-import { renderShortlist } from './views/shortlist.js?v=68';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=68';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=68';
+import { currentVendor } from './session.js?v=69';
+import { currentAccount, loadSaved, signOutAccount } from './account.js?v=69';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=69';
+import { esc, initials } from './format.js?v=69';
+import { icon } from './icons.js?v=69';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=69';
+import { renderHome } from './views/home.js?v=69';
+import { renderResults } from './views/results.js?v=69';
+import { renderListing } from './views/listing.js?v=69';
+import { renderShop } from './views/shop.js?v=69';
+import { renderApply } from './views/apply.js?v=69';
+import { renderSignIn } from './views/sign-in.js?v=69';
+import { renderJoin } from './views/join.js?v=69';
+import { renderAccount } from './views/account.js?v=69';
+import { renderDashboard } from './views/dashboard.js?v=69';
+import { renderEnquiries } from './views/enquiries.js?v=69';
+import { renderShopDetails } from './views/shop-details.js?v=69';
+import { renderListingForm } from './views/listing-form.js?v=69';
+import { renderSupport } from './views/support.js?v=69';
+import { renderShortlist } from './views/shortlist.js?v=69';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=69';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=69';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -353,7 +353,7 @@ function header(vendor, account) {
     const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
                 aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
                 aria-controls="market-find"
-                aria-label="Search the marketplace">${icon('search')}<span class="btn-label">Search</span></button>`;
+                aria-label="Search the market">${icon('search')}<span class="btn-label">Search</span></button>`;
 
     // The same door the round tab is on the desktop, wearing the same bookmark. Only one of the two is
     // ever painted: the tab would sit behind the bottom bar on a phone, and a wordless glyph would be a
@@ -385,8 +385,8 @@ function header(vendor, account) {
     return `
         <header class="topbar">
             <div class="head-row">
-                <a class="brand" href="/" aria-label="KuikAR Marketplace">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=68" width="30" height="30" alt=""><span>KuikAR</span>
+                <a class="brand" href="/" aria-label="KuikAR Market">
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=69" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -465,12 +465,12 @@ function statusGate(vendor) {
         suspended: 'This shop is on hold. Buyers can no longer see its listings. Contact support to ask what is needed to reopen it.'
     };
     return noticePage(`Welcome back, ${vendor.shop_name}`, (bodies[vendor.status] || bodies.pending) + note,
-        '<a class="btn btn-primary" href="/">Back to the marketplace</a>');
+        '<a class="btn btn-primary" href="/">Back to the market</a>');
 }
 
 function notFound() {
     return noticePage('Nothing at this address',
-        'The page you asked for is not part of the marketplace. Use the search box at the top to find a listing, or start from the front page.',
+        'The page you asked for is not part of the market. Use the search box at the top to find a listing, or start from the front page.',
         '<a class="btn btn-primary" href="/">Front page</a>');
 }
 
