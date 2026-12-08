@@ -137,13 +137,16 @@ export default {
                the apex shows the landing page. /js/config/backend.js is allowed through on
                its own — the contact form needs the backend hostname and must not repeat it,
                while opening the whole /js tree would hand the apex the app bundle and turn a
-               mistyped path into a script instead of the page a visitor expected. */
+               mistyped path into a script instead of the page a visitor expected. The
+               account page imports the market's shared formatter, so that one module is
+               let through too — without it the page dies on a text/html MIME error. */
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/landing/')
                 || url.pathname.startsWith('/legal/')
                 || url.pathname.startsWith('/account/')
                 || url.pathname === '/js/config/backend.js'
-                || url.pathname === '/js/config/supabaseClient.js';
+                || url.pathname === '/js/config/supabaseClient.js'
+                || url.pathname === '/market/js/format.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(LANDING_PAGE, url), request));
         }
