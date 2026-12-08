@@ -10,9 +10,9 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=76';
-import { BACKEND_URL } from '/js/config/backend.js?v=76';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=76';
+import { supabase } from '/js/config/supabaseClient.js?v=77';
+import { BACKEND_URL } from '/js/config/backend.js?v=77';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=77';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');

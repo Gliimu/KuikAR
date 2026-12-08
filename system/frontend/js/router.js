@@ -1,29 +1,29 @@
 // router.js
-import { renderLogin } from './views/login.js?v=76';
-import { renderDashboard } from './views/dashboard.js?v=76';
-import { renderPos } from './views/pos.js?v=76';
-import { renderInventory } from './views/inventory.js?v=76';
-import { renderTeam } from './views/team.js?v=76';
-import { renderSettings } from './views/settings.js?v=76';
-import { renderPayments } from './views/payments.js?v=76';
-import { renderInfoPage } from './views/pages.js?v=76';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=76';
-import { renderSignup } from './views/signup.js?v=76';
-import { renderAdmin } from './views/admin.js?v=76';
-import { renderProfile } from './views/profile.js?v=76';
-import { renderPort } from './views/port.js?v=76';
-import { renderDeviceLogin } from './views/device.js?v=76';
-import { renderSetPassword } from './views/set-password.js?v=76';
-import { renderThanks } from './views/thanks.js?v=76';
-import { BACK_KEY } from './views/thanks.js?v=76';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=76';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=76';
-import { loadSignInProfile } from './utils/profile.js?v=76';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=76';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=76';
-import { supabase } from './config/supabaseClient.js?v=76';
-import { showModal } from './utils/modal.js?v=76';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=76';
+import { renderLogin } from './views/login.js?v=77';
+import { renderDashboard } from './views/dashboard.js?v=77';
+import { renderPos } from './views/pos.js?v=77';
+import { renderInventory } from './views/inventory.js?v=77';
+import { renderTeam } from './views/team.js?v=77';
+import { renderSettings } from './views/settings.js?v=77';
+import { renderPayments } from './views/payments.js?v=77';
+import { renderInfoPage } from './views/pages.js?v=77';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=77';
+import { renderSignup } from './views/signup.js?v=77';
+import { renderAdmin } from './views/admin.js?v=77';
+import { renderProfile } from './views/profile.js?v=77';
+import { renderPort } from './views/port.js?v=77';
+import { renderDeviceLogin } from './views/device.js?v=77';
+import { renderSetPassword } from './views/set-password.js?v=77';
+import { renderThanks } from './views/thanks.js?v=77';
+import { BACK_KEY } from './views/thanks.js?v=77';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=77';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=77';
+import { loadSignInProfile } from './utils/profile.js?v=77';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=77';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=77';
+import { supabase } from './config/supabaseClient.js?v=77';
+import { showModal } from './utils/modal.js?v=77';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=77';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -207,8 +207,13 @@ async function router() {
     // Paystack cannot know which page a manager left from, so #thanks keeps a
     // trail: every real page is remembered here, and the card there sends the
     // payer back to it. Doors that would bounce them onward are not recorded.
+    // The success card lives on kuikar.com, another origin, so the same page is
+    // also left in a cookie on the shared domain — sessionStorage cannot cross.
     if (!['#thanks', '#set-password', '#login', '/', '#signup', '#device'].includes(path)) {
         try { sessionStorage.setItem(BACK_KEY, rawHash); } catch { /* storage unavailable */ }
+        const host = window.location.hostname;
+        const domain = host === 'kuikar.com' || host.endsWith('.kuikar.com') ? '; domain=kuikar.com' : '';
+        document.cookie = `kuikar_last_page=${encodeURIComponent(rawHash)}; path=/; max-age=21600; samesite=lax${domain}`;
     }
     // Written once, read everywhere: the rules live at kuikar.com, so this app never renders a
     // second copy that could disagree with the one a customer is bound by.

@@ -30,7 +30,11 @@ const LANDING_DOCS = {
     // document rather than the brochure, like the three above, but its own
     // noindex page: a search result that says "Your KuikAR account" is a door
     // into a page that only ever shows one person their own list.
-    '/account': '/account/home'
+    '/account': '/account/home',
+    // Where Paystack returns a payer. It is the apex's own card rather than a path
+    // on the till so the address a payer keeps is kuikar.com's, and it carries the
+    // look itself because the till's stylesheet is not served here.
+    '/successful': '/success/home'
 };
 
 /* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
@@ -71,7 +75,7 @@ function robots(host) {
     // A vendor's own dashboard is not a page worth indexing; the board above it is.
     // Neither is a buyer's account page, which only ever shows one person their own list.
     if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
-    else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account');
+    else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
     else lines.push('Allow: /');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
     return text(`${lines.join('\n')}\n`);
@@ -145,6 +149,7 @@ export default {
                 || url.pathname.startsWith('/landing/')
                 || url.pathname.startsWith('/legal/')
                 || url.pathname.startsWith('/account/')
+                || url.pathname.startsWith('/success/')
                 || url.pathname.startsWith('/market/js/')
                 || url.pathname === '/js/config/backend.js'
                 || url.pathname === '/js/config/supabaseClient.js';

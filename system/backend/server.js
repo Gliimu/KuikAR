@@ -112,6 +112,19 @@ function resolveRateLimited(ip) {
   return attempts.length > 20;
 }
 
+// The success card is on kuikar.com, not on the till, so it has no session to
+// present and settles by reference alone. That makes each anonymous call one
+// Paystack lookup, so it is counted like the other doors.
+const verifyAttempts = new Map();
+
+function verifyRateLimited(ip) {
+  const now = Date.now();
+  const attempts = (verifyAttempts.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  attempts.push(now);
+  verifyAttempts.set(ip, attempts);
+  return attempts.length > 30;
+}
+
 // Every new member used to start with one shared word, which meant guessing it
 // once opened every business on the platform. Starter passwords are now
 // generated per account, shown to the manager once, and replaced by the member
@@ -358,6 +371,9 @@ function checkoutEmail(userEmail, org) {
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://kuikar.pages.dev';
+// Where Paystack hands the payer back. The card lives on the apex, not on the
+// till's origin, because it is the address a payer keeps; an env var overrides it.
+const SUCCESS_URL = process.env.SUCCESS_URL || 'https://kuikar.com/successful';
 
 app.get('/', (req, res) => {
   res.send('KuikAR Backend is running!');
@@ -683,7 +699,7 @@ app.post('/api/paystack/initialize', async (req, res) => {
       body: JSON.stringify({
         email: checkoutEmail(caller.user.email, org),
         amount: amount * 100, // Paystack expects amount in kobo
-        callback_url: `${FRONTEND_URL}/#thanks`,
+        callback_url: SUCCESS_URL,
         metadata: {
           user_id: userId,
           organization_id: organizationId,
@@ -719,9 +735,18 @@ app.post('/api/paystack/initialize', async (req, res) => {
 });
 
 // Verify Paystack Payment
+// A signed-in caller is still held to the old rule: their own bill, or their own
+// business's. A caller without a session is the success card on the apex (Paystack
+// returns the payer to kuikar.com, a different origin from the till, so the session
+// cannot follow); there the reference is the proof — Paystack is asked with this
+// server's secret, and the bill is only closed if the amount matches, exactly as
+// the webhook demands. recordBillPayment already treats a reference it has seen as
+// done, so a reload or a webhook arriving too changes nothing.
 app.get('/api/paystack/verify/:reference', async (req, res) => {
   const caller = await getCaller(req);
-  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!caller && verifyRateLimited(req.ip)) {
+    return res.status(429).json({ error: 'Too many checks. Try again in a few minutes.' });
+  }
 
   const { reference } = req.params;
 
@@ -757,9 +782,15 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
     if (!buyer?.organization_id) {
       return res.status(400).json({ error: 'No organization found for this user' });
     }
-    if (userId !== caller.user.id &&
-        !(isManager(caller.profile) && buyer.organization_id === caller.profile.organization_id)) {
-      return res.status(403).json({ error: 'Not allowed' });
+    if (caller) {
+      if (userId !== caller.user.id &&
+          !(isManager(caller.profile) && buyer.organization_id === caller.profile.organization_id)) {
+        return res.status(403).json({ error: 'Not allowed' });
+      }
+    } else if (metadata.amount && paystackData.data.amount !== Math.round(Number(metadata.amount) * 100)) {
+      // The no-session path credits the bill on the reference alone, so it must at
+      // least prove the charge is the one this bill asked for.
+      return res.status(400).json({ error: 'Amount does not match the bill' });
     }
 
     const coverageEnd = await recordBillPayment({

@@ -3,7 +3,7 @@
 // folder named for the shop rather than the file, so nobody can steer an upload
 // into another shop's path with a crafted filename.
 
-import { supabase } from '/js/config/supabaseClient.js?v=76';
+import { supabase } from '/js/config/supabaseClient.js?v=77';
 
 const BUCKET = 'item_images';
 
