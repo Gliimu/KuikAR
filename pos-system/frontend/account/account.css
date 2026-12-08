@@ -1,0 +1,243 @@
+/* account.css — kuikar.com/account.
+   The landing page's clay palette, tokens and buttons (landing.css) do the
+   colouring; this file only lays out the account card, the tool rows and the
+   business list. Nothing here invents a new colour. */
+
+.account-main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 24px 88px;
+}
+
+.hub-root { position: relative; z-index: 1; }
+
+.acc-loading {
+    margin: 48px 0;
+    color: var(--ink-soft);
+    font-weight: 700;
+}
+
+.acc-intro h1 {
+    margin: 6px 0 10px;
+    font-size: clamp(38px, 7vw, 62px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+}
+
+.acc-intro .lede { max-width: 640px; margin: 0; }
+
+.acc-card {
+    margin-top: 22px;
+    padding: 26px;
+    border-radius: 28px;
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.acc-auth { max-width: 540px; margin-top: 26px; }
+
+.acc-h2 { margin: 0 0 6px; font-size: 24px; font-weight: 900; letter-spacing: -0.02em; }
+
+/* ---------- Tabs ---------- */
+
+.acc-tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin-bottom: 22px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(176, 142, 110, 0.16);
+    box-shadow: inset 2px 2px 4px rgba(176, 142, 110, 0.26);
+}
+
+.acc-tab {
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.acc-tab[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 4px 4px 10px rgba(176, 142, 110, 0.3), -3px -3px 8px rgba(255, 255, 255, 0.95);
+}
+
+.acc-tab:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+/* ---------- Forms ---------- */
+
+.acc-form { display: grid; gap: 16px; }
+.acc-form[hidden] { display: none; }
+
+.acc-field {
+    display: grid;
+    gap: 6px;
+    font-size: 14.5px;
+    font-weight: 800;
+}
+
+.acc-field input {
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 16px;
+    background: #fbf0e3;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    box-shadow: inset 3px 3px 7px rgba(176, 142, 110, 0.28), inset -3px -3px 7px rgba(255, 255, 255, 0.95);
+}
+
+.acc-field input::placeholder { color: #9a8a7c; }
+.acc-field input:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
+
+.acc-hint,
+.acc-fine {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.acc-fine strong { color: var(--ink); }
+
+.acc-notice,
+.acc-error {
+    margin: 18px 0 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.acc-notice { background: #e2f2ec; color: #0b4a41; }
+.acc-error { background: #fdeae1; color: #8a2f12; }
+.acc-auth .acc-error { margin-top: 18px; }
+
+/* Not for eyes, not for keyboards: a script that fills every field fails here. */
+.honeypot {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* ---------- Signed in ---------- */
+
+.acc-signed-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.acc-handle {
+    margin: 4px 0 0;
+    color: var(--ink-soft);
+    font-size: 16px;
+    font-weight: 800;
+    word-break: break-word;
+}
+
+.acc-section { margin-top: 40px; }
+
+.acc-section h2 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+}
+
+.acc-section > p {
+    margin: 0 0 16px;
+    max-width: 620px;
+    color: var(--ink-soft);
+    font-weight: 600;
+}
+
+.tool-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.tool-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.tool-card h3 { margin: 0; font-size: 20px; font-weight: 900; }
+.tool-card p { margin: 0 0 8px; color: var(--ink-soft); font-size: 15px; }
+.tool-card .clay-btn { align-self: flex-start; }
+
+.biz-list { display: grid; gap: 16px; }
+
+.biz-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 22px;
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.biz-copy { min-width: 0; }
+.biz-card h3 { margin: 0 0 4px; font-size: 21px; font-weight: 900; letter-spacing: -0.01em; }
+
+.biz-meta {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.biz-login {
+    margin: 8px 0 0;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+.acc-empty {
+    margin: 0;
+    padding: 18px 22px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--ink-soft);
+    font-weight: 600;
+}
+
+.acc-details summary {
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 900;
+    list-style-position: inside;
+}
+
+.acc-details[open] summary { margin-bottom: 16px; }
+
+@media (max-width: 700px) {
+    .account-main { padding: 8px 18px 72px; }
+    .acc-card { padding: 20px; border-radius: 24px; }
+    .tool-grid { grid-template-columns: 1fr; }
+    .biz-card { flex-direction: column; align-items: flex-start; }
+    .acc-signed-head h1 { font-size: clamp(34px, 10vw, 46px); }
+}

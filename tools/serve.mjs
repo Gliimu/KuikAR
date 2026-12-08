@@ -16,12 +16,14 @@ const SHELLS = {
     '--landing': '/landing/home.html',
     '--apex': '/landing/home.html'
 };
-/* kuikar.com owns three extensionless documents of its own. Without this map the preview answers
-   the landing page for /terms, so a link check passes for the wrong reason. */
+/* kuikar.com owns three extensionless documents of its own, plus the account
+   page. Without this map the preview answers the landing page for /terms or
+   /account, so a link check passes for the wrong reason. */
 const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
-    '/contact': '/legal/contact.html'
+    '/contact': '/legal/contact.html',
+    '/account': '/account/home.html'
 };
 const MODE = args.find((arg) => arg in SHELLS) || '';
 const shell = SHELLS[MODE] || '/index.html';

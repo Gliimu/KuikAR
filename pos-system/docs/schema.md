@@ -319,6 +319,44 @@ Routing, or Resend/Brevo on their free tiers) and that is a separate pass.
 (`<slug>.<user>@shop.kuikar.com`). Both go through the same Supabase session, so a browser is one
 identity at a time; the device's own shortlist stays underneath and returns on sign-out.
 
+### The account page and the businesses it owns
+
+`kuikar.com/account` is the account's home (added 2026-12-08). It signs a person in once and
+lists what that one identity opens: the market as a buyer, and every business they started. The
+Worker answers `/account` with `account/home` and passes `/account/`, `/js/config/backend.js` and
+`/js/config/supabaseClient.js` through; the page itself is `noindex` and the apex robots file
+disallows it.
+
+A business is deliberately **not** the personal account. It is its own `auth.users` row with its
+own password, handle `<slug>.<username>@kuikar.com`, recorded in `kuikar_businesses`
+(`owner_account_id` → `kuikar_accounts`, unique `auth_user_id`, unique `slug`) and linked to its
+POS `organizations` row by `organizations.business_id` (migration `024_kuikar_businesses.sql`).
+The reason is that a business carries staff and must survive a personal password change; what
+ownership adds is the right to open it without being asked for that password again.
+
+Three backend endpoints, all requiring the personal account's Supabase access token as a bearer:
+
+- `GET /api/account/overview` — the account and its businesses, each with the POS code/plan if
+  one is linked.
+- `POST /api/account/business` — starts a business: one auth user, one `kuikar_businesses` row,
+  one organization (trial, default features, seeded options), the manager profile and the trial
+  subscription. Five per account, ten an hour per address. The slug is reserved across
+  `kuikar_businesses` and `organizations`, and a typed word list (`kuikar`, `admin`, `shop`, …)
+  is refused so no business handle looks like an address of ours.
+- `POST /api/account/open` — `{tool: 'market'}` signs the person's own account in at
+  shop.kuikar.com; `{tool: 'pos', business_id}` signs in a business only if this account owns it.
+  Both mint a Supabase magic-link `hashed_token`, returned in the URL fragment
+  (`#sso=…`) so it never reaches a server. POS (`js/sso.js`, evaluated before the router) and the
+  market (`market/js/main.js`) exchange it with `verifyOtp`, clear the address and carry on; an
+  expired token falls back to that product's sign-in page.
+
+`POST /api/resolve-org` now answers `domain: '@kuikar.com'` and `prefix: <slug>` for an
+organization with a `business_id`, so the terminal's own sign-in accepts the business name, the
+owner's username and the business password. Organizations created at the terminal itself keep
+`business_id` null and their existing namespaces, unchanged. A business created from the hub has
+no `marketplace_vendors` or `job_employers` row yet; those links arrive in the pass that starts
+using them, so nothing is half-wired.
+
 ## Tenant isolation
 
 Every business table above carries `organization_id`. Row Level Security policies restrict all
@@ -435,6 +473,12 @@ sidebar is refused by the router and refused again by the database.
     **Applied and verified 2026-12-07**: both tables exist, `current_kuikar_account_id()` returns null for a
     signed-out caller, and an anonymous insert into either one is refused with `42501` — so the row-level
     security is enforced, not merely declared, and the buyer doors on `shop.kuikar.com` open.
+25. `migrations/024_kuikar_businesses.sql` — `kuikar_businesses` (owner account, unique business auth
+    user, unique slug) and a nullable `organizations.business_id` with a unique index. It adds one table
+    and one column and backfills nothing, so every existing business keeps signing in exactly as before
+    (its `business_id` is null). Until it runs, `kuikar.com/account` still signs a person in and the
+    market door still works, but the business list answers *"Could not read your account"* and starting
+    a business fails — no other product is affected.
 
 ## Known gaps
 

@@ -968,10 +968,16 @@ app.post('/api/resolve-org', async (req, res) => {
 
     if (!org) return res.status(404).json({ error: 'No business found with that name or code' });
 
+    // A business started from kuikar.com/account has one login for every tool:
+    // <business>.<their username>@kuikar.com. Saying so here means the terminal's
+    // sign-in keeps working without a second namespace to remember. Organizations
+    // that signed up at the terminal itself answer exactly as before.
     res.json({
       slug: org.slug,
       code: org.code || null,
-      namespace: org.slug === DEFAULT_ORG_SLUG ? null : org.slug
+      namespace: org.business_id ? null : (org.slug === DEFAULT_ORG_SLUG ? null : org.slug),
+      domain: org.business_id ? '@kuikar.com' : null,
+      prefix: org.business_id ? org.slug : null
     });
   } catch (error) {
     console.error('Resolve org error:', error);
@@ -2569,6 +2575,289 @@ app.post('/api/account/join', async (req, res) => {
       return res.status(400).json({ error: 'That username is already taken. Try another, or sign in.' });
     }
     res.status(500).json({ error: 'That account could not be opened. Try again.' });
+  }
+});
+
+// =========================================
+// THE KUIKAR ACCOUNT (kuikar.com/account)
+// =========================================
+// One page signs a person in once, then opens what that person owns: the market
+// as a buyer, and every business they started, without asking for the
+// business's password again. Ownership is the kuikar_accounts row; a business
+// is its own auth user so it can outlive a personal password change and carry
+// staff of its own. The browser proves who it is with the Supabase access
+// token, which these endpoints check before trusting any id in the body.
+
+async function accountFromRequest(req) {
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) return null;
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !user) return null;
+  const { data: account } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id, user_id, username, display_name, recovery_contact, created_at')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  return account || null;
+}
+
+async function accountOverview(account) {
+  const { data: businesses, error } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('id, name, slug, created_at')
+    .eq('owner_account_id', account.id)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+
+  let orgs = [];
+  const ids = (businesses || []).map(b => b.id);
+  if (ids.length) {
+    const { data, error: orgError } = await supabaseAdmin
+      .from('organizations')
+      .select('id, business_id, code, plan, status, enabled_features')
+      .in('business_id', ids);
+    if (orgError) throw orgError;
+    orgs = data || [];
+  }
+
+  return {
+    account,
+    businesses: (businesses || []).map(b => {
+      const org = orgs.find(o => o.business_id === b.id);
+      return {
+        id: b.id,
+        name: b.name,
+        slug: b.slug,
+        created_at: b.created_at,
+        // Shown on the page so a manager can also sign in at the terminal
+        // directly if they want to.
+        login: `${b.slug}.${account.username}@kuikar.com`,
+        pos: org ? { code: org.code, plan: org.plan, status: org.status, features: org.enabled_features } : null
+      };
+    })
+  };
+}
+
+app.get('/api/account/overview', async (req, res) => {
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+  try {
+    res.json(await accountOverview(account));
+  } catch (error) {
+    console.error('Account overview error:', error);
+    res.status(500).json({ error: 'Could not read your account' });
+  }
+});
+
+const accountBusinessAttempts = new Map();
+const MAX_BUSINESSES = 5;
+
+// Slugs that would make a confusing login handle, or collide with an address
+// people expect us to own.
+const RESERVED_BUSINESS_SLUGS = new Set([
+  'kuikar', 'admin', 'www', 'pos', 'shop', 'jobs', 'account', 'support',
+  'mail', 'smtp', 'system', 'pay', 'ads', 'ship', 'team', 'blog', 'earn'
+]);
+
+async function businessSlugFree(slug) {
+  const [{ data: business }, { data: org }] = await Promise.all([
+    supabaseAdmin.from('kuikar_businesses').select('id').eq('slug', slug).maybeSingle(),
+    supabaseAdmin.from('organizations').select('id').eq('slug', slug).maybeSingle()
+  ]);
+  return !business && !org;
+}
+
+// Starting a business from the account page: one auth user for the business
+// (its own password), one kuikar_businesses row recording who owns it, and the
+// POS organization that identity runs. The same person can own up to five.
+app.post('/api/account/business', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountBusinessAttempts, ip, 60 * 60 * 1000, 10)) {
+    return res.status(429).json({ error: 'Several businesses have just been started from here. Try again later.' });
+  }
+
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+
+  const name = String(req.body?.name || '').trim();
+  const password = String(req.body?.password || '');
+
+  if (name.length < 2 || name.length > 60) {
+    return res.status(400).json({ error: 'A business name is 2 to 60 characters' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'The business password must be at least 8 characters' });
+  }
+
+  try {
+    const { count } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_account_id', account.id);
+    if ((count || 0) >= MAX_BUSINESSES) {
+      return res.status(400).json({ error: `A KuikAR account can own ${MAX_BUSINESSES} businesses for now.` });
+    }
+
+    const baseSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'business';
+    let slug = '';
+    for (let suffix = 1; suffix <= 100; suffix += 1) {
+      const candidate = suffix === 1 ? baseSlug : `${baseSlug}-${suffix}`;
+      if (!RESERVED_BUSINESS_SLUGS.has(candidate) && await businessSlugFree(candidate)) {
+        slug = candidate;
+        break;
+      }
+    }
+    if (!slug) return res.status(400).json({ error: 'Could not find a free business name. Try a different one.' });
+    if (slug.length + 1 + account.username.length > 64) {
+      return res.status(400).json({ error: 'That business name is too long for a login. Choose a shorter one.' });
+    }
+
+    let authUserId = null;
+    let businessId = null;
+    let orgId = null;
+
+    const { data: created, error: userError } = await supabaseAdmin.auth.admin.createUser({
+      email: `${slug}.${account.username}@kuikar.com`,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: account.display_name || account.username,
+        role: 'manager',
+        category: 'all',
+        kuikar_business: slug
+      }
+    });
+    if (userError) throw userError;
+    authUserId = created.user.id;
+
+    const { data: business, error: businessError } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .insert({ owner_account_id: account.id, auth_user_id: authUserId, name, slug })
+      .select()
+      .single();
+    if (businessError) throw businessError;
+    businessId = business.id;
+
+    const { data: org, error: orgError } = await supabaseAdmin
+      .from('organizations')
+      .insert({
+        name,
+        slug,
+        code: await generateOrgCode(),
+        plan: 'trial',
+        status: 'active',
+        enabled_features: sanitizeFeatures(null),
+        business_id: businessId
+      })
+      .select()
+      .single();
+    if (orgError) throw orgError;
+    orgId = org.id;
+    await seedOrgOptions(orgId);
+
+    const { error: profileError } = await supabaseAdmin.from('profiles').upsert({
+      id: authUserId,
+      full_name: account.display_name || account.username,
+      role: 'manager',
+      category: 'all',
+      organization_id: orgId
+    }, { onConflict: 'id' });
+    if (profileError) throw profileError;
+
+    const settings = await getPlatformSettings();
+    const trialEnd = new Date();
+    trialEnd.setDate(trialEnd.getDate() + (settings.trial_days || 3));
+    const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
+      user_id: authUserId,
+      organization_id: orgId,
+      plan: 'trial',
+      status: 'trial',
+      trial_start_date: new Date().toISOString(),
+      trial_end_date: trialEnd.toISOString()
+    });
+    if (subError) throw subError;
+
+    res.status(200).json({
+      business: {
+        id: businessId,
+        name,
+        slug,
+        login: `${slug}.${account.username}@kuikar.com`,
+        pos: { code: org.code }
+      }
+    });
+  } catch (error) {
+    // Put the world back as it was: no organization without its owner, no auth
+    // user without a business, no half-business in the list.
+    try {
+      if (orgId) {
+        await supabaseAdmin.from('subscriptions').delete().eq('organization_id', orgId);
+        await supabaseAdmin.from('profiles').delete().eq('id', authUserId);
+        await supabaseAdmin.from('organizations').delete().eq('id', orgId);
+      }
+    } catch { /* best effort */ }
+    try { if (businessId) await supabaseAdmin.from('kuikar_businesses').delete().eq('id', businessId); } catch { /* best effort */ }
+    try { if (authUserId) await supabaseAdmin.auth.admin.deleteUser(authUserId); } catch { /* best effort */ }
+
+    console.error('Account business error:', error);
+    const taken = /already registered|already exists|duplicate/i.test(error.message || '');
+    res.status(400).json({
+      error: taken ? 'That login is already in use. Start the business under a slightly different name.' : 'Could not start the business'
+    });
+  }
+});
+
+const accountOpenAttempts = new Map();
+const TOOL_HOSTS = {
+  market: 'https://shop.kuikar.com/',
+  pos: 'https://pos.kuikar.com/'
+};
+
+// The account page does not ask for a password it already earned. For the
+// market it signs the person's own account in; for a business it signs in the
+// business that account owns. A one-time token is handed over in the address
+// fragment, which never reaches a server, and the product exchanges it for its
+// own session. Nothing is minted for a business the caller does not own.
+app.post('/api/account/open', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountOpenAttempts, ip, 10 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of sign-ins. Try again in a few minutes.' });
+  }
+
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+
+  const tool = String(req.body?.tool || '');
+  if (!TOOL_HOSTS[tool]) return res.status(400).json({ error: 'Unknown tool' });
+
+  try {
+    let targetUserId = account.user_id;
+    if (tool === 'pos') {
+      if (!isUuid(req.body?.business_id)) return res.status(400).json({ error: 'Choose a business' });
+      const { data: business } = await supabaseAdmin
+        .from('kuikar_businesses')
+        .select('id, auth_user_id')
+        .eq('id', req.body.business_id)
+        .eq('owner_account_id', account.id)
+        .maybeSingle();
+      if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+      targetUserId = business.auth_user_id;
+    }
+
+    const { data: target, error: targetError } = await supabaseAdmin.auth.admin.getUserById(targetUserId);
+    if (targetError || !target?.user?.email) throw targetError || new Error('No login for that tool');
+
+    const { data: link, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: 'magiclink',
+      email: target.user.email
+    });
+    if (linkError || !link?.properties?.hashed_token) throw linkError || new Error('No token');
+
+    res.json({ url: `${TOOL_HOSTS[tool]}#sso=${link.properties.hashed_token}` });
+  } catch (error) {
+    console.error('Account open error:', error);
+    res.status(500).json({ error: 'Could not open that tool. Try again.' });
   }
 });
 

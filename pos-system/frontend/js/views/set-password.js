@@ -1,10 +1,10 @@
 // set-password.js
-import { state } from '../state.js?v=69';
-import { supabase } from '../config/supabaseClient.js?v=69';
-import { BACKEND_URL } from '../config/backend.js?v=69';
-import { showModal } from '../utils/modal.js?v=69';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=69';
-import { isAdminHost } from '../utils/env.js?v=69';
+import { state } from '../state.js?v=70';
+import { supabase } from '../config/supabaseClient.js?v=70';
+import { BACKEND_URL } from '../config/backend.js?v=70';
+import { showModal } from '../utils/modal.js?v=70';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=70';
+import { isAdminHost } from '../utils/env.js?v=70';
 
 // Shown instead of the app to anyone whose password a manager set for them, so
 // the handed-out value stops working as soon as the person uses it.

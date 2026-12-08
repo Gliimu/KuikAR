@@ -1,0 +1,385 @@
+// account.js — the KuikAR account page at kuikar.com/account.
+//
+// One personal account, opened once, that lists what the person can open: the
+// market as a buyer, and every business they started. The business is a
+// separate login (its own password) so it can carry staff and outlive a
+// personal password change; ownership is what lets this page open it without
+// asking for that password again.
+//
+// Every call to the backend carries the Supabase access token. The backend
+// decides from that token what the person owns — nothing here is trusted with
+// an id it could swap.
+
+import { supabase } from '/js/config/supabaseClient.js?v=70';
+import { BACKEND_URL } from '/js/config/backend.js?v=70';
+
+const ACCOUNT_DOMAIN = '@kuikar.com';
+const hub = document.getElementById('hub');
+
+let overview = null;
+let notice = '';
+let tab = window.location.hash === '#create' ? 'create' : 'signin';
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[ch]));
+
+function setBusy(button, busy, workingLabel) {
+    if (!button) return;
+    if (busy) {
+        button.dataset.label = button.textContent;
+        button.disabled = true;
+        button.textContent = workingLabel || 'Working…';
+    } else {
+        button.disabled = false;
+        button.textContent = button.dataset.label || button.textContent;
+    }
+}
+
+function showError(form, message) {
+    const box = form.closest('.acc-card')?.querySelector('.acc-error')
+        || form.parentElement?.querySelector('.acc-error');
+    if (!box) return;
+    box.textContent = message;
+    box.hidden = false;
+}
+
+async function sessionToken() {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session?.access_token || '';
+}
+
+// Reads the signed-in person's world. A 401 means the session's login is not a
+// personal account (a business handle typed into the sign-in form, say), so the
+// browser is signed out rather than left in a state the page cannot explain.
+async function readOverview() {
+    const token = await sessionToken();
+    if (!token) return null;
+    const response = await fetch(`${BACKEND_URL}/api/account/overview`, {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    if (response.status === 401) {
+        await supabase.auth.signOut();
+        return null;
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Could not read your account');
+    return body;
+}
+
+async function hubCall(path, payload) {
+    const token = await sessionToken();
+    if (!token) throw new Error('Sign in first');
+    const response = await fetch(`${BACKEND_URL}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload)
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Something went wrong');
+    return body;
+}
+
+async function signInPersonal(username, password) {
+    const { error } = await supabase.auth.signInWithPassword({
+        email: `${username}${ACCOUNT_DOMAIN}`,
+        password
+    });
+    if (error) throw new Error('That username or password is not right');
+    const next = await readOverview();
+    if (!next) {
+        await supabase.auth.signOut();
+        throw new Error('That login is not a personal KuIKAR account. Sign in with the username alone, not a business handle.');
+    }
+    return next;
+}
+
+/* ---------- Drawing ---------- */
+
+function paint() {
+    if (!overview) return paintSignedOut();
+    return paintSignedIn();
+}
+
+function paintSignedOut(message) {
+    document.title = 'Sign in — KuikAR account';
+    hub.innerHTML = `
+        <header class="acc-intro">
+            <p class="eyebrow">KuikAR account</p>
+            <h1>One account, every tool.</h1>
+            <p class="lede">Sign in once here, then open the market or any business you run. It is the same account the market already uses.</p>
+        </header>
+
+        <div class="acc-card acc-auth">
+            <div class="acc-tabs" role="tablist" aria-label="Account">
+                <button type="button" class="acc-tab" role="tab" data-tab="signin" aria-selected="${tab === 'signin'}">Sign in</button>
+                <button type="button" class="acc-tab" role="tab" data-tab="create" aria-selected="${tab === 'create'}">Create account</button>
+            </div>
+
+            <form id="acc-signin" class="acc-form" ${tab === 'create' ? 'hidden' : ''}>
+                <label class="acc-field">Username
+                    <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="the name before @kuikar.com" required>
+                    <span class="acc-hint">Your handle is this username followed by @kuikar.com.</span>
+                </label>
+                <label class="acc-field">Password
+                    <input name="password" type="password" autocomplete="current-password" required>
+                </label>
+                <button class="clay-btn clay-btn-primary" type="submit">Sign in</button>
+            </form>
+
+            <form id="acc-create" class="acc-form" ${tab === 'signin' ? 'hidden' : ''}>
+                <label class="acc-field">Username
+                    <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[a-z0-9][a-z0-9._-]{2,29}" placeholder="e.g. bala" required>
+                    <span class="acc-hint">3–30 characters: letters, numbers, dots, dashes, underscores. It becomes your handle.</span>
+                </label>
+                <label class="acc-field">Display name (optional)
+                    <input name="display_name" maxlength="60" autocomplete="name">
+                </label>
+                <label class="acc-field">Password
+                    <input name="password" type="password" minlength="8" autocomplete="new-password" required>
+                    <span class="acc-hint">At least 8 characters.</span>
+                </label>
+                <label class="acc-field">Recovery email or phone (optional)
+                    <input name="recovery_contact" maxlength="160" placeholder="Only used to help you get back in">
+                    <span class="acc-hint">Not checked by us yet. Without one, a forgotten password has no way back.</span>
+                </label>
+                <div class="honeypot" aria-hidden="true">
+                    <label>Company website<input name="company_website" tabindex="-1" autocomplete="off"></label>
+                </div>
+                <button class="clay-btn clay-btn-primary" type="submit">Create my account</button>
+                <p class="acc-fine">The account opens instantly — nobody reviews it. Your handle is a name, not a mailbox: nothing is ever sent to <strong>username@kuikar.com</strong>.</p>
+            </form>
+
+            ${message ? `<p class="acc-notice" role="status">${esc(message)}</p>` : ''}
+            <p class="acc-error" role="alert" hidden></p>
+        </div>`;
+
+    hub.querySelectorAll('[data-tab]').forEach((button) => {
+        button.addEventListener('click', () => {
+            tab = button.dataset.tab;
+            paintSignedOut();
+        });
+    });
+
+    const signInForm = document.getElementById('acc-signin');
+    signInForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = signInForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Signing in…');
+        const data = new FormData(signInForm);
+        const username = String(data.get('username') || '').toLowerCase().replace(/\s+/g, '');
+        try {
+            overview = await signInPersonal(username, String(data.get('password') || ''));
+            notice = '';
+            paint();
+        } catch (error) {
+            showError(signInForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    const createForm = document.getElementById('acc-create');
+    createForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = createForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Opening…');
+        const data = new FormData(createForm);
+        const username = String(data.get('username') || '').toLowerCase().replace(/\s+/g, '');
+        const password = String(data.get('password') || '');
+        try {
+            const response = await fetch(`${BACKEND_URL}/api/account/join`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username,
+                    password,
+                    display_name: String(data.get('display_name') || ''),
+                    recovery_contact: String(data.get('recovery_contact') || ''),
+                    company_website: String(data.get('company_website') || '')
+                })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'That account could not be opened');
+            overview = await signInPersonal(username, password);
+            notice = 'Your account is open. Start a business below, or open the market.';
+            paint();
+        } catch (error) {
+            showError(createForm, error.message);
+            setBusy(button, false);
+        }
+    });
+}
+
+function bizCard(business) {
+    const code = business.pos?.code;
+    return `
+        <article class="biz-card">
+            <div class="biz-copy">
+                <h3>${esc(business.name)}</h3>
+                <p class="biz-meta">${business.pos ? `Point of sale · business code ${esc(code)}` : 'Point of sale not set up'}</p>
+                <p class="biz-login">${esc(business.login)}</p>
+            </div>
+            ${business.pos ? `<button type="button" class="clay-btn clay-btn-sm" data-open-pos="${esc(business.id)}">Open point of sale</button>` : ''}
+        </article>`;
+}
+
+function paintSignedIn() {
+    const account = overview.account;
+    const name = account.display_name || account.username;
+    const businesses = overview.businesses || [];
+    document.title = `${name} — KuikAR account`;
+
+    hub.innerHTML = `
+        <header class="acc-signed-head acc-intro">
+            <div>
+                <p class="eyebrow">Signed in</p>
+                <h1>${esc(name)}</h1>
+                <p class="acc-handle">@${esc(account.username)}${account.recovery_contact ? '' : ' · no recovery contact yet'}</p>
+            </div>
+            <button type="button" class="clay-btn clay-btn-sm" id="acc-signout">Sign out</button>
+        </header>
+        ${notice ? `<p class="acc-notice" role="status">${esc(notice)}</p>` : ''}
+
+        <section class="acc-section">
+            <h2>Your account opens</h2>
+            <p>One sign-in here, then straight into the tool — no second password.</p>
+            <div class="tool-grid">
+                <article class="tool-card">
+                    <h3>Market</h3>
+                    <p>Buy, keep a shortlist and find it again on another phone.</p>
+                    <button type="button" class="clay-btn clay-btn-sm" data-open-tool="market">Open the market</button>
+                </article>
+                <article class="tool-card">
+                    <h3>Job board</h3>
+                    <p>Find work from companies a person has checked before they could post.</p>
+                    <a class="clay-btn clay-btn-sm" href="https://jobs.kuikar.com">Browse jobs</a>
+                </article>
+            </div>
+        </section>
+
+        <section class="acc-section">
+            <h2>Your businesses</h2>
+            <p>A business is its own login, so staff can join it and it keeps running if your personal password changes.</p>
+            <div class="biz-list">
+                ${businesses.length ? businesses.map(bizCard).join('') : '<p class="acc-empty">No business yet. Start one below.</p>'}
+            </div>
+        </section>
+
+        <section class="acc-card">
+            <h2 class="acc-h2">Start a business</h2>
+            <p class="acc-fine">It gets a business code, its own password and a Point of sale workspace. You stay its owner and can open it from here.</p>
+            <form id="acc-biz-form" class="acc-form">
+                <label class="acc-field">Business name
+                    <input name="name" maxlength="60" minlength="2" required placeholder="e.g. Bala Stores">
+                </label>
+                <label class="acc-field">Business password
+                    <input name="password" type="password" minlength="8" autocomplete="new-password" required>
+                    <span class="acc-hint">At the terminal, the business signs in with this name, your username <strong>@${esc(account.username)}</strong> and this password.</span>
+                </label>
+                <button class="clay-btn clay-btn-primary" type="submit">Start the business</button>
+            </form>
+            <p class="acc-error" role="alert" hidden></p>
+        </section>
+
+        <details class="acc-card acc-details">
+            <summary>Account details</summary>
+            <form id="acc-details-form" class="acc-form">
+                <label class="acc-field">Display name
+                    <input name="display_name" maxlength="60" value="${esc(account.display_name || '')}">
+                </label>
+                <label class="acc-field">Recovery email or phone
+                    <input name="recovery_contact" maxlength="160" value="${esc(account.recovery_contact || '')}">
+                    <span class="acc-hint">Not verified yet. Kept only so a locked-out account has a way back.</span>
+                </label>
+                <button class="clay-btn clay-btn-sm" type="submit">Save details</button>
+            </form>
+            <p class="acc-fine">Your handle is <strong>@${esc(account.username)}</strong> — a name, not a mailbox.</p>
+        </details>`;
+
+    document.getElementById('acc-signout')?.addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        overview = null;
+        notice = '';
+        tab = 'signin';
+        paint();
+    });
+
+    hub.querySelectorAll('[data-open-tool]').forEach((button) => {
+        button.addEventListener('click', () => openTool(button.dataset.openTool, null, button));
+    });
+    hub.querySelectorAll('[data-open-pos]').forEach((button) => {
+        button.addEventListener('click', () => openTool('pos', button.dataset.openPos, button));
+    });
+
+    const bizForm = document.getElementById('acc-biz-form');
+    bizForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = bizForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Starting…');
+        const data = new FormData(bizForm);
+        const name = String(data.get('name') || '').trim();
+        try {
+            const result = await hubCall('/api/account/business', {
+                name,
+                password: String(data.get('password') || '')
+            });
+            overview = await readOverview();
+            notice = `${result.business?.name || name} is ready. Its business code is ${result.business?.pos?.code || 'shown on its card'}.`;
+            paint();
+        } catch (error) {
+            showError(bizForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    const detailsForm = document.getElementById('acc-details-form');
+    detailsForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = detailsForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Saving…');
+        const data = new FormData(detailsForm);
+        const displayName = String(data.get('display_name') || '').trim().slice(0, 60);
+        const recovery = String(data.get('recovery_contact') || '').trim().slice(0, 160);
+        try {
+            const { error } = await supabase
+                .from('kuikar_accounts')
+                .update({ display_name: displayName || null, recovery_contact: recovery || null })
+                .eq('id', overview.account.id);
+            if (error) throw new Error('That could not be saved');
+            overview = await readOverview();
+            notice = 'Details saved.';
+            paint();
+        } catch (error) {
+            showError(detailsForm, error.message);
+            setBusy(button, false);
+        }
+    });
+}
+
+async function openTool(tool, businessId, button) {
+    setBusy(button, true, 'Opening…');
+    try {
+        const { url } = await hubCall('/api/account/open', {
+            tool,
+            business_id: businessId || undefined
+        });
+        window.location.assign(url);
+    } catch (error) {
+        setBusy(button, false);
+        notice = error.message;
+        paint();
+    }
+}
+
+/* ---------- Entering ---------- */
+
+(async () => {
+    try {
+        overview = await readOverview();
+    } catch (error) {
+        overview = null;
+        paintSignedOut(error.message);
+        return;
+    }
+    paint();
+})();

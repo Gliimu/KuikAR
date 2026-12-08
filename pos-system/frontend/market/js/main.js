@@ -5,28 +5,29 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=69';
-import { currentAccount, loadSaved, signOutAccount } from './account.js?v=69';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=69';
-import { esc, initials } from './format.js?v=69';
-import { icon } from './icons.js?v=69';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=69';
-import { renderHome } from './views/home.js?v=69';
-import { renderResults } from './views/results.js?v=69';
-import { renderListing } from './views/listing.js?v=69';
-import { renderShop } from './views/shop.js?v=69';
-import { renderApply } from './views/apply.js?v=69';
-import { renderSignIn } from './views/sign-in.js?v=69';
-import { renderJoin } from './views/join.js?v=69';
-import { renderAccount } from './views/account.js?v=69';
-import { renderDashboard } from './views/dashboard.js?v=69';
-import { renderEnquiries } from './views/enquiries.js?v=69';
-import { renderShopDetails } from './views/shop-details.js?v=69';
-import { renderListingForm } from './views/listing-form.js?v=69';
-import { renderSupport } from './views/support.js?v=69';
-import { renderShortlist } from './views/shortlist.js?v=69';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=69';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=69';
+import { currentVendor } from './session.js?v=70';
+import { currentAccount, loadSaved, signOutAccount } from './account.js?v=70';
+import { supabase } from '/js/config/supabaseClient.js?v=70';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=70';
+import { esc, initials } from './format.js?v=70';
+import { icon } from './icons.js?v=70';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=70';
+import { renderHome } from './views/home.js?v=70';
+import { renderResults } from './views/results.js?v=70';
+import { renderListing } from './views/listing.js?v=70';
+import { renderShop } from './views/shop.js?v=70';
+import { renderApply } from './views/apply.js?v=70';
+import { renderSignIn } from './views/sign-in.js?v=70';
+import { renderJoin } from './views/join.js?v=70';
+import { renderAccount } from './views/account.js?v=70';
+import { renderDashboard } from './views/dashboard.js?v=70';
+import { renderEnquiries } from './views/enquiries.js?v=70';
+import { renderShopDetails } from './views/shop-details.js?v=70';
+import { renderListingForm } from './views/listing-form.js?v=70';
+import { renderSupport } from './views/support.js?v=70';
+import { renderShortlist } from './views/shortlist.js?v=70';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=70';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=70';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -386,7 +387,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=69" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=70" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -929,5 +930,21 @@ function closeAll() {
 // rate is fetched as soon as the page exists — and a page that never set a second money never
 // makes the request.
 if (getCurrency() !== 'NGN') loadRates().then(ok => { if (ok) render(); });
+
+// A sign-in handed over from kuikar.com/account: the account page signs the
+// buyer's own KuIKAR account in here without a second password. The token sits
+// in the address fragment, so no server ever sees it; it is spent once, then
+// taken out of the address. An expired one lands on the sign-in page rather
+// than a board that looks signed out for no stated reason.
+const sso = /(?:^#|[#&])sso=([A-Za-z0-9._-]+)/.exec(window.location.hash);
+if (sso) {
+    history.replaceState({}, '', window.location.pathname + window.location.search);
+    try {
+        const { error } = await supabase.auth.verifyOtp({ token_hash: sso[1], type: 'magiclink' });
+        if (error) throw error;
+    } catch {
+        window.location.assign('/sign-in');
+    }
+}
 
 render();

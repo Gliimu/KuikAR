@@ -1,14 +1,21 @@
 // login.js
-import { setUser } from '../state.js?v=69';
-import { showModal } from '../utils/modal.js?v=69';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=69';
-import { supabase } from '../config/supabaseClient.js?v=69';
-import { isAdminHost } from '../utils/env.js?v=69';
-import { loadSignInProfile } from '../utils/profile.js?v=69';
+import { setUser } from '../state.js?v=70';
+import { showModal } from '../utils/modal.js?v=70';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=70';
+import { supabase } from '../config/supabaseClient.js?v=70';
+import { isAdminHost } from '../utils/env.js?v=70';
+import { loadSignInProfile } from '../utils/profile.js?v=70';
 
-import { BACKEND_URL } from '../config/backend.js?v=69';
+import { BACKEND_URL } from '../config/backend.js?v=70';
 
 export function renderLogin(container) {
+    // A sign-in handed over from kuikar.com/account leaves a note only when the
+    // one-time link had already expired, so the page never silently forgets it.
+    let ssoExpired = false;
+    try {
+        ssoExpired = sessionStorage.getItem('kuikar:ssoExpired') === '1';
+        if (ssoExpired) sessionStorage.removeItem('kuikar:ssoExpired');
+    } catch { /* private mode */ }
     // admin.<domain> is the owner's console: the business is already known, so
     // only the password really needs typing.
     const onConsole = isAdminHost();
@@ -41,12 +48,16 @@ export function renderLogin(container) {
                     ${onConsole
                         ? 'Everything here applies to every business running on KuikAR.'
                         : 'Report to manager if you forget your password or want to sign in for the first time.'}
-                    ${onConsole ? '' : '<div style="margin-top: 12px;">New business? <a href="#signup" style="color: var(--primary);">Create an account</a></div>'}
+                    ${onConsole ? '' : '<div style="margin-top: 12px;">New to KuikAR? <a href="https://kuikar.com/account#create" style="color: var(--primary);">Create a KuikAR account</a></div>'}
                     <div style="margin-top: 8px;">Need help? <a href="#" id="login-support" style="color: var(--primary);">Contact support</a></div>
                 </div>
             </div>
         </div>
     `;
+
+    if (ssoExpired) {
+        showModal('That sign-in link had expired. Open the tool again from kuikar.com/account, or sign in here with your business name.');
+    }
 
     document.getElementById('login-support').addEventListener('click', (e) => {
         e.preventDefault();
@@ -68,9 +79,12 @@ export function renderLogin(container) {
             });
             const result = await lookup.json();
             if (!lookup.ok) throw new Error(result.error || 'Business not found');
-            if (result.namespace) localPart = `${result.namespace}.${rawUsername}`;
-
-            const fakeEmail = `${localPart}@pos.kuikar.com`;
+            // A business started from kuikar.com/account has one login for every
+            // tool: <business>.<their username>@kuikar.com. Everything else keeps
+            // its own terminal namespace exactly as it always has.
+            if (result.prefix) localPart = `${result.prefix}.${rawUsername}`;
+            else if (result.namespace) localPart = `${result.namespace}.${rawUsername}`;
+            const fakeEmail = `${localPart}${result.domain || '@pos.kuikar.com'}`;
 
             const { data, error } = await supabase.auth.signInWithPassword({
                 email: fakeEmail,

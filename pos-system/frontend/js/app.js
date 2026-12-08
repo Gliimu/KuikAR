@@ -1,9 +1,13 @@
 // app.js
-import './router.js?v=69';
-import { clearUser } from './state.js?v=69';
-import { supabase } from './config/supabaseClient.js?v=69';
-import { applyBranding } from './utils/theme.js?v=69';
-import { promptInstall } from './utils/install.js?v=69';
+// sso.js must evaluate first:
+// a sign-in handed over from kuikar.com/account is exchanged for a session
+// before the router reads one.
+import './sso.js?v=70';
+import './router.js?v=70';
+import { clearUser } from './state.js?v=70';
+import { supabase } from './config/supabaseClient.js?v=70';
+import { applyBranding } from './utils/theme.js?v=70';
+import { promptInstall } from './utils/install.js?v=70';
 
 applyBranding(null);
 

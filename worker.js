@@ -25,7 +25,12 @@ const JOBS_PAGE = '/jobs/home';
 const LANDING_DOCS = {
     '/terms': '/legal/terms',
     '/privacy': '/legal/privacy',
-    '/contact': '/legal/contact'
+    '/contact': '/legal/contact',
+    // One sign-in for every tool, and the businesses the person owns. It is a
+    // document rather than the brochure, like the three above, but its own
+    // noindex page: a search result that says "Your KuikAR account" is a door
+    // into a page that only ever shows one person their own list.
+    '/account': '/account/home'
 };
 
 /* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
@@ -58,6 +63,7 @@ function robots(host) {
     // A vendor's own dashboard is not a page worth indexing; the board above it is.
     // Neither is a buyer's account page, which only ever shows one person their own list.
     if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
+    else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account');
     else lines.push('Allow: /');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
     return text(`${lines.join('\n')}\n`);
@@ -104,7 +110,9 @@ export default {
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/landing/')
                 || url.pathname.startsWith('/legal/')
-                || url.pathname === '/js/config/backend.js';
+                || url.pathname.startsWith('/account/')
+                || url.pathname === '/js/config/backend.js'
+                || url.pathname === '/js/config/supabaseClient.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(LANDING_PAGE, url), request));
         }
