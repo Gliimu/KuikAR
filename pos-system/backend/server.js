@@ -1844,9 +1844,13 @@ app.post('/api/market/resolve-shop', async (req, res) => {
   if (!given) return res.status(400).json({ error: 'Type your shop name' });
 
   const bySlug = given.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  // A shop opened from kuikar.com/account is signed into with its business
+  // handle, so the namespace is the business hash and the domain is the
+  // account's. `*` rather than a column list so this keeps answering before
+  // migration 025 adds business_id (a named missing column would error).
   const { data: bySlugRow } = await supabaseAdmin
     .from('marketplace_vendors')
-    .select('shop_slug, shop_name')
+    .select('*')
     .eq('shop_slug', bySlug)
     .maybeSingle();
 
@@ -1856,14 +1860,25 @@ app.post('/api/market/resolve-shop', async (req, res) => {
     // as well as the slug the account was built from.
     const { data: rows } = await supabaseAdmin
       .from('marketplace_vendors')
-      .select('shop_slug, shop_name')
+      .select('*')
       .ilike('shop_name', given)
       .limit(1);
     found = rows?.[0] || null;
   }
 
   if (!found) return res.status(404).json({ error: 'No shop by that name' });
-  res.json({ namespace: found.shop_slug, shop_name: found.shop_name });
+
+  if (found.business_id) {
+    const { data: business } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('slug')
+      .eq('id', found.business_id)
+      .maybeSingle();
+    if (business?.slug) {
+      return res.json({ namespace: business.slug, domain: ACCOUNT_EMAIL_DOMAIN, shop_name: found.shop_name });
+    }
+  }
+  res.json({ namespace: found.shop_slug, domain: VENDOR_EMAIL_DOMAIN, shop_name: found.shop_name });
 });
 
 // Opening a shop. The account is created straight away but the shop stays
@@ -2621,10 +2636,36 @@ async function accountOverview(account) {
     orgs = data || [];
   }
 
+  // The shop and company hang off the business (migration 025). If that
+  // migration has not been pasted yet the columns do not exist, so the page
+  // still paints with "no shop yet" rather than failing whole.
+  let shops = [];
+  let companies = [];
+  if (ids.length) {
+    const [shopRes, companyRes] = await Promise.all([
+      supabaseAdmin
+        .from('marketplace_vendors')
+        .select('id, business_id, shop_slug, shop_name, status, review_note')
+        .in('business_id', ids),
+      supabaseAdmin
+        .from('job_employers')
+        .select('id, business_id, company_slug, company_name, status, review_note')
+        .in('business_id', ids)
+    ]);
+    if (shopRes.error || companyRes.error) {
+      console.warn('Account overview: business links unreadable yet:', (shopRes.error || companyRes.error).message);
+    } else {
+      shops = shopRes.data || [];
+      companies = companyRes.data || [];
+    }
+  }
+
   return {
     account,
     businesses: (businesses || []).map(b => {
       const org = orgs.find(o => o.business_id === b.id);
+      const shop = shops.find(s => s.business_id === b.id);
+      const company = companies.find(c => c.business_id === b.id);
       return {
         id: b.id,
         name: b.name,
@@ -2633,7 +2674,21 @@ async function accountOverview(account) {
         // Shown on the page so a manager can also sign in at the terminal
         // directly if they want to.
         login: `${b.slug}.${account.username}@kuikar.com`,
-        pos: org ? { code: org.code, plan: org.plan, status: org.status, features: org.enabled_features } : null
+        pos: org ? { code: org.code, plan: org.plan, status: org.status, features: org.enabled_features } : null,
+        shop: shop ? {
+          id: shop.id,
+          slug: shop.shop_slug,
+          name: shop.shop_name,
+          status: shop.status,
+          note: shop.review_note || ''
+        } : null,
+        company: company ? {
+          id: company.id,
+          slug: company.company_slug,
+          name: company.company_name,
+          status: company.status,
+          note: company.review_note || ''
+        } : null
       };
     })
   };
@@ -2808,17 +2863,177 @@ app.post('/api/account/business', async (req, res) => {
   }
 });
 
+async function ownedBusiness(account, id) {
+  if (!isUuid(id)) return null;
+  const { data } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('id, name, slug, auth_user_id')
+    .eq('id', id)
+    .eq('owner_account_id', account.id)
+    .maybeSingle();
+  return data || null;
+}
+
+const accountShopAttempts = new Map();
+
+// A shop opened from kuikar.com/account belongs to the business, so it carries
+// no login of its own: the row is attached to the business auth user and the
+// business handle opens it. A person still reads it before it appears, exactly
+// as for a shop that applied at the market directly.
+app.post('/api/account/business/:id/shop', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountShopAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'Several shops have just been opened from here. Try again later.' });
+  }
+
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+
+  if (req.body?.company_website) {
+    return res.json({ message: 'Application received' });
+  }
+
+  const business = await ownedBusiness(account, req.params.id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+
+  const shopName = String(req.body?.shop_name || '').trim();
+  const phone = String(req.body?.phone || '').trim();
+  const state = String(req.body?.state || '').trim();
+
+  if (shopName.length < 2) return res.status(400).json({ error: 'Give the shop a name of at least two characters' });
+  if (!/^[0-9+()\s-]{7,24}$/.test(phone)) return res.status(400).json({ error: 'That phone number does not look right' });
+  if (!state) return res.status(400).json({ error: 'Choose the state the shop trades in' });
+
+  try {
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .select('id')
+      .eq('business_id', business.id)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existing) return res.status(400).json({ error: 'This business already has a shop on the market' });
+
+    const baseSlug = shopName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'shop';
+    const slug = await uniqueShopSlug(baseSlug);
+
+    const { data: shop, error: rowError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .insert({
+        user_id: business.auth_user_id,
+        business_id: business.id,
+        shop_slug: slug,
+        username: account.username,
+        shop_name: shopName,
+        owner_name: String(account.display_name || account.username),
+        phone,
+        email: null,
+        city: req.body?.city ? String(req.body.city).trim().slice(0, 60) : null,
+        state,
+        category: req.body?.category ? String(req.body.category).trim().slice(0, 60) : null,
+        description: String(req.body?.description || '').trim().slice(0, 1000),
+        status: 'pending'
+      })
+      .select('id, shop_slug, shop_name, status')
+      .single();
+    if (rowError) throw rowError;
+
+    res.json({ shop: { id: shop.id, slug: shop.shop_slug, name: shop.shop_name, status: shop.status } });
+  } catch (error) {
+    console.error('Account shop error:', error);
+    const linked = /business_id/.test(error.message || '') || error.code === 'PGRST204';
+    res.status(linked ? 503 : 500).json({
+      error: linked ? 'Shops cannot be opened from here yet. Try again shortly.' : 'That shop could not be opened. Try again.'
+    });
+  }
+});
+
+const accountCompanyAttempts = new Map();
+
+app.post('/api/account/business/:id/company', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountCompanyAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'Several applications have just been sent from here. Try again later.' });
+  }
+
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+
+  if (req.body?.company_website_extra) {
+    return res.json({ message: 'Application received' });
+  }
+
+  const business = await ownedBusiness(account, req.params.id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+
+  const companyName = String(req.body?.company_name || '').trim();
+  const phone = String(req.body?.phone || '').trim();
+  const state = String(req.body?.state || '').trim();
+  const website = String(req.body?.website || '').trim();
+
+  if (companyName.length < 2) return res.status(400).json({ error: 'Give the company a name of at least two characters' });
+  if (!/^[0-9+()\s-]{7,24}$/.test(phone)) return res.status(400).json({ error: 'That phone number does not look right' });
+  if (!state) return res.status(400).json({ error: 'Choose the state the work is in' });
+  if (website && !/^https?:\/\/.{3,}$/i.test(website)) {
+    return res.status(400).json({ error: 'A website needs to start with http:// or https://' });
+  }
+
+  try {
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from('job_employers')
+      .select('id')
+      .eq('business_id', business.id)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existing) return res.status(400).json({ error: 'This business already hires on the job board' });
+
+    const baseSlug = companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'company';
+    const slug = await uniqueCompanySlug(baseSlug);
+
+    const { data: company, error: rowError } = await supabaseAdmin
+      .from('job_employers')
+      .insert({
+        user_id: business.auth_user_id,
+        business_id: business.id,
+        company_slug: slug,
+        username: account.username,
+        company_name: companyName,
+        contact_name: String(account.display_name || account.username),
+        phone,
+        email: null,
+        website: website ? website.slice(0, 200) : null,
+        city: req.body?.city ? String(req.body.city).trim().slice(0, 60) : null,
+        state,
+        industry: req.body?.industry ? String(req.body.industry).trim().slice(0, 60) : null,
+        about: String(req.body?.about || '').trim().slice(0, 1500),
+        status: 'pending'
+      })
+      .select('id, company_slug, company_name, status')
+      .single();
+    if (rowError) throw rowError;
+
+    res.json({ company: { id: company.id, slug: company.company_slug, name: company.company_name, status: company.status } });
+  } catch (error) {
+    console.error('Account company error:', error);
+    const linked = /business_id/.test(error.message || '') || error.code === 'PGRST204';
+    res.status(linked ? 503 : 500).json({
+      error: linked ? 'Hiring cannot be set up from here yet. Try again shortly.' : 'That application could not be sent. Try again.'
+    });
+  }
+});
+
 const accountOpenAttempts = new Map();
 const TOOL_HOSTS = {
-  market: 'https://shop.kuikar.com/',
-  pos: 'https://pos.kuikar.com/'
+  market: 'https://shop.kuikar.com',
+  jobs: 'https://jobs.kuikar.com',
+  pos: 'https://pos.kuikar.com'
 };
 
-// The account page does not ask for a password it already earned. For the
-// market it signs the person's own account in; for a business it signs in the
-// business that account owns. A one-time token is handed over in the address
-// fragment, which never reaches a server, and the product exchanges it for its
-// own session. Nothing is minted for a business the caller does not own.
+// The account page does not ask for a password it already earned. The market
+// opens as the person themselves, or as one of their businesses if it has a
+// shop; the job board opens as a business that hires; the terminal opens the
+// business. A one-time token is handed over in the address fragment, which
+// never reaches a server, and the product exchanges it for its own session.
+// Nothing is minted for a business the caller does not own.
 app.post('/api/account/open', async (req, res) => {
   const ip = clientIp(req);
   if (limited(accountOpenAttempts, ip, 10 * 60 * 1000, 40)) {
@@ -2833,16 +3048,34 @@ app.post('/api/account/open', async (req, res) => {
 
   try {
     let targetUserId = account.user_id;
+    let path = '/';
+
     if (tool === 'pos') {
-      if (!isUuid(req.body?.business_id)) return res.status(400).json({ error: 'Choose a business' });
-      const { data: business } = await supabaseAdmin
-        .from('kuikar_businesses')
-        .select('id, auth_user_id')
-        .eq('id', req.body.business_id)
-        .eq('owner_account_id', account.id)
-        .maybeSingle();
+      const business = await ownedBusiness(account, req.body?.business_id);
       if (!business) return res.status(404).json({ error: 'That business is not on this account' });
       targetUserId = business.auth_user_id;
+    } else if (tool === 'market' || tool === 'jobs') {
+      // The market door without a business is the buyer's own account.
+      if (tool === 'market' && !req.body?.business_id) {
+        targetUserId = account.user_id;
+      } else {
+        const business = await ownedBusiness(account, req.body?.business_id);
+        if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+        const table = tool === 'market' ? 'marketplace_vendors' : 'job_employers';
+        const { data: row, error: rowError } = await supabaseAdmin
+          .from(table)
+          .select('id')
+          .eq('business_id', business.id)
+          .maybeSingle();
+        if (rowError) throw rowError;
+        if (!row) {
+          return res.status(404).json({
+            error: tool === 'market' ? 'This business has no shop on the market yet' : 'This business does not hire on the job board yet'
+          });
+        }
+        targetUserId = business.auth_user_id;
+        path = '/dashboard';
+      }
     }
 
     const { data: target, error: targetError } = await supabaseAdmin.auth.admin.getUserById(targetUserId);
@@ -2854,7 +3087,7 @@ app.post('/api/account/open', async (req, res) => {
     });
     if (linkError || !link?.properties?.hashed_token) throw linkError || new Error('No token');
 
-    res.json({ url: `${TOOL_HOSTS[tool]}#sso=${link.properties.hashed_token}` });
+    res.json({ url: `${TOOL_HOSTS[tool]}${path}#sso=${link.properties.hashed_token}` });
   } catch (error) {
     console.error('Account open error:', error);
     res.status(500).json({ error: 'Could not open that tool. Try again.' });
@@ -2903,9 +3136,11 @@ app.post('/api/jobs/resolve-company', async (req, res) => {
   if (!given) return res.status(400).json({ error: 'Type your company name' });
 
   const bySlug = given.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  // A company registered from kuikar.com/account signs in with its business
+  // handle; `*` keeps this answering before migration 025 adds business_id.
   const { data: bySlugRow } = await supabaseAdmin
     .from('job_employers')
-    .select('company_slug, company_name')
+    .select('*')
     .eq('company_slug', bySlug)
     .maybeSingle();
 
@@ -2913,14 +3148,25 @@ app.post('/api/jobs/resolve-company', async (req, res) => {
   if (!found) {
     const { data: rows } = await supabaseAdmin
       .from('job_employers')
-      .select('company_slug, company_name')
+      .select('*')
       .ilike('company_name', given)
       .limit(1);
     found = rows?.[0] || null;
   }
 
   if (!found) return res.status(404).json({ error: 'No company by that name' });
-  res.json({ namespace: found.company_slug, company_name: found.company_name });
+
+  if (found.business_id) {
+    const { data: business } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('slug')
+      .eq('id', found.business_id)
+      .maybeSingle();
+    if (business?.slug) {
+      return res.json({ namespace: business.slug, domain: ACCOUNT_EMAIL_DOMAIN, company_name: found.company_name });
+    }
+  }
+  res.json({ namespace: found.company_slug, domain: EMPLOYER_EMAIL_DOMAIN, company_name: found.company_name });
 });
 
 // Opening a company. The account exists straight away, but nothing the employer

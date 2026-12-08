@@ -83,7 +83,8 @@
     font-weight: 800;
 }
 
-.acc-field input {
+.acc-field input,
+.acc-field select {
     padding: 14px 16px;
     border: 0;
     border-radius: 16px;
@@ -95,7 +96,8 @@
 }
 
 .acc-field input::placeholder { color: #9a8a7c; }
-.acc-field input:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
+.acc-field input:focus,
+.acc-field select:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
 
 .acc-hint,
 .acc-fine {
@@ -187,15 +189,20 @@
 .biz-list { display: grid; gap: 16px; }
 
 .biz-card {
+    display: grid;
+    gap: 18px;
+    padding: 22px;
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.biz-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 18px;
     flex-wrap: wrap;
-    padding: 22px;
-    border-radius: 24px;
-    background: var(--surface);
-    box-shadow: var(--shadow-out), var(--shadow-in);
 }
 
 .biz-copy { min-width: 0; }
@@ -214,6 +221,59 @@
     font-size: 13.5px;
     font-weight: 700;
     word-break: break-all;
+}
+
+/* The two boards a business can stand on, side by side, each with its own state:
+   a setup form while there is no shop, a status while one is being read, and a
+   door once it is open. */
+.biz-doors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.biz-door {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(15, 93, 82, 0.06);
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+.biz-door-name { font-weight: 900; letter-spacing: -0.01em; }
+.biz-state { color: var(--ink-soft); }
+.biz-state.ok { color: #0b5d52; }
+.biz-note { flex-basis: 100%; color: var(--ink-soft); font-size: 13.5px; font-weight: 600; }
+
+.biz-link {
+    margin-left: auto;
+    color: var(--teal);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.biz-link:hover { text-decoration: underline; }
+
+.biz-door .clay-btn { margin-left: auto; }
+
+.biz-setup { display: block; }
+.biz-setup summary {
+    cursor: pointer;
+    font-weight: 900;
+    list-style-position: inside;
+}
+.biz-setup[open] summary { margin-bottom: 14px; }
+
+.biz-form { margin-top: 2px; }
+.biz-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
 }
 
 .acc-empty {
@@ -238,6 +298,8 @@
     .account-main { padding: 8px 18px 72px; }
     .acc-card { padding: 20px; border-radius: 24px; }
     .tool-grid { grid-template-columns: 1fr; }
-    .biz-card { flex-direction: column; align-items: flex-start; }
+    .biz-head { align-items: flex-start; }
+    .biz-doors,
+    .biz-two { grid-template-columns: 1fr; }
     .acc-signed-head h1 { font-size: clamp(34px, 10vw, 46px); }
 }

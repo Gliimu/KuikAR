@@ -4,25 +4,26 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=70';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=70';
-import { esc, initials } from './format.js?v=70';
-import { icon } from '/market/js/icons.js?v=70';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=70';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=70';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=70';
-import { renderHome } from './views/home.js?v=70';
-import { renderResults } from './views/results.js?v=70';
-import { renderPosting } from './views/posting.js?v=70';
-import { renderCompany } from './views/company.js?v=70';
-import { renderRegister } from './views/register.js?v=70';
-import { renderSignIn } from './views/sign-in.js?v=70';
-import { renderDashboard } from './views/dashboard.js?v=70';
-import { renderApplicants } from './views/applicants.js?v=70';
-import { renderCompanyDetails } from './views/company-details.js?v=70';
-import { renderPostingForm } from './views/posting-form.js?v=70';
-import { renderSupport } from './views/support.js?v=70';
-import { renderSaved } from './views/saved.js?v=70';
+import { currentEmployer, signOut } from './session.js?v=71';
+import { supabase } from '/js/config/supabaseClient.js?v=71';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=71';
+import { esc, initials } from './format.js?v=71';
+import { icon } from '/market/js/icons.js?v=71';
+import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=71';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=71';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=71';
+import { renderHome } from './views/home.js?v=71';
+import { renderResults } from './views/results.js?v=71';
+import { renderPosting } from './views/posting.js?v=71';
+import { renderCompany } from './views/company.js?v=71';
+import { renderRegister } from './views/register.js?v=71';
+import { renderSignIn } from './views/sign-in.js?v=71';
+import { renderDashboard } from './views/dashboard.js?v=71';
+import { renderApplicants } from './views/applicants.js?v=71';
+import { renderCompanyDetails } from './views/company-details.js?v=71';
+import { renderPostingForm } from './views/posting-form.js?v=71';
+import { renderSupport } from './views/support.js?v=71';
+import { renderSaved } from './views/saved.js?v=71';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -325,7 +326,7 @@ function header(employer) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=70" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=71" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -812,6 +813,22 @@ document.addEventListener('keydown', event => {
 
 function closeAll() {
     closeOthers(null);
+}
+
+// A sign-in handed over from kuikar.com/account: the account page opens the
+// business's hiring dashboard without a second password. The token sits in the
+// address fragment, so no server ever sees it; it is spent once, then taken out
+// of the address. An expired one lands on the sign-in page rather than a
+// dashboard that looks signed out for no stated reason.
+const sso = /(?:^#|[#&])sso=([A-Za-z0-9._-]+)/.exec(window.location.hash);
+if (sso) {
+    history.replaceState({}, '', window.location.pathname + window.location.search);
+    try {
+        const { error } = await supabase.auth.verifyOtp({ token_hash: sso[1], type: 'magiclink' });
+        if (error) throw error;
+    } catch {
+        window.location.assign('/sign-in');
+    }
 }
 
 // A returning reader who left the board reading dollars should not have to ask twice, so the rate is

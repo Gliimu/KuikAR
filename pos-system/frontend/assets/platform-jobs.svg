@@ -8,9 +8,10 @@
   <rect width="64" height="64" rx="16" fill="url(#light)"/>
   <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.2"/>
   <g filter="url(#lift)"><svg x="8" y="8" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3.4" y="9.4" width="17.2" height="11" rx="2.4"></rect>
-                                <path d="M3.4 13.1h17.2"></path>
-                                <path d="M9 9.4V6.6a3 3 0 0 1 6 0v2.8"></path>
-                                <g transform="translate(8.24 12.91) scale(0.32)" stroke-width="4.86"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>
+                                <circle cx="8.6" cy="6.5" r="3"></circle>
+                                <path d="M2.7 20.6v-2.5a5.7 5.7 0 0 1 5.7-5.7h.4a5.7 5.7 0 0 1 5.7 5.7v2.5"></path>
+                                <circle cx="17.5" cy="14.6" r="3.4"></circle>
+                                <path d="M19.9 17.05 21.7 18.85"></path>
+                                <g transform="translate(14.62 2.24) scale(0.28)" stroke-width="5.54"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>
                             </svg></g>
 </svg>

@@ -10,8 +10,9 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=70';
-import { BACKEND_URL } from '/js/config/backend.js?v=70';
+import { supabase } from '/js/config/supabaseClient.js?v=71';
+import { BACKEND_URL } from '/js/config/backend.js?v=71';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=71';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -20,9 +21,6 @@ let overview = null;
 let notice = '';
 let tab = window.location.hash === '#create' ? 'create' : 'signin';
 
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[ch]));
 
 function setBusy(button, busy, workingLabel) {
     if (!button) return;
@@ -210,16 +208,148 @@ function paintSignedOut(message) {
     });
 }
 
+/* ---------- A business, and the boards it can stand on ---------- */
+
+const stateOptions = () => NIGERIAN_STATES.map((state) => `<option value="${esc(state)}">${esc(state)}</option>`).join('');
+
+// Both boards are read by a person before they open. The business password is
+// the shop's and the company's password too, which is the whole point of this
+// page: one handle, one password, every tool it can open.
+function shopDoor(business) {
+    const shop = business.shop;
+    if (!shop) {
+        return `
+            <details class="biz-door biz-setup">
+                <summary>Open a shop on the market</summary>
+                <form class="acc-form biz-form" data-shop-form="${esc(business.id)}">
+                    <label class="acc-field">Shop name
+                        <input name="shop_name" required maxlength="80" value="${esc(business.name)}">
+                    </label>
+                    <div class="biz-two">
+                        <label class="acc-field">Phone
+                            <input name="phone" required maxlength="24" inputmode="tel" placeholder="08031234567">
+                        </label>
+                        <label class="acc-field">State
+                            <select name="state" required><option value="">Choose a state</option>${stateOptions()}</select>
+                        </label>
+                    </div>
+                    <div class="biz-two">
+                        <label class="acc-field">Town
+                            <input name="city" maxlength="60" placeholder="Where buyers collect">
+                        </label>
+                        <label class="acc-field">What you sell
+                            <input name="category" maxlength="60" placeholder="Electronics, catering...">
+                        </label>
+                    </div>
+                    <label class="acc-field">About the shop
+                        <input name="description" maxlength="1000" placeholder="Two lines a buyer will read">
+                    </label>
+                    <div class="honeypot" aria-hidden="true">
+                        <label>Company website<input name="company_website" tabindex="-1" autocomplete="off"></label>
+                    </div>
+                    <button class="clay-btn clay-btn-primary" type="submit">Send the shop application</button>
+                    <p class="acc-fine">A person reads it before the shop appears. The shop opens with this business login, so there is no second password.</p>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>
+            </details>`;
+    }
+    if (shop.status === 'approved') {
+        return `
+            <div class="biz-door">
+                <span class="biz-door-name">Market</span>
+                <span class="biz-state ok">${esc(shop.name)} is live</span>
+                <button type="button" class="clay-btn clay-btn-sm" data-open-tool="market" data-open-business="${esc(business.id)}">Open the shop</button>
+            </div>`;
+    }
+    const label = shop.status === 'pending' ? 'Shop under review'
+        : shop.status === 'rejected' ? 'Shop was not accepted'
+        : 'Shop paused';
+    return `
+        <div class="biz-door">
+            <span class="biz-door-name">Market</span>
+            <span class="biz-state">${label}</span>
+            ${shop.note ? `<span class="biz-note">${esc(shop.note)}</span>` : ''}
+            <a class="biz-link" href="https://shop.kuikar.com/support">Ask about it</a>
+        </div>`;
+}
+
+function companyDoor(business) {
+    const company = business.company;
+    if (!company) {
+        return `
+            <details class="biz-door biz-setup">
+                <summary>Hire on the job board</summary>
+                <form class="acc-form biz-form" data-company-form="${esc(business.id)}">
+                    <label class="acc-field">Company name
+                        <input name="company_name" required maxlength="80" value="${esc(business.name)}">
+                    </label>
+                    <div class="biz-two">
+                        <label class="acc-field">Phone
+                            <input name="phone" required maxlength="24" inputmode="tel" placeholder="08031234567">
+                        </label>
+                        <label class="acc-field">State
+                            <select name="state" required><option value="">Choose a state</option>${stateOptions()}</select>
+                        </label>
+                    </div>
+                    <div class="biz-two">
+                        <label class="acc-field">Town
+                            <input name="city" maxlength="60" placeholder="Where the work is">
+                        </label>
+                        <label class="acc-field">Industry
+                            <input name="industry" maxlength="60" placeholder="Retail, construction...">
+                        </label>
+                    </div>
+                    <label class="acc-field">Website (optional)
+                        <input name="website" maxlength="200" inputmode="url" placeholder="https://...">
+                    </label>
+                    <label class="acc-field">About the company
+                        <input name="about" maxlength="1000" placeholder="Two lines a candidate will read">
+                    </label>
+                    <div class="honeypot" aria-hidden="true">
+                        <label>Leave this empty<input name="company_website_extra" tabindex="-1" autocomplete="off"></label>
+                    </div>
+                    <button class="clay-btn clay-btn-primary" type="submit">Send the application</button>
+                    <p class="acc-fine">A person reads it before the company can post. KuikAR is never the employer and never touches a salary.</p>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>
+            </details>`;
+    }
+    if (company.status === 'approved') {
+        return `
+            <div class="biz-door">
+                <span class="biz-door-name">Job board</span>
+                <span class="biz-state ok">${esc(company.name)} is hiring</span>
+                <button type="button" class="clay-btn clay-btn-sm" data-open-tool="jobs" data-open-business="${esc(business.id)}">Open hiring</button>
+            </div>`;
+    }
+    const label = company.status === 'pending' ? 'Company under review'
+        : company.status === 'rejected' ? 'Company was not accepted'
+        : 'Company paused';
+    return `
+        <div class="biz-door">
+            <span class="biz-door-name">Job board</span>
+            <span class="biz-state">${label}</span>
+            ${company.note ? `<span class="biz-note">${esc(company.note)}</span>` : ''}
+            <a class="biz-link" href="https://jobs.kuikar.com/support">Ask about it</a>
+        </div>`;
+}
+
 function bizCard(business) {
     const code = business.pos?.code;
     return `
         <article class="biz-card">
-            <div class="biz-copy">
-                <h3>${esc(business.name)}</h3>
-                <p class="biz-meta">${business.pos ? `Point of sale · business code ${esc(code)}` : 'Point of sale not set up'}</p>
-                <p class="biz-login">${esc(business.login)}</p>
+            <div class="biz-head">
+                <div class="biz-copy">
+                    <h3>${esc(business.name)}</h3>
+                    <p class="biz-meta">${business.pos ? `Point of sale · business code ${esc(code)}` : 'Point of sale not set up'}</p>
+                    <p class="biz-login">${esc(business.login)}</p>
+                </div>
+                ${business.pos ? `<button type="button" class="clay-btn clay-btn-sm" data-open-pos="${esc(business.id)}">Open point of sale</button>` : ''}
             </div>
-            ${business.pos ? `<button type="button" class="clay-btn clay-btn-sm" data-open-pos="${esc(business.id)}">Open point of sale</button>` : ''}
+            <div class="biz-doors">
+                ${shopDoor(business)}
+                ${companyDoor(business)}
+            </div>
         </article>`;
 }
 
@@ -259,7 +389,7 @@ function paintSignedIn() {
 
         <section class="acc-section">
             <h2>Your businesses</h2>
-            <p>A business is its own login, so staff can join it and it keeps running if your personal password changes.</p>
+            <p>A business is its own login, so staff can join it and it keeps running if your personal password changes. Add a shop or a company from its card and the same handle opens the market and the job board.</p>
             <div class="biz-list">
                 ${businesses.length ? businesses.map(bizCard).join('') : '<p class="acc-empty">No business yet. Start one below.</p>'}
             </div>
@@ -305,11 +435,59 @@ function paintSignedIn() {
     });
 
     hub.querySelectorAll('[data-open-tool]').forEach((button) => {
-        button.addEventListener('click', () => openTool(button.dataset.openTool, null, button));
+        button.addEventListener('click', () => openTool(button.dataset.openTool, button.dataset.openBusiness || null, button));
     });
     hub.querySelectorAll('[data-open-pos]').forEach((button) => {
         button.addEventListener('click', () => openTool('pos', button.dataset.openPos, button));
     });
+
+    const sendApplication = (form, path, payload, success) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            setBusy(button, true, 'Sending…');
+            try {
+                await hubCall(path, payload(new FormData(form)));
+                overview = await readOverview();
+                notice = success;
+                paint();
+            } catch (error) {
+                showError(form, error.message);
+                setBusy(button, false);
+            }
+        });
+    };
+
+    hub.querySelectorAll('[data-shop-form]').forEach((form) => sendApplication(
+        form,
+        `/api/account/business/${form.dataset.shopForm}/shop`,
+        (data) => ({
+            shop_name: data.get('shop_name'),
+            phone: data.get('phone'),
+            state: data.get('state'),
+            city: data.get('city'),
+            category: data.get('category'),
+            description: data.get('description'),
+            company_website: data.get('company_website')
+        }),
+        'Your shop application is with us. A person reads it before the shop appears.'
+    ));
+
+    hub.querySelectorAll('[data-company-form]').forEach((form) => sendApplication(
+        form,
+        `/api/account/business/${form.dataset.companyForm}/company`,
+        (data) => ({
+            company_name: data.get('company_name'),
+            phone: data.get('phone'),
+            state: data.get('state'),
+            city: data.get('city'),
+            industry: data.get('industry'),
+            website: data.get('website'),
+            about: data.get('about'),
+            company_website_extra: data.get('company_website_extra')
+        }),
+        'Your company application is with us. A person reads it before the company can post vacancies.'
+    ));
 
     const bizForm = document.getElementById('acc-biz-form');
     bizForm?.addEventListener('submit', async (event) => {

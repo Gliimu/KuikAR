@@ -334,28 +334,42 @@ POS `organizations` row by `organizations.business_id` (migration `024_kuikar_bu
 The reason is that a business carries staff and must survive a personal password change; what
 ownership adds is the right to open it without being asked for that password again.
 
-Three backend endpoints, all requiring the personal account's Supabase access token as a bearer:
+Backend endpoints, all requiring the personal account's Supabase access token as a bearer:
 
 - `GET /api/account/overview` — the account and its businesses, each with the POS code/plan if
-  one is linked.
+  one is linked and the shop (`marketplace_vendors`) or company (`job_employers`) started from
+  that business. Both link tables are read tolerantly: before migration 025 adds the
+  `business_id` columns the overview warns in the log and reports "no shop yet" instead of
+  failing.
 - `POST /api/account/business` — starts a business: one auth user, one `kuikar_businesses` row,
   one organization (trial, default features, seeded options), the manager profile and the trial
   subscription. Five per account, ten an hour per address. The slug is reserved across
   `kuikar_businesses` and `organizations`, and a typed word list (`kuikar`, `admin`, `shop`, …)
   is refused so no business handle looks like an address of ours.
+- `POST /api/account/business/:id/shop` and `…/company` — open a shop or a company for a business
+  this account owns. The row is inserted with `user_id = business.auth_user_id` **and**
+  `business_id`, so every existing vendor/employer policy in 015/022 (which match on `user_id`)
+  grants the business full powers without a single policy rewrite. Five attempts an hour per
+  address, honeypot field, and one row per business (the unique partial indexes in 025). If 025
+  is not pasted yet the endpoint answers 503 with a plain "not from here yet" message.
 - `POST /api/account/open` — `{tool: 'market'}` signs the person's own account in at
-  shop.kuikar.com; `{tool: 'pos', business_id}` signs in a business only if this account owns it.
-  Both mint a Supabase magic-link `hashed_token`, returned in the URL fragment
-  (`#sso=…`) so it never reaches a server. POS (`js/sso.js`, evaluated before the router) and the
-  market (`market/js/main.js`) exchange it with `verifyOtp`, clear the address and carry on; an
-  expired token falls back to that product's sign-in page.
+  shop.kuikar.com (the browse board); `{tool: 'pos', business_id}` signs in a business only if
+  this account owns it; `{tool: 'market'|'jobs', business_id}` signs the business in and lands on
+  that board's `/dashboard`, but only if the business already has a shop/company row — otherwise
+  404 with "no shop on the market yet". Every open mints a Supabase magic-link `hashed_token`,
+  returned in the URL fragment (`#sso=…`) so it never reaches a server. POS (`js/sso.js`,
+  evaluated before the router), the market (`market/js/main.js`) and the job board
+  (`jobs/js/main.js`) exchange it with `verifyOtp`, clear the address and carry on; an expired
+  token falls back to that product's sign-in page.
 
-`POST /api/resolve-org` now answers `domain: '@kuikar.com'` and `prefix: <slug>` for an
-organization with a `business_id`, so the terminal's own sign-in accepts the business name, the
-owner's username and the business password. Organizations created at the terminal itself keep
-`business_id` null and their existing namespaces, unchanged. A business created from the hub has
-no `marketplace_vendors` or `job_employers` row yet; those links arrive in the pass that starts
-using them, so nothing is half-wired.
+`POST /api/resolve-org` answers `domain: '@kuikar.com'` and `prefix: <slug>` for an organization
+with a `business_id`, so the terminal's own sign-in accepts the business name, the owner's
+username and the business password. `POST /api/resolve-shop` and `/resolve-company` answer the
+same way for a linked shop/company: the namespace becomes the business slug and the domain
+`@kuikar.com`, so market and jobs sign-in pages accept one handle everywhere
+(`<business>.<user>@kuikar.com`). A shop or company with `business_id` null keeps its
+`@shop.kuikar.com` / `@jobs.kuikar.com` namespace, unchanged. Organizations created at the
+terminal itself also keep `business_id` null and their existing namespaces.
 
 ## Tenant isolation
 
@@ -479,6 +493,16 @@ sidebar is refused by the router and refused again by the database.
     (its `business_id` is null). Until it runs, `kuikar.com/account` still signs a person in and the
     market door still works, but the business list answers *"Could not read your account"* and starting
     a business fails — no other product is affected.
+26. `migrations/025_kuikar_business_links.sql` — a nullable `business_id` on `marketplace_vendors` and
+    `job_employers`, each with a unique partial index (`where business_id is not null`) so one business
+    owns at most one shop and one company, plus comments. It also **redefines** `guard_market_vendor()`
+    and `guard_job_employer()` to refuse a change of `business_id` from a signed-in vendor/employer
+    (`42501`), the same shape as 015 §6 and 022 §8 — the backend and console are untouched because the
+    early return only fires when the caller is a vendor. Nothing is backfilled: every existing shop and
+    company keeps `business_id` null and its `@shop`/`@jobs` handle. Until it runs, the hub's shop and
+    company buttons answer 503, opening a linked shop/company answers 404, and everything else works.
+    Undo is not a plain drop: restore the two guard functions from 015/022 **before** dropping the
+    columns, or every update to either table fails on a missing `new.business_id`.
 
 ## Known gaps
 
