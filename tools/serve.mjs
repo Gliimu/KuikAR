@@ -8,7 +8,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend');
+const ROOT = resolve(fileURLToPath(import.meta.url), '../../system/frontend');
 const args = process.argv.slice(2);
 const SHELLS = {
     '--shop': '/market/home.html',

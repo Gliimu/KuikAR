@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const FRONTEND = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend');
+const FRONTEND = resolve(fileURLToPath(import.meta.url), '../../system/frontend');
 const landing = readFileSync(resolve(FRONTEND, 'landing/home.html'), 'utf8');
 const styles = readFileSync(resolve(FRONTEND, 'landing/landing.css'), 'utf8');
 const resolver = createRequire(import.meta.url);

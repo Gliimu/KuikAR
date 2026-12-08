@@ -18,8 +18,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const HERE = fileURLToPath(import.meta.url);
 const SVG = resolve(HERE, '../share/kuikar-share.svg');
-const LOGO = resolve(HERE, '../../pos-system/frontend/assets/logo.png');
-const OUT = resolve(HERE, '../../pos-system/frontend/assets/share-kuikar.png');
+const LOGO = resolve(HERE, '../../system/frontend/assets/logo.png');
+const OUT = resolve(HERE, '../../system/frontend/assets/share-kuikar.png');
 
 /* Resolved as CommonJS because a bare directory is not a valid ESM specifier — this finds the
    package's own entry point wherever sharp happens to live. */

@@ -7,7 +7,7 @@
 -- pictures ship with the site instead and the listings point at the static path.
 -- Nothing here touches the bucket.
 --
--- Run any time after the batch that carries pos-system/frontend/market/img/listings/
+-- Run any time after the batch that carries system/frontend/market/img/listings/
 -- reaches shop.kuikar.com — a listing whose file is not deployed yet simply shows
 -- the shop's initials, which is what it does today.
 

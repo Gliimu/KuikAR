@@ -1,4 +1,4 @@
-/* Turns the SVG files in tools/icons into pos-system/frontend/market/js/icons.js.
+/* Turns the SVG files in tools/icons into system/frontend/market/js/icons.js.
    The generated module inlines path markup, so an icon is a string in the page
    rather than an <img> request: it inherits the surrounding colour and needs no
    CDN. Re-run after adding an icon:  node tools/build-icons.mjs  */
@@ -7,7 +7,7 @@ import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = resolve(fileURLToPath(import.meta.url), '../icons');
-const OUT = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend/market/js/icons.js');
+const OUT = resolve(fileURLToPath(import.meta.url), '../../system/frontend/market/js/icons.js');
 
 /* lucide-static ships every icon as a standalone svg with a licence comment on top. */
 const innerOf = (file) => {

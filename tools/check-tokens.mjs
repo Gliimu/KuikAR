@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const FRONTEND = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend');
+const FRONTEND = resolve(fileURLToPath(import.meta.url), '../../system/frontend');
 /* The job board loads the marketplace's stylesheet, so its tokens are one system: audit both trees
    together, or a `var(--head-ink)` written in jobs/js is mistaken for a typo. */
 const ROOTS = [join(FRONTEND, 'market'), join(FRONTEND, 'jobs')];

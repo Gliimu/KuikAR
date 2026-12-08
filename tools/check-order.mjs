@@ -10,12 +10,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 const GROUPS = {
-    'pos-system/frontend/css': ['global.css', 'layout.css', 'components.css', 'print.css'],
-    'pos-system/frontend/landing': ['landing.css'],
-    'pos-system/frontend/market': ['fonts.css', 'market.css'],
+    'system/frontend/css': ['global.css', 'layout.css', 'components.css', 'print.css'],
+    'system/frontend/landing': ['landing.css'],
+    'system/frontend/market': ['fonts.css', 'market.css'],
     /* The job board loads the marketplace's sheet first, so a collision between the two is a real
        override rather than a typo — which is exactly what this tool exists to catch. */
-    'pos-system/frontend/jobs': ['../market/fonts.css', '../market/market.css', 'jobs.css']
+    'system/frontend/jobs': ['../market/fonts.css', '../market/market.css', 'jobs.css']
 };
 
 const QUERY = /^@(media|supports)/;
@@ -53,7 +53,7 @@ let total = 0;
 for (const [dir, files] of Object.entries(GROUPS)) {
     const seen = new Map();
     for (const name of files) {
-        const file = `pos-system/frontend/${dir.split('/').pop()}/${name}`;
+        const file = `system/frontend/${dir.split('/').pop()}/${name}`;
         const src = readFileSync(resolve(ROOT, dir, name), 'utf8');
         for (const entry of declarations(src)) {
             entry.file = file;

@@ -11,9 +11,9 @@ never committed, how commits and pushes are handled, and what the owner wants �
 
 Several looks live in this folder, deliberately:
 
-- `pos-system/frontend/landing/` is the **claymorphism** marketing page at `kuikar.com` —
+- `system/frontend/landing/` is the **claymorphism** marketing page at `kuikar.com` —
   soft, rounded, lit from one corner.
-- `pos-system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
+- `system/frontend/market/` is the **marketplace** at `shop.kuikar.com` — hairline rules,
   one amber accent, soft 6/10/14px corners (`--r-sm`/`--r`/`--r-2`), no shadows, gradients
   or grain. The accent is **two tokens, not one**: `--accent` is the marigold fill (`#f5a623`)
   and `--accent-ink` is the readable amber (`#b45309`, lighter at night) for anything a person has
@@ -284,7 +284,7 @@ Several looks live in this folder, deliberately:
   `.dark-mode`), `landing/landing.css` on the clay shadow — because a token per surface is the only
   way a dark theme keeps a dark gutter. The thumb takes the accent on hover. `.carousel-track`,
   `.find-hot` and the category tabs hide theirs: those swipe, they do not scroll a document.
-- `pos-system/frontend/jobs/` is the **job board** (`jobs.kuikar.com` — the code is complete, the
+- `system/frontend/jobs/` is the **job board** (`jobs.kuikar.com` — the code is complete, the
   hostname is not yet attached). It is deliberately *not* a fourth design system: `home.html` loads
   `../market/fonts.css` and `../market/market.css` before its own `jobs.css`, and its modules import
   `/market/js/format.js`, `prefs.js`, `icons.js`, `shortlist.js`, `nav.js` and `views/parts.js` by
@@ -311,7 +311,7 @@ Several looks live in this folder, deliberately:
   embed, the `is_demo` flag and a `salary_period` on each, so the shapes the fixtures copied were the
   right ones. **The views themselves are still unrendered against real rows** — `jobs.kuikar.com` has no
   DNS record or certificate yet, so nothing can open the page. That is the Cloudflare row below.
-- `pos-system/frontend/legal/` is **the one copy of the company's rules**: `terms.html`, `privacy.html` and
+- `system/frontend/legal/` is **the one copy of the company's rules**: `terms.html`, `privacy.html` and
   `contact.html`, served at `kuikar.com/terms`, `/privacy` and `/contact`. They are plain HTML with one
   stylesheet (`legal.css`) and no framework, because a legal page has to open on a phone with a dead session,
   a slow connection and a reader who is not signed in to anything. `terms.html` and `privacy.html` carry no
@@ -438,7 +438,7 @@ Profile page by that member: every value interpolated into the receipt goes thro
 `#print-area` and then handed to the printer.
 
 One command, from the **repository root** (config: `wrangler.jsonc`, assets:
-`pos-system/frontend/`):
+`system/frontend/`):
 
 ```
 npx --yes wrangler login     # once, opens the browser to authorise this machine
@@ -451,7 +451,7 @@ was created under another name, rename it there or change that line.
 Pushing to `main` also deploys, through the Cloudflare build connected to this repository.
 That build must have **no build command** (there is nothing to compile) and runs
 `npx wrangler deploy` from the repo root, which is why `wrangler.jsonc` lives at the root
-and points down into `pos-system/frontend` rather than sitting beside the frontend.
+and points down into `system/frontend` rather than sitting beside the frontend.
 
 **If a push does not deploy**, the Cloudflare GitHub App probably cannot see this repository.
 It is limited to selected repositories, and a new repo is not added automatically — check
@@ -512,7 +512,7 @@ being served:
   nowhere, and the hostname had no certificate, so the browser stopped at a TLS error.
 
 `kuikar.com` and `www.kuikar.com` show the claymorphism landing page
-(`pos-system/frontend/landing/home.html`). `worker.js` recognises those two hostnames and
+(`system/frontend/landing/home.html`). `worker.js` recognises those two hostnames and
 answers every request with the landing page, except `/assets/` and `/landing/`, which it lets
 through so the page can load its own files. It asks the asset layer for **`/landing/home`**,
 the extensionless page key, because a request for `landing/home.html` or a directory index
@@ -524,13 +524,13 @@ reference inside the page is root-absolute, so it renders correctly at the bare 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.
 
-`shop.kuikar.com` is the marketplace (`pos-system/frontend/market/home.html`), attached
+`shop.kuikar.com` is the marketplace (`system/frontend/market/home.html`), attached
 2026-12-03 and verified: every extensionless route answers the shell and every file answers its
 own content type. Same trick as the landing page: every extensionless path gets the `/market/home`
 shell, and a path with a file extension goes to the asset layer, which is how `/market/market.css`
 and `/market/js/*.js` load. Marketplace routes never contain a dot, so the rule cannot swallow one.
 
-`jobs.kuikar.com` is the job board (`pos-system/frontend/jobs/home.html`). The Worker already routes it:
+`jobs.kuikar.com` is the job board (`system/frontend/jobs/home.html`). The Worker already routes it:
 `JOBS_HOSTS` sends every extensionless path to the `/jobs/home` shell, the same rule the marketplace uses,
 so no code is waiting. **What is missing is the hostname itself** — no DNS record and no Cloudflare custom
 domain — which is a dashboard action and cannot be done from the repo. Until it is attached,

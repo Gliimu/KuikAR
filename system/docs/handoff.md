@@ -15,19 +15,19 @@ private is the owner's decision to make in GitHub settings.
 2. `git clone https://github.com/Gliimu/KuikAR.git` and open the folder as the project.
 3. Sign in to GitHub once so pushes work, and sign in to Supabase / Cloudflare / Render / Paystack in
    the browser for the dashboards.
-4. Recreate `pos-system/backend/.env` — see "What is deliberately not in git" below.
-5. Before changing anything, read `pos-system/docs/deploy.md` and `pos-system/docs/schema.md`, then run
+4. Recreate `system/backend/.env` — see "What is deliberately not in git" below.
+5. Before changing anything, read `system/docs/deploy.md` and `system/docs/schema.md`, then run
    `node tools/check-links.mjs`, `node tools/check-order.mjs` and `node tools/check-tokens.mjs`. Those
    three pass on a correct checkout; if one fails, it is telling you something real.
 
 ## What is deliberately not in git
 
-- **`pos-system/backend/.env`** — the Supabase URL and service-role key, the Paystack secret key. It is
+- **`system/backend/.env`** — the Supabase URL and service-role key, the Paystack secret key. It is
   untracked on purpose and stays that way. On a new machine the owner types the values in. **Never try
   to recover them** from chat history, log files, a browser profile or anywhere else: either ask, or
   choose a path that does not need the credential at all.
 - **Database changes.** Schema and data edits are applied by the owner pasting SQL into the Supabase SQL
-  Editor. The migration files in `pos-system/docs/migrations/` are the scripts to paste; an agent does
+  Editor. The migration files in `system/docs/migrations/` are the scripts to paste; an agent does
   not run them against production by any other route, and does not assume one has run until it is
   verified against the live schema.
 - **Dashboard actions.** Each Cloudflare, Render or Paystack change that touches production is confirmed
@@ -46,7 +46,7 @@ private is the owner's decision to make in GitHub settings.
 
 ## The cache token
 
-Every shipped pass bumps **one** version token, `?v=N`, across `pos-system/frontend/**`. It is what
+Every shipped pass bumps **one** version token, `?v=N`, across `system/frontend/**`. It is what
 forces phones and the Worker to drop old files, and every host must agree on the number. `tools/*.mjs`
 carry none — they are scripts run on a laptop, not files a browser caches.
 
@@ -62,7 +62,7 @@ When checking a deploy from the outside, three things have fooled people here:
 ## One copy of each thing
 
 - **Legal words belong to the company, not to a product.** Terms, privacy and contact are static files in
-  `pos-system/frontend/legal/`, served at `kuikar.com/terms`, `/privacy` and `/contact`. No app renders its own
+  `system/frontend/legal/`, served at `kuikar.com/terms`, `/privacy` and `/contact`. No app renders its own
   copy: the Worker 301s the old legal paths from every other host, the router redirects `#terms`/`#privacy`, and
   the footer prints its own links so a console page titled "Terms of Usage" cannot grow a second version.
 - **Live numbers stay where they are set.** The figures a bill is made of are read from `/api/pricing` and

@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend');
+const ROOT = resolve(fileURLToPath(import.meta.url), '../../system/frontend');
 const args = process.argv.slice(2);
 const SHELLS = {
     '--shop': '/market/home.html',

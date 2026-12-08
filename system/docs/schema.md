@@ -282,7 +282,7 @@ a page looks like, and an application sent to it goes nowhere — so the page sh
 form at all.
 
 **Hosting.** `worker.js` already answers `jobs.kuikar.com` (the `JOBS_HOSTS` branch serves
-`/jobs/home.html` for every extensionless path), and `pos-system/frontend/jobs/` borrows the
+`/jobs/home.html` for every extensionless path), and `system/frontend/jobs/` borrows the
 marketplace's stylesheet, icons and shortlist module by absolute URL. What does not exist yet is the
 hostname itself: no DNS record or Cloudflare custom domain has been attached, and the console's Jobs
 section is not built, so nothing on the live site links to it. The frontend is untested against real

@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(fileURLToPath(import.meta.url), '../../pos-system/frontend');
+const ROOT = resolve(fileURLToPath(import.meta.url), '../../system/frontend');
 const EXTERNAL = /^(https?:|mailto:|tel:|data:|blob:|#|\/\/)/i;
 
 function walk(dir, out = []) {
