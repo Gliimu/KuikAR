@@ -58,7 +58,7 @@ const text = (body, type = 'text/plain; charset=utf-8') =>
    the service itself is healthy. Handing /api/* to the service from Cloudflare's side
    makes every product call https://kuikar.com/api/* and talk only to Cloudflare; the
    Render hostname then lives here alone and can change without touching a product. */
-const API_ORIGIN = 'https://ramsypos-backend.onrender.com';
+const API_ORIGIN = 'https://kuikar.onrender.com';
 
 /* www and the apex are the same document, so only the canonical host is ever named
    back to a crawler. */
