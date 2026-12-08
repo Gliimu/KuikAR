@@ -104,8 +104,19 @@ export default {
 
         if (url.pathname.startsWith('/api/')) {
             const target = new URL(url.pathname + url.search, API_ORIGIN);
+            /* The API rates some doors per address (five sign-ups an hour), and a
+               subrequest arrives at Render from Cloudflare, not from the visitor.
+               Hand the visitor's own address over in the header the API already
+               reads, or every visitor would share one budget. */
+            const headers = new Headers(request.headers);
+            const clientIp = headers.get('cf-connecting-ip');
+            if (clientIp) headers.set('x-forwarded-for', clientIp);
             try {
-                return await fetch(new Request(target, request));
+                return await fetch(target, {
+                    method: request.method,
+                    headers,
+                    body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body
+                });
             } catch {
                 return new Response(
                     JSON.stringify({ error: 'The API did not answer. Try again in a moment.' }),

@@ -592,9 +592,9 @@ folder that has it, or leave the committed PNG as it is.
 
 | Where | Setting | Why it matters |
 |---|---|---|
-| Render → the backend service `kuikarpos-backend` | `FRONTEND_URL = https://pos.kuikar.com` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here. The service is named `kuikarpos-backend`, so its address is `https://kuikarpos-backend.onrender.com`; renaming it changes that address and one line in `frontend/js/config/backend.js`. A 502 with an empty body means the service is asleep, suspended or its last deploy failed — resume/redeploy it in the Render dashboard |
+| Render → the backend service (dashboard name `kuikarpos-backend`; the **live** service is still `ramsypos-backend` — `kuikarpos-backend.onrender.com` does not resolve) | `FRONTEND_URL = https://pos.kuikar.com` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here. Nothing in a product names Render any more: every product calls `https://kuikar.com/api/*` and `worker.js` forwards it to the service (`API_ORIGIN`). Renaming the service is then one edit in `worker.js`, on the deploy after the new hostname answers. Reading Render status: a **404** on an `*.onrender.com` name means the name does not exist (the wildcard edge answers 404 for any unknown name, over TLS); a **503** with the Render boot screen means it is waking; a 502 with an empty body over plain HTTP is what the edge says for *every* name and proves nothing |
 | Paystack → Settings → Domains | add `pos.kuikar.com` | live-mode checkout refuses unverified domains |
-| Paystack → Webhooks | `https://<backend host>/api/paystack/webhook`, with the signing secret the same value as Render's `PAYSTACK_SECRET_KEY` | bills settle even if the browser never returns; the endpoint now answers **401** to anything whose HMAC it cannot match |
+| Paystack → Webhooks | `https://kuikar.com/api/paystack/webhook` (the same path on the Render hostname works too), with the signing secret the same value as Render's `PAYSTACK_SECRET_KEY` | bills settle even if the browser never returns; the proxy passes the body through untouched, so the HMAC still verifies, and the endpoint answers **401** to anything it cannot match |
 | Supabase → Authentication → URL Configuration | Site URL `https://pos.kuikar.com` | sign-in is password-based, so this only affects mail links |
 | Supabase → SQL Editor | run `migrations/014_first_login_password_change.sql` | until it runs, created members keep their handed-out password instead of being sent to `#set-password` |
 | Supabase → SQL Editor | run `migrations/015_marketplace.sql` | until it runs, every marketplace page answers "Could not find the table 'public.marketplace_listings' in the schema cache" and applications cannot be saved |
@@ -603,15 +603,20 @@ folder that has it, or leave the committed PNG as it is.
 | Supabase → SQL Editor | ~~run `migrations/021_market_trust.sql`~~ **done, verified 2026-12-07** | `is_demo` answers on `marketplace_vendors` and both shops read back `true`, and `marketplace_reports` / `marketplace_moderation_log` return empty rather than 404. Before it ran, every board page died with 42703 because `api.js` selects the column in the shop embed |
 | Supabase → SQL Editor | ~~run `migrations/022_job_board.sql`~~ **done, verified 2026-12-07** | all six tables answer (`job_categories`, `job_employers`, `job_postings`, `job_applications`, `job_reports`, `job_moderation_log`) and the 14 seeded categories are in. `jobs/js/api.js` reads `job_postings` and the `job_employers` embed. The board still has no address — that is the Cloudflare row below, not this one |
 | Supabase → SQL Editor | ~~run `migrations/023_buyer_accounts.sql`~~ **done, verified 2026-12-07** | `kuikar_accounts` and `market_saved` exist, `current_kuikar_account_id()` answers `null` for a signed-out caller, and an anonymous insert into either table is refused with `42501` — so the row-level security is live, not merely declared. Because each file is one `begin`/`commit`, the tables and policies being present proves the whole file ran, including the 200-item trigger |
-| Supabase → SQL Editor | run `migrations/024_kuikar_businesses.sql` | **pending.** Until it runs, `kuikar.com/account` signs a person in but the business list answers "Could not read your account" and starting a business fails. Nothing else changes |
-| Supabase → SQL Editor | run `migrations/025_kuikar_business_links.sql` | **pending, after 024.** Adds `business_id` to `marketplace_vendors` and `job_employers` and redefines both guards. Until it runs, the hub's "Open a shop"/"Start hiring" buttons answer 503 and one-click opens for a linked business answer 404; the browse boards and standalone sign-in are untouched |
+| Supabase → SQL Editor | ~~run `migrations/024_kuikar_businesses.sql`~~ **done 2026-12-08** | `kuikar_businesses` and `organizations.business_id` exist (the table is empty, which is the fresh state) |
+| Supabase → SQL Editor | ~~run `migrations/025_kuikar_business_links.sql`~~ **done 2026-12-08, after 024** | `business_id` reads back on `marketplace_vendors` and `job_employers`, null on the existing rows — the guards and partial unique indexes are live with it |
 | Cloudflare → Workers & Pages → kuikar → Settings → Domains & Routes | add `jobs.kuikar.com` | the Worker routes it and the app is served at `/jobs/home` already; without the record the board has no address, so the landing page and the sitemap name no door to it |
 | Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | **nothing in the product asks anyone to use that address today** — every page sends the reader to the form at `kuikar.com/contact` instead, because `kuikar.com` has no MX record and mail sent there goes nowhere. Routing is free on the plan this zone already uses; switch it on, then an address can be printed |
 | Supabase → SQL Editor (optional tidy) | `delete from platform_pages where slug in ('terms','privacy');` | those two rows still hold the old short wording from before the documents moved to `frontend/legal/`, and the console still offers them for editing. Nothing renders them: the router redirects both names to kuikar.com and the footer builds its links from the same table. Delete them only if you want the console to stop offering text nobody reads — the footer keeps Terms and Privacy either way |
 
-The backend host is written once, in `frontend/js/config/backend.js`. Renaming the Render
-service means editing that line — but only after the new `*.onrender.com` hostname actually
-answers: a renamed service keeps serving its old hostname until its next successful deploy.
+The API's public address is the apex. Every product calls `https://kuikar.com/api/*` through one
+constant (`frontend/js/config/backend.js`), and `worker.js` forwards those paths to the Render
+service named in its `API_ORIGIN` — only Cloudflare talks to Render, and the visitor's address
+continues over in `x-forwarded-for`, which is what the sign-up budgets are keyed on. Moving the
+service is one constant in `worker.js`; do not test a service by pointing a browser at
+`*.onrender.com` — on 2026-12-08 this network accepted the connection to Render's edge and then
+closed it with no certificate (`ERR_CONNECTION_CLOSED`; openssl read 0 bytes) while the service
+was healthy and serving through the apex.
 
 ## After each deploy
 
