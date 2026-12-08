@@ -1,27 +1,29 @@
 // router.js
-import { renderLogin } from './views/login.js?v=75';
-import { renderDashboard } from './views/dashboard.js?v=75';
-import { renderPos } from './views/pos.js?v=75';
-import { renderInventory } from './views/inventory.js?v=75';
-import { renderTeam } from './views/team.js?v=75';
-import { renderSettings } from './views/settings.js?v=75';
-import { renderPayments } from './views/payments.js?v=75';
-import { renderInfoPage } from './views/pages.js?v=75';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=75';
-import { renderSignup } from './views/signup.js?v=75';
-import { renderAdmin } from './views/admin.js?v=75';
-import { renderProfile } from './views/profile.js?v=75';
-import { renderPort } from './views/port.js?v=75';
-import { renderDeviceLogin } from './views/device.js?v=75';
-import { renderSetPassword } from './views/set-password.js?v=75';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=75';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=75';
-import { loadSignInProfile } from './utils/profile.js?v=75';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=75';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=75';
-import { supabase } from './config/supabaseClient.js?v=75';
-import { showModal } from './utils/modal.js?v=75';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=75';
+import { renderLogin } from './views/login.js?v=76';
+import { renderDashboard } from './views/dashboard.js?v=76';
+import { renderPos } from './views/pos.js?v=76';
+import { renderInventory } from './views/inventory.js?v=76';
+import { renderTeam } from './views/team.js?v=76';
+import { renderSettings } from './views/settings.js?v=76';
+import { renderPayments } from './views/payments.js?v=76';
+import { renderInfoPage } from './views/pages.js?v=76';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=76';
+import { renderSignup } from './views/signup.js?v=76';
+import { renderAdmin } from './views/admin.js?v=76';
+import { renderProfile } from './views/profile.js?v=76';
+import { renderPort } from './views/port.js?v=76';
+import { renderDeviceLogin } from './views/device.js?v=76';
+import { renderSetPassword } from './views/set-password.js?v=76';
+import { renderThanks } from './views/thanks.js?v=76';
+import { BACK_KEY } from './views/thanks.js?v=76';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=76';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=76';
+import { loadSignInProfile } from './utils/profile.js?v=76';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=76';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=76';
+import { supabase } from './config/supabaseClient.js?v=76';
+import { showModal } from './utils/modal.js?v=76';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=76';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -43,7 +45,8 @@ const routes = {
     '#profile': renderProfile,
     '#port': renderPort,
     '#device': renderDeviceLogin,
-    '#set-password': renderSetPassword
+    '#set-password': renderSetPassword,
+    '#thanks': renderThanks
 };
 
 // The company's rules are written once, at kuikar.com, so every product can point at one copy
@@ -201,6 +204,12 @@ async function router() {
     const { data: { session } } = await supabase.auth.getSession();
     const rawHash = pathRoute() || window.location.hash || '#login';
     const path = rawHash.split('?')[0];
+    // Paystack cannot know which page a manager left from, so #thanks keeps a
+    // trail: every real page is remembered here, and the card there sends the
+    // payer back to it. Doors that would bounce them onward are not recorded.
+    if (!['#thanks', '#set-password', '#login', '/', '#signup', '#device'].includes(path)) {
+        try { sessionStorage.setItem(BACK_KEY, rawHash); } catch { /* storage unavailable */ }
+    }
     // Written once, read everywhere: the rules live at kuikar.com, so this app never renders a
     // second copy that could disagree with the one a customer is bound by.
     if (CANONICAL_PAGES[path]) {

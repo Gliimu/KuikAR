@@ -683,7 +683,7 @@ app.post('/api/paystack/initialize', async (req, res) => {
       body: JSON.stringify({
         email: checkoutEmail(caller.user.email, org),
         amount: amount * 100, // Paystack expects amount in kobo
-        callback_url: `${FRONTEND_URL}/#payments`,
+        callback_url: `${FRONTEND_URL}/#thanks`,
         metadata: {
           user_id: userId,
           organization_id: organizationId,
