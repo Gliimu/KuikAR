@@ -1,10 +1,10 @@
 // dashboard.js
-import { state } from '../state.js?v=72';
-import { getSidebar } from '../layouts/sidebar.js?v=72';
-import { getTopbar } from '../layouts/topbar.js?v=72';
-import { supabase } from '../config/supabaseClient.js?v=72';
-import { getFooter } from '../layouts/footer.js?v=72';
-import { cached } from '../utils/cache.js?v=72';
+import { state } from '../state.js?v=73';
+import { getSidebar } from '../layouts/sidebar.js?v=73';
+import { getTopbar } from '../layouts/topbar.js?v=73';
+import { supabase } from '../config/supabaseClient.js?v=73';
+import { getFooter } from '../layouts/footer.js?v=73';
+import { cached } from '../utils/cache.js?v=73';
 
 let lastSales = [];
 let allSalesCache = null;
