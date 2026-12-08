@@ -592,7 +592,7 @@ folder that has it, or leave the committed PNG as it is.
 
 | Where | Setting | Why it matters |
 |---|---|---|
-| Render → the backend service (now named `kuikar`) | `FRONTEND_URL = https://pos.kuikar.com` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here. The service was renamed from `kuikarpos-backend`, which retired that hostname; the frontend now points at `kuikar-backend.onrender.com`. If that host answers 502 the service (not the hostname) is asleep or down — resume and redeploy it in the Render dashboard |
+| Render → the backend service (named `kuikar`) | `FRONTEND_URL = https://pos.kuikar.com` (code default is the dead `kuikar.pages.dev`) | Paystack `callback_url` sends the payer back here. The service was renamed from `ramsypos-backend`, so the frontend points at `https://kuikar.onrender.com`; the old hostnames may keep resolving as aliases, which is why a stale page can still show them. If this host answers 502 the service (not the hostname) is asleep, suspended or failing its deploy — resume and redeploy it in the Render dashboard, and copy the service URL printed at the top of its page if it differs from `kuikar.onrender.com` |
 | Paystack → Settings → Domains | add `pos.kuikar.com` | live-mode checkout refuses unverified domains |
 | Paystack → Webhooks | `https://<backend host>/api/paystack/webhook`, with the signing secret the same value as Render's `PAYSTACK_SECRET_KEY` | bills settle even if the browser never returns; the endpoint now answers **401** to anything whose HMAC it cannot match |
 | Supabase → Authentication → URL Configuration | Site URL `https://pos.kuikar.com` | sign-in is password-based, so this only affects mail links |
