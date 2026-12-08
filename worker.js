@@ -52,6 +52,14 @@ const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 const text = (body, type = 'text/plain; charset=utf-8') =>
     new Response(body, { headers: { 'content-type': type } });
 
+/* The API is an Express app on a Render service. Some networks — one was seen on
+   2026-12-08 — refuse TLS to Render's edge outright: the connection is accepted and
+   then closed with no certificate, so a browser reports ERR_CONNECTION_CLOSED while
+   the service itself is healthy. Handing /api/* to the service from Cloudflare's side
+   makes every product call https://kuikar.com/api/* and talk only to Cloudflare; the
+   Render hostname then lives here alone and can change without touching a product. */
+const API_ORIGIN = 'https://ramsypos-backend.onrender.com';
+
 /* www and the apex are the same document, so only the canonical host is ever named
    back to a crawler. */
 const originOf = (host) => (LANDING_HOSTS.has(host) ? 'https://kuikar.com' : `https://${host}`);
@@ -93,6 +101,18 @@ export default {
 
         if (url.pathname === '/robots.txt') return robots(url.hostname);
         if (url.pathname === '/sitemap.xml') return sitemap(url.hostname);
+
+        if (url.pathname.startsWith('/api/')) {
+            const target = new URL(url.pathname + url.search, API_ORIGIN);
+            try {
+                return await fetch(new Request(target, request));
+            } catch {
+                return new Response(
+                    JSON.stringify({ error: 'The API did not answer. Try again in a moment.' }),
+                    { status: 502, headers: { 'content-type': 'application/json; charset=utf-8' } }
+                );
+            }
+        }
 
         // The apex owns these two documents, so every other host that used to draw its own copy
         // hands the visitor there rather than serving a shell with no page in it.
