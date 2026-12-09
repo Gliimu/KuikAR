@@ -5,29 +5,29 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=78';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=78';
-import { supabase } from '/js/config/supabaseClient.js?v=78';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=78';
-import { esc, initials } from './format.js?v=78';
-import { icon } from './icons.js?v=78';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=78';
-import { renderHome } from './views/home.js?v=78';
-import { renderResults } from './views/results.js?v=78';
-import { renderListing } from './views/listing.js?v=78';
-import { renderShop } from './views/shop.js?v=78';
-import { renderApply } from './views/apply.js?v=78';
-import { renderSignIn } from './views/sign-in.js?v=78';
-import { renderJoin } from './views/join.js?v=78';
-import { renderAccount } from './views/account.js?v=78';
-import { renderDashboard } from './views/dashboard.js?v=78';
-import { renderEnquiries } from './views/enquiries.js?v=78';
-import { renderShopDetails } from './views/shop-details.js?v=78';
-import { renderListingForm } from './views/listing-form.js?v=78';
-import { renderSupport } from './views/support.js?v=78';
-import { renderShortlist } from './views/shortlist.js?v=78';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=78';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=78';
+import { currentVendor } from './session.js?v=79';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=79';
+import { supabase } from '/js/config/supabaseClient.js?v=79';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=79';
+import { esc, initials } from './format.js?v=79';
+import { icon } from './icons.js?v=79';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=79';
+import { renderHome } from './views/home.js?v=79';
+import { renderResults } from './views/results.js?v=79';
+import { renderListing } from './views/listing.js?v=79';
+import { renderShop } from './views/shop.js?v=79';
+import { renderApply } from './views/apply.js?v=79';
+import { renderSignIn } from './views/sign-in.js?v=79';
+import { renderJoin } from './views/join.js?v=79';
+import { renderAccount } from './views/account.js?v=79';
+import { renderDashboard } from './views/dashboard.js?v=79';
+import { renderEnquiries } from './views/enquiries.js?v=79';
+import { renderShopDetails } from './views/shop-details.js?v=79';
+import { renderListingForm } from './views/listing-form.js?v=79';
+import { renderSupport } from './views/support.js?v=79';
+import { renderShortlist } from './views/shortlist.js?v=79';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=79';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=79';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -388,7 +388,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=78" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=79" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -454,19 +454,44 @@ function noticePage(title, body, actions = '') {
         </div>`;
 }
 
-function statusGate(vendor) {
+// Everything but an approved shop stops at this card, and the card says how to
+// come back — an account that opened the shop has nothing extra to remember,
+// while a shop that applied with its own login signs back in with it. A pending
+// shop may still fill in its page: the details route is let through below.
+function statusGate(vendor, account) {
     if (vendor.status === 'approved') return null;
+    const note = vendor.review_note ? `<p class="small muted">${esc(vendor.review_note)}</p>` : '';
+    const address = vendor.shop_slug
+        ? `<p class="small muted">Your page is already shop.kuikar.com/shop/${esc(vendor.shop_slug)} — it stays empty, and buyers cannot see it, until the shop opens.</p>`
+        : '';
+
+    if (vendor.status === 'pending') {
+        const wayBack = account && account.user_id === vendor.user_id
+            ? 'Your KuIKAR account opens this shop, so there is no second login to remember: sign in with it and the dashboard is here.'
+            : 'Nothing is emailed to you: come back and sign in with the shop name and the login you applied with.';
+        return `
+            <div class="wrap">
+                <div class="card card-narrow">
+                    <h2>Your shop is with us, ${esc(vendor.shop_name)}</h2>
+                    <p class="muted">A person is checking the application. Approved shops can post listings.
+                        ${wayBack}</p>
+                    ${address}
+                    ${note}
+                    <div class="form-actions">
+                        <a class="btn btn-primary" href="/dashboard/shop">${icon('store', { class: 'mk-ico-sm' })}Edit shop details</a>
+                        <a class="btn btn-ghost" href="/">Back to the market</a>
+                    </div>
+                </div>
+            </div>`;
+    }
+
     // Whatever the reason, it is written by a person in the console, so it is
     // shown under every state — a rejection without it leaves the shop guessing.
-    const note = vendor.review_note ? `<p class="small muted">${esc(vendor.review_note)}</p>` : '';
     const bodies = {
-        pending: 'We are checking your application. Approved shops can post listings. Nothing is emailed to you: '
-            + 'come back with these same details to see whether the shop has opened. Your shop page address is '
-            + `already yours — shop.kuikar.com/shop/${esc(vendor.shop_slug || '')} — it simply has nothing on it yet.`,
         rejected: 'We could not approve this shop. If you think that is a mistake, write to support with your shop name.',
         suspended: 'This shop is on hold. Buyers can no longer see its listings. Contact support to ask what is needed to reopen it.'
     };
-    return noticePage(`Welcome back, ${vendor.shop_name}`, (bodies[vendor.status] || bodies.pending) + note,
+    return noticePage(`Welcome back, ${vendor.shop_name}`, (bodies[vendor.status] || bodies.rejected) + note,
         '<a class="btn btn-primary" href="/">Back to the market</a>');
 }
 
@@ -586,13 +611,16 @@ async function render(keepOverlays) {
         if (!vendor) {
             const next = encodeURIComponent(path);
             page.innerHTML = noticePage('Sign in to open your shop',
-                'Your listings and buyer enquiries are behind a shop sign-in: the shop name you applied with, your username and your password. A buyer\'s account is a different login and cannot reach a shop\'s dashboard.',
+                'Your listings and buyer enquiries are behind a sign-in: the KuIKAR account that opened the shop, or the shop name and login you applied with. An account with no shop under it has nothing to open yet.',
                 `<a class="btn btn-primary" href="/sign-in?next=${next}">Sign in</a>
                  <a class="btn" href="/start-selling">Start selling instead</a>`);
             return;
         }
-        const gate = statusGate(vendor);
-        if (gate) {
+        const gate = statusGate(vendor, account);
+        // A pending shop can still fill in its page while it waits: the details
+        // form writes to the shop's own row, which the vendor policy allows.
+        const waitingDetails = path === '/dashboard/shop' && vendor.status === 'pending';
+        if (gate && !waitingDetails) {
             page.innerHTML = gate;
             return;
         }

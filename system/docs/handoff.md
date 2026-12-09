@@ -82,6 +82,15 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 
 ## Open items as of 2026-12-07
 
+- **2026-12-09 — a signed-in account opens its market shop without a second password.** `/start-selling`
+  now reads the session first: a KuikAR-account visitor gets the shop form with no username/password
+  (a business picker when they own one, `POST /api/account/business/:id/shop`; account-only otherwise,
+  `POST /api/account/shop`, which writes `marketplace_vendors` with `user_id` = the person's auth user and
+  no `business_id`). The original form remains for signed-out visitors. A pending shop lands on "Your
+  shop is with us" with its address and can fill in `/dashboard/shop` before approval; the account drop
+  and `kuikar.com/account` both show the shop, and `resolve-shop` answers the account handle for it.
+  Cache token is `?v=79`. Needs the Render redeploy that a push gives it; no migration.
+
 - **2026-12-09 — one account across every tool is written, waiting on `026_account_preferences.sql`.**
   `kuikar.com/account`, POS, Market and Jobs all accept the person's `<username>@kuikar.com` login now; if
   the account owns businesses the product asks which one (or enters the only one), otherwise the market

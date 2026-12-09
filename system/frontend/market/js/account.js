@@ -13,9 +13,9 @@
 // The address is a handle, not a mailbox: <username>@kuikar.com never receives anything, which is
 // why a forgotten password with no recovery contact typed in has no way back. The form says so.
 
-import { supabase } from '/js/config/supabaseClient.js?v=78';
-import { BACKEND_URL } from '/js/config/backend.js?v=78';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=78';
+import { supabase } from '/js/config/supabaseClient.js?v=79';
+import { BACKEND_URL } from '/js/config/backend.js?v=79';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=79';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,6 +23,7 @@ const SAVED_SELECT = 'id, listing_id, title, created_at';
 
 let account = null;
 let businesses = null;
+let accountShop = null;
 
 export function accountOf() {
     return account;
@@ -30,12 +31,14 @@ export function accountOf() {
 
 // What this person runs, for the account panel's shop doors. Read once per
 // session; a business's own login is not queried here because the panel only
-// draws this column for the buyer account.
+// draws this column for the buyer account. The shop that hangs off the
+// account itself is read in the same answer.
 export async function loadBusinesses(force) {
     if (businesses && !force) return businesses;
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
         businesses = null;
+        accountShop = null;
         return null;
     }
     try {
@@ -44,14 +47,44 @@ export async function loadBusinesses(force) {
         });
         const body = response.ok ? await response.json().catch(() => ({})) : {};
         businesses = Array.isArray(body.businesses) ? body.businesses : [];
+        accountShop = body.shop || null;
     } catch {
         businesses = null;
+        accountShop = null;
     }
     return businesses;
 }
 
 export function businessesOf() {
     return businesses;
+}
+
+export function accountShopOf() {
+    return accountShop;
+}
+
+// Both shop doors post with the account's own token and neither carries a
+// password: the backend is where the choice between the account's shop and a
+// business's shop is decided.
+async function postAccount(path, payload) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sign in first');
+    const response = await fetch(`${BACKEND_URL}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify(payload)
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'That application was not accepted.');
+    return body;
+}
+
+export function openAccountShop(payload) {
+    return postAccount('/api/account/shop', payload);
+}
+
+export function openBusinessShop(businessId, payload) {
+    return postAccount(`/api/account/business/${encodeURIComponent(businessId)}/shop`, payload);
 }
 
 // Opening a shop is the same one-time handover the account page uses: the
@@ -75,6 +108,8 @@ export async function currentAccount() {
     if (!session) {
         if (account) setServerRows(null);
         account = null;
+        businesses = null;
+        accountShop = null;
         return null;
     }
     if (account && account.user_id === session.user.id) return account;
@@ -136,6 +171,8 @@ export async function signInAccount(username, password) {
 export async function signOutAccount() {
     await supabase.auth.signOut();
     account = null;
+    businesses = null;
+    accountShop = null;
     setServerRows(null);
 }
 

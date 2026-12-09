@@ -4,11 +4,11 @@
 // only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
 // wondering why the first field asked for a name they had not applied with.
 
-import { signInAccount } from '../account.js?v=78';
-import { signIn } from '../session.js?v=78';
-import { go } from '../nav.js?v=78';
-import { esc } from '../format.js?v=78';
-import { icon } from '../icons.js?v=78';
+import { signInAccount } from '../account.js?v=79';
+import { signIn } from '../session.js?v=79';
+import { go } from '../nav.js?v=79';
+import { esc } from '../format.js?v=79';
+import { icon } from '../icons.js?v=79';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '';
@@ -41,8 +41,8 @@ export async function renderSignIn(page, { query }) {
 
                 <form class="card form-grid" id="signin-form" autocomplete="on">
                     <h2>${icon('store', { class: 'mk-ico-sm' })}I am selling</h2>
-                    <p class="small muted">A shop's own login, with the shop name in front: the same three boxes you
-                        applied with.</p>
+                    <p class="small muted">The shop name and the login that opened it: either the shop's own
+                        username and password, or the KuIKAR account the shop belongs to.</p>
                     <label class="field">Shop name
                         <input class="input" name="shop" required autocomplete="organization" placeholder="Aso Rock Provisions">
                     </label>

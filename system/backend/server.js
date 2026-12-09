@@ -1909,6 +1909,16 @@ app.post('/api/market/resolve-shop', async (req, res) => {
       return res.json({ namespace: business.slug, domain: ACCOUNT_EMAIL_DOMAIN, shop_name: found.shop_name });
     }
   }
+  // A shop opened under the person's own login has no handle of its own, so
+  // the shop door asks for the account login instead of inventing one.
+  const { data: owner } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id')
+    .eq('user_id', found.user_id)
+    .maybeSingle();
+  if (owner) {
+    return res.json({ namespace: null, domain: ACCOUNT_EMAIL_DOMAIN, shop_name: found.shop_name });
+  }
   res.json({ namespace: found.shop_slug, domain: VENDOR_EMAIL_DOMAIN, shop_name: found.shop_name });
 });
 
@@ -2721,8 +2731,29 @@ async function accountOverview(account) {
     }
   }
 
+  // A shop opened from the person's own login hangs off the account rather
+  // than a business, so it is read once and painted beside the businesses.
+  let ownShop = null;
+  const { data: accountShop, error: ownShopError } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, shop_slug, shop_name, status, review_note')
+    .eq('user_id', account.user_id)
+    .maybeSingle();
+  if (ownShopError) {
+    console.warn('Account overview: own shop unreadable yet:', ownShopError.message);
+  } else if (accountShop) {
+    ownShop = {
+      id: accountShop.id,
+      slug: accountShop.shop_slug,
+      name: accountShop.shop_name,
+      status: accountShop.status,
+      note: accountShop.review_note || ''
+    };
+  }
+
   return {
     account,
+    shop: ownShop,
     businesses: (businesses || []).map(b => {
       const org = orgs.find(o => o.business_id === b.id);
       const shop = shops.find(s => s.business_id === b.id);
@@ -3074,6 +3105,73 @@ app.post('/api/account/business/:id/shop', async (req, res) => {
     const linked = /business_id/.test(error.message || '') || error.code === 'PGRST204';
     res.status(linked ? 503 : 500).json({
       error: linked ? 'Shops cannot be opened from here yet. Try again shortly.' : 'That shop could not be opened. Try again.'
+    });
+  }
+});
+
+// A shop can also open under the person's own login instead of a business —
+// what a signed-in visitor to /start-selling gets. The account handle is the
+// shop's login, and currentVendor() plus the 015 vendor policies already key
+// on that user id, so no second credential is ever minted for it.
+app.post('/api/account/shop', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountShopAttempts, ip, 60 * 60 * 1000, 5)) {
+    return res.status(429).json({ error: 'Several shops have just been opened from here. Try again later.' });
+  }
+
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+
+  if (req.body?.company_website) {
+    return res.json({ message: 'Application received' });
+  }
+
+  const shopName = String(req.body?.shop_name || '').trim();
+  const phone = String(req.body?.phone || '').trim();
+  const state = String(req.body?.state || '').trim();
+
+  if (shopName.length < 2) return res.status(400).json({ error: 'Give the shop a name of at least two characters' });
+  if (!/^[0-9+()\s-]{7,24}$/.test(phone)) return res.status(400).json({ error: 'That phone number does not look right' });
+  if (!state) return res.status(400).json({ error: 'Choose the state the shop trades in' });
+
+  try {
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .select('id')
+      .eq('user_id', account.user_id)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existing) return res.status(400).json({ error: 'Your account already has a shop on the market' });
+
+    const baseSlug = shopName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'shop';
+    const slug = await uniqueShopSlug(baseSlug);
+
+    const { data: shop, error: rowError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .insert({
+        user_id: account.user_id,
+        shop_slug: slug,
+        username: account.username,
+        shop_name: shopName,
+        owner_name: String(account.display_name || account.username),
+        phone,
+        email: null,
+        city: req.body?.city ? String(req.body.city).trim().slice(0, 60) : null,
+        state,
+        category: req.body?.category ? String(req.body.category).trim().slice(0, 60) : null,
+        description: String(req.body?.description || '').trim().slice(0, 1000),
+        status: 'pending'
+      })
+      .select('id, shop_slug, shop_name, status')
+      .single();
+    if (rowError) throw rowError;
+
+    res.json({ shop: { id: shop.id, slug: shop.shop_slug, name: shop.shop_name, status: shop.status } });
+  } catch (error) {
+    console.error('Account shop error:', error);
+    const taken = /duplicate|already exists/i.test(error.message || '') || error.code === '23505';
+    res.status(taken ? 400 : 500).json({
+      error: taken ? 'Your account already has a shop on the market' : 'That shop could not be opened. Try again.'
     });
   }
 });

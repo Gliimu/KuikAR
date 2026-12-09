@@ -10,9 +10,9 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=78';
-import { BACKEND_URL } from '/js/config/backend.js?v=78';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=78';
+import { supabase } from '/js/config/supabaseClient.js?v=79';
+import { BACKEND_URL } from '/js/config/backend.js?v=79';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=79';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -453,6 +453,11 @@ function paintSignedIn() {
                 <article class="tool-card">
                     <h3>Market</h3>
                     <p>Buy, keep a shortlist and find it again on another phone.</p>
+                    ${overview.shop ? `<p class="acc-fine">Your shop — ${esc(overview.shop.name)} — is ${
+                        overview.shop.status === 'approved' ? 'live'
+                        : overview.shop.status === 'pending' ? 'under review'
+                        : esc(overview.shop.status.replace(/_/g, ' '))
+                    }. Manage it from the market dashboard once you open the market.</p>` : ''}
                     <button type="button" class="clay-btn clay-btn-sm" data-open-tool="market">Open the market</button>
                 </article>
                 <article class="tool-card">

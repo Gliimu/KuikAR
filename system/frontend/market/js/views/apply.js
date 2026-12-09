@@ -1,19 +1,234 @@
 // apply.js
-// Opening a shop. A person reads every application before the shop appears on the board,
-// which is all the "Approved by KuikAR" pill on a shop page claims: that a human saw it.
+// Opening a shop. A person reads every application before the shop appears on
+// the board, which is all the "Approved by KuikAR" pill on a shop page claims:
+// that a human saw it.
+//
+// Three visitors arrive here. A signed-in KuIKAR account opens the shop with
+// the login it already has — the form asks which business (if any) the shop
+// belongs to and never for a second username or password. A shop that is
+// already signed in is simply pointed back at its dashboard. Everyone else
+// gets the original form and mints the shop's own login.
 
-import { applyAsVendor } from '../api.js?v=78';
-import { go } from '../nav.js?v=78';
-import { esc, NIGERIAN_STATES } from '../format.js?v=78';
-import { icon } from '../icons.js?v=78';
+import { applyAsVendor } from '../api.js?v=79';
+import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=79';
+import { go } from '../nav.js?v=79';
+import { esc, NIGERIAN_STATES } from '../format.js?v=79';
+import { icon } from '../icons.js?v=79';
 
-export async function renderApply(page) {
+const STATUS_WORD = {
+    pending: 'under review',
+    approved: 'open',
+    rejected: 'not approved',
+    suspended: 'on hold'
+};
+
+export async function renderApply(page, { vendor, account }) {
+    if (vendor) {
+        page.innerHTML = alreadyOpen(vendor);
+        return;
+    }
+    if (account) {
+        await renderAccountApply(page, account);
+        return;
+    }
+    renderGuestApply(page);
+}
+
+/* ---------- A shop is already signed in ---------- */
+
+function alreadyOpen(vendor) {
+    return `
+        <div class="wrap">
+            <div class="card card-narrow">
+                <h2>You already run ${esc(vendor.shop_name)}</h2>
+                <p class="muted">This browser is signed in as that shop, so anything you open here belongs to it.
+                    Manage it from the dashboard.</p>
+                <div class="form-actions">
+                    <a class="btn btn-primary" href="/dashboard">${icon('layout-grid', { class: 'mk-ico-sm' })}Open my dashboard</a>
+                    ${vendor.status === 'approved' && vendor.shop_slug ? `<a class="btn" href="/shop/${esc(vendor.shop_slug)}">${icon('external-link', { class: 'mk-ico-sm' })}View my shop page</a>` : ''}
+                </div>
+            </div>
+        </div>`;
+}
+
+/* ---------- A KuIKAR account is signed in: no second credentials ---------- */
+
+async function renderAccountApply(page, account) {
+    await loadBusinesses().catch(() => null);
+    const owned = businessesOf() || [];
+    const available = owned.filter(business => !business.shop);
+    const ownShop = accountShopOf();
+    const who = account.display_name || account.username;
+
+    if (ownShop && !available.length) {
+        page.innerHTML = `
+            <div class="wrap">
+                <div class="card card-narrow">
+                    <h2>${esc(who)} already has a shop</h2>
+                    <p class="muted">${esc(ownShop.name)} is ${esc(STATUS_WORD[ownShop.status] || ownShop.status)} on the market.
+                        One KuikAR account carries one shop of its own; more shops open under a business, which you start
+                        from your account page.</p>
+                    ${ownShop.note ? `<p class="small muted">${esc(ownShop.note)}</p>` : ''}
+                    <div class="form-actions">
+                        <a class="btn btn-primary" href="/dashboard">${icon('layout-grid', { class: 'mk-ico-sm' })}Open my dashboard</a>
+                        ${ownShop.status === 'approved' ? `<a class="btn" href="/shop/${esc(ownShop.slug)}">${icon('external-link', { class: 'mk-ico-sm' })}View the shop page</a>` : ''}
+                    </div>
+                </div>
+            </div>`;
+        return;
+    }
+
+    const businessField = available.length ? `
+        <label class="field">Which business is this shop for?
+            <select class="input" name="business">
+                <option value="">My KuIKAR account only — no business</option>
+                ${available.map(business => `<option value="${esc(business.id)}"${available.length === 1 ? ' selected' : ''}>${esc(business.name)}</option>`).join('')}
+            </select>
+        </label>
+        <p class="small muted">A business brings its terminal login with it; the shop itself is opened by your account either way.</p>` : '';
+
+    page.innerHTML = `
+        <div class="wrap">
+            <div class="page-head">
+                <h1>Open a shop</h1>
+                <p class="muted">Signed in as <strong>${esc(who)}</strong>. The shop belongs to this KuIKAR account,
+                    so there is no second username or password to remember — one sign-in opens the market and the shop.</p>
+            </div>
+
+            <div class="split">
+                <form class="card form-grid" id="apply-form" autocomplete="on">
+                    <label class="field">Shop name
+                        <input class="input" name="shop_name" required maxlength="80" placeholder="Aso Rock Provisions">
+                    </label>
+
+                    ${businessField}
+
+                    <div class="form-two">
+                        <label class="field">Phone
+                            <input class="input" name="phone" required maxlength="24" placeholder="08031234567">
+                        </label>
+                        <label class="field">State
+                            <select class="input" name="state" required>
+                                <option value="">Choose a state</option>
+                                ${NIGERIAN_STATES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="form-two">
+                        <label class="field">Town or city
+                            <input class="input" name="city" maxlength="60" placeholder="Where buyers collect">
+                        </label>
+                        <label class="field">What you mainly sell
+                            <input class="input" name="category" maxlength="60" placeholder="Electronics, catering, tailoring...">
+                        </label>
+                    </div>
+
+                    <label class="field">Tell buyers about the shop
+                        <textarea class="input box" name="description" maxlength="1000" placeholder="Two lines about what you deal in and how long you have done it."></textarea>
+                    </label>
+
+                    <div class="honeypot" aria-hidden="true">
+                        <label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
+                    </div>
+
+                    <label class="field field-check">
+                        <input type="checkbox" name="agree" required>
+                        <span class="small">I will sell only what I am allowed to sell, and I understand KuIKAR reviews
+                            each application before the shop opens.</span>
+                    </label>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" type="submit">${icon('store', { class: 'mk-ico-sm' })}Open my shop</button>
+                        <span class="small muted" id="apply-state"></span>
+                    </div>
+                </form>
+
+                <div>
+                    <div class="card">
+                        <h3>${icon('check', { class: 'mk-ico-sm' })}What happens next</h3>
+                        <ol class="muted steps">
+                            <li>We check your phone number against what you have written.</li>
+                            <li>A person reads the application and opens the shop. Your KuIKAR account opens the
+                                dashboard — there is nothing to remember and nothing is emailed.</li>
+                            <li>You post goods or services. They appear on the board at once.</li>
+                            <li>Buyers send enquiries into your dashboard, and you reply however you like.</li>
+                        </ol>
+                        <p class="small muted">Already buying with this account? The shortlist stays where it is —
+                            the same login carries both.</p>
+                    </div>
+                    <div class="card">
+                        <h3>${icon('banknote', { class: 'mk-ico-sm' })}What we do not do yet</h3>
+                        <p class="small muted">Money never passes through the market today: no checkout, no fees,
+                            no delivery. Agree prices and collection with the buyer directly. When selling for vendors
+                            and delivering is ready, we will tell you here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+
+    const form = document.getElementById('apply-form');
+    const state = document.getElementById('apply-state');
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const fields = new FormData(form);
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        state.textContent = 'Sending...';
+
+        const payload = {
+            shop_name: fields.get('shop_name'),
+            phone: fields.get('phone'),
+            state: fields.get('state'),
+            city: fields.get('city'),
+            category: fields.get('category'),
+            description: fields.get('description'),
+            company_website: fields.get('company_website')
+        };
+
+        try {
+            const businessId = String(fields.get('business') || '');
+            const result = businessId
+                ? await openBusinessShop(businessId, payload)
+                : await openAccountShop(payload);
+            const shop = result.shop || {};
+            page.innerHTML = `
+                <div class="wrap">
+                    <div class="card card-narrow">
+                        <h2>Your shop is with us</h2>
+                        <p class="muted">A person reviews applications during working hours. Your KuIKAR account opens
+                            the dashboard, so come back with the same login to see whether the shop has opened.</p>
+                        <div class="notice notice-trust">
+                            ${icon('shield-check', { class: 'mk-ico-sm' })}Shop name: <strong>${esc(shop.name || payload.shop_name)}</strong>
+                            ${shop.slug ? `<br>Your page, once it opens: <strong>shop.kuikar.com/shop/${esc(shop.slug)}</strong>` : ''}
+                        </div>
+                        <div class="form-actions">
+                            <a class="btn btn-primary" href="/dashboard">${icon('layout-grid', { class: 'mk-ico-sm' })}Go to my dashboard</a>
+                            <a class="btn" href="/">Back to the board</a>
+                        </div>
+                    </div>
+                </div>`;
+            await loadBusinesses(true).catch(() => null);
+        } catch (error) {
+            button.disabled = false;
+            state.textContent = '';
+            form.insertAdjacentHTML('afterbegin', `<div class="notice notice-warn">${esc(error.message || 'That application was not accepted.')}</div>`);
+        }
+    });
+}
+
+/* ---------- A stranger: the shop mints its own login ---------- */
+
+function renderGuestApply(page) {
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
                 <h1>Rent space on the market</h1>
-                <p class="muted">Space is free while KuikAR is filling the board. You keep your own prices and your
+                <p class="muted">Space is free while KuIKAR is filling the board. You keep your own prices and your
                     own customers; a person reads every application before a shop goes live.</p>
+                <p class="small muted">Already have a KuIKAR account? <a href="/sign-in?next=/start-selling">Sign in
+                    first</a> and the shop opens from it — no second username or password.</p>
             </div>
 
             <div class="split">
@@ -71,7 +286,7 @@ export async function renderApply(page) {
 
                     <label class="field field-check">
                         <input type="checkbox" name="agree" required>
-                        <span class="small">I will sell only what I am allowed to sell, and I understand KuikAR reviews
+                        <span class="small">I will sell only what I am allowed to sell, and I understand KuIKAR reviews
                             each application before the shop opens.</span>
                     </label>
 

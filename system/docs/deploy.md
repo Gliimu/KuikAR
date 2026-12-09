@@ -407,7 +407,16 @@ A person's `<username>@kuikar.com` login (the buyer account, with its row in
   the personal account, reads `GET /api/account/overview`, and either enters the only
   business straight away or shows a "Which business?" picker.
 - **Market** — the sign-in sheet has the account door; the account drop lists each owned
-  shop as *Open &lt;shop&gt;*.
+  shop as *Open &lt;shop&gt;*. A signed-in visitor to `/start-selling` opens a shop with
+  that same login and is never asked for a username and password again:
+  `POST /api/account/shop` creates an account-owned shop (`marketplace_vendors.user_id` is
+  the person's auth user, `business_id` is null), `POST /api/account/business/:id/shop`
+  attaches one to a chosen owned business, and `currentVendor()` plus the 015 vendor
+  policies read both under the personal session. The original username/password form
+  stays for visitors who are not signed in. A pending shop sees "Your shop is with us"
+  with its address and may fill in `/dashboard/shop` (details and logo) before approval;
+  listings unlock when the shop is approved. `resolve-shop` answers the account handle
+  (`@kuikar.com`) for these shops, so the "I am selling" door works with it too.
 - **Jobs** — the sign-in page keeps the company door and adds "Or use your KuikAR
   account", which lists each owned company.
 
