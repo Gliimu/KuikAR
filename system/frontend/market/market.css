@@ -2564,6 +2564,10 @@ button.acct-link {
 .row-title { font-size: var(--fs-14); font-weight: 600; margin: 0 0 2px; }
 .row-sub { font-size: var(--fs-12); color: var(--ink-3); margin: 0; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.row-total { font-size: var(--fs-17); font-weight: 700; margin: 0; }
+.order-lines { margin: 6px 0; padding-left: 18px; font-size: var(--fs-13); color: var(--ink-2); }
+.order-lines li { margin: 2px 0; }
 
 .enquiry { align-items: flex-start; }
 .enquiry-body { flex: 1 1 260px; }
@@ -2591,6 +2595,18 @@ button.acct-link {
 .form-grid { display: grid; gap: 15px; }
 .form-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
 .form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+
+/* One listing at the top of the checkout, in the shape it had on the board. */
+.order-summary { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--paper-2); }
+.order-summary img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex: 0 0 auto; }
+.order-summary div { min-width: 0; }
+
+/* A radio that reads as a row rather than as a bullet with a label beside it. */
+.pick-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; line-height: 1.5; cursor: pointer; }
+.pick-row input { margin-top: 3px; flex: 0 0 auto; }
+fieldset.field { border: 0; padding: 0; margin: 0; }
+fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--ink-2); padding: 0; margin-bottom: 4px; }
 
 /* The identity check: a small proof of each picture beside the field that took it,
    and a consent row whose words are read, so they get room to be read. */

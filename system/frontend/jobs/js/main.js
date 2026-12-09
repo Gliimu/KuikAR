@@ -4,27 +4,27 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=85';
-import { supabase } from '/js/config/supabaseClient.js?v=85';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=85';
-import { esc, initials } from './format.js?v=85';
-import { icon } from '/market/js/icons.js?v=85';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=85';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=85';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=85';
-import { renderHome } from './views/home.js?v=85';
-import { renderResults } from './views/results.js?v=85';
-import { renderPosting } from './views/posting.js?v=85';
-import { renderCompany } from './views/company.js?v=85';
-import { renderRegister } from './views/register.js?v=85';
-import { renderSignIn } from './views/sign-in.js?v=85';
-import { renderDashboard } from './views/dashboard.js?v=85';
-import { renderApplicants } from './views/applicants.js?v=85';
-import { renderCompanyDetails } from './views/company-details.js?v=85';
-import { renderPostingForm } from './views/posting-form.js?v=85';
-import { renderVerify } from '/market/js/views/verify.js?v=85';
-import { renderSupport } from './views/support.js?v=85';
-import { renderSaved } from './views/saved.js?v=85';
+import { currentEmployer, signOut } from './session.js?v=86';
+import { supabase } from '/js/config/supabaseClient.js?v=86';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=86';
+import { esc, initials } from './format.js?v=86';
+import { icon } from '/market/js/icons.js?v=86';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=86';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=86';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=86';
+import { renderHome } from './views/home.js?v=86';
+import { renderResults } from './views/results.js?v=86';
+import { renderPosting } from './views/posting.js?v=86';
+import { renderCompany } from './views/company.js?v=86';
+import { renderRegister } from './views/register.js?v=86';
+import { renderSignIn } from './views/sign-in.js?v=86';
+import { renderDashboard } from './views/dashboard.js?v=86';
+import { renderApplicants } from './views/applicants.js?v=86';
+import { renderCompanyDetails } from './views/company-details.js?v=86';
+import { renderPostingForm } from './views/posting-form.js?v=86';
+import { renderVerify } from '/market/js/views/verify.js?v=86';
+import { renderSupport } from './views/support.js?v=86';
+import { renderSaved } from './views/saved.js?v=86';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -329,7 +329,7 @@ function header(employer) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=85" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=86" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

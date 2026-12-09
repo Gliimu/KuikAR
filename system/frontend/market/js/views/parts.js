@@ -2,11 +2,12 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=85';
-import { icon } from '../icons.js?v=85';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=85';
-import { isSaved, shortlistCount } from '../shortlist.js?v=85';
-import { businessesOf, accountShopOf } from '../account.js?v=85';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=86';
+import { icon } from '../icons.js?v=86';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=86';
+import { isSaved, shortlistCount } from '../shortlist.js?v=86';
+import { businessesOf, accountShopOf } from '../account.js?v=86';
+import { productOrigin } from '/js/utils/env.js?v=86';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -232,17 +233,25 @@ export function accountMenu(vendor, account) {
     const owned = account
         ? (businessesOf() || []).filter(business => business.shop)
         : [];
+    // The public shop page is a door of its own: a shop owner who wants to see
+    // what a buyer sees should not have to remember the address, and until now
+    // there was no link to it anywhere.
     const shop = vendor
         ? [
+            [`/shop/${vendor.shop_slug}`, 'View your shop', 'external-link'],
             ['/dashboard', 'Shop overview', 'layout-grid'],
             ['/dashboard/enquiries', 'Buyer enquiries', 'message-square'],
             ['/dashboard/new', 'Post a listing', 'plus'],
             ['/dashboard/shop', 'Shop page and details', 'store']
         ]
         : account
-            ? (ownShop ? [['/dashboard', `Your shop — ${ownShop.name}`, 'store']] : [])
+            ? (ownShop ? [
+                [`/shop/${ownShop.slug}`, `View your shop — ${ownShop.name}`, 'external-link'],
+                ['/dashboard', 'Shop overview', 'layout-grid']
+            ] : [])
                 .concat(owned.map(business => ['', `Open ${business.shop.name}`, 'store', business.id]))
                 .concat([
+                    ['/orders', 'Your orders', 'package'],
                     ['/account', 'Your account', 'user'],
                     ['/start-selling', 'Open a shop — free today', 'sparkles']
                 ])
@@ -251,6 +260,12 @@ export function accountMenu(vendor, account) {
                 ['/sign-in', 'Sign in', 'user'],
                 ['/start-selling', 'Open a shop — free today', 'sparkles']
             ];
+    // The same business (and anybody else) can step onto the other boards from here.
+    const otherBoards = [
+        [`${productOrigin('jobs')}`, 'KuikAR Jobs — find work or hire', 'briefcase'],
+        [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'building-2']
+    ];
+    if (vendor || account) shop.push(...otherBoards);
     const row = ([href, label, glyph, businessId]) =>
         businessId
             ? `<button class="acct-link" type="button" data-open-shop="${esc(businessId)}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></button>`

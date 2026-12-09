@@ -1,12 +1,12 @@
 // inventory.js
-import { state } from '../state.js?v=85';
-import { getSidebar } from '../layouts/sidebar.js?v=85';
-import { getTopbar } from '../layouts/topbar.js?v=85';
-import { getItems, addItem, deleteItem, updateItem } from '../api.js?v=85';
-import { supabase } from '../config/supabaseClient.js?v=85';
-import { showModal } from '../utils/modal.js?v=85';
-import { getFooter } from '../layouts/footer.js?v=85';
-import { getItemCategories, withCurrent } from '../utils/categories.js?v=85';
+import { state } from '../state.js?v=86';
+import { getSidebar } from '../layouts/sidebar.js?v=86';
+import { getTopbar } from '../layouts/topbar.js?v=86';
+import { getItems, addItem, deleteItem, updateItem, publishItem } from '../api.js?v=86';
+import { supabase } from '../config/supabaseClient.js?v=86';
+import { showModal } from '../utils/modal.js?v=86';
+import { getFooter } from '../layouts/footer.js?v=86';
+import { getItemCategories, withCurrent } from '../utils/categories.js?v=86';
 
 export async function renderInventory(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
@@ -33,7 +33,13 @@ export async function renderInventory(container) {
                             <input type="text" id="item-name" placeholder="Item Name" required>
                             <input type="number" id="item-price" placeholder="Price (₦)" required>
                             <input type="text" id="item-barcode" placeholder="Barcode (optional)" autocomplete="off">
+                            <input type="number" id="item-stock" placeholder="Stock count (optional)" min="0" step="1">
                             ${categorySelect('item-category')}
+                            <textarea id="item-online" rows="2" placeholder="One line for the market board (optional)"></textarea>
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted);">
+                                <input type="checkbox" id="item-sell-online" style="width: auto;">
+                                Sell on KuikAR Market
+                            </label>
                             <input type="file" id="item-image" accept="image/*">
                             <button type="submit">Add Item</button>
                         </form>
@@ -75,6 +81,14 @@ export async function renderInventory(container) {
                     <input type="text" id="edit-barcode" placeholder="Scan or type a barcode" autocomplete="off">
                     <label style="font-size: 14px; color: var(--text-muted);">Category</label>
                     <select id="edit-category"></select>
+                    <label style="font-size: 14px; color: var(--text-muted);">Stock count (blank = not counted)</label>
+                    <input type="number" id="edit-stock" min="0" step="1">
+                    <label style="font-size: 14px; color: var(--text-muted);">What the market shows</label>
+                    <textarea id="edit-online" rows="2" placeholder="Optional line for the board"></textarea>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-muted);">
+                        <input type="checkbox" id="edit-sell-online" style="width: auto;">
+                        Sell on KuikAR Market
+                    </label>
                     <label style="font-size: 14px; color: var(--text-muted);">Change Image (Leave blank to keep current)</label>
                     <input type="file" id="edit-image" accept="image/*">
                     <div style="display:flex; gap:10px; margin-top:10px;">
@@ -102,6 +116,9 @@ export async function renderInventory(container) {
         const price = document.getElementById('item-price').value;
         const category = document.getElementById('item-category').value;
         const barcode = document.getElementById('item-barcode').value.trim();
+        const stock = document.getElementById('item-stock').value;
+        const online = document.getElementById('item-online').value.trim();
+        const sellOnline = document.getElementById('item-sell-online').checked;
         const imageFile = document.getElementById('item-image').files[0];
 
         try {
@@ -121,7 +138,15 @@ export async function renderInventory(container) {
                 imageUrl = publicUrlData.publicUrl;
             }
 
-            await addItem(name, price, category, imageUrl, barcode);
+            const saved = await addItem(name, price, category, imageUrl, barcode, {
+                stock: stock === '' ? null : Number(stock),
+                sell_online: sellOnline,
+                online_description: online || null
+            });
+            if (sellOnline && saved) {
+                await publishItem(saved.id, true, online).catch(error =>
+                    showModal(`The item was saved, but the market refused it: ${error.message}`));
+            }
             items = await getItems();
             renderTable(items);
             e.target.reset();
@@ -137,6 +162,9 @@ export async function renderInventory(container) {
         const price = document.getElementById('edit-price').value;
         const category = document.getElementById('edit-category').value;
         const barcode = document.getElementById('edit-barcode').value.trim();
+        const stock = document.getElementById('edit-stock').value;
+        const online = document.getElementById('edit-online').value.trim();
+        const sellOnline = document.getElementById('edit-sell-online').checked;
         const imageFile = document.getElementById('edit-image').files[0];
         const existingImage = document.getElementById('edit-existing-image').value;
 
@@ -158,7 +186,16 @@ export async function renderInventory(container) {
                 imageUrl = publicUrlData.publicUrl;
             }
 
-            await updateItem(id, name, price, category, imageUrl, barcode);
+            const wasOnline = !!items.find(i => i.id === id)?.sell_online;
+            await updateItem(id, name, price, category, imageUrl, barcode, {
+                stock: stock === '' ? null : Number(stock),
+                sell_online: sellOnline,
+                online_description: online || null
+            });
+            if (sellOnline || wasOnline) {
+                await publishItem(id, sellOnline, online).catch(error =>
+                    showModal(`The item was saved, but the market refused it: ${error.message}`));
+            }
             items = await getItems();
             renderTable(items);
             
@@ -192,9 +229,12 @@ export async function renderInventory(container) {
                 <td style="padding: 10px; color: var(--text);">
                     ${item.name}
                     ${item.barcode ? `<div style="font-size: 11px; color: var(--text-muted);">${item.barcode}</div>` : ''}
+                    ${item.sell_online ? '<div style="font-size: 11px; color: var(--success);">On the market</div>' : ''}
                 </td>
                 <td style="padding: 10px; color: var(--text); text-transform: capitalize;">${item.category}</td>
-                <td style="padding: 10px; color: var(--text);">₦${item.price.toLocaleString()}</td>
+                <td style="padding: 10px; color: var(--text);">₦${item.price.toLocaleString()}
+                    <div style="font-size: 11px; color: var(--text-muted);">${item.stock === null || item.stock === undefined ? 'Stock not counted' : `${item.stock} in stock`}</div>
+                </td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">
                     <button class="icon-btn edit-btn" data-id="${item.id}" title="Edit" style="display: inline-flex; vertical-align: middle; margin-right: 5px;">${editIcon}</button>
                     <button class="icon-btn delete-btn" data-id="${item.id}" title="Delete" style="display: inline-flex; vertical-align: middle;">${trashIcon}</button>
@@ -223,6 +263,9 @@ export async function renderInventory(container) {
                 editCategory.innerHTML = categoryOptions(withCurrent(categories, item.category), item.category);
                 editCategory.value = item.category;
                 document.getElementById('edit-barcode').value = item.barcode || '';
+                document.getElementById('edit-stock').value = item.stock ?? '';
+                document.getElementById('edit-online').value = item.online_description || '';
+                document.getElementById('edit-sell-online').checked = !!item.sell_online;
                 document.getElementById('edit-existing-image').value = item.image_url || '';
                 document.getElementById('edit-image').value = '';
                 

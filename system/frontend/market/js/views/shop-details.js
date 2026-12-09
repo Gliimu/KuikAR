@@ -1,14 +1,15 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails } from '../api.js?v=85';
-import { uploadShopImage } from '../upload.js?v=85';
-import { go } from '../nav.js?v=85';
-import { esc, NIGERIAN_STATES } from '../format.js?v=85';
-import { tabs } from './tabs.js?v=85';
-import { icon } from '../icons.js?v=85';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=86';
+import { uploadShopImage } from '../upload.js?v=86';
+import { go } from '../nav.js?v=86';
+import { esc, NIGERIAN_STATES } from '../format.js?v=86';
+import { tabs } from './tabs.js?v=86';
+import { icon } from '../icons.js?v=86';
 
 export async function renderShopDetails(page, { vendor }) {
+    const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
@@ -47,6 +48,11 @@ export async function renderShopDetails(page, { vendor }) {
                     <label class="field">Main line of business
                         <input class="input" name="category" maxlength="60" value="${esc(vendor.category || '')}">
                     </label>
+                    ${hiddenFromDirectory === null ? '' : `
+                    <label class="pick-row">
+                        <input type="checkbox" name="hide_from_directory" ${hiddenFromDirectory ? 'checked' : ''}>
+                        Keep my shop out of the public shops list on KuikAR POS
+                    </label>`}
                     <div class="notice notice-trust notice-final">
                         ${icon('shield-check', { class: 'mk-ico-sm' })}Buyers reach you through the enquiry form on
                         your listings, so your phone and email are not printed on your shop page.
@@ -81,7 +87,11 @@ export async function renderShopDetails(page, { vendor }) {
         state.textContent = 'Saving...';
         try {
             const fields = new FormData(form);
-            await saveShopDetails(vendor.id, Object.fromEntries(fields));
+            const patch = Object.fromEntries(fields);
+            if ('hide_from_directory' in patch) {
+                patch.hide_from_directory = form.querySelector('[name="hide_from_directory"]').checked;
+            }
+            await saveShopDetails(vendor.id, patch);
             state.textContent = 'Saved.';
             go('/dashboard/shop');
         } catch (error) {

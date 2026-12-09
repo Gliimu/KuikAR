@@ -1,0 +1,101 @@
+// vendor-orders.js
+// What the shop does with an order: confirm it, say it is ready, hand it over,
+// or cancel it (which returns counted stock to the inventory).
+
+import { vendorOrders, vendorOrderAction } from '../orders.js?v=86';
+import { esc, timeAgo, naira } from '../format.js?v=86';
+import { tabs } from './tabs.js?v=86';
+import { errorBox } from './parts.js?v=86';
+import { icon } from '../icons.js?v=86';
+
+const STATUS = {
+    placed: 'New — not confirmed yet',
+    confirmed: 'Confirmed',
+    ready: 'Ready for pickup or delivery',
+    completed: 'Completed',
+    cancelled: 'Cancelled'
+};
+
+const PAY = { on_delivery: 'Cash on delivery/pickup', transfer: 'Bank transfer', paystack: 'Card through Paystack' };
+const PAY_STATE = { unpaid: 'Not paid', receipt_sent: 'Receipt sent', paid: 'Paid', refunded: 'Refunded' };
+
+export async function renderVendorOrders(page, { vendor }) {
+    page.innerHTML = `
+        <div class="wrap">
+            <div class="page-head">
+                <h1>${esc(vendor.shop_name)}</h1>
+                <p class="muted">Orders buyers placed on the board. Completing one writes it into the business's POS
+                    sales, so the terminal's analytics count it too.</p>
+            </div>
+            ${tabs('orders')}
+            <div id="order-list"><p class="muted">Loading orders&hellip;</p></div>
+        </div>`;
+
+    const target = document.getElementById('order-list');
+
+    async function refresh() {
+        try {
+            const data = await vendorOrders();
+            const orders = data.orders || [];
+            if (!orders.length) {
+                target.innerHTML = `<div class="empty">${icon('inbox')}<p>No orders yet.</p>
+                    <p class="small muted">When a buyer orders something from your shop it appears here.</p></div>`;
+                return;
+            }
+            target.innerHTML = `<div class="rows">${orders.map(card).join('')}</div>`;
+
+            target.querySelectorAll('[data-order-act]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    const { orderAct: action, orderId } = button.dataset;
+                    if (action === 'cancel' && !window.confirm('Cancel this order and return its stock?')) return;
+                    button.disabled = true;
+                    try {
+                        await vendorOrderAction(orderId, action);
+                        await refresh();
+                    } catch (error) {
+                        button.disabled = false;
+                        page.querySelector('.wrap').insertAdjacentHTML('afterbegin', errorBox(error.message));
+                    }
+                });
+            });
+        } catch (error) {
+            target.innerHTML = errorBox(error.message || 'Orders could not be loaded.');
+        }
+    }
+
+    await refresh();
+}
+
+function card(order) {
+    const open = !['completed', 'cancelled'].includes(order.status);
+    const next = order.status === 'placed' ? 'confirm'
+        : order.status === 'confirmed' ? 'ready'
+            : order.status === 'ready' ? 'complete' : null;
+    const nextWord = { confirm: 'Confirm order', ready: 'Mark ready', complete: 'Mark completed' }[next];
+
+    return `
+        <div class="row">
+            <div class="row-main">
+                <p class="row-title">${esc(order.code)} &middot; ${esc(order.buyer_name)}</p>
+                <p class="row-sub">${esc(timeAgo(order.created_at))} &middot; ${esc(STATUS[order.status] || '')} &middot;
+                    ${esc(order.fulfilment === 'pickup' ? 'Pickup' : 'Delivery')} &middot;
+                    ${esc(PAY[order.payment_method] || '')} (${esc(PAY_STATE[order.payment_status] || '')})</p>
+                <ul class="order-lines">
+                    ${(order.items || []).map(item => `<li>${esc(item.quantity)} × ${esc(item.title)} — ${esc(naira(Number(item.price) * item.quantity))}</li>`).join('')}
+                </ul>
+                <p class="small muted">${icon('phone', { class: 'mk-ico-sm' })}${esc(order.buyer_phone)}</p>
+                ${order.fulfilment === 'delivery' && order.address
+                    ? `<p class="small muted">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(order.address)}${order.city ? `, ${esc(order.city)}` : ''}${order.state ? `, ${esc(order.state)}` : ''}</p>` : ''}
+                ${order.delivery_note ? `<p class="small muted">${icon('message-square', { class: 'mk-ico-sm' })}${esc(order.delivery_note)}</p>` : ''}
+                ${order.transfer_receipt_url
+                    ? `<p class="small"><a href="${esc(order.transfer_receipt_url)}" target="_blank" rel="noopener">${icon('external-link', { class: 'mk-ico-sm' })}See the transfer receipt</a></p>` : ''}
+            </div>
+            <div class="row-side">
+                <p class="row-total">${esc(naira(order.subtotal))}</p>
+                ${next ? `<button class="btn btn-sm btn-primary" type="button" data-order-act="${next}" data-order-id="${esc(order.id)}">${icon('check', { class: 'mk-ico-sm' })}${nextWord}</button>` : ''}
+                ${open && order.payment_status !== 'paid'
+                    ? `<button class="btn btn-sm" type="button" data-order-act="paid" data-order-id="${esc(order.id)}">${icon('banknote', { class: 'mk-ico-sm' })}Mark paid</button>` : ''}
+                ${open ? `<button class="btn btn-sm btn-ghost" type="button" data-order-act="cancel" data-order-id="${esc(order.id)}">Cancel</button>` : ''}
+            </div>
+        </div>`;
+}

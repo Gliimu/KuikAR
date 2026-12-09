@@ -740,7 +740,10 @@ was healthy and serving through the apex.
 
 1. Hard refresh (Ctrl+F5) — `?v=N` covers module imports, but the tab can still hold an old
    `index.html`.
-2. `https://pos.kuikar.com` signs in, `/payments` shows a bill, `/terms` shows the rate table.
+2. `https://pos.kuikar.com` at a signed-out browser shows the shops directory, not the sign-in
+   screen; `/stores` is that page at its own path, `/login` still signs a member in, and the
+   footer's *Browse the shops* and *Shops directory* links reach it. Signed in,
+   `/payments` shows a bill and `/terms` shows the rate table.
    Content pages open at their own path (`/terms`, `/about-kuikar`), never `/#terms`.
 3. `https://kuikar.com` shows the landing page, not the sign-in screen. `https://kuikar.com/robots.txt`
    answers plain text (an HTML body here means the Worker did not run), `admin.kuikar.com` answers
@@ -775,3 +778,12 @@ was healthy and serving through the apex.
    personal door. Change the theme in the hub's Preferences card and reload the market: it follows.
    Before migration `026` the card says preferences are not switched on and the theme stays on the
    device — that sentence is the honest state, not a failure.
+10. One item, one stock (needs migration `029`): in POS **Inventory**, add an item with a stock
+    count and tick **Sell on Market** — `/api/pos/publish` answers with a `listing_id`, the row
+    reads *On the market*, and the listing appears on `shop.kuikar.com` linked to `#l/<id>`.
+    A signed-in buyer presses **Buy now**, chooses pickup or delivery, and lands on `/orders`
+    with a code like `MK-XXXXXXXX`; the same order is in the shop's `/dashboard/orders`. Cancel it
+    and the stock returns; complete it and the shop's `/analytics` gains the sale. Ring the same
+    item up at the till and its stock drops again. `pos.kuikar.com/stores` lists the shop with
+    its sample items; **Shop details → Keep my shop out of the public shops list** removes it.
+    Before `029`, the tick fails with a schema error and `/stores` is empty — nothing else breaks.

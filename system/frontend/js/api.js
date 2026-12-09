@@ -1,7 +1,8 @@
 // api.js
-import { supabase } from './config/supabaseClient.js?v=85';
-import { state } from './state.js?v=85';
-import { cached, invalidate } from './utils/cache.js?v=85';
+import { supabase } from './config/supabaseClient.js?v=86';
+import { BACKEND_URL } from './config/backend.js?v=86';
+import { state } from './state.js?v=86';
+import { cached, invalidate } from './utils/cache.js?v=86';
 
 const itemsKey = () => `kuikar:items:${state.organizationId || 'none'}`;
 const ITEMS_TTL = 45 * 1000;
@@ -15,11 +16,14 @@ export async function getItems() {
     });
 }
 
-export async function addItem(name, price, category, imageUrl, barcode) {
-    const { data, error } = await supabase
-        .from('items')
-        .insert([{ name, price: parseFloat(price), category, image_url: imageUrl, barcode: barcode || null, organization_id: state.organizationId }])
-        .select();
+export async function addItem(name, price, category, imageUrl, barcode, extra = {}) {
+    const base = { name, price: parseFloat(price), category, image_url: imageUrl, barcode: barcode || null, organization_id: state.organizationId };
+    let { data, error } = await supabase.from('items').insert([{ ...base, ...extra }]).select();
+    // Before migration 029 the stock/online columns are unknown; the item is
+    // still saved rather than the whole form failing over a cache detail.
+    if (error && Object.keys(extra).length && /could not find|schema cache|column .* does not exist/i.test(error.message)) {
+        ({ data, error } = await supabase.from('items').insert([base]).select());
+    }
     if (error) throw error;
     invalidate('kuikar:items:');
     return data[0];
@@ -31,21 +35,46 @@ export async function deleteItem(id) {
     invalidate('kuikar:items:');
 }
 
-export async function updateItem(id, name, price, category, imageUrl, barcode) {
-    const { data, error } = await supabase
-        .from('items')
-        .update({ 
-            name, 
-            price: parseFloat(price), 
-            category, 
-            image_url: imageUrl,
-            barcode: barcode || null
-        })
-        .eq('id', id)
-        .select();
+export async function updateItem(id, name, price, category, imageUrl, barcode, extra = {}) {
+    const base = { name, price: parseFloat(price), category, image_url: imageUrl, barcode: barcode || null };
+    let { data, error } = await supabase.from('items').update({ ...base, ...extra }).eq('id', id).select();
+    if (error && Object.keys(extra).length && /could not find|schema cache|column .* does not exist/i.test(error.message)) {
+        ({ data, error } = await supabase.from('items').update(base).eq('id', id).select());
+    }
     if (error) throw error;
     invalidate('kuikar:items:');
     return data[0];
+}
+
+// Putting one inventory item on the global market, or taking it back off. The
+// backend owns the listing and the shop check; this only carries the token.
+export async function publishItem(itemId, on, description) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sign in again to change what is on the market.');
+    const response = await fetch(`${BACKEND_URL}/api/pos/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ item_id: itemId, sell_online: !!on, description: description || '' })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'That could not be put on the market.');
+    return body;
+}
+
+// --- The same business on the other boards ---
+// The shop and the company hang off the business, not the terminal login, so
+// the header asks the backend once rather than guessing from an email handle.
+export async function getProductLinks() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/pos/links`, {
+            headers: { Authorization: `Bearer ${session.access_token}` }
+        });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
 }
 
 // --- Sales API ---
@@ -69,5 +98,17 @@ export async function saveSale(cart, total, attendantName, paymentMethod, paymen
     }
     if (error) throw error;
     invalidate('kuikar:sales:');
+    // Counted stock leaves the shelf with the sale, exactly as an online order
+    // takes it. An old database without 029 simply logs nothing here; the sale
+    // itself is already recorded and must not be lost.
+    const counted = cart.filter(line => line.id && line.stock !== null && line.stock !== undefined);
+    if (counted.length) {
+        supabase.rpc('pos_take_stock', {
+            p_lines: counted.map(line => ({ item_id: line.id, quantity: line.qty }))
+        }).then(({ error: stockError }) => {
+            if (stockError) console.warn('[kuikar] stock update:', stockError.message);
+            else invalidate('kuikar:items:');
+        }).catch(() => {});
+    }
     return data;
 }

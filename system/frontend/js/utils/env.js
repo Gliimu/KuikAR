@@ -29,3 +29,12 @@ export function adminOrigin() {
     const zone = labels.length > 2 ? labels.slice(1).join('.') : labels.join('.');
     return `${window.location.protocol}//admin.${zone}`;
 }
+
+// Every product lives on its own host under the same zone. Local preview has no
+// subdomains at all, so a door from a local page points at the deployed product.
+export function productOrigin(label) {
+    if (isLocalHost()) return `https://${label}.kuikar.com`;
+    const labels = window.location.hostname.split('.');
+    const zone = labels.length > 2 ? labels.slice(1).join('.') : labels.join('.');
+    return `${window.location.protocol}//${label}.${zone}`;
+}

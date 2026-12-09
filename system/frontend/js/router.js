@@ -1,30 +1,32 @@
 // router.js
-import { renderLogin } from './views/login.js?v=85';
-import { renderDashboard } from './views/dashboard.js?v=85';
-import { renderPos } from './views/pos.js?v=85';
-import { renderInventory } from './views/inventory.js?v=85';
-import { renderTeam } from './views/team.js?v=85';
-import { renderSettings } from './views/settings.js?v=85';
-import { renderPayments } from './views/payments.js?v=85';
-import { renderInfoPage } from './views/pages.js?v=85';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=85';
-import { renderSignup } from './views/signup.js?v=85';
-import { renderAdmin } from './views/admin.js?v=85';
-import { renderProfile } from './views/profile.js?v=85';
-import { renderPort } from './views/port.js?v=85';
-import { renderDeviceLogin } from './views/device.js?v=85';
-import { renderSetPassword } from './views/set-password.js?v=85';
-import { renderThanks } from './views/thanks.js?v=85';
-import { BACK_KEY } from './views/thanks.js?v=85';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=85';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=85';
-import { loadSignInProfile } from './utils/profile.js?v=85';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=85';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=85';
-import { supabase } from './config/supabaseClient.js?v=85';
-import { showModal } from './utils/modal.js?v=85';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=85';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=85';
+import { renderLogin } from './views/login.js?v=86';
+import { renderDashboard } from './views/dashboard.js?v=86';
+import { renderPos } from './views/pos.js?v=86';
+import { renderInventory } from './views/inventory.js?v=86';
+import { renderTeam } from './views/team.js?v=86';
+import { renderSettings } from './views/settings.js?v=86';
+import { renderPayments } from './views/payments.js?v=86';
+import { renderInfoPage } from './views/pages.js?v=86';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=86';
+import { renderSignup } from './views/signup.js?v=86';
+import { renderAdmin } from './views/admin.js?v=86';
+import { renderProfile } from './views/profile.js?v=86';
+import { renderPort } from './views/port.js?v=86';
+import { renderDeviceLogin } from './views/device.js?v=86';
+import { renderSetPassword } from './views/set-password.js?v=86';
+import { renderThanks } from './views/thanks.js?v=86';
+import { renderStores } from './views/stores.js?v=86';
+import { BACK_KEY } from './views/thanks.js?v=86';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=86';
+import { getProductLinks } from './api.js?v=86';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=86';
+import { loadSignInProfile } from './utils/profile.js?v=86';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=86';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=86';
+import { supabase } from './config/supabaseClient.js?v=86';
+import { showModal } from './utils/modal.js?v=86';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=86';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=86';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -63,7 +65,8 @@ const routes = {
     '#port': renderPort,
     '#device': renderDeviceLogin,
     '#set-password': renderSetPassword,
-    '#thanks': renderThanks
+    '#thanks': renderThanks,
+    '#stores': renderStores
 };
 
 // The company's rules are written once, at kuikar.com, so every product can point at one copy
@@ -101,7 +104,7 @@ function pathRoute() {
 }
 
 function isPublicPage(path) {
-    return path === '#support' || path.startsWith('#page/');
+    return path === '#support' || path === '#stores' || path.startsWith('#page/');
 }
 
 // A redirect issued from a clean page path moves back to the root first, so
@@ -265,9 +268,15 @@ async function router() {
             if (state.user) return;
             const profile = await loadSignInProfile(userId).catch(() => null);
             if (profile) {
-                setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password);
+                setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password, profile.avatar_url);
             }
         })());
+
+        // The shop and the company the same business runs elsewhere, so the
+        // header can offer those doors without knowing the address scheme.
+        if (!state.marketShop && !state.jobCompany) {
+            jobs.push(getProductLinks().then(links => links && setProductLinks(links)));
+        }
 
         // Subscription only gates POS/Forum and the expiry notice, so the view
         // must not wait on it (it can hit a cold backend for seconds). The
@@ -421,6 +430,10 @@ async function router() {
     }
 
     let view = routes[path];
+    // pos.kuikar.com's front door is the shops directory: a visitor who is not
+    // signing in has come to see what businesses sell here. The console host
+    // keeps its sign-in, and #login is always one step away.
+    if (!session && path === '/' && !isAdminHost()) view = renderStores;
     if (!view && path.startsWith('#page/')) {
         const slug = path.slice(6).replace(/[^a-z0-9-]/g, '');
         const known = state.footerLinks.find(l => l.slug === slug);

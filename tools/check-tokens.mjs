@@ -34,7 +34,7 @@ for (const file of files) {
 
 const missing = used.filter((u) => !defined.has(u.token));
 for (const m of missing) {
-    console.log(`${m.file.slice(ROOT.length + 1)}:${m.line}  var(${m.token}) is never defined`);
+    console.log(`${m.file.slice(FRONTEND.length + 1)}:${m.line}  var(${m.token}) is never defined`);
 }
 console.log(missing.length
     ? `${missing.length} undefined token${missing.length > 1 ? 's' : ''} used`

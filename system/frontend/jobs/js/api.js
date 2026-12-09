@@ -5,8 +5,8 @@
 // stranger could spam (an application, a report, a company registration) goes through the
 // backend instead, where it can be rate limited and where the honeypot is checked.
 
-import { supabase } from '/js/config/supabaseClient.js?v=85';
-import { BACKEND_URL } from '/js/config/backend.js?v=85';
+import { supabase } from '/js/config/supabaseClient.js?v=86';
+import { BACKEND_URL } from '/js/config/backend.js?v=86';
 
 export const PAGE_SIZE = 20;
 

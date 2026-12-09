@@ -209,11 +209,23 @@ in the Management team list so actions are attributable at a glance.
 ## Marketplace (`shop.kuikar.com`)
 
 A separate audience from the POS tenants: shops rent space on the board and deal with their
-buyers directly. Nothing about money, delivery or checkout exists yet — that is the
-consignment phase, deliberately deferred, and the application page says so in plain words.
+buyers directly. Space is free — there is no market price column and no billing hook.
 
-**Space is free.** There is no market price column and no billing hook; rent comes later, once
-the board has sellers on it.
+Checkout exists without Kuikar holding money. A buyer with a KuIKAR account orders one listing
+at a time; the shop is paid on delivery, by bank transfer with a photographed receipt, or by
+Paystack credited to the seller. Payment status is recorded, never processed: `market_orders`
+and `market_order_items` (migration 029) are the record, and a completed order also writes a
+`sales` row into the shop's POS ledger so its analytics count what the market sold.
+
+The same board holds two kinds of stock. A shop-owned listing is written by the vendor as
+before. An inventory-backed listing is an `items` row the shop ticked **Sell on Market**: the
+listing carries `inventory_item_id`, `sell_online` keeps it published, and `stock` moves on
+both sides — an online order calls `market_take_stock`, a cancellation `market_return_stock`,
+and a till sale calls `pos_take_stock`. One item, one stock.
+
+`pos.kuikar.com` shows the shops directory (`GET /api/pos/directory`): approved shops with at
+least one live listing and `hide_from_directory` false, each card linking to its
+`shop.kuikar.com/shop/<slug>` page. A shop turns that off in Shop details.
 
 Sign-in is the same trick as the business login, in its own namespace so the two can never
 collide: a shop account is `<shop-slug>.<username>@shop.kuikar.com`, and the sign-in form
@@ -531,6 +543,18 @@ sidebar is refused by the router and refused again by the database.
     working under the pre-027 policies — the identity gate simply has not started. The
     `identity_checks` table has no policy, so even after it exists the document path, the
     number and the answer are readable only through the backend and the console.
+29. `migrations/029_market_orders.sql` — one item, one stock, plus orders. It adds
+    `items.stock` (null = not counted), `items.sell_online`, `items.online_description`,
+    `marketplace_listings.inventory_item_id` (unique, one listing per item),
+    `marketplace_vendors.hide_from_directory`, the `market_orders` / `market_order_items`
+    tables with buyer-read, vendor-read and vendor-update policies, the service-role only
+    `market_take_stock` / `market_return_stock`, the authenticated `pos_take_stock` for the
+    till, and the `market-receipts/<uid>/` insert policy on `item_images`. **Until it runs**,
+    the inventory form still saves (the new columns are dropped from the insert when Postgres
+    reports them missing), the Sell on Market tick answers *"Open a market shop first"* or a
+    schema error, `/stores` renders an empty directory, and checkout fails when it posts.
+    Nothing already working depends on it. The POS writes the order's sale into `sales` at
+    completion, so the analytics page shows market revenue once this is applied.
 
 ## Known gaps
 

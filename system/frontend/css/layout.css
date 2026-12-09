@@ -190,6 +190,14 @@ body.dark-mode .topbar {
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.02em;
+    overflow: hidden;
+}
+
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .user-menu-name {

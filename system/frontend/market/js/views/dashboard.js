@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=85';
-import { go } from '../nav.js?v=85';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=85';
-import { tabs } from './tabs.js?v=85';
-import { emptyBox } from './parts.js?v=85';
-import { icon } from '../icons.js?v=85';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=86';
+import { go } from '../nav.js?v=86';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=86';
+import { tabs } from './tabs.js?v=86';
+import { emptyBox } from './parts.js?v=86';
+import { icon } from '../icons.js?v=86';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -23,6 +23,7 @@ export async function renderDashboard(page, { vendor }) {
                 <h1>${esc(vendor.shop_name)}</h1>
                 <p class="muted">Everything you post appears on the board at once. Buyers cannot see a listing you
                     have marked sold or taken down.</p>
+                <p><a class="btn btn-sm" href="/shop/${esc(vendor.shop_slug)}">${icon('external-link', { class: 'mk-ico-sm' })}View your shop</a></p>
             </div>
             ${tabs('listings')}
             ${needsCheck ? `

@@ -1,5 +1,5 @@
 // state.js
-import { invalidate } from './utils/cache.js?v=85';
+import { invalidate } from './utils/cache.js?v=86';
 
 export const state = {
     user: null,
@@ -8,12 +8,21 @@ export const state = {
     subscriptionActive: true,
     subscriptionData: null,
     isPlatformAdmin: false,
-    footerLinks: []
+    footerLinks: [],
+    // The shop and company this business also runs on the other boards, so the
+    // header can offer the same doors every product offers.
+    marketShop: null,
+    jobCompany: null
 };
 
-export function setUser(name, role, category, organizationId, mustChangePassword) {
-    state.user = { name, role, category, mustChangePassword: !!mustChangePassword };
+export function setUser(name, role, category, organizationId, mustChangePassword, avatarUrl) {
+    state.user = { name, role, category, mustChangePassword: !!mustChangePassword, avatarUrl: avatarUrl || null };
     state.organizationId = organizationId || null;
+}
+
+export function setProductLinks(links) {
+    state.marketShop = links?.shop || null;
+    state.jobCompany = links?.company || null;
 }
 
 export function setOrganization(organization) {
@@ -36,6 +45,8 @@ export function clearUser() {
     state.subscriptionData = null;
     state.isPlatformAdmin = false;
     state.footerLinks = [];
+    state.marketShop = null;
+    state.jobCompany = null;
     invalidate('kuikar:');
 }
 

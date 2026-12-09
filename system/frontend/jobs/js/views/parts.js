@@ -4,12 +4,13 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=85';
-import { icon } from '/market/js/icons.js?v=85';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=85';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=85';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=85';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=85';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=86';
+import { icon } from '/market/js/icons.js?v=86';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=86';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=86';
+import { productOrigin } from '/js/utils/env.js?v=86';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=86';
+import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=86';
 
 export { errorBox, readError, emptyBox };
 
@@ -183,16 +184,23 @@ export function accountMenu(employer) {
             aria-pressed="${theme !== 'dark'}">${icon('sun', { class: 'mk-ico-sm' })}Day</button>`;
     const dark = `<button class="theme-opt" type="button" data-theme-set="dark"
             aria-pressed="${theme === 'dark'}">${icon('moon', { class: 'mk-ico-sm' })}Night</button>`;
+    // The public page first, so a company can see the board the way a
+    // candidate does; then the same two other boards every product offers.
     const doors = employer
         ? [
+            [`/company/${employer.company_slug}`, 'View your company page', 'external-link'],
             ['/dashboard', 'Company overview', 'layout-grid'],
             ['/dashboard/applicants', 'Applications received', 'users'],
             ['/dashboard/new', 'Post a vacancy', 'plus'],
-            ['/dashboard/profile', 'Company page and details', 'building-2']
+            ['/dashboard/profile', 'Company page and details', 'building-2'],
+            [`${productOrigin('shop')}`, 'KuikAR Market — buy and sell', 'shopping-bag'],
+            [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'layout-grid']
         ]
         : [
             ['/sign-in', 'Sign in to your company', 'user'],
-            ['/start-hiring', 'Register a company — free today', 'sparkles']
+            ['/start-hiring', 'Register a company — free today', 'sparkles'],
+            [`${productOrigin('shop')}`, 'KuikAR Market — buy and sell', 'shopping-bag'],
+            [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'layout-grid']
         ];
     const row = ([href, label, glyph]) =>
         `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;

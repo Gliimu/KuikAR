@@ -1,10 +1,10 @@
 // signup.js
-import { setUser } from '../state.js?v=85';
-import { showModal } from '../utils/modal.js?v=85';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=85';
-import { supabase } from '../config/supabaseClient.js?v=85';
+import { setUser } from '../state.js?v=86';
+import { showModal } from '../utils/modal.js?v=86';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=86';
+import { supabase } from '../config/supabaseClient.js?v=86';
 
-import { BACKEND_URL } from '../config/backend.js?v=85';
+import { BACKEND_URL } from '../config/backend.js?v=86';
 
 export async function renderSignup(container) {
     let pricing = null;
@@ -92,7 +92,7 @@ export async function renderSignup(container) {
                 .single();
             if (profileError) throw profileError;
 
-            setUser(profile.full_name, profile.role, profile.category, profile.organization_id);
+            setUser(profile.full_name, profile.role, profile.category, profile.organization_id, undefined, profile.avatar_url);
             await showModal(`Business created! Your business code is ${result.code}. Next, check your plan and pick any add-ons on the Usage page.`);
             window.location.hash = '#payments';
         } catch (error) {

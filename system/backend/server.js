@@ -2417,6 +2417,611 @@ app.post('/api/market/report', async (req, res) => {
   res.json({ message: 'Thank you. Someone reads every report.', shop_name: shopName });
 });
 
+// ---------- One item, one stock: shops, orders and the POS showcase ----------
+
+const marketOrderAttempts = new Map();
+
+// Some doors (a shop's own orders) only need to know who holds the token, not
+// which business they belong to, so this stops short of getCaller's profile.
+async function tokenUser(req) {
+  if (req.tokenUser) return req.tokenUser;
+  const token = getBearerToken(req);
+  if (!token) return null;
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !user) return null;
+  req.tokenUser = user;
+  return user;
+}
+
+async function vendorOfUser(userId) {
+  const { data } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, user_id, business_id, shop_slug, shop_name, city, state, status, identity_status')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return data || null;
+}
+
+async function organizationOfBusiness(businessId) {
+  if (!businessId) return null;
+  const { data } = await supabaseAdmin
+    .from('organizations')
+    .select('id, business_id')
+    .eq('business_id', businessId)
+    .limit(1)
+    .maybeSingle();
+  return data || null;
+}
+
+// The header of every product offers the same doors: the shop and the company
+// this business runs, whichever login is holding the screen.
+app.get('/api/pos/links', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.json({ shop: null, company: null });
+
+  try {
+    let businessId = null;
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('business_id')
+      .eq('id', caller.profile.organization_id)
+      .maybeSingle();
+    businessId = org?.business_id || null;
+
+    let shop = null;
+    let company = null;
+    if (businessId) {
+      const [shopRes, companyRes] = await Promise.all([
+        supabaseAdmin
+          .from('marketplace_vendors')
+          .select('shop_slug, status')
+          .eq('business_id', businessId)
+          .maybeSingle(),
+        supabaseAdmin
+          .from('job_employers')
+          .select('company_slug, status')
+          .eq('business_id', businessId)
+          .maybeSingle()
+      ]);
+      if (shopRes.data?.status === 'approved') shop = shopRes.data.shop_slug;
+      if (companyRes.data?.status === 'approved') company = companyRes.data.company_slug;
+    }
+    if (!shop || !company) {
+      // A login minted before businesses were linked still owns its own rows.
+      const [ownShop, ownCompany] = await Promise.all([
+        supabaseAdmin
+          .from('marketplace_vendors')
+          .select('shop_slug, status')
+          .eq('user_id', caller.user.id)
+          .maybeSingle(),
+        supabaseAdmin
+          .from('job_employers')
+          .select('company_slug, status')
+          .eq('user_id', caller.user.id)
+          .maybeSingle()
+      ]);
+      if (!shop && ownShop.data?.status === 'approved') shop = ownShop.data.shop_slug;
+      if (!company && ownCompany.data?.status === 'approved') company = ownCompany.data.company_slug;
+    }
+    res.json({ shop: shop || null, company: company || null });
+  } catch (error) {
+    console.error('POS links error:', error);
+    res.json({ shop: null, company: null });
+  }
+});
+
+// The public face of KuikAR POS: the shops that also sell on the market, with
+// what they sell. No sign-in and no personal data: an approved shop with at
+// least one live listing is listed unless it flipped its own hide switch.
+app.get('/api/pos/directory', async (req, res) => {
+  const { data: vendors, error } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, is_demo, hide_from_directory')
+    .eq('status', 'approved')
+    .order('created_at', { ascending: false })
+    .limit(120);
+  if (error) {
+    // The switch arrives with migration 029; before it is pasted every shop
+    // is listed rather than the page returning nothing.
+    const { data: legacy, error: legacyError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, is_demo')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false })
+      .limit(120);
+    if (legacyError) return res.status(500).json({ error: 'The shops could not be read right now' });
+    return res.json(await directoryRows(legacy || []));
+  }
+  res.json(await directoryRows((vendors || []).filter(v => !v.hide_from_directory)));
+});
+
+async function directoryRows(vendors) {
+  const ids = vendors.map(v => v.id);
+  let listings = [];
+  if (ids.length) {
+    const { data } = await supabaseAdmin
+      .from('marketplace_listings')
+      .select('id, vendor_id, title, kind, price, price_type, images, created_at')
+      .in('vendor_id', ids)
+      .eq('status', 'live')
+      .order('created_at', { ascending: false });
+    listings = data || [];
+  }
+  const byVendor = new Map();
+  for (const row of listings) {
+    if (!byVendor.has(row.vendor_id)) byVendor.set(row.vendor_id, []);
+    byVendor.get(row.vendor_id).push(row);
+  }
+  return {
+    shops: vendors
+      .map(vendor => {
+        const rows = byVendor.get(vendor.id) || [];
+        return {
+          id: vendor.id,
+          slug: vendor.shop_slug,
+          name: vendor.shop_name,
+          owner_name: vendor.owner_name,
+          city: vendor.city,
+          state: vendor.state,
+          category: vendor.category,
+          description: vendor.description,
+          logo_url: vendor.logo_url,
+          is_demo: !!vendor.is_demo,
+          listing_count: rows.length,
+          sample_items: rows.slice(0, 3).map(row => ({
+            id: row.id, title: row.title, price: row.price, price_type: row.price_type, image: (row.images || [])[0] || null
+          }))
+        };
+      })
+      .filter(shop => shop.listing_count > 0)
+  };
+}
+
+// Putting an inventory item on the global market (and taking it back off).
+// The listing is the shop's, the stock is the terminal's; both point at the
+// same items row so a sale on either side subtracts the same units.
+app.post('/api/pos/publish', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Sign in to the business first' });
+  if (!isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only a manager or admin can put stock on the market' });
+  }
+
+  const itemId = req.body?.item_id;
+  if (!isUuid(itemId)) return res.status(400).json({ error: 'No item in that request' });
+  const sellOnline = req.body?.sell_online === true;
+
+  const { data: item } = await supabaseAdmin
+    .from('items')
+    .select('id, name, price, image_url, organization_id, stock, sell_online, online_description')
+    .eq('id', itemId)
+    .eq('organization_id', caller.profile.organization_id)
+    .maybeSingle();
+  if (!item) return res.status(404).json({ error: 'That item is not in this business inventory' });
+
+  // Stock and description are saved whether or not the listing goes live, so a
+  // shop can prepare the row and publish it in one more tap.
+  const stockInput = req.body?.stock;
+  let stock = item.stock;
+  if (stockInput === null || stockInput === '') stock = null;
+  else if (stockInput !== undefined) {
+    const parsed = Number(stockInput);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 1000000) {
+      return res.status(400).json({ error: 'Stock has to be a whole number of units, or left blank' });
+    }
+    stock = parsed;
+  }
+  const description = req.body?.description !== undefined
+    ? String(req.body.description || '').trim().slice(0, 4000)
+    : (item.online_description || '');
+
+  const patch = { stock, online_description: description || null };
+  const { error: itemError } = await supabaseAdmin.from('items').update(patch).eq('id', item.id);
+  if (itemError) return res.status(500).json({ error: itemError.message });
+
+  const markOnline = async (on) => {
+    const { error } = await supabaseAdmin.from('items').update({ sell_online: on }).eq('id', item.id);
+    if (error) console.error('Sell-online flag error:', error);
+  };
+
+  const { data: listed } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select('id, status, inventory_item_id')
+    .eq('inventory_item_id', item.id)
+    .maybeSingle();
+
+  if (!sellOnline) {
+    await markOnline(false);
+    if (listed && listed.status === 'live') {
+      await supabaseAdmin.from('marketplace_listings').update({ status: 'removed' }).eq('id', listed.id);
+    }
+    return res.json({ sell_online: false, listing_id: listed?.id || null, shop_slug: null });
+  }
+
+  // A shop is only required when something is actually going on the board, so
+  // saving stock on an ordinary inventory row never fails for lack of a shop.
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('business_id')
+    .eq('id', caller.profile.organization_id)
+    .maybeSingle();
+  const vendor = await vendorOfUser(caller.user.id)
+    || (org?.business_id
+      ? (await supabaseAdmin.from('marketplace_vendors').select('id, user_id, business_id, shop_slug, shop_name, city, state, status, identity_status').eq('business_id', org.business_id).maybeSingle()).data
+      : null);
+  if (!vendor) return res.status(400).json({ error: 'Open a market shop for this business first, then come back' });
+  if (vendor.status !== 'approved') return res.status(400).json({ error: 'The market shop is not approved yet' });
+
+  if (vendor.identity_status && !['verified', 'unknown'].includes(vendor.identity_status)) {
+    // The item stays saved; the listing waits on the one identity check.
+    return res.status(409).json({
+      error: 'Finish the shop identity check before selling online. Your stock and description are saved.'
+    });
+  }
+  if (!(Number(item.price) > 0)) {
+    return res.status(400).json({ error: 'Give the item a price above zero before selling it online' });
+  }
+
+  const row = {
+    vendor_id: vendor.id,
+    inventory_item_id: item.id,
+    title: String(item.name).slice(0, 120),
+    description: description || 'Available from the shop counter.',
+    kind: 'goods',
+    condition: null,
+    price_type: 'fixed',
+    price: Number(item.price),
+    city: vendor.city || null,
+    state: vendor.state || null,
+    images: item.image_url ? [item.image_url] : [],
+    status: 'live',
+    category_id: null
+  };
+
+  if (listed) {
+    const { error } = await supabaseAdmin.from('marketplace_listings').update(row).eq('id', listed.id);
+    if (error) return res.status(500).json({ error: error.message });
+    await markOnline(true);
+    return res.json({ sell_online: true, listing_id: listed.id, shop_slug: vendor.shop_slug });
+  }
+
+  // A shop's 20-live cap applies here too; the message says so rather than
+  // showing a database error.
+  const { count } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select('id', { count: 'exact', head: true })
+    .eq('vendor_id', vendor.id)
+    .eq('status', 'live');
+  if ((count || 0) >= 20) {
+    return res.status(400).json({ error: 'The shop already has 20 live listings. Take one down before publishing another.' });
+  }
+
+  const { data: created, error } = await supabaseAdmin
+    .from('marketplace_listings')
+    .insert({ ...row, views: 0 })
+    .select('id')
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  await markOnline(true);
+  res.json({ sell_online: true, listing_id: created.id, shop_slug: vendor.shop_slug });
+});
+
+// Placing an order. The price and the stock are read here, never taken from
+// the browser; a browser can only say which listing and how many.
+app.post('/api/market/orders', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to place an order' });
+  if (limited(marketOrderAttempts, user.id, 60 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'Several orders have been placed from here. Try again later.' });
+  }
+
+  const { data: account } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id, user_id, username, display_name')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (!account) return res.status(403).json({ error: 'A KuIKAR account is needed to place an order' });
+
+  const requested = Array.isArray(req.body?.items) ? req.body.items : [];
+  if (!requested.length || requested.length > 20) {
+    return res.status(400).json({ error: 'Add something to the order first' });
+  }
+  const wanted = new Map();
+  for (const row of requested) {
+    if (!isUuid(row?.listing_id)) return res.status(400).json({ error: 'One of the items is not a listing' });
+    const quantity = Number(row.quantity || 1);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      return res.status(400).json({ error: 'Each item needs a whole quantity between 1 and 99' });
+    }
+    wanted.set(row.listing_id, (wanted.get(row.listing_id) || 0) + quantity);
+  }
+
+  const fulfilment = req.body?.fulfilment === 'pickup' ? 'pickup' : 'delivery';
+  const paymentMethod = ['on_delivery', 'transfer', 'paystack'].includes(req.body?.payment_method)
+    ? req.body.payment_method
+    : 'on_delivery';
+  const name = String(req.body?.buyer_name || account.display_name || account.username).trim().slice(0, 80);
+  const phone = String(req.body?.buyer_phone || '').trim();
+  const address = String(req.body?.address || '').trim().slice(0, 300);
+  const city = String(req.body?.city || '').trim().slice(0, 60);
+  const state = String(req.body?.state || '').trim().slice(0, 60);
+  const note = String(req.body?.note || '').trim().slice(0, 500);
+
+  if (!/^[0-9+()\s-]{7,24}$/.test(phone)) return res.status(400).json({ error: 'A phone number the shop can call is required' });
+  if (fulfilment === 'delivery' && address.length < 5) {
+    return res.status(400).json({ error: 'Put the address the item should be delivered to' });
+  }
+
+  const { data: listings, error: listError } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select('id, vendor_id, title, price, price_type, status, images, inventory_item_id, marketplace_vendors!inner ( id, shop_name, shop_slug, status, business_id )')
+    .in('id', [...wanted.keys()]);
+  if (listError) return res.status(500).json({ error: listError.message });
+
+  const rows = listings || [];
+  if (rows.length !== wanted.size) return res.status(404).json({ error: 'One of those listings is no longer on the board' });
+  const vendor = rows[0].marketplace_vendors;
+  if (!vendor || vendor.status !== 'approved') return res.status(400).json({ error: 'That shop is not taking orders' });
+  if (rows.some(row => row.vendor_id !== rows[0].vendor_id)) {
+    return res.status(400).json({ error: 'One order belongs to one shop. Order from the other shop separately.' });
+  }
+  for (const row of rows) {
+    if (row.status !== 'live') return res.status(400).json({ error: `"${row.title}" is no longer available` });
+    if (row.price_type !== 'fixed' || !(Number(row.price) > 0)) {
+      return res.status(400).json({ error: `"${row.title}" has no fixed price to pay` });
+    }
+  }
+
+  // Take the counted stock first, so two buyers cannot order the same last
+  // unit; anything taken is put back if a later row or the insert fails.
+  const taken = [];
+  for (const row of rows) {
+    if (!row.inventory_item_id) continue;
+    const { data: ok, error: stockError } = await supabaseAdmin
+      .rpc('market_take_stock', { p_item: row.inventory_item_id, p_qty: wanted.get(row.id) });
+    if (stockError) {
+      await restock(taken);
+      console.error('Stock take error:', stockError);
+      return res.status(500).json({ error: 'Stock could not be reserved. Try again.' });
+    }
+    if (!ok) {
+      await restock(taken);
+      return res.status(409).json({ error: `"${row.title}" does not have that many left` });
+    }
+    taken.push({ item_id: row.inventory_item_id, quantity: wanted.get(row.id) });
+  }
+
+  const org = await organizationOfBusiness(vendor.business_id);
+  const subtotal = rows.reduce((sum, row) => sum + Number(row.price) * wanted.get(row.id), 0);
+  const code = `MK-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
+  const { data: order, error: orderError } = await supabaseAdmin
+    .from('market_orders')
+    .insert({
+      code,
+      vendor_id: vendor.id,
+      organization_id: org?.id || null,
+      buyer_user_id: user.id,
+      buyer_name: name,
+      buyer_phone: phone,
+      buyer_email: user.email || null,
+      fulfilment,
+      address: fulfilment === 'delivery' ? address : null,
+      city: city || null,
+      state: state || null,
+      delivery_note: note || null,
+      payment_method: paymentMethod,
+      payment_status: 'unpaid',
+      status: 'placed',
+      subtotal: Number(subtotal.toFixed(2))
+    })
+    .select('id, code')
+    .single();
+  if (orderError) {
+    await restock(taken);
+    console.error('Order insert error:', orderError);
+    return res.status(500).json({ error: 'That order could not be saved. Try again.' });
+  }
+
+  const { error: itemsError } = await supabaseAdmin.from('market_order_items').insert(rows.map(row => ({
+    order_id: order.id,
+    listing_id: row.id,
+    item_id: row.inventory_item_id || null,
+    title: row.title,
+    price: Number(row.price),
+    quantity: wanted.get(row.id),
+    image_url: (row.images || [])[0] || null
+  })));
+  if (itemsError) {
+    await supabaseAdmin.from('market_orders').delete().eq('id', order.id);
+    await restock(taken);
+    console.error('Order items error:', itemsError);
+    return res.status(500).json({ error: 'That order could not be saved. Try again.' });
+  }
+
+  res.json({
+    order: { id: order.id, code: order.code, subtotal: Number(subtotal.toFixed(2)) },
+    shop: { name: vendor.shop_name, slug: vendor.shop_slug }
+  });
+});
+
+async function restock(rows) {
+  for (const row of rows) {
+    try {
+      await supabaseAdmin.rpc('market_return_stock', { p_item: row.item_id, p_qty: row.quantity });
+    } catch (error) {
+      console.error('Stock return error:', error);
+    }
+  }
+}
+
+async function ordersWithItems(orders) {
+  if (!orders.length) return [];
+  const { data: items } = await supabaseAdmin
+    .from('market_order_items')
+    .select('order_id, title, price, quantity, image_url, listing_id')
+    .in('order_id', orders.map(o => o.id));
+  const byOrder = new Map();
+  for (const row of items || []) {
+    if (!byOrder.has(row.order_id)) byOrder.set(row.order_id, []);
+    byOrder.get(row.order_id).push(row);
+  }
+  return orders.map(order => ({ ...order, items: byOrder.get(order.id) || [] }));
+}
+
+app.get('/api/market/orders', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to see your orders' });
+  const { data, error } = await supabaseAdmin
+    .from('market_orders')
+    .select('id, code, status, payment_status, payment_method, fulfilment, subtotal, address, city, state, created_at, vendor_id, marketplace_vendors ( shop_name, shop_slug )')
+    .eq('buyer_user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(60);
+  if (error) return res.status(500).json({ error: 'Your orders could not be read' });
+  res.json({ orders: await ordersWithItems(data || []) });
+});
+
+app.post('/api/market/orders/:id/cancel', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in first' });
+  const { data: order } = await supabaseAdmin
+    .from('market_orders')
+    .select('id, code, status, buyer_user_id')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!order || order.buyer_user_id !== user.id) return res.status(404).json({ error: 'No order by that number' });
+  if (order.status !== 'placed') {
+    return res.status(400).json({ error: 'The shop has already answered this order. Ask them directly to cancel it.' });
+  }
+  await cancelOrder(order);
+  res.json({ message: 'Order cancelled' });
+});
+
+app.post('/api/market/orders/:id/receipt', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in first' });
+  const url = String(req.body?.url || '');
+  if (!/^https:\/\//.test(url) || url.length > 500) return res.status(400).json({ error: 'That receipt link is not right' });
+  const { data: order } = await supabaseAdmin
+    .from('market_orders')
+    .select('id, buyer_user_id, payment_method, status')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!order || order.buyer_user_id !== user.id) return res.status(404).json({ error: 'No order by that number' });
+  if (order.status === 'cancelled' || order.status === 'completed') {
+    return res.status(400).json({ error: 'This order is already settled' });
+  }
+  const { error } = await supabaseAdmin
+    .from('market_orders')
+    .update({ transfer_receipt_url: url, payment_status: 'receipt_sent', payment_method: 'transfer', updated_at: new Date().toISOString() })
+    .eq('id', order.id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ message: 'Receipt sent to the shop' });
+});
+
+// Ends a placed order and returns its counted stock. Used by the buyer and by
+// the shop, so the restock rule lives in one place.
+async function cancelOrder(order) {
+  const { data: items } = await supabaseAdmin
+    .from('market_order_items')
+    .select('item_id, quantity')
+    .eq('order_id', order.id);
+  await supabaseAdmin
+    .from('market_orders')
+    .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+    .eq('id', order.id);
+  await restock((items || []).filter(row => row.item_id));
+}
+
+const SELLER_ACTIONS = {
+  confirm: { status: 'confirmed', word: 'Order confirmed' },
+  ready: { status: 'ready', word: 'Marked ready for pickup or delivery' },
+  complete: { status: 'completed', word: 'Order completed' }
+};
+
+app.get('/api/market/vendor/orders', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
+  const vendor = await vendorOfUser(user.id);
+  if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
+  const { data, error } = await supabaseAdmin
+    .from('market_orders')
+    .select('id, code, status, payment_status, payment_method, fulfilment, subtotal, address, city, state, delivery_note, buyer_name, buyer_phone, transfer_receipt_url, created_at')
+    .eq('vendor_id', vendor.id)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) return res.status(500).json({ error: 'Orders could not be read' });
+  res.json({ orders: await ordersWithItems(data || []), shop: { name: vendor.shop_name, slug: vendor.shop_slug } });
+});
+
+app.post('/api/market/vendor/orders/:id', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
+  const vendor = await vendorOfUser(user.id);
+  if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
+
+  const { data: order } = await supabaseAdmin
+    .from('market_orders')
+    .select('id, code, status, payment_status, organization_id, vendor_id, subtotal, payment_method, fulfilment')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!order || order.vendor_id !== vendor.id) return res.status(404).json({ error: 'No order by that number' });
+
+  const action = String(req.body?.action || '');
+  if (action === 'cancel') {
+    if (order.status === 'completed' || order.status === 'cancelled') {
+      return res.status(400).json({ error: 'This order is already closed' });
+    }
+    await cancelOrder(order);
+    return res.json({ message: 'Order cancelled and stock returned' });
+  }
+  if (action === 'paid') {
+    if (order.status === 'cancelled') return res.status(400).json({ error: 'This order was cancelled' });
+    await supabaseAdmin
+      .from('market_orders')
+      .update({ payment_status: 'paid', updated_at: new Date().toISOString() })
+      .eq('id', order.id);
+    return res.json({ message: 'Marked paid' });
+  }
+
+  const step = SELLER_ACTIONS[action];
+  if (!step) return res.status(400).json({ error: 'That is not something this shop can do' });
+  if (order.status === 'cancelled') return res.status(400).json({ error: 'This order was cancelled' });
+  if (order.status === 'completed') return res.status(400).json({ error: 'This order is already completed' });
+
+  await supabaseAdmin
+    .from('market_orders')
+    .update({ status: step.status, updated_at: new Date().toISOString() })
+    .eq('id', order.id);
+
+  // A completed order is a sale in the business's own ledger, so the terminal
+  // dashboard and analytics count what the market sold without a second report.
+  if (step.status === 'completed' && order.organization_id) {
+    const { data: lines } = await supabaseAdmin
+      .from('market_order_items')
+      .select('title, price, quantity')
+      .eq('order_id', order.id);
+    const method = order.payment_method === 'transfer' ? 'Transfer'
+      : order.payment_method === 'paystack' ? 'Card' : 'Cash';
+    const { error: saleError } = await supabaseAdmin.from('sales').insert([{
+      attendant_name: 'KuikAR Market',
+      total_amount: Number(order.subtotal),
+      items: (lines || []).map(line => ({
+        name: line.title,
+        quantity: line.quantity,
+        price: Number(line.price)
+      })),
+      organization_id: order.organization_id,
+      payment_method: method,
+      payment_note: `Market order ${order.code}`
+    }]);
+    if (saleError) console.error('Market sale ledger error:', saleError);
+  }
+
+  res.json({ message: step.word });
+});
+
 // ---------- Marketplace moderation, from the platform console ----------
 
 // Every decision the console makes about the board gets a row, because a shop

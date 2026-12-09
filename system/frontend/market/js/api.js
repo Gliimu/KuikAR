@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=85';
-import { BACKEND_URL } from '/js/config/backend.js?v=85';
+import { supabase } from '/js/config/supabaseClient.js?v=86';
+import { BACKEND_URL } from '/js/config/backend.js?v=86';
 
 export const PAGE_SIZE = 24;
 
@@ -268,9 +268,26 @@ export async function markEnquiry(id, vendorId, patch) {
 }
 
 export async function saveShopDetails(vendorId, patch) {
-    const { error } = await supabase
+    let { error } = await supabase
         .from('marketplace_vendors')
         .update(patch)
         .eq('id', vendorId);
+    // Before migration 029 there is no directory switch; the rest of the card
+    // must still save, so the unknown field is dropped and tried again.
+    if (error && 'hide_from_directory' in patch && /column|schema cache/i.test(error.message)) {
+        delete patch.hide_from_directory;
+        ({ error } = await supabase.from('marketplace_vendors').update(patch).eq('id', vendorId));
+    }
     if (error) throw error;
+}
+
+// The public shops list on KuikAR POS lists an approved shop automatically.
+// This reads its one opt-out; null means the column does not exist yet.
+export async function directoryVisibility(vendorId) {
+    const { data, error } = await supabase
+        .from('marketplace_vendors')
+        .select('hide_from_directory')
+        .eq('id', vendorId)
+        .maybeSingle();
+    return error ? null : !!data?.hide_from_directory;
 }

@@ -1,12 +1,12 @@
 // login.js
-import { setUser } from '../state.js?v=85';
-import { showModal } from '../utils/modal.js?v=85';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=85';
-import { supabase } from '../config/supabaseClient.js?v=85';
-import { isAdminHost } from '../utils/env.js?v=85';
-import { loadSignInProfile } from '../utils/profile.js?v=85';
+import { setUser } from '../state.js?v=86';
+import { showModal } from '../utils/modal.js?v=86';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=86';
+import { supabase } from '../config/supabaseClient.js?v=86';
+import { isAdminHost } from '../utils/env.js?v=86';
+import { loadSignInProfile } from '../utils/profile.js?v=86';
 
-import { BACKEND_URL } from '../config/backend.js?v=85';
+import { BACKEND_URL } from '../config/backend.js?v=86';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -50,6 +50,7 @@ export function renderLogin(container) {
                         ? 'Everything here applies to every business running on KuikAR.'
                         : 'Report to manager if you forget your password or want to sign in for the first time.'}
                     ${onConsole ? '' : '<div style="margin-top: 12px;">New to KuikAR? <a href="https://kuikar.com/account#create" style="color: var(--primary);">Create a KuikAR account</a></div>'}
+                    ${onConsole ? '' : '<div style="margin-top: 8px;">Shopping? <a href="/stores" style="color: var(--primary);">Browse the shops on KuikAR</a></div>'}
                     <div style="margin-top: 8px;">Need help? <a href="#" id="login-support" style="color: var(--primary);">Contact support</a></div>
                 </div>
             </div>
@@ -106,7 +107,7 @@ export function renderLogin(container) {
 
             const profile = await loadSignInProfile(data.user.id);
 
-            setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password);
+            setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password, profile.avatar_url);
 
             // A password the manager handed out only works until it is replaced.
             if (profile.must_change_password) {
