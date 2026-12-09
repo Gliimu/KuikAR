@@ -1,12 +1,12 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails } from '../api.js?v=80';
-import { uploadShopImage } from '../upload.js?v=80';
-import { go } from '../nav.js?v=80';
-import { esc, NIGERIAN_STATES } from '../format.js?v=80';
-import { tabs } from './tabs.js?v=80';
-import { icon } from '../icons.js?v=80';
+import { saveShopDetails } from '../api.js?v=81';
+import { uploadShopImage } from '../upload.js?v=81';
+import { go } from '../nav.js?v=81';
+import { esc, NIGERIAN_STATES } from '../format.js?v=81';
+import { tabs } from './tabs.js?v=81';
+import { icon } from '../icons.js?v=81';
 
 export async function renderShopDetails(page, { vendor }) {
     page.innerHTML = `

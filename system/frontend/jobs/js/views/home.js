@@ -5,18 +5,19 @@
 // art exists for jobs yet and a picture of a stranger is a lie on a board whose whole promise is that
 // the companies are checked. The hero is set in type instead, on the same tokens as the rest of KuikAR.
 
-import { browsePostings } from '../api.js?v=80';
-import { esc } from '../format.js?v=80';
-import { getRegion } from '/market/js/prefs.js?v=80';
-import { icon } from '/market/js/icons.js?v=80';
-import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=80';
+import { browsePostings } from '../api.js?v=81';
+import { esc } from '../format.js?v=81';
+import { getRegion } from '/market/js/prefs.js?v=81';
+import { icon } from '/market/js/icons.js?v=81';
+import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=81';
 
 function hero() {
     return `
         <section class="jobs-hero">
             <p class="jobs-kicker">KuikAR jobs · Nigeria</p>
-            <h1>Work, from companies we have actually seen.</h1>
-            <p class="jobs-lede">Every company on this board applied and was read by a person before it could post.
+            <h1>Work from companies that proved who they are.</h1>
+            <p class="jobs-lede">Before a vacancy appears here, the company behind it passes a one-time identity check
+                — a name, an ID number and a face against the Nigerian record.
                 Applications go straight to the company, and KuikAR never asks you to pay for a job —
                 not for a form, not for training, not for transport.</p>
             <div class="jobs-actions">
@@ -54,13 +55,14 @@ export async function renderHome(page, { categories }) {
             <div class="card card-gap">
                 <h2>Hiring? Post the vacancy free</h2>
                 <p class="muted">KuikAR is filling the job board first and charging later, so a company costs nothing
-                    to register today. Tell us who you are, we check you, then you can post vacancies and read
+                    to register today. Register who you are, pass one identity check, then post vacancies and read
                     the applications they receive.</p>
                 <ul class="point-list">
                     <li>${icon('banknote', { class: 'mk-ico-sm' })}<span><strong>No fee per applicant.</strong>
                         The people who apply are yours to contact, on whatever terms you agree.</span></li>
-                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>We check the company first.</strong>
-                        A vacancy appears only after the details have been read, which is what makes your listing
+                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>We check the person behind it.</strong>
+                        A vacancy appears only after the owner's identity check passes — a name, an ID number and
+                        a face — which is what makes your listing
                         worth trusting.</span></li>
                     <li>${icon('users', { class: 'mk-ico-sm' })}<span><strong>Applications land in your dashboard.</strong>
                         Reply on the phone or email each person left, and mark what you have already read.</span></li>

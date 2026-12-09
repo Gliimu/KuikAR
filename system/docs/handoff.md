@@ -83,7 +83,7 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 ## Open items as of 2026-12-09
 
 - **2026-12-09 — a profile picture, instant shops and companies, and one identity check before the
-  first post.** `?v=80`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the
+  first post.** `?v=81`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the
   `avatars/` folder of `item_images`; the hub and the market bar both show it. Shops and companies
   now go on the board the moment they are written, labelled **New shop** / **New company**; the
   one check that remains is the first listing or first vacancy, which asks the owner for the name on
