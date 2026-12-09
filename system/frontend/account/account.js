@@ -10,9 +10,10 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=87';
-import { BACKEND_URL } from '/js/config/backend.js?v=87';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=87';
+import { supabase } from '/js/config/supabaseClient.js?v=88';
+import { BACKEND_URL } from '/js/config/backend.js?v=88';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=88';
+import { settleSession, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=88';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -566,7 +567,8 @@ function paintSignedIn() {
         </details>`;
 
     document.getElementById('acc-signout')?.addEventListener('click', async () => {
-        await supabase.auth.signOut();
+        // Signing out here signs out of every product.
+        await signOutEverywhere();
         overview = null;
         notice = '';
         tab = 'signin';
@@ -747,6 +749,12 @@ async function openTool(tool, businessId, button) {
 }
 
 /* ---------- Entering ---------- */
+
+// The hub is the origin people sign in on, so it rarely needs the handoff
+// itself — but a person who signed in on a product first should not find the
+// account page asking for the password again.
+watchSession();
+await settleSession();
 
 (async () => {
     try {

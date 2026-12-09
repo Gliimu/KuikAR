@@ -1,12 +1,13 @@
 // login.js
-import { setUser } from '../state.js?v=87';
-import { showModal } from '../utils/modal.js?v=87';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=87';
-import { supabase } from '../config/supabaseClient.js?v=87';
-import { isAdminHost } from '../utils/env.js?v=87';
-import { loadSignInProfile } from '../utils/profile.js?v=87';
+import { setUser } from '../state.js?v=88';
+import { showModal } from '../utils/modal.js?v=88';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=88';
+import { supabase } from '../config/supabaseClient.js?v=88';
+import { isAdminHost } from '../utils/env.js?v=88';
+import { loadSignInProfile } from '../utils/profile.js?v=88';
+import { signOutEverywhere } from '../utils/sessionBridge.js?v=88';
 
-import { BACKEND_URL } from '../config/backend.js?v=87';
+import { BACKEND_URL } from '../config/backend.js?v=88';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -217,7 +218,9 @@ function chooseBusiness(container, businesses) {
     back.style.cssText = 'display:block;width:100%;margin-top:14px;padding:10px 14px;';
     back.textContent = 'Use a different login';
     back.addEventListener('click', async () => {
-        await supabase.auth.signOut();
+        // This is a deliberate "not me": end the shared sign-in too, or a
+        // reload would bring the same picker straight back.
+        await signOutEverywhere();
         renderLogin(container);
     });
     picker.appendChild(back);

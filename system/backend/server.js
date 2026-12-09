@@ -9,7 +9,15 @@ import { kycConfigured, verifyNigeriaId } from './kyc.js';
 dotenv.config();
 
 const app = express();
-app.use(cors());
+// The products live on different hosts but share one sign-in. Only the app
+// origins may read a response that carries the shared cookie, so the old
+// blanket CORS is replaced by an allowlist that keeps credentials working.
+const APP_ORIGIN = /^https:\/\/([a-z0-9-]+\.)?kuikar\.com$/i;
+const LOCAL_ORIGIN = /^http:\/\/(localhost|admin\.localhost|127\.0\.0\.1)(:\d+)?$/i;
+app.use(cors({
+  origin: (origin, cb) => cb(null, !origin || APP_ORIGIN.test(origin) || LOCAL_ORIGIN.test(origin)),
+  credentials: true
+}));
 // Paystack signs the raw request bytes, so keep them for the webhook check.
 app.use(express.json({
   verify: (req, res, buf) => {
@@ -3566,6 +3574,188 @@ async function ownerAccountFromRequest(req) {
     .maybeSingle();
   return owner || null;
 }
+
+// =========================================
+// ONE SIGN-IN ACROSS THE PRODUCTS
+// =========================================
+// Every host keeps its own Supabase session, so signing in on the market left
+// the terminal a stranger. This bridge shares only the *personal* KuIKAR
+// account: a personal login sets the cookie, a business login that belongs to
+// an account leaves it alone, and a staff login clears it (a shared till must
+// not hand the last manager's identity to the next person). A product with no
+// local session exchanges the cookie for a one-time magic link minted for the
+// same person; each host still ends up with its own refreshable session.
+
+const SSO_COOKIE = 'kuikar_sso';
+const SSO_TTL = 30 * 24 * 60 * 60 * 1000;
+const ssoAttempts = new Map();
+
+function ssoKey() {
+  return process.env.SSO_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+}
+
+function ssoSign(value) {
+  return crypto.createHmac('sha256', ssoKey()).update(value).digest('base64url');
+}
+
+function ssoSeal(userId) {
+  const body = Buffer.from(JSON.stringify({ u: userId, e: Date.now() + SSO_TTL })).toString('base64url');
+  return `v1.${body}.${ssoSign(body)}`;
+}
+
+function ssoOpen(raw) {
+  const parts = String(raw || '').split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') return null;
+  const expected = ssoSign(parts[1]);
+  const a = Buffer.from(expected);
+  const b = Buffer.from(parts[2]);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  let payload;
+  try { payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')); } catch { return null; }
+  if (!isUuid(payload?.u) || !Number.isFinite(payload?.e) || Date.now() > payload.e) return null;
+  return payload.u;
+}
+
+function cookieValue(req, name) {
+  const header = String(req.headers.cookie || '');
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=');
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) {
+      try { return decodeURIComponent(part.slice(index + 1).trim()); } catch { return null; }
+    }
+  }
+  return null;
+}
+
+function ssoCookieOptions(req) {
+  const host = String(req.hostname || '').toLowerCase();
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const branded = host === 'kuikar.com' || host.endsWith('.kuikar.com');
+  return {
+    domain: branded ? '.kuikar.com' : undefined,
+    path: '/',
+    httpOnly: true,
+    secure: req.secure || proto === 'https' || branded,
+    sameSite: 'lax',
+    maxAge: SSO_TTL
+  };
+}
+
+function setSsoCookie(req, res, userId) {
+  res.cookie(SSO_COOKIE, ssoSeal(userId), ssoCookieOptions(req));
+}
+
+function clearSsoCookie(req, res) {
+  const options = ssoCookieOptions(req);
+  res.clearCookie(SSO_COOKIE, { domain: options.domain, path: '/' });
+}
+
+async function ssoAccount(req) {
+  const userId = ssoOpen(cookieValue(req, SSO_COOKIE));
+  if (!userId) return null;
+  const { data } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id, user_id, username, display_name')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return data || null;
+}
+
+// A product calls this after any sign-in. A personal login owns the cookie; a
+// business login with an owner leaves the person's own cookie where it is; a
+// staff login has nobody to share and clears it.
+app.post('/api/session/remember', async (req, res) => {
+  if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'Too many session requests. Try again shortly.' });
+  }
+  try {
+    const personal = await accountFromRequest(req);
+    if (personal) {
+      setSsoCookie(req, res, personal.user_id);
+      return res.json({ shared: true });
+    }
+    const owner = await ownerAccountFromRequest(req);
+    if (owner) return res.json({ shared: false, kept: true });
+    clearSsoCookie(req, res);
+    res.json({ shared: false });
+  } catch (error) {
+    console.error('Session remember error:', error);
+    res.status(500).json({ error: 'Could not remember that sign-in' });
+  }
+});
+
+// Handoff is what a product with no local session asks for. The cookie is
+// checked against the live database, so a deleted account or a revoked cookie
+// simply answers 401. `audience=admin` additionally requires a platform admin.
+app.post('/api/session/handoff', async (req, res) => {
+  if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 60)) {
+    return res.status(429).json({ error: 'Too many sign-ins. Try again shortly.' });
+  }
+  try {
+    const account = await ssoAccount(req);
+    if (!account) {
+      clearSsoCookie(req, res);
+      return res.status(401).json({ error: 'No shared sign-in here' });
+    }
+    if (req.query.audience === 'admin' && !(await getPlatformAdmin(account.user_id))) {
+      return res.status(403).json({ error: 'Not a platform admin' });
+    }
+    const { data: target, error: targetError } = await supabaseAdmin.auth.admin.getUserById(account.user_id);
+    if (targetError || !target?.user?.email) throw targetError || new Error('No login for that account');
+    const { data: link, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: 'magiclink',
+      email: target.user.email
+    });
+    if (linkError || !link?.properties?.hashed_token) throw linkError || new Error('No token');
+    setSsoCookie(req, res, account.user_id);
+    res.json({ token_hash: link.properties.hashed_token });
+  } catch (error) {
+    console.error('Session handoff error:', error);
+    res.status(500).json({ error: 'Could not continue that sign-in' });
+  }
+});
+
+// The boot check: does a shared personal sign-in exist, and is the local
+// session (if any) one that should follow it? A network failure never signs
+// anybody out; the client only acts on a definite answer.
+app.get('/api/session/state', async (req, res) => {
+  if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 300)) {
+    return res.status(429).json({ error: 'Too many checks. Try again shortly.' });
+  }
+  const account = await ssoAccount(req);
+  let personal = null;
+  if (getBearerToken(req)) {
+    personal = !!(await accountFromRequest(req));
+  }
+  // The owner of the shared sign-in, so a product holding an older personal
+  // session can tell whether it is the same person before it follows or drops it.
+  res.json({ signedIn: !!account, personal, userId: account ? account.user_id : null });
+});
+
+// A person signing out ends the shared session everywhere; each product then
+// drops its own copy when it next asks.
+// A state-changing session call must come from a KuIKAR page. Sign-out is
+// the one worth guarding: a cookie can be expired by any site that can make
+// the browser send this request, and a search of a foreign origin has no
+// business ending somebody's sign-in.
+function firstParty(req) {
+  const origin = String(req.headers.origin || '');
+  if (!origin) return true;
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    return host === 'kuikar.com' || host.endsWith('.kuikar.com')
+      || host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
+app.post('/api/session/forget', (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  clearSsoCookie(req, res);
+  res.json({ shared: false });
+});
 
 async function accountOverview(account) {
   const { data: businesses, error } = await supabaseAdmin

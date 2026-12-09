@@ -5,8 +5,9 @@
 // and the three kinds of account cannot collide on a username. The address is a handle, not a
 // mailbox: nothing is ever sent to it.
 
-import { supabase } from '/js/config/supabaseClient.js?v=87';
-import { resolveCompany } from './api.js?v=87';
+import { supabase } from '/js/config/supabaseClient.js?v=88';
+import { resolveCompany } from './api.js?v=88';
+import { forgetSharedSession } from '/js/utils/sessionBridge.js?v=88';
 
 const EMPLOYER_EMAIL_DOMAIN = '@jobs.kuikar.com';
 
@@ -61,5 +62,7 @@ export async function signIn(company, username, password) {
 }
 
 export async function signOut() {
+    // Signing out on the board ends a shared personal sign-in on every product.
+    await forgetSharedSession();
     await supabase.auth.signOut();
 }

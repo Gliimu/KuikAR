@@ -4,27 +4,28 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=87';
-import { supabase } from '/js/config/supabaseClient.js?v=87';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=87';
-import { esc, initials } from './format.js?v=87';
-import { icon } from '/market/js/icons.js?v=87';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=87';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=87';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=87';
-import { renderHome } from './views/home.js?v=87';
-import { renderResults } from './views/results.js?v=87';
-import { renderPosting } from './views/posting.js?v=87';
-import { renderCompany } from './views/company.js?v=87';
-import { renderRegister } from './views/register.js?v=87';
-import { renderSignIn } from './views/sign-in.js?v=87';
-import { renderDashboard } from './views/dashboard.js?v=87';
-import { renderApplicants } from './views/applicants.js?v=87';
-import { renderCompanyDetails } from './views/company-details.js?v=87';
-import { renderPostingForm } from './views/posting-form.js?v=87';
-import { renderVerify } from '/market/js/views/verify.js?v=87';
-import { renderSupport } from './views/support.js?v=87';
-import { renderSaved } from './views/saved.js?v=87';
+import { currentEmployer, signOut } from './session.js?v=88';
+import { supabase } from '/js/config/supabaseClient.js?v=88';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=88';
+import { esc, initials } from './format.js?v=88';
+import { icon } from '/market/js/icons.js?v=88';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=88';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=88';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=88';
+import { renderHome } from './views/home.js?v=88';
+import { renderResults } from './views/results.js?v=88';
+import { renderPosting } from './views/posting.js?v=88';
+import { renderCompany } from './views/company.js?v=88';
+import { renderRegister } from './views/register.js?v=88';
+import { renderSignIn } from './views/sign-in.js?v=88';
+import { renderDashboard } from './views/dashboard.js?v=88';
+import { renderApplicants } from './views/applicants.js?v=88';
+import { renderCompanyDetails } from './views/company-details.js?v=88';
+import { renderPostingForm } from './views/posting-form.js?v=88';
+import { renderVerify } from '/market/js/views/verify.js?v=88';
+import { renderSupport } from './views/support.js?v=88';
+import { renderSaved } from './views/saved.js?v=88';
+import { personalProfile, settleSession, watchSession } from '/js/utils/sessionBridge.js?v=88';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -298,7 +299,7 @@ function openReport(ctx) {
     setReport(true);
 }
 
-function header(employer) {
+function header(employer, person) {
     const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
                 aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
                 aria-controls="jobs-find"
@@ -313,14 +314,15 @@ function header(employer) {
                 ${icon('bookmark')}<span class="btn-label">Shortlist</span>${kept
                     ? `<span class="btn-count" aria-hidden="true">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
 
-    /* The account is a face, not a word: a disc wearing the company's initials, or the person mark
-       before a company exists. The full name goes to the label and the tooltip. */
-    const who = employer ? esc(employer.company_name) : 'Account and help';
-    const face = employer ? esc(initials(employer.company_name)) : icon('user');
+    /* The account is a face, not a word: a disc wearing the company's initials, the person's
+       initials when a KuIKAR account is signed in, or the person mark before either exists. The
+       full name goes to the label and the tooltip. */
+    const who = employer ? esc(employer.company_name) : person ? esc(person.name) : 'Account and help';
+    const face = employer ? esc(initials(employer.company_name)) : person ? esc(initials(person.name)) : icon('user');
     const accountBtn = `<button class="avatar-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="jobs-account"
-                aria-label="${who}"${employer ? ` title="${who}"` : ''}>
+                aria-label="${who}" title="${who}">
                 <span class="avatar-disc" aria-hidden="true">${face}</span>
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
@@ -329,7 +331,7 @@ function header(employer) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=87" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=88" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -337,7 +339,7 @@ function header(employer) {
                     ${savedBtn}
                     ${accountBtn}
                 </nav>
-                ${accountMenu(employer)}
+                ${accountMenu(employer, person)}
             </div>
         </header>`;
 }
@@ -457,11 +459,15 @@ async function render(keepOverlays) {
     } catch (error) {
         console.warn('Employer session lookup failed:', error);
     }
+    // The personal KuIKAR account signed in on this browser, if any. It is what
+    // the bar shows when no company is signed in, because the person is still
+    // signed in — just not as a hirer.
+    const person = employer ? null : await personalProfile();
 
     // The round tab is a way to the shortlist, so the shortlist itself is the one page that does not
     // carry it — a button pointing at the page you are standing on reads as a bug.
     const isSavedPage = path === '/saved';
-    root.innerHTML = header(employer) + '<div id="jobs-page"></div>'
+    root.innerHTML = header(employer, person) + '<div id="jobs-page"></div>'
         + (isSavedPage ? '' : savedFab()) + footer();
     measureHead();
     // Painted from the bar rather than from a view: the panels belong to every page, including the
@@ -840,6 +846,15 @@ if (sso) {
     } catch {
         window.location.assign('/sign-in');
     }
+}
+
+// One personal account follows the person here from any other KuIKAR product;
+// a sign-in ended elsewhere is dropped. Settled before the board is drawn.
+watchSession();
+const landed = await settleSession();
+if (landed) {
+    const fresh = await syncAccountPrefs().catch(() => null);
+    if (fresh?.theme === 'dark' || fresh?.theme === 'light') setTheme(fresh.theme, false);
 }
 
 // One account follows the person: the lights, the money, the area and the

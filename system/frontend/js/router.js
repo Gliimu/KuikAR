@@ -1,32 +1,33 @@
 // router.js
-import { renderLogin } from './views/login.js?v=87';
-import { renderDashboard } from './views/dashboard.js?v=87';
-import { renderPos } from './views/pos.js?v=87';
-import { renderInventory } from './views/inventory.js?v=87';
-import { renderTeam } from './views/team.js?v=87';
-import { renderSettings } from './views/settings.js?v=87';
-import { renderPayments } from './views/payments.js?v=87';
-import { renderInfoPage } from './views/pages.js?v=87';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=87';
-import { renderSignup } from './views/signup.js?v=87';
-import { renderAdmin } from './views/admin.js?v=87';
-import { renderProfile } from './views/profile.js?v=87';
-import { renderPort } from './views/port.js?v=87';
-import { renderDeviceLogin } from './views/device.js?v=87';
-import { renderSetPassword } from './views/set-password.js?v=87';
-import { renderThanks } from './views/thanks.js?v=87';
-import { renderStores } from './views/stores.js?v=87';
-import { BACK_KEY } from './views/thanks.js?v=87';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=87';
-import { getProductLinks } from './api.js?v=87';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=87';
-import { loadSignInProfile } from './utils/profile.js?v=87';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=87';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=87';
-import { supabase } from './config/supabaseClient.js?v=87';
-import { showModal } from './utils/modal.js?v=87';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=87';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=87';
+import { renderLogin } from './views/login.js?v=88';
+import { renderDashboard } from './views/dashboard.js?v=88';
+import { renderPos } from './views/pos.js?v=88';
+import { renderInventory } from './views/inventory.js?v=88';
+import { renderTeam } from './views/team.js?v=88';
+import { renderSettings } from './views/settings.js?v=88';
+import { renderPayments } from './views/payments.js?v=88';
+import { renderInfoPage } from './views/pages.js?v=88';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=88';
+import { renderSignup } from './views/signup.js?v=88';
+import { renderAdmin } from './views/admin.js?v=88';
+import { renderProfile } from './views/profile.js?v=88';
+import { renderPort } from './views/port.js?v=88';
+import { renderDeviceLogin } from './views/device.js?v=88';
+import { renderSetPassword } from './views/set-password.js?v=88';
+import { renderThanks } from './views/thanks.js?v=88';
+import { renderStores } from './views/stores.js?v=88';
+import { renderChoose } from './views/choose.js?v=88';
+import { BACK_KEY } from './views/thanks.js?v=88';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=88';
+import { getProductLinks } from './api.js?v=88';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=88';
+import { loadSignInProfile } from './utils/profile.js?v=88';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=88';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=88';
+import { supabase } from './config/supabaseClient.js?v=88';
+import { showModal } from './utils/modal.js?v=88';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=88';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=88';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -66,7 +67,8 @@ const routes = {
     '#device': renderDeviceLogin,
     '#set-password': renderSetPassword,
     '#thanks': renderThanks,
-    '#stores': renderStores
+    '#stores': renderStores,
+    '#choose': renderChoose
 };
 
 // The company's rules are written once, at kuikar.com, so every product can point at one copy
@@ -327,6 +329,15 @@ async function router() {
 
         if (state.organizationId) applyBranding(state.organization);
 
+        // A personal KuIKAR account that arrived from another product has no
+        // till profile, and that is not a broken login. It is shown the
+        // businesses it can open; the console still turns it away below.
+        const personalSession = /^[^@.]+@kuikar\.com$/i.test(session.user.email || '');
+        if (personalSession && !state.user && !isAdminHost() && path !== '#choose' && path !== '#stores') {
+            navigate('#choose');
+            return;
+        }
+
         // Someone created with a handed-out password replaces it before the app
         // opens. A till signed in from a Port QR code is exempt: interrupting a
         // shift would strand the counter, and that device's access is already
@@ -402,12 +413,13 @@ async function router() {
                 navigate('#pos');
                 return;
             }
-            // A session with no business profile behind it is a personal login
-            // left on this origin (the picker was never finished, or the page
-            // was reloaded during the handover). The till cannot use it, so it
-            // is ended here and the sign-in form stays open.
-            await supabase.auth.signOut();
-            clearUser();
+            // A session with no business profile behind it is a business
+            // login that resolved nothing (a stale handover, say). A personal
+            // account is not one of these: it was sent to the picker above.
+            if (!personalSession) {
+                await supabase.auth.signOut();
+                clearUser();
+            }
         }
 
         // Remind whoever can pay about a bill that is closing

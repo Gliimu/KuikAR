@@ -206,3 +206,32 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   clips on R2 (no egress fee is why that is affordable), live sessions, carousel ads, a customisable shop
   page, and a verification tick that a person is given after visiting them. Ratings and reviews come with
   the accounts, not before them.
+
+- **2026-12-09 — one personal sign-in across every product.** Supabase keeps a session per origin, so a
+  person who signed in at `kuikar.com/account` looked signed out on POS, Market and Jobs. The backend now
+  keeps the one fact the origins can share: an HttpOnly, HMAC-signed cookie `kuikar_sso` on `.kuikar.com`
+  naming the **personal** account (`<username>@kuikar.com`), 30 days, SameSite=Lax. It is not a shared
+  refresh token — each product still gets its own session, minted by a one-time magiclink on demand:
+  `POST /api/session/remember` (called after any sign-in: a personal login sets the cookie, a business
+  login whose owner has an account leaves it, a staff login clears it — a shared till must not remember
+  the last browser), `POST /api/session/handoff` (no local session → live `kuikar_accounts` check →
+  `token_hash`; `?audience=admin` also requires a platform admin), `GET /api/session/state` (is a shared
+  sign-in there, and is the caller's own session personal), `POST /api/session/forget` (the visible Sign
+  out; refused for a foreign Origin). Signing out on one product therefore ends the shared session, and
+  each product drops its copy on its next load — instead of following the old behaviour, a local session
+  is never ended by a network failure.
+  The client is one file, `system/frontend/js/utils/sessionBridge.js`: `settleSession()` runs before the
+  first paint in `js/app.js`, `market/js/main.js`, `jobs/js/main.js` and `account/account.js`;
+  `watchSession()` remembers sign-ins; `signOutEverywhere()` is behind every visible sign-out (POS topbar
+  and set-password, market `/sign-out`, jobs `/sign-out`, the hub), while router-internal sign-outs (admin
+  host refusal, device expiry, stale business session, a handoff that failed) stay local. POS no longer
+  signs a profile-less session out: a personal handle is routed to the new `#choose` view
+  (`js/views/choose.js`), which lists the businesses it owns and opens one through `/api/account/open`,
+  or points at the account page when there are none (`#stores` stays open to it). The Jobs bar shows the
+  person's initials, their account door and a Sign out row whenever a personal session is present.
+  Scope, as decided: personal accounts only — business and staff logins keep their own product. No
+  migration. Cache token is `?v=88`. **It needs the Render redeploy a push gives it; until then every
+  `/api/session/*` call is a 404 and settle does nothing.** To prove it live: `GET /api/session/state`
+  answers JSON (not the app shell), a handoff with no cookie answers `401` and clears the cookie, a
+  personal sign-in answers `Set-Cookie: kuikar_sso=…; Domain=.kuikar.com`, a second product reloads
+  signed in, and signing out on one leaves the others signed out on their next load.

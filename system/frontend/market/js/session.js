@@ -6,8 +6,9 @@
 // address is a handle, not a mailbox: the business app signs people in from
 // @pos.kuikar.com, and nothing is ever sent to either.
 
-import { supabase } from '/js/config/supabaseClient.js?v=87';
-import { resolveShop } from './api.js?v=87';
+import { supabase } from '/js/config/supabaseClient.js?v=88';
+import { resolveShop } from './api.js?v=88';
+import { forgetSharedSession } from '/js/utils/sessionBridge.js?v=88';
 
 const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 
@@ -61,5 +62,7 @@ export async function signIn(shop, username, password) {
 }
 
 export async function signOut() {
+    // Signing out on the board ends a shared personal sign-in on every product.
+    await forgetSharedSession();
     await supabase.auth.signOut();
 }

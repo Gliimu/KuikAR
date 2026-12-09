@@ -2,12 +2,17 @@
 // sso.js must evaluate first:
 // a sign-in handed over from kuikar.com/account is exchanged for a session
 // before the router reads one.
-import './sso.js?v=87';
-import './router.js?v=87';
-import { clearUser } from './state.js?v=87';
-import { supabase } from './config/supabaseClient.js?v=87';
-import { applyBranding } from './utils/theme.js?v=87';
-import { promptInstall } from './utils/install.js?v=87';
+import './sso.js?v=88';
+import './router.js?v=88';
+import { clearUser } from './state.js?v=88';
+import { applyBranding } from './utils/theme.js?v=88';
+import { promptInstall } from './utils/install.js?v=88';
+import { settleSession, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=88';
+
+// One personal sign-in follows the person here from any other KuIKAR product.
+// Settled before the first paint so the router reads the session, not a gap.
+watchSession();
+await settleSession();
 
 applyBranding(null);
 
@@ -34,7 +39,7 @@ document.addEventListener('click', async (e) => {
 
     if (e.target.closest('#user-menu-signout')) {
         localStorage.removeItem('kuikar:deviceExp');
-        await supabase.auth.signOut();
+        await signOutEverywhere();
         clearUser();
         // From a clean page path a bare hash change would leave /terms#login.
         window.location.assign('/#login');

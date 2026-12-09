@@ -4,13 +4,13 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=87';
-import { icon } from '/market/js/icons.js?v=87';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=87';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=87';
-import { productOrigin } from '/js/utils/env.js?v=87';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=87';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=87';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=88';
+import { icon } from '/market/js/icons.js?v=88';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=88';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=88';
+import { productOrigin } from '/js/utils/env.js?v=88';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=88';
+import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=88';
 
 export { errorBox, readError, emptyBox };
 
@@ -178,7 +178,7 @@ const HELP_ROWS = [
     ['/support#report', 'Report a company or a vacancy', 'triangle-alert']
 ];
 
-export function accountMenu(employer) {
+export function accountMenu(employer, person) {
     const theme = document.documentElement.dataset.theme;
     const light = `<button class="theme-opt" type="button" data-theme-set="light"
             aria-pressed="${theme !== 'dark'}">${icon('sun', { class: 'mk-ico-sm' })}Day</button>`;
@@ -197,7 +197,11 @@ export function accountMenu(employer) {
             [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'layout-grid']
         ]
         : [
-            ['/sign-in', 'Sign in to your company', 'user'],
+            // A personal KuIKAR account is already signed in here; it only is
+            // not signed in as a hirer. Its own page is the honest first door.
+            ...(person
+                ? [['https://kuikar.com/account', `Your KuIKAR account — @${person.username}`, 'user']]
+                : [['/sign-in', 'Sign in to your company', 'user']]),
             ['/start-hiring', 'Register a company — free today', 'sparkles'],
             [`${productOrigin('shop')}`, 'KuikAR Market — buy and sell', 'shopping-bag'],
             [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'layout-grid']
@@ -209,7 +213,7 @@ export function accountMenu(employer) {
     return `
         <div class="acct" id="jobs-account" aria-label="Account and help">
             <div class="acct-col">
-                <p class="acct-title">${employer ? 'Your company' : 'Your visit'}</p>
+                <p class="acct-title">${employer ? 'Your company' : person ? 'Your account' : 'Your visit'}</p>
                 ${doors.map(row).join('')}
             </div>
             <div class="acct-col">
@@ -224,7 +228,7 @@ export function accountMenu(employer) {
             <div class="acct-foot">
                 <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}${esc(chosen)} · English · ${esc(CURRENCIES.find(c => c.code === getCurrency()).symbol)}</span>
             </div>
-            ${employer ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
+            ${employer || person ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
         </div>`;
 }
 
