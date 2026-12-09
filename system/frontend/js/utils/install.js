@@ -3,8 +3,8 @@
 // turns the shared KuikAR manifest into this business's own), so Chrome and Edge
 // offer to add it to the Home Screen or desktop. iOS has no prompt API, so iPhone
 // users get the Safari steps instead.
-import { state } from '../state.js?v=84';
-import { brandingOf } from './theme.js?v=84';
+import { state } from '../state.js?v=85';
+import { brandingOf } from './theme.js?v=85';
 
 let deferredPrompt = null;
 
@@ -25,7 +25,7 @@ export function promptInstall() {
         return;
     }
     const appName = brandingOf(state.organization).appName;
-    import('./modal.js?v=84').then(({ showModal }) => {
+    import('./modal.js?v=85').then(({ showModal }) => {
         const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
         return showModal(ios
             ? `Add ${appName} to your Home Screen: tap the Share button in Safari, then choose "Add to Home Screen".`

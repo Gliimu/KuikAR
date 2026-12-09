@@ -29,6 +29,7 @@ function getBearerToken(req) {
 }
 
 async function getCaller(req) {
+  if (req.caller) return req.caller;
   const token = getBearerToken(req);
   if (!token) return null;
 
@@ -55,13 +56,52 @@ function isOwner(profile) {
   return profile?.role === 'manager';
 }
 
-async function isPlatformAdmin(userId) {
-  const { data } = await supabaseAdmin
+// The sections a platform admin can be given. "all" sees everything; the rest map
+// one-to-one onto the console's tabs. Migration 028 adds the column, so a console
+// on a database that has not been migrated yet is treated as fully allowed.
+const ADMIN_SCOPES = ['all', 'companies', 'team', 'messages', 'queries', 'pricing', 'market', 'jobs', 'identity', 'pages', 'admins'];
+
+async function getPlatformAdmin(userId) {
+  const { data, error } = await supabaseAdmin
+    .from('platform_admins')
+    .select('user_id, permissions, added_by, created_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!error) {
+    return data ? { ...data, permissions: Array.isArray(data.permissions) ? data.permissions : ['all'] } : null;
+  }
+  const { data: legacy, error: legacyError } = await supabaseAdmin
     .from('platform_admins')
     .select('user_id')
     .eq('user_id', userId)
     .maybeSingle();
-  return !!data;
+  if (legacyError) return null;
+  return legacy ? { user_id: userId, permissions: ['all'], added_by: null, created_at: null } : null;
+}
+
+async function isPlatformAdmin(userId) {
+  return !!(await getPlatformAdmin(userId));
+}
+
+function adminCan(admin, scope) {
+  return !!admin && (admin.permissions.includes('all') || admin.permissions.includes(scope));
+}
+
+function adminScopeForPath(path) {
+  if (path.startsWith('/admins')) return 'admins';
+  if (path.startsWith('/market')) return 'market';
+  if (path.startsWith('/jobs')) return 'jobs';
+  // The hand-decision button lives on the shop/company row, so whoever moderates
+  // that board may use it without being given the whole Identity tab.
+  if (path.startsWith('/identity/subjects')) return ['identity', 'market', 'jobs'];
+  if (path.startsWith('/identity')) return 'identity';
+  if (path.startsWith('/queries')) return 'queries';
+  if (path.startsWith('/support')) return 'messages';
+  if (path.startsWith('/pages')) return 'pages';
+  if (path.startsWith('/settings')) return 'pricing';
+  if (path.includes('/members') || path.startsWith('/members')) return 'team';
+  if (path.startsWith('/orgs')) return 'companies';
+  return 'all';
 }
 
 const signupAttempts = new Map();
@@ -1123,6 +1163,223 @@ app.post('/api/signup', async (req, res) => {
 // =========================================
 // PLATFORM ADMIN
 // =========================================
+
+// One gate in front of every /api/admin route: signed in, on the platform_admins
+// list, and holding the section the path belongs to. The handlers below still
+// check isPlatformAdmin; this is the check that knows about limited admins.
+app.use('/api/admin', async (req, res, next) => {
+  try {
+    const caller = await getCaller(req);
+    if (!caller) return res.status(401).json({ error: 'Not signed in' });
+    const admin = await getPlatformAdmin(caller.user.id);
+    if (!admin) return res.status(403).json({ error: 'Platform admins only' });
+    req.caller = caller;
+    req.platformAdmin = admin;
+    const scope = adminScopeForPath(req.path);
+    const allowed = Array.isArray(scope) ? scope.some((s) => adminCan(admin, s)) : adminCan(admin, scope);
+    if (!allowed) {
+      return res.status(403).json({ error: 'This admin account cannot open that part of the console' });
+    }
+    next();
+  } catch (error) {
+    console.error('Admin gate error:', error);
+    res.status(500).json({ error: 'Could not check admin access' });
+  }
+});
+
+// The console's admin manager signs people in by the email address they use, so
+// the backend needs to turn an address into an auth user. At this size a page of
+// users is cheap; the second pin prints nothing about anyone.
+async function authUsersByIds(ids) {
+  const wanted = new Set((ids || []).filter(Boolean));
+  const found = new Map();
+  if (!wanted.size) return found;
+  for (let page = 1; page <= 10; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) break;
+    const users = data?.users || [];
+    users.forEach((user) => { if (wanted.has(user.id)) found.set(user.id, user.email || null); });
+    if (users.length < 1000) break;
+  }
+  return found;
+}
+
+async function authUserByEmail(email) {
+  const needle = String(email || '').trim().toLowerCase();
+  if (!needle) return null;
+  for (let page = 1; page <= 10; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const users = data?.users || [];
+    const hit = users.find((user) => (user.email || '').toLowerCase() === needle);
+    if (hit) return hit;
+    if (users.length < 1000) break;
+  }
+  return null;
+}
+
+function cleanAdminPermissions(input) {
+  const list = Array.isArray(input) ? input : [];
+  const unique = [...new Set(list.map((value) => String(value)).filter((value) => ADMIN_SCOPES.includes(value)))];
+  return unique.length ? unique : null;
+}
+
+async function countFullAdmins() {
+  const { count } = await supabaseAdmin
+    .from('platform_admins')
+    .select('user_id', { count: 'exact', head: true })
+    .contains('permissions', ['all']);
+  return count || 0;
+}
+
+app.get('/api/admin/admins', async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('platform_admins')
+      .select('user_id, permissions, added_by, created_at')
+      .order('created_at', { ascending: true });
+    if (error) {
+      if (error.code === '42703' || /permissions/.test(error.message || '')) {
+        const { data: legacy, error: legacyError } = await supabaseAdmin
+          .from('platform_admins')
+          .select('user_id, created_at')
+          .order('created_at', { ascending: true });
+        if (legacyError) throw legacyError;
+        const emails = await authUsersByIds((legacy || []).map((row) => row.user_id));
+        return res.json({
+          admins: (legacy || []).map((row) => ({
+            user_id: row.user_id,
+            permissions: ['all'],
+            added_by: null,
+            created_at: row.created_at,
+            email: emails.get(row.user_id) || null
+          })),
+          migration_pending: true
+        });
+      }
+      throw error;
+    }
+    const emails = await authUsersByIds((data || []).map((row) => row.user_id));
+    res.json({
+      admins: (data || []).map((row) => ({ ...row, email: emails.get(row.user_id) || null }))
+    });
+  } catch (error) {
+    console.error('Admin list error:', error);
+    res.status(500).json({ error: 'Could not read the admins' });
+  }
+});
+
+app.post('/api/admin/admins', async (req, res) => {
+  const permissions = cleanAdminPermissions(req.body?.permissions);
+  if (!permissions) return res.status(400).json({ error: 'Choose at least one section' });
+  if (permissions.includes('all') && !req.platformAdmin.permissions.includes('all')) {
+    return res.status(403).json({ error: 'Only a full admin can grant full access' });
+  }
+
+  const email = String(req.body?.email || '').trim();
+  if (!email) return res.status(400).json({ error: 'Type the email they sign in with' });
+
+  try {
+    const user = await authUserByEmail(email);
+    if (!user) return res.status(404).json({ error: 'No account signs in with that email' });
+
+    const { data: existing } = await supabaseAdmin
+      .from('platform_admins')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (existing) return res.status(409).json({ error: 'That account is already an admin' });
+
+    const { error } = await supabaseAdmin.from('platform_admins').insert({
+      user_id: user.id,
+      permissions,
+      added_by: req.caller.user.id
+    });
+    if (error) {
+      if (error.code === '42703') {
+        return res.status(400).json({ error: 'Paste migration 028 before adding admins' });
+      }
+      throw error;
+    }
+    res.status(201).json({ admin: { user_id: user.id, email: user.email, permissions } });
+  } catch (error) {
+    console.error('Admin add error:', error);
+    res.status(500).json({ error: 'Could not add that admin' });
+  }
+});
+
+app.post('/api/admin/admins/:userId', async (req, res) => {
+  const permissions = cleanAdminPermissions(req.body?.permissions);
+  if (!permissions) return res.status(400).json({ error: 'Choose at least one section' });
+
+  try {
+    const { data: target, error } = await supabaseAdmin
+      .from('platform_admins')
+      .select('user_id, permissions')
+      .eq('user_id', req.params.userId)
+      .maybeSingle();
+    if (error) {
+      if (error.code === '42703') {
+        return res.status(400).json({ error: 'Paste migration 028 before changing admins' });
+      }
+      throw error;
+    }
+    if (!target) return res.status(404).json({ error: 'No admin by that id' });
+
+    const callerIsFull = req.platformAdmin.permissions.includes('all');
+    const targetIsFull = (target.permissions || []).includes('all');
+    if ((targetIsFull || permissions.includes('all')) && !callerIsFull) {
+      return res.status(403).json({ error: 'Only a full admin can change a full admin' });
+    }
+    if (targetIsFull && !permissions.includes('all') && (await countFullAdmins()) <= 1) {
+      return res.status(400).json({ error: 'Keep at least one full admin' });
+    }
+
+    const { error: updateError } = await supabaseAdmin
+      .from('platform_admins')
+      .update({ permissions })
+      .eq('user_id', target.user_id);
+    if (updateError) throw updateError;
+    res.json({ user_id: target.user_id, permissions });
+  } catch (error) {
+    console.error('Admin update error:', error);
+    res.status(500).json({ error: 'Could not change that admin' });
+  }
+});
+
+app.post('/api/admin/admins/:userId/delete', async (req, res) => {
+  if (req.params.userId === req.caller.user.id) {
+    return res.status(400).json({ error: 'You cannot remove your own access' });
+  }
+  try {
+    const { data: target, error } = await supabaseAdmin
+      .from('platform_admins')
+      .select('user_id, permissions')
+      .eq('user_id', req.params.userId)
+      .maybeSingle();
+    if (error) {
+      if (error.code === '42703') {
+        return res.status(400).json({ error: 'Paste migration 028 before removing admins' });
+      }
+      throw error;
+    }
+    if (!target) return res.status(404).json({ error: 'No admin by that id' });
+
+    if ((target.permissions || []).includes('all') && (await countFullAdmins()) <= 1) {
+      return res.status(400).json({ error: 'Keep at least one full admin' });
+    }
+
+    const { error: deleteError } = await supabaseAdmin
+      .from('platform_admins')
+      .delete()
+      .eq('user_id', target.user_id);
+    if (deleteError) throw deleteError;
+    res.json({ removed: target.user_id });
+  } catch (error) {
+    console.error('Admin remove error:', error);
+    res.status(500).json({ error: 'Could not remove that admin' });
+  }
+});
 
 app.get('/api/admin/orgs', async (req, res) => {
   const caller = await getCaller(req);
@@ -3624,71 +3881,6 @@ app.get('/api/admin/identity', async (req, res) => {
   } catch (error) {
     console.error('Admin identity list error:', error);
     res.status(500).json({ error: 'Could not read the identity queue' });
-  }
-});
-
-// Every shop and company with its identity state, so a person can grant or
-// take the mark away by hand. The queue below decides a submission that was
-// actually sent; this list also covers a business that sent nothing — when
-// Dojah is unreachable, or when the owner has met the person another way.
-app.get('/api/admin/identity/subjects', async (req, res) => {
-  const caller = await getCaller(req);
-  if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Not allowed' });
-
-  try {
-    const [{ data: shops, error: shopError }, { data: companies, error: companyError }, { data: checks }] = await Promise.all([
-      supabaseAdmin.from('marketplace_vendors')
-        .select('id, shop_name, shop_slug, status, identity_status, created_at')
-        .order('created_at', { ascending: false })
-        .limit(300),
-      supabaseAdmin.from('job_employers')
-        .select('id, company_name, company_slug, status, identity_status, created_at')
-        .order('created_at', { ascending: false })
-        .limit(300),
-      supabaseAdmin.from('identity_checks')
-        .select('subject_type, subject_id, status, created_at')
-        .order('created_at', { ascending: false })
-        .limit(600)
-    ]);
-    if (shopError) throw shopError;
-    if (companyError) throw companyError;
-
-    const latest = new Map();
-    (checks || []).forEach((check) => {
-      const key = `${check.subject_type}:${check.subject_id}`;
-      if (!latest.has(key)) latest.set(key, { status: check.status, created_at: check.created_at });
-    });
-
-    const subjects = [
-      ...(shops || []).map((vendor) => ({
-        subject_type: 'shop',
-        id: vendor.id,
-        name: vendor.shop_name,
-        slug: vendor.shop_slug,
-        status: vendor.status,
-        identity_status: vendor.identity_status || 'none',
-        created_at: vendor.created_at
-      })),
-      ...(companies || []).map((company) => ({
-        subject_type: 'company',
-        id: company.id,
-        name: company.company_name,
-        slug: company.company_slug,
-        status: company.status,
-        identity_status: company.identity_status || 'none',
-        created_at: company.created_at
-      }))
-    ]
-      .map((subject) => ({ ...subject, latest_check: latest.get(`${subject.subject_type}:${subject.id}`) || null }))
-      // Things still to check come first; within each group, newest first.
-      .sort((a, b) => Number(a.identity_status === 'verified') - Number(b.identity_status === 'verified')
-        || String(b.created_at).localeCompare(String(a.created_at)));
-
-    res.json({ subjects });
-  } catch (error) {
-    console.error('Admin identity subjects error:', error);
-    res.status(500).json({ error: 'Could not read the businesses' });
   }
 });
 

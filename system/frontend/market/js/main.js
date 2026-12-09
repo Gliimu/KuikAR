@@ -5,30 +5,30 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=84';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=84';
-import { supabase } from '/js/config/supabaseClient.js?v=84';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=84';
-import { esc, initials } from './format.js?v=84';
-import { icon } from './icons.js?v=84';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=84';
-import { renderHome } from './views/home.js?v=84';
-import { renderResults } from './views/results.js?v=84';
-import { renderListing } from './views/listing.js?v=84';
-import { renderShop } from './views/shop.js?v=84';
-import { renderApply } from './views/apply.js?v=84';
-import { renderSignIn } from './views/sign-in.js?v=84';
-import { renderJoin } from './views/join.js?v=84';
-import { renderAccount } from './views/account.js?v=84';
-import { renderDashboard } from './views/dashboard.js?v=84';
-import { renderEnquiries } from './views/enquiries.js?v=84';
-import { renderShopDetails } from './views/shop-details.js?v=84';
-import { renderListingForm } from './views/listing-form.js?v=84';
-import { renderVerify } from './views/verify.js?v=84';
-import { renderSupport } from './views/support.js?v=84';
-import { renderShortlist } from './views/shortlist.js?v=84';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=84';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=84';
+import { currentVendor } from './session.js?v=85';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=85';
+import { supabase } from '/js/config/supabaseClient.js?v=85';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=85';
+import { esc, initials } from './format.js?v=85';
+import { icon } from './icons.js?v=85';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=85';
+import { renderHome } from './views/home.js?v=85';
+import { renderResults } from './views/results.js?v=85';
+import { renderListing } from './views/listing.js?v=85';
+import { renderShop } from './views/shop.js?v=85';
+import { renderApply } from './views/apply.js?v=85';
+import { renderSignIn } from './views/sign-in.js?v=85';
+import { renderJoin } from './views/join.js?v=85';
+import { renderAccount } from './views/account.js?v=85';
+import { renderDashboard } from './views/dashboard.js?v=85';
+import { renderEnquiries } from './views/enquiries.js?v=85';
+import { renderShopDetails } from './views/shop-details.js?v=85';
+import { renderListingForm } from './views/listing-form.js?v=85';
+import { renderVerify } from './views/verify.js?v=85';
+import { renderSupport } from './views/support.js?v=85';
+import { renderShortlist } from './views/shortlist.js?v=85';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=85';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=85';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -394,7 +394,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=84" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=85" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

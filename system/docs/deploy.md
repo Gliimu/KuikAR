@@ -460,13 +460,15 @@ RLS on and no policies, so only
 the service role reads it. A pass sets `identity_status = 'verified'` and the badge;
 a refusal sets `rejected`; an unclear answer leaves `pending` for the console's
 **Identity** tab, where a person approves or refuses and can open five-minute signed
-links to the document. The same tab has a **Businesses** view listing every shop and
-company with its board status and ID state: **Verify by hand** gives the mark without a
-submission (`POST /api/admin/identity/subjects/:type/:id` with `decision: 'verified'`),
-**Remove mark** takes it back and decides any live check as withdrawn, and **Approve**
-opens a business that is still pending or suspended. Every hand decision is written to
-that board's moderation log. The document and selfie are deleted from storage once a decision
-is written.
+links to the document. The hand controls sit on rows the console already had rather than
+on an approval page of their own: **Market → Shops** and **Jobs → Companies** list every
+business with **All** selected by default, and each row carries **Verify ID** (give the
+mark without a submission) or **Remove ID mark** (take it back and decide any live check
+as withdrawn), both through `POST /api/admin/identity/subjects/:type/:id` with
+`decision: 'verified'` or `'none'`. Every hand decision is written to that board's
+moderation log. The document and selfie are deleted from storage once a decision is
+written. Because a shop or company now opens `approved`, the default filter has to be
+*All* — a *Pending* default is what made a freshly created shop look missing.
 
 The database, not the screen, is the gate: `027` recreates every listing and vacancy
 insert policy to require the verified helper, and adds guard triggers so a browser
@@ -480,6 +482,36 @@ gate is live without another deploy.
 `DOJAH_APP_ID` and `DOJAH_SECRET_KEY` belong in the Render environment, typed by the
 owner — never in the repo or in chat. Without them the verify form answers "the check is
 not switched on yet", and the console's manual pass still works.
+
+### Platform admins share the console without sharing everything
+
+`admin.<domain>` has one gate and now eleven scopes. `platform_admins.permissions`
+(migration `028`) is a `text[]` defaulting to `{all}`; `getPlatformAdmin()`,
+`adminCan()` and `adminScopeForPath()` in `backend/server.js` read it once per request
+through `app.use('/api/admin', …)` and answer `403` for any path whose scope the row
+does not hold. The scope is decided from the URL, so a hidden button is never the gate:
+`/market*` needs `market`, `/jobs*` needs `jobs`, `/identity*` needs `identity`,
+`/queries*` needs `queries`, `/support*` and `/messages*` need `messages`, `/pages*`
+needs `pages`, `/settings*` and `/pricing*` need `pricing`, `/members*` needs `team`,
+`/orgs*` needs `companies`, `/admins*` needs `admins`, and anything else needs `all`.
+An `all` row passes every check. One path takes a list: `/identity/subjects*` — the hand
+decision behind the row buttons — accepts `identity`, `market` or `jobs`, so a moderator
+of one board can use its own row without the Identity tab.
+
+The only screen is the **Team** tab's **Platform admins** card — no new page. A full
+admin types an existing sign-in address, ticks the sections the person may open, and
+`POST /api/admin/admins` looks the address up through `auth.admin.listUsers`, inserts the
+row with `added_by`, and answers `404`/`409` for an unknown or already-admin address.
+`POST /api/admin/admins/:userId` rewrites the tick list; `POST /api/admin/admins/:userId/delete`
+removes it. Three rules hold the door open for the owner: nobody may remove themselves,
+the last row holding `all` cannot be demoted or removed, and only an `all` admin may grant
+`all` or alter another `all` row. The panel's "Change access" and "Remove" buttons are
+conveniences over those endpoints, not the rule.
+
+Before `028` is pasted, every read falls back to the old shape (a row with no
+`permissions` counts as `all`), so nobody is locked out by deploying first; the card
+instead answers *"Paste migration 028 before adding admins."* Every existing admin stays
+a full admin until the owner narrows one by hand.
 
 ### The till: who authorises a sale, and whose name is on the slip
 

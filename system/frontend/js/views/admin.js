@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=84';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=84';
-import { getTopbar } from '../layouts/topbar.js?v=84';
-import { supabase } from '../config/supabaseClient.js?v=84';
-import { showModal, showConfirm } from '../utils/modal.js?v=84';
-import { getFooter } from '../layouts/footer.js?v=84';
-import { invalidate } from '../utils/cache.js?v=84';
+import { state } from '../state.js?v=85';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=85';
+import { getTopbar } from '../layouts/topbar.js?v=85';
+import { supabase } from '../config/supabaseClient.js?v=85';
+import { showModal, showConfirm } from '../utils/modal.js?v=85';
+import { getFooter } from '../layouts/footer.js?v=85';
+import { invalidate } from '../utils/cache.js?v=85';
 
-import { BACKEND_URL } from '../config/backend.js?v=84';
+import { BACKEND_URL } from '../config/backend.js?v=85';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -43,16 +43,49 @@ async function api(path, options = {}) {
     return data;
 }
 
-async function isPlatformAdmin() {
+// What this signed-in admin is allowed to open. A database without migration 028
+// answers only user_id, and everyone on that list is treated as a full admin.
+let adminPermissions = ['all'];
+
+async function loadAdminAccess() {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return false;
-    const { data } = await supabase
+    if (!user) return { allowed: false, permissions: [] };
+    const { data, error } = await supabase
+        .from('platform_admins')
+        .select('user_id, permissions')
+        .eq('user_id', user.id)
+        .maybeSingle();
+    if (!error) {
+        adminPermissions = data
+            ? (Array.isArray(data.permissions) ? data.permissions : ['all'])
+            : [];
+        return { allowed: !!data, permissions: adminPermissions };
+    }
+    const { data: legacy } = await supabase
         .from('platform_admins')
         .select('user_id')
         .eq('user_id', user.id)
         .maybeSingle();
-    return !!data;
+    adminPermissions = legacy ? ['all'] : [];
+    return { allowed: !!legacy, permissions: adminPermissions };
 }
+
+const canUse = (scope) => adminPermissions.includes('all') || adminPermissions.includes(scope);
+
+// The one sentence the console uses for each grant, in the same words as its tabs.
+const SCOPE_WORDS = {
+    all: 'Everything, including other admins',
+    companies: 'Companies and subscriptions',
+    team: 'Business team members',
+    messages: 'Messages to businesses',
+    queries: 'Support queries',
+    pricing: 'Pricing',
+    market: 'Market moderation',
+    jobs: 'Job board moderation',
+    identity: 'Identity checks',
+    pages: 'Pages and footer',
+    admins: 'Other platform admins'
+};
 
 function composeMessageModal(org) {
     return new Promise((resolve) => {
@@ -106,7 +139,7 @@ function stopThreadPolling() {
 window.addEventListener('hashchange', stopThreadPolling);
 
 export async function renderAdmin(container) {
-    const allowed = await isPlatformAdmin();
+    const { allowed } = await loadAdminAccess();
 
     if (!allowed) {
         container.innerHTML = `
@@ -121,16 +154,25 @@ export async function renderAdmin(container) {
         return;
     }
 
+    // A limited admin sees only the sections they were given. The Team tab also
+    // carries the platform admin list, so it stays when only "admins" is granted.
+    const visibleTabs = TABS.filter(t => t.key === 'team'
+        ? (canUse('team') || canUse('admins'))
+        : canUse(t.key));
+    if (!visibleTabs.some(t => t.key === activeSection)) {
+        activeSection = visibleTabs[0]?.key || 'companies';
+    }
+
     container.innerHTML = `
         <div class="app-layout">
-            <aside class="sidebar">${getConsoleSidebar(activeSection, TABS)}</aside>
+            <aside class="sidebar">${getConsoleSidebar(activeSection, visibleTabs)}</aside>
             ${getTopbar('Platform Console')}
             <main class="main-content">
                 <p class="muted" style="margin-bottom: 18px;">Manage every business, its team, the support inbox, the market, the job board and public pages.</p>
 
                 <!-- Panel switching is driven from the console sidebar. -->
                 <nav class="seg-tabs" id="admin-tabs" hidden>
-                    ${TABS.map((t, i) => `<button class="seg-btn ${i === 0 ? 'active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('')}
+                    ${visibleTabs.map(t => `<button class="seg-btn ${t.key === activeSection ? 'active' : ''}" data-tab="${t.key}">${t.label}</button>`).join('')}
                 </nav>
 
                 <section class="admin-panel" data-panel="companies">
@@ -158,7 +200,39 @@ export async function renderAdmin(container) {
                 </section>
 
                 <section class="admin-panel hidden" data-panel="team">
-                    <div class="two-col">
+                    <div class="card ${canUse('admins') ? '' : 'hidden'}" id="platform-admins-card" style="margin-bottom: 18px;">
+                        <div class="card-head">
+                            <h3>Platform admins</h3>
+                            <button class="btn ghost sm" id="refresh-platform-admins">Refresh</button>
+                        </div>
+                        <p class="muted" style="font-size: 12px; margin-bottom: 14px;">
+                            A full admin opens every tab. Give someone only the sections they need — a
+                            limited admin cannot see or change the others. Removing an admin takes the
+                            console away, not their KuikAR account.
+                        </p>
+                        <form id="platform-admin-form" class="inline-form" style="align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+                            <label style="min-width: 250px;">Their sign-in email
+                                <input type="email" id="platform-admin-email" placeholder="name@pos.kuikar.com" required>
+                            </label>
+                            <div id="platform-admin-new-perms" style="display: flex; flex-wrap: wrap; gap: 4px 16px; max-width: 620px;"></div>
+                            <button type="submit" class="btn primary sm">Add admin</button>
+                        </form>
+                        <div class="table-wrap" style="margin-top: 14px;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Admin</th>
+                                        <th>Access</th>
+                                        <th>Added</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="platform-admins-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="two-col ${canUse('team') ? '' : 'hidden'}" id="business-team">
                         <div class="card">
                             <h3 style="margin-bottom: 16px;">Add team member</h3>
                             <form id="admin-member-form" class="stack-form">
@@ -304,7 +378,8 @@ export async function renderAdmin(container) {
                                 <button class="btn ghost sm" id="refresh-market-vendors">Refresh</button>
                             </div>
                             <div class="filter-row" id="market-vendor-filters">
-                                <button class="filter-btn active" data-status="pending">Pending</button>
+                                <button class="filter-btn active" data-status="">All</button>
+                                <button class="filter-btn" data-status="pending">Pending</button>
                                 <button class="filter-btn" data-status="approved">Approved</button>
                                 <button class="filter-btn" data-status="suspended">Suspended</button>
                                 <button class="filter-btn" data-status="rejected">Rejected</button>
@@ -482,7 +557,8 @@ export async function renderAdmin(container) {
                                 <button class="btn ghost sm" id="refresh-jobs-companies">Refresh</button>
                             </div>
                             <div class="filter-row" id="jobs-company-filters">
-                                <button class="filter-btn active" data-status="pending">Pending</button>
+                                <button class="filter-btn active" data-status="">All</button>
+                                <button class="filter-btn" data-status="pending">Pending</button>
                                 <button class="filter-btn" data-status="approved">Approved</button>
                                 <button class="filter-btn" data-status="suspended">Suspended</button>
                                 <button class="filter-btn" data-status="rejected">Rejected</button>
@@ -644,7 +720,6 @@ export async function renderAdmin(container) {
                         <button class="seg-btn active" data-istatus="pending">Waiting</button>
                         <button class="seg-btn" data-istatus="verified">Passed</button>
                         <button class="seg-btn" data-istatus="rejected">Not matched</button>
-                        <button class="seg-btn" data-istatus="businesses">Businesses</button>
                     </div>
                     <div class="card" id="identity-checks-card">
                         <div class="card-head">
@@ -670,34 +745,6 @@ export async function renderAdmin(container) {
                             A passing check is what unlocks posting on the shop or the company; it is not an
                             inspection of the goods or the job. Pictures are opened through a five-minute link and
                             deleted when the row is decided.
-                        </p>
-                    </div>
-                    <div class="card hidden" id="identity-businesses-card">
-                        <div class="card-head">
-                            <h3>Shops and companies</h3>
-                            <button class="btn ghost sm" id="refresh-identity-businesses">Refresh</button>
-                        </div>
-                        <div class="table-wrap">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Business</th>
-                                        <th>Board</th>
-                                        <th>On the board</th>
-                                        <th>Identity</th>
-                                        <th>Last check</th>
-                                        <th>Opened</th>
-                                        <th style="text-align: right;">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="identity-businesses-table"></tbody>
-                            </table>
-                        </div>
-                        <p class="muted" style="font-size: 12px; margin-top: 12px;">
-                            Verify by hand when the identity was checked another way — a person met the owner, or
-                            Dojah could not answer. The mark is what allows the first listing or vacancy; it says
-                            nothing about the goods or the job. Removing the mark leaves the board as it was and
-                            lets the owner submit a fresh check.
                         </p>
                     </div>
                 </section>
@@ -985,6 +1032,145 @@ export async function renderAdmin(container) {
         }
         button.disabled = false;
     });
+
+    // ---------- Platform admins ----------
+    // The owner decides who runs the console and what each person may touch. The
+    // server enforces the same sections; this only draws them.
+
+    const PERMISSION_ORDER = ['all', 'companies', 'team', 'messages', 'queries', 'pricing', 'market', 'jobs', 'identity', 'pages', 'admins'];
+
+    /* One checkbox per section. "Everything" is not a box that sits beside the
+       others: ticking it clears them, and ticking any of them clears it. */
+    function permissionChecks(container, selected = []) {
+        if (!container) return;
+        container.innerHTML = PERMISSION_ORDER.map(scope => `
+            <label style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+                <input type="checkbox" value="${scope}" ${selected.includes(scope) ? 'checked' : ''} style="width: auto;">
+                <span class="small">${esc(SCOPE_WORDS[scope])}</span>
+            </label>`).join('');
+        const all = container.querySelector('input[value="all"]');
+        const others = [...container.querySelectorAll('input:not([value="all"])')];
+        all.addEventListener('change', () => {
+            if (all.checked) others.forEach(box => { box.checked = false; });
+        });
+        others.forEach(box => box.addEventListener('change', () => { if (box.checked) all.checked = false; }));
+    }
+
+    function readPermissionChecks(container) {
+        return container ? [...container.querySelectorAll('input:checked')].map(box => box.value) : [];
+    }
+
+    function editAdminAccess(email, selected) {
+        return new Promise((resolve) => {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `
+                <div class="modal-card">
+                    <h3 style="margin-bottom: 6px;">Access for ${esc(email || 'this admin')}</h3>
+                    <p class="muted" style="font-size: 13px; margin-bottom: 12px;">They see only the tabs ticked here.</p>
+                    <div id="admin-edit-perms" style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px;"></div>
+                    <div class="modal-actions">
+                        <button class="btn ghost" id="admin-edit-cancel">Cancel</button>
+                        <button class="btn primary" id="admin-edit-save">Save access</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(overlay);
+            permissionChecks(overlay.querySelector('#admin-edit-perms'), selected);
+            const close = (value) => { overlay.remove(); resolve(value); };
+            overlay.querySelector('#admin-edit-cancel').addEventListener('click', () => close(null));
+            overlay.querySelector('#admin-edit-save').addEventListener('click', async () => {
+                const permissions = readPermissionChecks(overlay.querySelector('#admin-edit-perms'));
+                if (!permissions.length) return showModal('Tick at least one section');
+                close(permissions);
+            });
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
+        });
+    }
+
+    async function loadAdmins() {
+        const tbody = document.getElementById('platform-admins-table');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { admins, migration_pending } = await api('/api/admin/admins');
+            if (migration_pending) {
+                tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Paste migration 028 before the console can add or remove admins.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = admins.map(a => {
+                const permissions = a.permissions || [];
+                const isFull = permissions.includes('all');
+                return `
+                    <tr>
+                        <td>${esc(a.email || 'Unknown sign-in')}<div class="muted small">${esc(a.user_id)}</div></td>
+                        <td class="small">${isFull ? 'Everything' : permissions.map(s => SCOPE_WORDS[s] || s).map(esc).join(', ') || '—'}</td>
+                        <td class="muted small">${a.created_at ? new Date(a.created_at).toLocaleDateString() : '—'}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">
+                            <button class="btn ghost sm admin-edit" data-id="${a.user_id}" data-perms="${esc(JSON.stringify(permissions))}" data-email="${esc(a.email || '')}">Change access</button>
+                            <button class="btn danger sm admin-remove" data-id="${a.user_id}" data-email="${esc(a.email || '')}">Remove</button>
+                        </div></td>
+                    </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('.admin-edit').forEach(b => b.addEventListener('click', async (e) => {
+                const { id, perms, email } = e.currentTarget.dataset;
+                let chosen = [];
+                try { chosen = JSON.parse(perms || '[]'); } catch (error) { chosen = []; }
+                const next = await editAdminAccess(email, chosen);
+                if (!next) return;
+                try {
+                    await api(`/api/admin/admins/${id}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ permissions: next })
+                    });
+                    await loadAdmins();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+            tbody.querySelectorAll('.admin-remove').forEach(b => b.addEventListener('click', async (e) => {
+                const { id, email } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Remove ${email || 'this admin'} from the console? Their KuIKAR account stays.`, 'Remove admin'))) return;
+                try {
+                    await api(`/api/admin/admins/${id}/delete`, { method: 'POST' });
+                    await loadAdmins();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    const adminNewPerms = document.getElementById('platform-admin-new-perms');
+    permissionChecks(adminNewPerms, ['market']);
+    document.getElementById('refresh-platform-admins').addEventListener('click', loadAdmins);
+    document.getElementById('platform-admin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const permissions = readPermissionChecks(adminNewPerms);
+        if (!permissions.length) return showModal('Tick at least one section');
+        const button = e.target.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+            await api('/api/admin/admins', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: document.getElementById('platform-admin-email').value.trim(),
+                    permissions
+                })
+            });
+            e.target.reset();
+            permissionChecks(adminNewPerms, ['market']);
+            await loadAdmins();
+        } catch (error) {
+            await showModal(error.message);
+        }
+        button.disabled = false;
+    });
+
+    // Wired unconditionally above; only called for an admin who can manage admins.
+    if (canUse('admins')) loadAdmins();
 
     async function loadQueries() {
         const list = document.getElementById('queries-list');
@@ -1275,7 +1461,7 @@ export async function renderAdmin(container) {
         ? 'https://shop.kuikar.com'
         : `${location.origin}/market`;
 
-    let marketVendorStatus = 'pending';
+    let marketVendorStatus = '';
     let marketListingStatus = 'live';
     let marketReportStatus = 'open';
 
@@ -1417,7 +1603,7 @@ export async function renderAdmin(container) {
         try {
             const { vendors } = await api(`/api/admin/market/vendors?status=${marketVendorStatus}`);
             if (!vendors.length) {
-                tbody.innerHTML = `<tr><td colspan="6" class="muted" style="padding: 20px;">No ${marketVendorStatus} shops.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="muted" style="padding: 20px;">${marketVendorStatus ? `No ${marketVendorStatus} shops.` : 'No shops yet.'}</td></tr>`;
                 return;
             }
             tbody.innerHTML = vendors.map(v => {
@@ -1425,6 +1611,9 @@ export async function renderAdmin(container) {
                     ? `<a href="${MARKET_ORIGIN}/shop/${encodeURIComponent(v.shop_slug)}" target="_blank" rel="noopener">${esc(v.shop_name)}</a>`
                     : esc(v.shop_name);
                 const actions = [
+                    v.identity_status === 'verified'
+                        ? `<button class="btn ghost sm mk-unverify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Remove ID mark</button>`
+                        : `<button class="btn ghost sm mk-verify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Verify ID</button>`,
                     v.status !== 'approved' ? `<button class="btn primary sm mk-approve" data-id="${v.id}">Approve</button>` : '',
                     v.status === 'approved' ? `<button class="btn ghost sm mk-suspend" data-id="${v.id}">Suspend</button>` : '',
                     v.status === 'pending' ? `<button class="btn danger sm mk-reject" data-id="${v.id}">Reject</button>` : '',
@@ -1461,6 +1650,31 @@ export async function renderAdmin(container) {
                     await showModal(error.message);
                 }
             };
+
+            /* The identity mark lives on the shop row, so passing a seller by hand sits in the
+               same line of buttons as approving the shop — no separate page to find. */
+            const setIdentity = async (id, decision) => {
+                try {
+                    await api(`/api/admin/identity/subjects/shop/${id}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ decision })
+                    });
+                    await Promise.all([loadMarketVendors(), loadMarketStats()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+
+            tbody.querySelectorAll('.mk-verify').forEach(b => b.addEventListener('click', async (e) => {
+                const { id, name } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Mark ${name || 'this shop'} as identity verified by hand? Its first listing unlocks straight away.`, 'Verify ID'))) return;
+                await setIdentity(id, 'verified');
+            }));
+            tbody.querySelectorAll('.mk-unverify').forEach(b => b.addEventListener('click', async (e) => {
+                const { id, name } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Take the identity mark off ${name || 'this shop'}? Its posts stay up; it needs a fresh check before the next listing.`, 'Remove ID mark'))) return;
+                await setIdentity(id, 'none');
+            }));
 
             tbody.querySelectorAll('.mk-approve').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
             tbody.querySelectorAll('.mk-reopen').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
@@ -1767,8 +1981,16 @@ export async function renderAdmin(container) {
         }
     });
 
-    await loadOrgs();
-    await Promise.all([loadMembers(), loadSettings(), loadPages(), loadQueries(), loadThreads()]);
+    // Load only the panels this admin was given; a limited admin's browser never
+    // asks for another section and so never sees a 403 land in a hidden table.
+    if (canUse('companies') || canUse('team')) await loadOrgs();
+    const bootLoads = [];
+    if (canUse('team')) bootLoads.push(loadMembers());
+    if (canUse('pricing')) bootLoads.push(loadSettings());
+    if (canUse('pages')) bootLoads.push(loadPages());
+    if (canUse('queries')) bootLoads.push(loadQueries());
+    if (canUse('messages')) bootLoads.push(loadThreads());
+    await Promise.all(bootLoads);
 
     // ---------- Job board moderation ----------
 
@@ -1776,7 +1998,7 @@ export async function renderAdmin(container) {
         ? 'https://jobs.kuikar.com'
         : `${location.origin}/jobs`;
 
-    let jobCompanyStatus = 'pending';
+    let jobCompanyStatus = '';
     let jobPostingStatus = 'live';
     let jobReportStatus = 'open';
 
@@ -1887,7 +2109,7 @@ export async function renderAdmin(container) {
         try {
             const { companies } = await api(`/api/admin/jobs/companies?status=${jobCompanyStatus}`);
             if (!companies.length) {
-                tbody.innerHTML = `<tr><td colspan="5" class="muted" style="padding: 20px;">No ${jobCompanyStatus} companies.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="muted" style="padding: 20px;">${jobCompanyStatus ? `No ${jobCompanyStatus} companies.` : 'No companies yet.'}</td></tr>`;
                 return;
             }
             tbody.innerHTML = companies.map(c => {
@@ -1895,6 +2117,9 @@ export async function renderAdmin(container) {
                     ? `<a href="${JOBS_ORIGIN}/company/${encodeURIComponent(c.company_slug)}" target="_blank" rel="noopener">${esc(c.company_name)}</a>`
                     : esc(c.company_name);
                 const actions = [
+                    c.identity_status === 'verified'
+                        ? `<button class="btn ghost sm jb-unverify" data-id="${c.id}" data-name="${esc(c.company_name)}">Remove ID mark</button>`
+                        : `<button class="btn ghost sm jb-verify" data-id="${c.id}" data-name="${esc(c.company_name)}">Verify ID</button>`,
                     c.status !== 'approved' ? `<button class="btn primary sm jb-approve" data-id="${c.id}">Approve</button>` : '',
                     c.status === 'approved' ? `<button class="btn ghost sm jb-suspend" data-id="${c.id}">Suspend</button>` : '',
                     c.status === 'pending' ? `<button class="btn danger sm jb-reject" data-id="${c.id}">Reject</button>` : '',
@@ -1927,6 +2152,29 @@ export async function renderAdmin(container) {
                     await showModal(error.message);
                 }
             };
+
+            const setIdentity = async (id, decision) => {
+                try {
+                    await api(`/api/admin/identity/subjects/company/${id}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ decision })
+                    });
+                    await Promise.all([loadJobCompanies(), loadJobStats()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+
+            tbody.querySelectorAll('.jb-verify').forEach(b => b.addEventListener('click', async (e) => {
+                const { id, name } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Mark ${name || 'this company'} as identity verified by hand? Its first vacancy unlocks straight away.`, 'Verify ID'))) return;
+                await setIdentity(id, 'verified');
+            }));
+            tbody.querySelectorAll('.jb-unverify').forEach(b => b.addEventListener('click', async (e) => {
+                const { id, name } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Take the identity mark off ${name || 'this company'}? Its vacancies stay up; it needs a fresh check before the next one.`, 'Remove ID mark'))) return;
+                await setIdentity(id, 'none');
+            }));
 
             tbody.querySelectorAll('.jb-approve').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
             tbody.querySelectorAll('.jb-reopen').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'approved', '')));
@@ -2241,15 +2489,10 @@ export async function renderAdmin(container) {
 
     let identityStatus = 'pending';
 
-    const identityChecksCard = document.getElementById('identity-checks-card');
-    const identityBusinessesCard = document.getElementById('identity-businesses-card');
-
+    // The queue of submitted checks. Passing a seller by hand lives on the shop or
+    // company row itself, in the Market and Jobs tabs, where a person looks first.
     function openIdentity() {
-        const businesses = identityStatus === 'businesses';
-        identityChecksCard.classList.toggle('hidden', businesses);
-        identityBusinessesCard.classList.toggle('hidden', !businesses);
-        if (businesses) loadIdentityBusinesses();
-        else loadIdentity();
+        loadIdentity();
     }
 
     async function openIdentityDoc(id, kind) {
@@ -2328,99 +2571,6 @@ export async function renderAdmin(container) {
         }
     }
 
-    /* ---------- Every business, with the mark in reach ---------- */
-
-    async function loadIdentityBusinesses() {
-        const tbody = document.getElementById('identity-businesses-table');
-        tbody.innerHTML = '<tr><td colspan="7" class="muted" style="padding: 20px;">Loading...</td></tr>';
-        try {
-            const { subjects } = await api('/api/admin/identity/subjects');
-            if (!subjects.length) {
-                tbody.innerHTML = '<tr><td colspan="7" class="muted" style="padding: 20px;">No shops or companies on the board yet.</td></tr>';
-                return;
-            }
-
-            tbody.innerHTML = subjects.map((s) => {
-                const page = s.subject_type === 'shop'
-                    ? `${MARKET_ORIGIN}/shop/${encodeURIComponent(s.slug || '')}`
-                    : `${JOBS_ORIGIN}/company/${encodeURIComponent(s.slug || '')}`;
-                const name = s.slug
-                    ? `<a href="${page}" target="_blank" rel="noopener">${esc(s.name)}</a>`
-                    : esc(s.name || 'Unnamed');
-                const board = s.subject_type === 'shop' ? 'Market' : 'Jobs';
-                const status = s.status === 'approved'
-                    ? '<span class="badge ok">Approved</span>'
-                    : `<span class="badge off">${esc(s.status || 'pending')}</span>`;
-                const mark = IDENTITY_BADGES[s.identity_status] || IDENTITY_BADGES.none;
-                const last = s.latest_check
-                    ? `${IDENTITY_BADGES[s.latest_check.status] || esc(s.latest_check.status)}
-                       <div class="muted small">${new Date(s.latest_check.created_at).toLocaleDateString()}</div>`
-                    : '<span class="muted small">Never sent</span>';
-
-                const actions = [
-                    s.status !== 'approved'
-                        ? `<button class="btn ghost sm biz-approve" data-type="${s.subject_type}" data-id="${s.id}">Approve</button>`
-                        : '',
-                    s.identity_status === 'verified'
-                        ? `<button class="btn ghost sm biz-unverify" data-type="${s.subject_type}" data-id="${s.id}" data-name="${esc(s.name || '')}">Remove mark</button>`
-                        : `<button class="btn primary sm biz-verify" data-type="${s.subject_type}" data-id="${s.id}" data-name="${esc(s.name || '')}">Verify by hand</button>`
-                ].filter(Boolean).join(' ');
-
-                return `
-                    <tr>
-                        <td>${name}<div class="muted small">@${esc(s.slug || '—')}</div></td>
-                        <td>${board}</td>
-                        <td>${status}</td>
-                        <td>${mark}</td>
-                        <td>${last}</td>
-                        <td class="muted small">${new Date(s.created_at).toLocaleDateString()}</td>
-                        <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>
-                    </tr>`;
-            }).join('');
-
-            const decideIdentity = async (type, id, decision) => {
-                try {
-                    await api(`/api/admin/identity/subjects/${type}/${id}`, {
-                        method: 'POST',
-                        body: JSON.stringify({ decision })
-                    });
-                    await Promise.all([loadIdentityBusinesses(), loadMarketStats(), loadJobStats()]);
-                } catch (error) {
-                    await showModal(error.message);
-                }
-            };
-
-            const approveBusiness = async (type, id) => {
-                const url = type === 'shop'
-                    ? `/api/admin/market/vendors/${id}/status`
-                    : `/api/admin/jobs/companies/${id}/status`;
-                try {
-                    await api(url, { method: 'POST', body: JSON.stringify({ status: 'approved', note: '' }) });
-                    await Promise.all([loadIdentityBusinesses(), loadMarketStats(), loadJobStats()]);
-                } catch (error) {
-                    await showModal(error.message);
-                }
-            };
-
-            tbody.querySelectorAll('.biz-verify').forEach(b => b.addEventListener('click', async (e) => {
-                const { type, id, name } = e.currentTarget.dataset;
-                if (!(await showConfirm(`Mark ${name || 'this business'} as identity verified by hand? They will be able to post straight away.`, 'Verify by hand'))) return;
-                await decideIdentity(type, id, 'verified');
-            }));
-            tbody.querySelectorAll('.biz-unverify').forEach(b => b.addEventListener('click', async (e) => {
-                const { type, id, name } = e.currentTarget.dataset;
-                if (!(await showConfirm(`Take the identity mark off ${name || 'this business'}? Their posts stay on the board; they need a fresh check before the next one.`, 'Remove mark'))) return;
-                await decideIdentity(type, id, 'none');
-            }));
-            tbody.querySelectorAll('.biz-approve').forEach(b => b.addEventListener('click', (e) => {
-                const { type, id } = e.currentTarget.dataset;
-                approveBusiness(type, id);
-            }));
-        } catch (error) {
-            tbody.innerHTML = `<tr><td colspan="7" style="padding: 20px;">${esc(error.message)}</td></tr>`;
-        }
-    }
-
     const identitySubtabs = document.getElementById('identity-subtabs');
     identitySubtabs.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
@@ -2430,5 +2580,4 @@ export async function renderAdmin(container) {
         openIdentity();
     });
     document.getElementById('refresh-identity').addEventListener('click', loadIdentity);
-    document.getElementById('refresh-identity-businesses').addEventListener('click', loadIdentityBusinesses);
 }

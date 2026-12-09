@@ -82,15 +82,26 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 
 ## Open items as of 2026-12-09
 
-- **2026-12-09 — the console can verify or approve a business by hand.** `?v=84`. The
-  console's **Identity** tab gained a **Businesses** view: every shop and company with its
-  board status and ID state, a **Verify by hand** button (the mark without a submission),
-  **Remove mark** (which decides any live check as withdrawn and deletes its photographs),
-  and **Approve** for a business still pending or suspended. `GET /api/admin/identity/subjects`
-  feeds the list and `POST /api/admin/identity/subjects/:type/:id` records `verified` or
-  `none`; each decision goes to the board's moderation log. No migration: it is the service
-  role writing `identity_status`, which the guard trigger allows. The backend redeploys on
-  the push, so the buttons answer only once Render has the new build.
+- **2026-12-09 — identity checks live on the row, and admins can share the console with a
+  narrower job.** `?v=85`. The separate **Businesses** view added in `?v=84` is gone. **Market →
+  Shops** and **Jobs → Companies** now default to **All** (a *Pending* default is why a newly
+  created shop looked missing: shops open `approved`) and each row carries **Verify ID** /
+  **Remove ID mark**, which posts `verified` or `none` to `/api/admin/identity/subjects/:type/:id`
+  and writes the board's moderation log. The console's **Team** tab gained a **Platform admins**
+  card: a full admin adds an existing sign-in address, ticks which sections that person may open
+  (companies, team, messages, queries, pricing, market, jobs, identity, pages, admins), changes it
+  later, or removes them. `GET/POST /api/admin/admins`, `POST /api/admin/admins/:userId` and
+  `…/delete` are enforced server-side by an `/api/admin` middleware that maps each path to a
+  scope, so the visible menu is not the gate. Nobody can remove themselves and the last full
+  (`all`) admin cannot be demoted or removed. **Owner step: paste
+  `system/docs/migrations/028_platform_admin_permissions.sql`** — before that every admin row
+  counts as full and the card says *"Paste migration 028…"*; nothing locks out on the deploy.
+
+- **2026-12-09 — the console can verify or approve a business by hand.** `?v=84`, folded into the
+  `?v=85` pass above: the old **Identity → Businesses** view and its `GET /api/admin/identity/subjects`
+  list were removed, and the same `POST` decision route now shows as a button on the shop or company
+  row. Each decision goes to the board's moderation log. No migration: the service role writes
+  `identity_status`, which the guard trigger allows.
 
 - **2026-12-09 — a profile picture, instant shops and companies, and one identity check before the
   first post.** `?v=83`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the

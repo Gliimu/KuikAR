@@ -16,7 +16,7 @@ moved the accounts that were built under `@ramsypos.app`.
 | `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others". |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. Post-paid bill payments land here as `plan = 'postpaid'` with `subscription_end_date` = the day the paid bill covers up to. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
-| `platform_admins` | user_id | Platform-level operators (you); manages orgs via `#admin`. |
+| `platform_admins` | user_id | Platform-level operators; `permissions text[]` (migration `028`, default `{all}`) limits which console sections each may open, `added_by` names who granted it. Enforced per request in `backend/server.js`. |
 | `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at | Operator → manager notices, shown on the Usage page. |
@@ -169,10 +169,14 @@ whose category was since removed still shows in its edit form.
 
 ## Platform admin console (`#admin`)
 
-Visible to rows in `platform_admins`. Can: pause/activate a company, set a company's
-trial length, message its managers (shown on their Usage page, marked read), delete a
+Visible to rows in `platform_admins`, narrowed by each row's `permissions` (an `all` row
+sees everything; otherwise only the tabs it names). Can: pause/activate a company, set a
+company's trial length, message its managers (shown on their Usage page, marked read), delete a
 company with all members/items/sales/messages (the `kuikar` tenant is protected), edit
-pricing settings, and edit the terms, privacy, support, blog, and training pages.
+pricing settings, and edit the terms, privacy, support, blog, and training pages. The
+**Team** tab holds a **Platform admins** card where a full admin grants, narrows or removes
+another admin's scopes; **Market → Shops** and **Jobs → Companies** rows carry **Verify ID** /
+**Remove ID mark** for the identity mark.
 Footer (terms/privacy/support/blog/training + copyright) appears on every in-app page.
 The Support page is the chat card (or the signed-out message form) with the admin's page
 text rendered as a separate card underneath it — contacts plus "Response time: within
