@@ -83,7 +83,7 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 ## Open items as of 2026-12-09
 
 - **2026-12-09 — the products now trade with each other: shops on the POS front door, and orders
-  backed by one stock.** `?v=86`. `pos.kuikar.com` at a signed-out browser is a **shops directory**
+  backed by one stock.** `?v=87`. `pos.kuikar.com` at a signed-out browser is a **shops directory**
   (`/stores`, `GET /api/pos/directory`): every approved shop with at least one live listing, its
   description and a few sample items, each card opening its `shop.kuikar.com/shop/<slug>` page. A
   signed-in member sees the till as before; the directory is also in the account drop and on the
@@ -96,7 +96,8 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   POS `sales`, so Analytics counts it. Stock is one number: `market_take_stock` on order,
   `market_return_stock` on cancel, `pos_take_stock` when the same item is rung up at the till.
   The header was also unified: every product bar shows the person's avatar (falling back to
-  initials) and, on the products, a **View shop** / **View job board** door. **Owner step: paste
+  initials) and, on the products, a **View shop** / **View job board** door. Shop cards seeded by us
+  say **Example shop**. **Owner step: paste
   `system/docs/migrations/029_market_orders.sql`.** Before it, the tick reports a schema error,
   `/stores` is empty, and checkout cannot post; nothing else breaks.
 

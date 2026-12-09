@@ -3,8 +3,8 @@
 // no sign-in. A card opens the shop on the board, where buying actually
 // happens; the staff door is the only part that asks for a password.
 
-import { BACKEND_URL } from '../config/backend.js?v=86';
-import { productOrigin } from '../utils/env.js?v=86';
+import { BACKEND_URL } from '../config/backend.js?v=87';
+import { productOrigin } from '../utils/env.js?v=87';
 
 const marketOrigin = () => productOrigin('shop');
 const jobsOrigin = () => productOrigin('jobs');
@@ -44,7 +44,7 @@ function storeCard(shop) {
                 ${items.map(item => `<li><span>${esc(item.title)}</span><strong>${esc(item.price_type === 'fixed' ? naira(item.price) : 'Ask')}</strong></li>`).join('')}
             </ul>` : '<p class="store-meta">Nothing on the board yet.</p>'}
             <div class="store-foot">
-                <span>${esc(String(shop.listing_count || 0))} listing${shop.listing_count === 1 ? '' : 's'}</span>
+                <span>${shop.is_demo ? 'Example shop · ' : ''}${esc(String(shop.listing_count || 0))} listing${shop.listing_count === 1 ? '' : 's'}</span>
                 <span class="store-cta">Visit store</span>
             </div>
         </a>`;
@@ -68,7 +68,8 @@ export async function renderStores(container) {
             <section class="stores-hero">
                 <h1>Shops you can buy from today</h1>
                 <p>These are businesses running their sales on KuikAR. Open a shop to see everything it
-                   sells, then buy directly or collect it yourself. Every card is a real, approved shop.</p>
+                   sells, then buy directly or collect it yourself. Every card is an approved shop; one
+                   marked <strong>Example shop</strong> was seeded by us to show the board.</p>
             </section>
 
             <div id="stores-list" class="stores-list">

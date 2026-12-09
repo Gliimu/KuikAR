@@ -4,7 +4,7 @@
 // the device, and on the person's own KuikAR account when one is signed in — a shop owner's
 // listings must not change shape because a stranger set a preference.
 
-import { pullAccountPrefs, pushAccountPrefs } from '/js/utils/accountPrefs.js?v=86';
+import { pullAccountPrefs, pushAccountPrefs } from '/js/utils/accountPrefs.js?v=87';
 
 const STORE_KEY = 'market-prefs';
 const RATE_KEY = 'market-rates';

@@ -2,12 +2,12 @@
 // sso.js must evaluate first:
 // a sign-in handed over from kuikar.com/account is exchanged for a session
 // before the router reads one.
-import './sso.js?v=86';
-import './router.js?v=86';
-import { clearUser } from './state.js?v=86';
-import { supabase } from './config/supabaseClient.js?v=86';
-import { applyBranding } from './utils/theme.js?v=86';
-import { promptInstall } from './utils/install.js?v=86';
+import './sso.js?v=87';
+import './router.js?v=87';
+import { clearUser } from './state.js?v=87';
+import { supabase } from './config/supabaseClient.js?v=87';
+import { applyBranding } from './utils/theme.js?v=87';
+import { promptInstall } from './utils/install.js?v=87';
 
 applyBranding(null);
 
