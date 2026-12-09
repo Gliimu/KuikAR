@@ -176,6 +176,7 @@ begin
 end;
 $$;
 
+revoke execute on function public.pos_take_stock(jsonb) from public, anon;
 grant execute on function public.pos_take_stock(jsonb) to authenticated;
 
 -- 6. Who may read and change an order ---------------------------------------

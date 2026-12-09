@@ -26,10 +26,13 @@ private is the owner's decision to make in GitHub settings.
   untracked on purpose and stays that way. On a new machine the owner types the values in. **Never try
   to recover them** from chat history, log files, a browser profile or anywhere else: either ask, or
   choose a path that does not need the credential at all.
-- **Database changes.** Schema and data edits are applied by the owner pasting SQL into the Supabase SQL
-  Editor. The migration files in `system/docs/migrations/` are the scripts to paste; an agent does
-  not run them against production by any other route, and does not assume one has run until it is
-  verified against the live schema.
+- **Database changes.** Two sanctioned routes: the owner pastes the file from
+  `system/docs/migrations/` into the Supabase SQL Editor, **or** (as on 2026-12-09) the owner puts a
+  short-lived personal access token in the untracked `system/backend/.env` as
+  `SUPABASE_ACCESS_TOKEN=sbp_…`, the agent applies the file through
+  `POST https://api.supabase.com/v1/projects/<ref>/database/query`, deletes the line, and the owner
+  revokes the token. Either way, **a migration is not assumed to have run until it is verified
+  against the live schema** with the public key — and the service-role key alone cannot run DDL.
 - **Dashboard actions.** Each Cloudflare, Render or Paystack change that touches production is confirmed
   by the owner at the moment it is needed. Nothing gets clicked "to see what happens".
 
@@ -97,9 +100,12 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `market_return_stock` on cancel, `pos_take_stock` when the same item is rung up at the till.
   The header was also unified: every product bar shows the person's avatar (falling back to
   initials) and, on the products, a **View shop** / **View job board** door. Shop cards seeded by us
-  say **Example shop**. **Owner step: paste
-  `system/docs/migrations/029_market_orders.sql`.** Before it, the tick reports a schema error,
-  `/stores` is empty, and checkout cannot post; nothing else breaks.
+  say **Example shop**. **029 was applied to the live database on 2026-12-09** and verified with the
+  publishable key (`items.stock`, `marketplace_listings.inventory_item_id`,
+  `marketplace_vendors.hide_from_directory`, both order tables, anonymous insert refused `42501`).
+  One correction went in with it: PostgreSQL grants new functions to `PUBLIC`, so
+  `pos_take_stock` was additionally revoked from `public, anon` — an anonymous call now answers
+  `401`, not `204`.
 
 - **2026-12-09 — identity checks live on the row, and admins can share the console with a
   narrower job.** `?v=85`. The separate **Businesses** view added in `?v=84` is gone. **Market →
