@@ -151,6 +151,7 @@ export default {
                 || url.pathname.startsWith('/account/')
                 || url.pathname.startsWith('/success/')
                 || url.pathname.startsWith('/market/js/')
+                || url.pathname.startsWith('/js/utils/')
                 || url.pathname === '/js/config/backend.js'
                 || url.pathname === '/js/config/supabaseClient.js';
             if (passthrough) return env.ASSETS.fetch(request);
