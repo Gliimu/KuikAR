@@ -517,7 +517,8 @@ sidebar is refused by the router and refused again by the database.
 28. `migrations/027_identity_and_avatars.sql` — `avatar_url` on `kuikar_accounts` with the
     `avatars/<uid>/` insert policy on `item_images`; `identity_status` on
     `marketplace_vendors` and `job_employers` (existing rows grandfathered to `verified`);
-    the `identity_checks` table (RLS on, **no policies**); the private `identity_docs`
+    the `identity_checks` table (RLS on, **no policies**; `id_type` accepts only `nin`,
+    `dl` or `passport` — never a bank number); the private `identity_docs`
     bucket with insert-only access to the owner's folder; helper functions
     `current_market_vendor_verified()` / `current_job_employer_verified()`; every listing and
     vacancy insert policy recreated to require the helper; and guard triggers extended so

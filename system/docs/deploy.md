@@ -449,10 +449,14 @@ Neither a shop nor a company waits for approval any more. All five creation path
 `status: 'approved'`, and the board shows the result with a `New shop` / `New company`
 label (`identity_status` is `none`) until a check passes. The check is asked for exactly
 once, at the first listing or the first vacancy: `/dashboard/verify` on either board
-takes the legal name, a NIN or BVN, a document photograph and a selfie taken in the
-browser. The backend holds the photographs in the private `identity_docs` bucket,
-calls Dojah (`POST /api/v1/kyc/nin/verify` or `/vnin/verify`, `AppId` and secret-key
-headers), and writes `identity_checks` — a table with RLS on and no policies, so only
+takes the legal name, a NIN, a driver's licence or an international passport, a
+document photograph and a selfie taken in the browser. A NIN goes to the national
+record (`POST /api/v1/kyc/nin/verify`); a licence or passport goes to the photo-ID
+endpoint (`POST /api/v1/kyc/photoid/verify`), which compares the selfie with the photo
+printed on the document. No bank number — no BVN, no card, no PIN — is ever asked for.
+The backend holds the photographs in the private `identity_docs` bucket, calls Dojah
+with the `AppId` and secret-key headers, and writes `identity_checks` — a table with
+RLS on and no policies, so only
 the service role reads it. A pass sets `identity_status = 'verified'` and the badge;
 a refusal sets `rejected`; an unclear answer leaves `pending` for the console's
 **Identity** tab, where a person approves or refuses and can open five-minute signed

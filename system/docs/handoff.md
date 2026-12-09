@@ -83,12 +83,14 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 ## Open items as of 2026-12-09
 
 - **2026-12-09 — a profile picture, instant shops and companies, and one identity check before the
-  first post.** `?v=82`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the
+  first post.** `?v=83`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the
   `avatars/` folder of `item_images`; the hub and the market bar both show it. Shops and companies
   now go on the board the moment they are written, labelled **New shop** / **New company**; the
   one check that remains is the first listing or first vacancy, which asks the owner for the name on
-  their ID, a NIN or BVN, a document photograph and a selfie. The photos live in the private
-  `identity_docs` bucket, Dojah compares the number and the face, `identity_checks` is service-role
+  their ID, a NIN, a driver's licence or an international passport, a document photograph and a
+  selfie — never a bank number. The photos live in the private
+  `identity_docs` bucket, Dojah matches a NIN against the national record and a licence or passport
+  against the photo printed on it, `identity_checks` is service-role
   only, and the console has a new **Identity** tab to approve, refuse or open a five-minute link to
   the document. The photographs are deleted once a decision is written. Migration `027` also
   recreates every listing/vacancy insert policy to require a verified seller and adds guard triggers
@@ -97,7 +99,7 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   old policies, so the deploy cannot lock sellers out. The privacy page now has a section for the
   check and Dojah, and the Terms, the market and jobs descriptions, the landing's jobs card and the
   market's legacy pending-shop screen all say the same: a shop or company opens at once, one account
-  spans the products, and the identity check comes before the first post. `?v=82` carries that copy. **Owner: paste `027_identity_and_avatars.sql`, and put `DOJAH_APP_ID` and
+  spans the products, and the identity check comes before the first post. `?v=83` carries that copy, and the check itself offers only a NIN, a driver's licence or an international passport — no BVN, no vNIN, nothing to do with a bank. **Owner: paste `027_identity_and_avatars.sql`, and put `DOJAH_APP_ID` and
   `DOJAH_SECRET_KEY` into the Render environment (never into the repo or chat).** Without Dojah the
   form says the check is not switched on, and the console can still pass a seller by hand.
 

@@ -6,10 +6,10 @@
 // there are no orders, no refunds and no KuikAR-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=82';
-import { icon } from '../icons.js?v=82';
-import { reportButton } from './parts.js?v=82';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=82';
+import { esc } from '../format.js?v=83';
+import { icon } from '../icons.js?v=83';
+import { reportButton } from './parts.js?v=83';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=83';
 
 const FAQS = [
     [
@@ -98,7 +98,7 @@ export async function renderSupport(page) {
                     'Start selling. You give the shop name, who owns it, where it is, what it sells, and how a buyer reaches you.',
                     'The shop opens at once and appears on the board as a new shop. Nobody reviews it first.',
                     'Sign in with the shop name, your username and your password — or with the KuIKAR account that opened it.',
-                    'Before the first listing, verify your identity: the name on your ID, a NIN, vNIN or BVN, the document photo and a selfie. The pictures are deleted as soon as the check is answered.',
+                    'Before the first listing, verify your identity: the name on your ID, a NIN, a driver\'s licence or an international passport, the document photo and a selfie. Never a bank number. The pictures are deleted as soon as the check is answered.',
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
                     'Buyer enquiries arrive in Enquiries. You can mark one read or archive it, and reply to the buyer directly.',
                     'Everything is free today: no rent for the space and no commission on a sale.'

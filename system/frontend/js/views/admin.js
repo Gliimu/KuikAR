@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=82';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=82';
-import { getTopbar } from '../layouts/topbar.js?v=82';
-import { supabase } from '../config/supabaseClient.js?v=82';
-import { showModal, showConfirm } from '../utils/modal.js?v=82';
-import { getFooter } from '../layouts/footer.js?v=82';
-import { invalidate } from '../utils/cache.js?v=82';
+import { state } from '../state.js?v=83';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=83';
+import { getTopbar } from '../layouts/topbar.js?v=83';
+import { supabase } from '../config/supabaseClient.js?v=83';
+import { showModal, showConfirm } from '../utils/modal.js?v=83';
+import { getFooter } from '../layouts/footer.js?v=83';
+import { invalidate } from '../utils/cache.js?v=83';
 
-import { BACKEND_URL } from '../config/backend.js?v=82';
+import { BACKEND_URL } from '../config/backend.js?v=83';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -1380,6 +1380,8 @@ export async function renderAdmin(container) {
         rejected: '<span class="badge off">ID not matched</span>'
     };
 
+    const ID_TYPE_WORDS = { nin: 'NIN', dl: "Driver's licence", passport: 'Passport' };
+
     async function loadMarketVendors() {
         const tbody = document.getElementById('market-vendors-table');
         tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
@@ -2252,7 +2254,7 @@ export async function renderAdmin(container) {
                             <div class="muted small">${esc(c.subject_type === 'shop' ? 'Shop' : 'Company')}${subject.status ? ` · ${esc(subject.status)}` : ''} ${IDENTITY_BADGES[subject.identity_status] || ''}</div>
                         </td>
                         <td>${esc(c.legal_name)}</td>
-                        <td>${esc(String(c.id_type || '').toUpperCase())} · ••••${esc(c.id_tail || '')}</td>
+                        <td>${esc(ID_TYPE_WORDS[c.id_type] || String(c.id_type || '').toUpperCase())} · ••••${esc(c.id_tail || '')}</td>
                         <td class="muted small">${c.provider === 'dojah' ? 'Dojah (instant)' : 'Person'}</td>
                         <td class="muted small">${new Date(c.created_at).toLocaleString()}${c.note ? `<div>Note: ${esc(c.note)}</div>` : ''}</td>
                         <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>

@@ -10,9 +10,11 @@
 --      something to a stranger".
 --   2. A kind of verified badge that is earned, not granted: the identity check
 --      is a person's legal name, an ID number and a selfie, run against the
---      Nigerian ID record by a provider (Dojah — see the backend's kyc.js). If
---      the provider is not configured, the same submission waits for a person
---      in the console. Either way the shop itself is already open.
+--      Nigerian ID record by a provider (Dojah — see the backend's kyc.js). The
+--      ID is a NIN, a driver's licence or an international passport — never a
+--      bank number. If the provider is not configured, the same submission
+--      waits for a person in the console. Either way the shop itself is already
+--      open.
 --
 -- This file also carries the account picture path and the storage policies:
 -- avatars go to the existing public item_images bucket under avatars/<uid>/;
@@ -83,7 +85,7 @@ create table if not exists public.identity_checks (
   -- owns the subject before writing anything.
   account_user_id  uuid not null references auth.users (id) on delete cascade,
   legal_name       text not null check (char_length(legal_name) between 3 and 120),
-  id_type          text not null check (id_type in ('nin', 'vnin', 'bvn')),
+  id_type          text not null check (id_type in ('nin', 'dl', 'passport')),
   id_number        text not null,
   id_tail          text not null,
   document_path    text,
@@ -106,6 +108,16 @@ create index if not exists identity_checks_status_idx
   on public.identity_checks (status, created_at desc);
 create index if not exists identity_checks_subject_idx
   on public.identity_checks (subject_type, subject_id);
+
+-- An earlier draft of this file accepted BVN and vNIN. A bank number is never
+-- asked for now, so a copy of the file already pasted is corrected here rather
+-- than in a separate migration. NOT VALID leaves any row written under the old
+-- rule readable while refusing every new type outside the three ID documents.
+alter table public.identity_checks
+  drop constraint if exists identity_checks_id_type_check;
+alter table public.identity_checks
+  add constraint identity_checks_id_type_check
+  check (id_type in ('nin', 'dl', 'passport')) not valid;
 
 -- One live check per seller: a rejected one may be followed by a new submission.
 create unique index if not exists identity_checks_one_live

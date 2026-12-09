@@ -8,15 +8,15 @@
 // backend, which hands the selfie to Dojah (or queues it for a person when Dojah
 // is not connected yet).
 
-import { supabase } from '/js/config/supabaseClient.js?v=82';
-import { BACKEND_URL } from '/js/config/backend.js?v=82';
-import { esc } from '../format.js?v=82';
-import { icon } from '../icons.js?v=82';
+import { supabase } from '/js/config/supabaseClient.js?v=83';
+import { BACKEND_URL } from '/js/config/backend.js?v=83';
+import { esc } from '../format.js?v=83';
+import { icon } from '../icons.js?v=83';
 
 const ID_TYPES = [
-    ['nin', 'NIN — National Identification Number', '11 digits', '11', 'numeric'],
-    ['vnin', 'vNIN — virtual NIN from NIMC', 'the 16-character virtual NIN', '17', 'text'],
-    ['bvn', 'BVN — Bank Verification Number', '11 digits', '11', 'numeric']
+    ['nin', 'NIN — National Identification Number', '11 digits', '11', 'numeric', 'e.g. 12345678901'],
+    ['dl', "Driver's licence", 'the number printed on the licence', '20', 'text', 'e.g. ABC12345678'],
+    ['passport', 'International passport', 'the number printed on the passport', '12', 'text', 'e.g. A12345678']
 ];
 
 async function sessionAuth() {
@@ -95,7 +95,7 @@ function statusCard(subjectType, subjectName, info) {
             <div class="wrap">
                 <div class="card card-narrow">
                     <h1>${icon('shield-check', { class: 'mk-ico-sm' })} ${esc(subjectName)} is verified</h1>
-                    <p class="muted">Your identity matched the number you gave us. You can post ${what}s on the board.</p>
+                    <p class="muted">Your identity matched the ID you gave us. You can post ${what}s on the board.</p>
                     <div class="form-actions">
                         <a class="btn btn-primary" href="/dashboard/new">${icon('plus', { class: 'mk-ico-sm' })}Post a ${what}</a>
                         <a class="btn" href="${back}">Back to the dashboard</a>
@@ -173,8 +173,9 @@ function statusCard(subjectType, subjectName, info) {
 
                 <label class="field verify-consent">
                     <input type="checkbox" name="consent" required>
-                    <span>I am the person in these pictures, and KuikAR may check this name and number with its
-                        identity provider. I have read the <a href="https://kuikar.com/privacy" target="_blank" rel="noopener">privacy page</a>.</span>
+                    <span>I am the person in these pictures, and KuikAR may check this name, number and these
+                        pictures with its identity provider. I have read the
+                        <a href="https://kuikar.com/privacy" target="_blank" rel="noopener">privacy page</a>.</span>
                 </label>
 
                 <div class="notice notice-trust">
@@ -220,6 +221,7 @@ export async function renderVerify(page, { vendor, employer, subjectType }) {
         const rule = ID_TYPES.find(([value]) => value === numberSelect.value) || ID_TYPES[0];
         numberInput.maxLength = rule[3];
         numberInput.inputMode = rule[4];
+        numberInput.placeholder = rule[5];
         hint.textContent = rule[2];
     };
     numberSelect.addEventListener('change', syncNumber);

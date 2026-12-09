@@ -3356,9 +3356,11 @@ app.post('/api/account/open', async (req, res) => {
 //
 // A shop or company opens the moment it is created and appears on its board
 // labelled new. Its first listing is what waits: the owner sends a legal name,
-// a NIN / vNIN / BVN, a photo of the identity document and a selfie. The selfie
-// and number go to Dojah; when the keys are absent the check is parked for a
-// person in the console instead. The document and selfie sit in the private
+// a NIN, driver's licence or international passport, a photo of the identity
+// document and a selfie. A NIN goes to Dojah with the selfie; a licence or
+// passport goes with the document photo, which Dojah matches against the face.
+// No bank number is asked for. When the keys are absent the check is parked for
+// a person in the console instead. The document and selfie sit in the private
 // identity_docs bucket, and are deleted as soon as a decision is recorded.
 //
 // identity_checks has RLS on and no policies, so only the service role reads
@@ -3373,10 +3375,14 @@ const IDENTITY_SUBJECTS = {
 };
 
 const ID_RULES = {
-  nin:  { label: 'NIN',  pattern: /^\d{11}$/,         hint: '11 digits' },
-  vnin: { label: 'vNIN', pattern: /^[A-Za-z0-9]{15,17}$/, hint: 'the 16-character virtual NIN' },
-  bvn:  { label: 'BVN',  pattern: /^\d{11}$/,         hint: '11 digits' }
+  nin:      { label: 'NIN',                pattern: /^\d{11}$/,          hint: '11 digits' },
+  dl:       { label: "driver's licence",   pattern: /^[A-Za-z0-9]{6,20}$/, hint: 'the number printed on the licence' },
+  passport: { label: 'international passport', pattern: /^[A-Za-z0-9]{6,12}$/, hint: 'the number printed on the passport' }
 };
+
+// These two are checked by matching the selfie against the photograph on the
+// document itself; only a NIN is matched against a national record.
+const ID_TYPES_WITH_DOCUMENT = new Set(['dl', 'passport']);
 
 async function authUserFromRequest(req) {
   const header = String(req.headers.authorization || '');
@@ -3463,7 +3469,7 @@ app.post('/api/identity/submit', async (req, res) => {
     return res.status(400).json({ error: 'Give the full name on the identity document' });
   }
   const rule = ID_RULES[idType];
-  if (!rule) return res.status(400).json({ error: 'Choose NIN, vNIN or BVN' });
+  if (!rule) return res.status(400).json({ error: "Choose NIN, driver's licence or international passport" });
   if (!rule.pattern.test(idNumber)) {
     return res.status(400).json({ error: `A ${rule.label} is ${rule.hint}` });
   }
@@ -3500,18 +3506,20 @@ app.post('/api/identity/submit', async (req, res) => {
     let result = { outcome: 'unknown', reason: 'not_configured' };
     if (kycConfigured()) {
       try {
-        const { data: blob, error: downloadError } = await supabaseAdmin
-          .storage.from('identity_docs').download(selfiePath);
-        if (downloadError || !blob) throw downloadError || new Error('No selfie file');
-        const buffer = Buffer.from(await blob.arrayBuffer());
-        if (buffer.length > 6 * 1024 * 1024) {
-          return res.status(400).json({ error: 'That selfie is too large. Take a fresh photo.' });
-        }
-        result = await verifyNigeriaId({
-          idType,
-          idNumber,
-          selfieDataUrl: `data:image/jpeg;base64,${buffer.toString('base64')}`
-        });
+        const download = async (path, label, limit) => {
+          const { data: blob, error: downloadError } = await supabaseAdmin
+            .storage.from('identity_docs').download(path);
+          if (downloadError || !blob) throw downloadError || new Error(`No ${label} file`);
+          const buffer = Buffer.from(await blob.arrayBuffer());
+          if (buffer.length > limit) throw new Error(`${label} too large`);
+          return buffer.toString('base64');
+        };
+
+        const selfieBase64 = await download(selfiePath, 'selfie', 6 * 1024 * 1024);
+        const documentBase64 = ID_TYPES_WITH_DOCUMENT.has(idType)
+          ? await download(documentPath, 'document', 10 * 1024 * 1024)
+          : null;
+        result = await verifyNigeriaId({ idType, idNumber, selfieBase64, documentBase64 });
       } catch (error) {
         console.error('Identity provider error:', error);
         result = { outcome: 'unknown', reason: 'provider_error' };

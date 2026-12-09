@@ -1,7 +1,9 @@
 // kyc.js
 // The identity check a shop or company must pass before its first listing.
-// Dojah matches a selfie against the NIN / vNIN / BVN record, so the answer is a
-// person's face against a government record rather than a name typed into a form.
+// A NIN is matched against the national record with the owner's selfie; a
+// driver's licence or international passport is matched by comparing the
+// selfie with the photo printed on the document itself. No bank number is
+// ever asked for or sent.
 //
 // The keys are dashboard secrets: they live in the Render environment, never in
 // this repository and never in a request from the browser. If they are absent,
@@ -10,12 +12,13 @@
 
 const BASE_URL = 'https://api.dojah.io';
 
-// Each identifier type has its own endpoint and body key, exactly as Dojah
-// documents them. BVN notably sits outside the /api prefix.
+// Two Dojah products. The NIN endpoint takes the number and a selfie; the
+// photo-ID endpoint takes the document photograph and a selfie and matches the
+// two faces (passport, NIN card, voter's card or driver's licence).
 const ID_ENDPOINTS = {
-    nin:  { path: '/api/v1/kyc/nin/verify',  key: 'nin' },
-    vnin: { path: '/api/v1/kyc/vnin/verify', key: 'vnin' },
-    bvn:  { path: '/v1/kyc/bvn/verify',      key: 'bvn' }
+    nin:      { path: '/api/v1/kyc/nin/verify',      mode: 'number',   key: 'nin' },
+    dl:       { path: '/api/v1/kyc/photoid/verify',  mode: 'document' },
+    passport: { path: '/api/v1/kyc/photoid/verify',  mode: 'document' }
 };
 
 export function kycConfigured() {
@@ -32,18 +35,27 @@ function flag(value) {
 // fields between products before. Only an explicit positive or negative signal
 // is trusted; anything unrecognised comes back "unknown" and a person decides.
 // A rejected applicant is never produced by a network fault or a mistyped key.
-function interpret(body) {
+function interpret(body, idType) {
     if (!body || typeof body !== 'object') return 'unknown';
     if (body.error === true) {
         const message = String(body.error_message || body.message || '');
         // "No record found" is a real answer about the number; a bad key or a
         // rate limit is not an answer about the person.
-        if (/no record|not found|invalid (nin|vnin|bvn|number)|does not exist/i.test(message)) return 'rejected';
+        if (/no record|not found|invalid (nin|licen[cs]e|passport|number)|does not exist/i.test(message)) return 'rejected';
         return 'unknown';
     }
 
     const entity = body.entity || body.data || body;
-    const selfie = entity.selfie_verification || entity.selfieVerification || entity.match || {};
+    const selfie = entity.selfie_verification || entity.selfieVerification || entity.selfie || entity.match || {};
+
+    // The document endpoint also says what it thinks the card is; a passport
+    // uploaded under the licence choice, or the reverse, is not a rejection of
+    // the person, just something a person should look at.
+    if (idType !== 'nin' && selfie.card_type) {
+        const card = String(selfie.card_type);
+        const wanted = idType === 'passport' ? /passport/i : /licen[cs]e|driver|dl/i;
+        if (!wanted.test(card)) return 'unknown';
+    }
 
     const directMatch = flag(selfie.match ?? selfie.matched ?? selfie.is_match ?? entity.match ?? entity.verified);
     if (directMatch) return directMatch;
@@ -61,12 +73,26 @@ function interpret(body) {
     return 'unknown';
 }
 
+function bareBase64(value) {
+    return String(value || '').replace(/^data:[^;]+;base64,/, '');
+}
+
 // answers { outcome: 'verified' | 'rejected' | 'unknown', reason, raw }
-export async function verifyNigeriaId({ idType, idNumber, selfieDataUrl }) {
+export async function verifyNigeriaId({ idType, idNumber, selfieBase64, documentBase64 }) {
     if (!kycConfigured()) return { outcome: 'unknown', reason: 'not_configured' };
 
     const endpoint = ID_ENDPOINTS[idType];
     if (!endpoint) return { outcome: 'unknown', reason: 'unsupported_id' };
+
+    const payload = { selfie_image: bareBase64(selfieBase64) };
+    if (endpoint.mode === 'number') {
+        payload[endpoint.key] = idNumber;
+    } else {
+        // Dojah reads the document photograph itself, so the number is kept in
+        // our own record but is not part of this call.
+        if (!documentBase64) return { outcome: 'unknown', reason: 'no_document' };
+        payload.photoid_image = bareBase64(documentBase64);
+    }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
@@ -78,10 +104,7 @@ export async function verifyNigeriaId({ idType, idNumber, selfieDataUrl }) {
                 AppId: process.env.DOJAH_APP_ID,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                [endpoint.key]: idNumber,
-                selfie_image: selfieDataUrl
-            }),
+            body: JSON.stringify(payload),
             signal: controller.signal
         });
 
@@ -92,6 +115,9 @@ export async function verifyNigeriaId({ idType, idNumber, selfieDataUrl }) {
         if (response.status === 401 || response.status === 403) {
             return { outcome: 'unknown', reason: 'provider_auth', status: response.status };
         }
+        if (response.status === 402) {
+            return { outcome: 'unknown', reason: 'provider_funds', status: 402 };
+        }
         if (response.status === 429) {
             return { outcome: 'unknown', reason: 'provider_limit', status: 429 };
         }
@@ -99,7 +125,7 @@ export async function verifyNigeriaId({ idType, idNumber, selfieDataUrl }) {
             return { outcome: 'unknown', reason: 'provider_http', status: response.status };
         }
 
-        const outcome = interpret(body);
+        const outcome = interpret(body, idType);
         return { outcome, reason: outcome === 'unknown' ? 'unrecognised_response' : 'provider', raw: body };
     } catch (error) {
         return {
