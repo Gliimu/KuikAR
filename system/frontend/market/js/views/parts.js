@@ -2,11 +2,11 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=79';
-import { icon } from '../icons.js?v=79';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=79';
-import { isSaved, shortlistCount } from '../shortlist.js?v=79';
-import { businessesOf, accountShopOf } from '../account.js?v=79';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=80';
+import { icon } from '../icons.js?v=80';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=80';
+import { isSaved, shortlistCount } from '../shortlist.js?v=80';
+import { businessesOf, accountShopOf } from '../account.js?v=80';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -498,14 +498,25 @@ export function isSample(shop) {
     return !!shop?.is_demo;
 }
 
-/* The tick means one thing and it means it exactly: a person at KuikAR read this
-   application and let the shop open. It is not an inspection of goods, and the
-   support page says so in those words, so the pill may not say more than that. */
+/* The tick means one thing and it means it exactly: the owner matched a selfie
+   to a government identity number. It is not an inspection of goods, and the
+   support page says so in those words, so the pill may not say more than that.
+   A shop opens the moment it is written, so until the check passes it is simply
+   new; the board never dresses an unchecked shop as an approved one. */
 export function shopPill(shop) {
     if (isSample(shop)) {
         return `<span class="pill pill-demo" title="${esc(SAMPLE_TITLE)}">${icon('info', { class: 'mk-ico-sm' })}Example shop</span>`;
     }
-    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Approved by KuikAR</span>`;
+    if (shop?.identity_status === 'verified') {
+        return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Identity verified</span>`;
+    }
+    if (shop?.identity_status === 'rejected') {
+        return `<span class="pill pill-warn">${icon('triangle-alert', { class: 'mk-ico-sm' })}Not verified</span>`;
+    }
+    if (shop?.identity_status === 'none' || shop?.identity_status === 'pending') {
+        return `<span class="pill pill-new">${icon('sparkles', { class: 'mk-ico-sm' })}New shop</span>`;
+    }
+    return '';
 }
 
 export function sampleNote(what = 'listing') {

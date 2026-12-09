@@ -437,6 +437,41 @@ is pasted the GET answers `{stored:false}`, the PUT answers `503`, and every pro
 keeps its existing device-local key: the account choice is an overlay on top of
 `darkMode`, `market-prefs` and `jobs-theme`, never a replacement.
 
+### A shop opens at once; the first post needs an identity check
+
+`kuikar_accounts.avatar_url` (`027`) is the one picture a person uploads on
+`kuikar.com/account`; it is stored in the `avatars` folder of the `item_images`
+bucket under `avatars/<uid>/`, written straight from the browser, and the hub shows it
+beside the name the moment it is saved. The market bar wears the same picture in place
+of the initials.
+
+Neither a shop nor a company waits for approval any more. All five creation paths write
+`status: 'approved'`, and the board shows the result with a `New shop` / `New company`
+label (`identity_status` is `none`) until a check passes. The check is asked for exactly
+once, at the first listing or the first vacancy: `/dashboard/verify` on either board
+takes the legal name, a NIN or BVN, a document photograph and a selfie taken in the
+browser. The backend holds the photographs in the private `identity_docs` bucket,
+calls Dojah (`POST /api/v1/kyc/nin/verify` or `/vnin/verify`, `AppId` and secret-key
+headers), and writes `identity_checks` — a table with RLS on and no policies, so only
+the service role reads it. A pass sets `identity_status = 'verified'` and the badge;
+a refusal sets `rejected`; an unclear answer leaves `pending` for the console's
+**Identity** tab, where a person approves or refuses and can open five-minute signed
+links to the document. The document and selfie are deleted from storage once a decision
+is written.
+
+The database, not the screen, is the gate: `027` recreates every listing and vacancy
+insert policy to require the verified helper, and adds guard triggers so a browser
+cannot set `identity_status` on its own row. The frontend card in `/dashboard/new` is
+only the explanation. Both session readers (`market/js/session.js`,
+`jobs/js/session.js`) keep `identity_status` out of the main select and fall back to
+`'unknown'` when the column is absent, so before `027` is pasted the boards still post
+under the old policies instead of locking every seller out; once the column exists the
+gate is live without another deploy.
+
+`DOJAH_APP_ID` and `DOJAH_SECRET_KEY` belong in the Render environment, typed by the
+owner — never in the repo or in chat. Without them the verify form answers "the check is
+not switched on yet", and the console's manual pass still works.
+
 ### The till: who authorises a sale, and whose name is on the slip
 
 `js/views/pos.js` runs one rule at the counter: **nothing is written until the person selling

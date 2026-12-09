@@ -5,29 +5,30 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=79';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=79';
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=79';
-import { esc, initials } from './format.js?v=79';
-import { icon } from './icons.js?v=79';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=79';
-import { renderHome } from './views/home.js?v=79';
-import { renderResults } from './views/results.js?v=79';
-import { renderListing } from './views/listing.js?v=79';
-import { renderShop } from './views/shop.js?v=79';
-import { renderApply } from './views/apply.js?v=79';
-import { renderSignIn } from './views/sign-in.js?v=79';
-import { renderJoin } from './views/join.js?v=79';
-import { renderAccount } from './views/account.js?v=79';
-import { renderDashboard } from './views/dashboard.js?v=79';
-import { renderEnquiries } from './views/enquiries.js?v=79';
-import { renderShopDetails } from './views/shop-details.js?v=79';
-import { renderListingForm } from './views/listing-form.js?v=79';
-import { renderSupport } from './views/support.js?v=79';
-import { renderShortlist } from './views/shortlist.js?v=79';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=79';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=79';
+import { currentVendor } from './session.js?v=80';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=80';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=80';
+import { esc, initials } from './format.js?v=80';
+import { icon } from './icons.js?v=80';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=80';
+import { renderHome } from './views/home.js?v=80';
+import { renderResults } from './views/results.js?v=80';
+import { renderListing } from './views/listing.js?v=80';
+import { renderShop } from './views/shop.js?v=80';
+import { renderApply } from './views/apply.js?v=80';
+import { renderSignIn } from './views/sign-in.js?v=80';
+import { renderJoin } from './views/join.js?v=80';
+import { renderAccount } from './views/account.js?v=80';
+import { renderDashboard } from './views/dashboard.js?v=80';
+import { renderEnquiries } from './views/enquiries.js?v=80';
+import { renderShopDetails } from './views/shop-details.js?v=80';
+import { renderListingForm } from './views/listing-form.js?v=80';
+import { renderVerify } from './views/verify.js?v=80';
+import { renderSupport } from './views/support.js?v=80';
+import { renderShortlist } from './views/shortlist.js?v=80';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=80';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=80';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -45,7 +46,8 @@ const ROUTES = [
     [/^\/dashboard$/, () => ({ view: renderDashboard, vendorOnly: true })],
     [/^\/dashboard\/enquiries$/, () => ({ view: renderEnquiries, vendorOnly: true })],
     [/^\/dashboard\/shop$/, () => ({ view: renderShopDetails, vendorOnly: true })],
-    [/^\/dashboard\/new$/, () => ({ view: renderListingForm, vendorOnly: true })],
+    [/^\/dashboard\/verify$/, () => ({ view: renderVerify, vendorOnly: true })],
+    [/^\/dashboard\/new$/, () => ({ view: renderListingForm, vendorOnly: true, needsIdentity: true })],
     [/^\/dashboard\/edit\/([0-9a-f-]{36})$/, m => ({ view: renderListingForm, id: m[1], vendorOnly: true })]
 ];
 
@@ -373,7 +375,11 @@ function header(vendor, account) {
        and the tooltip. */
     const who = esc(vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '');
     const name = vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '';
-    const face = name ? esc(initials(name)) : icon('user');
+    // The picture the person chose at kuikar.com/account is the same face here,
+    // because it is the same account; a shop or a stranger keeps the letters.
+    const face = account?.avatar_url
+        ? `<img src="${esc(account.avatar_url)}" alt="">`
+        : name ? esc(initials(name)) : icon('user');
     const accountBtn = `<button class="avatar-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="market-account"
@@ -388,7 +394,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=79" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=80" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -622,6 +628,16 @@ async function render(keepOverlays) {
         const waitingDetails = path === '/dashboard/shop' && vendor.status === 'pending';
         if (gate && !waitingDetails) {
             page.innerHTML = gate;
+            return;
+        }
+        // Posting is what waits for the identity check, not the shop: it opened
+        // the moment it was written. The database refuses the insert too (027),
+        // so this card is the explanation, not the lock.
+        if (spec.needsIdentity && vendor.identity_status !== 'verified' && vendor.identity_status !== 'unknown') {
+            page.innerHTML = noticePage('One check before your first listing',
+                'Your shop is on the board and buyers can find it. Posting needs a quick identity check first — a name, an identity number and a selfie, so nobody sells behind a made-up name.',
+                `<a class="btn btn-primary" href="/dashboard/verify">${icon('shield-check', { class: 'mk-ico-sm' })}Verify my identity</a>
+                 <a class="btn" href="/dashboard">Back to the dashboard</a>`);
             return;
         }
     }

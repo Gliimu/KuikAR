@@ -5,8 +5,8 @@
 // and the three kinds of account cannot collide on a username. The address is a handle, not a
 // mailbox: nothing is ever sent to it.
 
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { resolveCompany } from './api.js?v=79';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { resolveCompany } from './api.js?v=80';
 
 const EMPLOYER_EMAIL_DOMAIN = '@jobs.kuikar.com';
 
@@ -22,6 +22,17 @@ export async function currentEmployer() {
         .eq('user_id', session.user.id)
         .maybeSingle();
     if (error) throw error;
+    if (!employer) return null;
+
+    // Separate read so a session opens before migration 027; the status then
+    // reads "unknown" and posting stays open under the old rules, because the
+    // database is what enforces the gate.
+    const { data: identity, error: identityError } = await supabase
+        .from('job_employers')
+        .select('identity_status')
+        .eq('id', employer.id)
+        .maybeSingle();
+    employer.identity_status = identityError ? 'unknown' : (identity?.identity_status || 'none');
     return employer;
 }
 

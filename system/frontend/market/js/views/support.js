@@ -6,19 +6,19 @@
 // there are no orders, no refunds and no KuikAR-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=79';
-import { icon } from '../icons.js?v=79';
-import { reportButton } from './parts.js?v=79';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=79';
+import { esc } from '../format.js?v=80';
+import { icon } from '../icons.js?v=80';
+import { reportButton } from './parts.js?v=80';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=80';
 
 const FAQS = [
     [
         'Are the shops on this board real?',
-        'Some are and some are ours. A shop marked Example was written by KuikAR to show what a shop page looks like while sellers are still arriving — nobody is selling from it, and an enquiry sent there goes to a shop that does not exist. A shop marked Approved applied on its own and was accepted by a person.'
+        'Some are and some are ours. A shop marked Example was written by KuikAR to show what a shop page looks like while sellers are still arriving. A shop marked Identity verified passed an identity check: its owner matched a selfie to a government identity number before posting. A shop marked New shop has opened and has not posted yet. A shop that fails the check is marked Not verified and cannot post.'
     ],
     [
-        'Why does a shop have to be checked before it opens?',
-        'Because a stranger is about to give that shop a phone number. KuikAR reads the details an applicant gives, and only an approved shop can post listings. The mark beside a shop\'s name means a person saw the application — it is not a guarantee of the goods, the price, or what happens after you agree a deal.'
+        'Why does a shop have to verify its identity before the first listing?',
+        'Because a stranger is about to give that shop a phone number. A shop opens as soon as it is written — nobody reads an application first — but posting waits on an identity check, so nobody sells behind a made-up name. The mark beside a shop\'s name means that check passed; it is not a guarantee of the goods, the price, or what happens after you agree a deal.'
     ],
     [
         'Can I pay through KuikAR?',
@@ -34,7 +34,7 @@ const FAQS = [
     ],
     [
         'How long does a shop application take, and how do I hear about it?',
-        'A person reviews it, which takes as long as it takes. Nothing is emailed to you: come back to /sign-in with the shop name, username and password you applied with, and that page will tell you whether the shop is pending, approved, rejected or on hold — with the note our reviewer left if there is one.'
+        'There is no application to wait for: the shop opens the moment you write it and appears as a new shop. The one wait is the identity check before your first listing — the provider usually answers in seconds, and if it cannot, a person checks it and the dashboard shows the answer. Nothing is emailed to you.'
     ],
     [
         'What can a shop post?',
@@ -90,14 +90,15 @@ export async function renderSupport(page) {
                 ${helpCard('buying', 'For buyers', 'Finding something and asking about it', [
                     'Search, or open Categories and pick a department. Both lead to the same list of live listings.',
                     'Narrow it with the filters on the results page: goods or services, the state, a maximum price, and the order the list comes back in.',
-                    'Open a listing to see the shop, the location and what the seller wrote. A shop marked Approved was accepted by a person before it could post; a shop marked Example is ours.',
+                    'Open a listing to see the shop, the location and what the seller wrote. Anyone who posts passed an identity check, so the mark reads Identity verified; a shop that has not posted yet is marked New shop, and one marked Example is ours.',
                     'Use the enquiry form on the listing to ask your question. The shop answers on the phone or email you give, not inside KuikAR.',
                     'Agree the price, see the item, then pay the shop. KuikAR does not hold money on a listing.'
                 ])}
                 ${helpCard('selling', 'For shops', 'Opening a shop and posting listings', [
-                    'Apply at Start selling. You give the shop name, who owns it, where it is, what it sells, and how a buyer reaches you.',
-                    'A person at KuikAR reviews the application. Until it is approved nothing you write goes live.',
-                    'Sign in with the shop name, your username and your password. Handles on this board end in @shop.kuikar.com.',
+                    'Start selling. You give the shop name, who owns it, where it is, what it sells, and how a buyer reaches you.',
+                    'The shop opens at once and appears on the board as a new shop. Nobody reviews it first.',
+                    'Sign in with the shop name, your username and your password — or with the KuIKAR account that opened it.',
+                    'Before the first listing, verify your identity: the name on your ID, a NIN, vNIN or BVN, the document photo and a selfie. The pictures are deleted as soon as the check is answered.',
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
                     'Buyer enquiries arrive in Enquiries. You can mark one read or archive it, and reply to the buyer directly.',
                     'Everything is free today: no rent for the space and no commission on a sale.'

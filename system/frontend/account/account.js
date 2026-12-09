@@ -10,9 +10,9 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { BACKEND_URL } from '/js/config/backend.js?v=79';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=79';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { BACKEND_URL } from '/js/config/backend.js?v=80';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=80';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -123,6 +123,46 @@ async function signInPersonal(username, password) {
 }
 
 /* ---------- Drawing ---------- */
+
+// A picture is the person, a letter is the stand-in: both are the same disc, so
+// a row never jumps when a picture arrives.
+function avatarBadge(account) {
+    const letter = String(account.display_name || account.username || '?').trim().charAt(0).toUpperCase();
+    return account.avatar_url
+        ? `<span class="acc-avatar"><img src="${esc(account.avatar_url)}" alt=""></span>`
+        : `<span class="acc-avatar acc-avatar-letter" aria-hidden="true">${esc(letter)}</span>`;
+}
+
+// Square, 512px and JPEG: a profile picture is looked at at 40–64px, so anything
+// larger only spends the person's data allowance.
+async function squareJpeg(file, size = 512) {
+    const bitmap = await createImageBitmap(file);
+    const side = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    canvas.getContext('2d').drawImage(
+        bitmap,
+        (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side,
+        0, 0, size, size
+    );
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('That picture could not be read. Try another one.');
+    return blob;
+}
+
+async function uploadAvatar(file) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sign in first');
+    const blob = await squareJpeg(file);
+    const path = `avatars/${session.user.id}/${Date.now().toString(36)}.jpg`;
+    const { error } = await supabase.storage.from('item_images').upload(path, blob, {
+        contentType: 'image/jpeg',
+        upsert: false
+    });
+    if (error) throw new Error('That picture could not be uploaded. Try another one.');
+    return supabase.storage.from('item_images').getPublicUrl(path).data.publicUrl;
+}
 
 function paint() {
     if (!overview) return paintSignedOut();
@@ -323,8 +363,8 @@ function shopDoor(business) {
                     <div class="honeypot" aria-hidden="true">
                         <label>Company website<input name="company_website" tabindex="-1" autocomplete="off"></label>
                     </div>
-                    <button class="clay-btn clay-btn-primary" type="submit">Send the shop application</button>
-                    <p class="acc-fine">A person reads it before the shop appears. The shop opens with this business login, so there is no second password.</p>
+                    <button class="clay-btn clay-btn-primary" type="submit">Open the shop</button>
+                    <p class="acc-fine">The shop opens at once and appears as a new shop. Before its first listing you verify your identity from the market dashboard. It uses this business login, so there is no second password.</p>
                     <p class="acc-error" role="alert" hidden></p>
                 </form>
             </details>`;
@@ -384,8 +424,8 @@ function companyDoor(business) {
                     <div class="honeypot" aria-hidden="true">
                         <label>Leave this empty<input name="company_website_extra" tabindex="-1" autocomplete="off"></label>
                     </div>
-                    <button class="clay-btn clay-btn-primary" type="submit">Send the application</button>
-                    <p class="acc-fine">A person reads it before the company can post. KuikAR is never the employer and never touches a salary.</p>
+                    <button class="clay-btn clay-btn-primary" type="submit">Put the company on the board</button>
+                    <p class="acc-fine">The company appears at once as a new company. Before the first vacancy you verify your identity from the job board dashboard. KuikAR is never the employer and never touches a salary.</p>
                     <p class="acc-error" role="alert" hidden></p>
                 </form>
             </details>`;
@@ -437,10 +477,13 @@ function paintSignedIn() {
 
     hub.innerHTML = `
         <header class="acc-signed-head acc-intro">
-            <div>
-                <p class="eyebrow">Signed in</p>
-                <h1>${esc(name)}</h1>
-                <p class="acc-handle">@${esc(account.username)}${account.recovery_contact ? '' : ' · no recovery contact yet'}</p>
+            <div class="acc-identity">
+                ${avatarBadge(account)}
+                <div>
+                    <p class="eyebrow">Signed in</p>
+                    <h1>${esc(name)}</h1>
+                    <p class="acc-handle">@${esc(account.username)}${account.recovery_contact ? '' : ' · no recovery contact yet'}</p>
+                </div>
             </div>
             <button type="button" class="clay-btn clay-btn-sm" id="acc-signout">Sign out</button>
         </header>
@@ -462,7 +505,7 @@ function paintSignedIn() {
                 </article>
                 <article class="tool-card">
                     <h3>Job board</h3>
-                    <p>Find work from companies a person has checked before they could post.</p>
+                    <p>Find work from companies that passed an identity check before posting.</p>
                     <a class="clay-btn clay-btn-sm" href="https://jobs.kuikar.com">Browse jobs</a>
                 </article>
             </div>
@@ -497,6 +540,17 @@ function paintSignedIn() {
         <details class="acc-card acc-details">
             <summary>Account details</summary>
             <form id="acc-details-form" class="acc-form">
+                <div class="acc-photo-row">
+                    <span id="acc-avatar-preview">${avatarBadge(account)}</span>
+                    <div class="acc-photo-actions">
+                        <label class="clay-btn clay-btn-sm acc-photo-pick">
+                            Choose a picture
+                            <input type="file" id="acc-avatar-file" accept="image/*" capture="user" hidden>
+                        </label>
+                        ${account.avatar_url ? '<button class="clay-btn clay-btn-sm acc-photo-remove" type="button" id="acc-avatar-remove">Remove picture</button>' : ''}
+                        <span class="acc-hint">Square works best. It is shown beside your name here and wherever your account opens a board.</span>
+                    </div>
+                </div>
                 <label class="acc-field">Display name
                     <input name="display_name" maxlength="60" value="${esc(account.display_name || '')}">
                 </label>
@@ -506,6 +560,7 @@ function paintSignedIn() {
                 </label>
                 <button class="clay-btn clay-btn-sm" type="submit">Save details</button>
             </form>
+            <p class="acc-error" role="alert" hidden></p>
             <p class="acc-fine">Your handle is <strong>@${esc(account.username)}</strong> — a name, not a mailbox.</p>
         </details>`;
 
@@ -555,7 +610,7 @@ function paintSignedIn() {
             description: data.get('description'),
             company_website: data.get('company_website')
         }),
-        'Your shop application is with us. A person reads it before the shop appears.'
+        'Your shop is open on the market. Verify your identity from its dashboard before the first listing.'
     ));
 
     hub.querySelectorAll('[data-company-form]').forEach((form) => sendApplication(
@@ -571,7 +626,7 @@ function paintSignedIn() {
             about: data.get('about'),
             company_website_extra: data.get('company_website_extra')
         }),
-        'Your company application is with us. A person reads it before the company can post vacancies.'
+        'Your company is on the job board. Verify your identity from its dashboard before the first vacancy.'
     ));
 
     const bizForm = document.getElementById('acc-biz-form');
@@ -618,6 +673,23 @@ function paintSignedIn() {
     });
 
     const detailsForm = document.getElementById('acc-details-form');
+    const avatarFile = document.getElementById('acc-avatar-file');
+    const avatarPreview = document.getElementById('acc-avatar-preview');
+    avatarFile?.addEventListener('change', () => {
+        const file = avatarFile.files?.[0];
+        delete detailsForm.dataset.removeAvatar;
+        if (!file || !avatarPreview) return;
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = '';
+        avatarPreview.innerHTML = `<span class="acc-avatar">${img.outerHTML}</span>`;
+    });
+    document.getElementById('acc-avatar-remove')?.addEventListener('click', () => {
+        detailsForm.dataset.removeAvatar = '1';
+        if (avatarFile) avatarFile.value = '';
+        const account = overview.account;
+        if (avatarPreview) avatarPreview.innerHTML = avatarBadge({ ...account, avatar_url: null });
+    });
     detailsForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const button = detailsForm.querySelector('button[type="submit"]');
@@ -625,14 +697,31 @@ function paintSignedIn() {
         const data = new FormData(detailsForm);
         const displayName = String(data.get('display_name') || '').trim().slice(0, 60);
         const recovery = String(data.get('recovery_contact') || '').trim().slice(0, 160);
+        const picture = document.getElementById('acc-avatar-file')?.files?.[0] || null;
         try {
-            const { error } = await supabase
+            let avatarUrl = overview.account.avatar_url || null;
+            if (picture) avatarUrl = await uploadAvatar(picture);
+            else if (detailsForm.dataset.removeAvatar === '1') avatarUrl = null;
+
+            const patch = { display_name: displayName || null, recovery_contact: recovery || null };
+            let { error } = await supabase
                 .from('kuikar_accounts')
-                .update({ display_name: displayName || null, recovery_contact: recovery || null })
+                .update({ ...patch, avatar_url: avatarUrl })
                 .eq('id', overview.account.id);
+            // The picture column arrives with migration 027; before it, the rest of
+            // the form must still save rather than fail with the whole row.
+            if (error && /avatar_url/.test(error.message || '')) {
+                avatarUrl = overview.account.avatar_url || null;
+                ({ error } = await supabase
+                    .from('kuikar_accounts')
+                    .update(patch)
+                    .eq('id', overview.account.id));
+            }
             if (error) throw new Error('That could not be saved');
             overview = await readOverview();
-            notice = 'Details saved.';
+            notice = picture ? 'Picture saved with your account.'
+                : detailsForm.dataset.removeAvatar === '1' ? 'Picture removed.'
+                : 'Details saved.';
             paint();
         } catch (error) {
             showError(detailsForm, error.message);

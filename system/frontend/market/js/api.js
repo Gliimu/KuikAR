@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { BACKEND_URL } from '/js/config/backend.js?v=79';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { BACKEND_URL } from '/js/config/backend.js?v=80';
 
 export const PAGE_SIZE = 24;
 
@@ -133,6 +133,15 @@ export async function getShop(slug) {
         .maybeSingle();
     if (error) throw error;
     if (!vendor) return null;
+
+    // Migration 027 adds the word. Read apart so the shop page keeps opening if
+    // the column is not there yet; a missing answer is simply "new".
+    const { data: identity, error: identityError } = await supabase
+        .from('marketplace_vendors')
+        .select('identity_status')
+        .eq('id', vendor.id)
+        .maybeSingle();
+    vendor.identity_status = identityError ? 'unknown' : (identity?.identity_status || 'none');
 
     const { data: listings, error: listError } = await supabase
         .from('marketplace_listings')

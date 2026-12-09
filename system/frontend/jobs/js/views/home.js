@@ -5,11 +5,11 @@
 // art exists for jobs yet and a picture of a stranger is a lie on a board whose whole promise is that
 // the companies are checked. The hero is set in type instead, on the same tokens as the rest of KuikAR.
 
-import { browsePostings } from '../api.js?v=79';
-import { esc } from '../format.js?v=79';
-import { getRegion } from '/market/js/prefs.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
-import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=79';
+import { browsePostings } from '../api.js?v=80';
+import { esc } from '../format.js?v=80';
+import { getRegion } from '/market/js/prefs.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
+import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=80';
 
 function hero() {
     return `
@@ -26,7 +26,7 @@ function hero() {
                 <a class="btn" href="/start-hiring">${icon('building-2', { class: 'mk-ico-sm' })}Hire with us</a>
             </div>
             <ul class="jobs-facts">
-                <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span>Companies are approved, not signed up</span></li>
+                <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span>Identity checked before the first vacancy</span></li>
                 <li>${icon('banknote', { class: 'mk-ico-sm' })}<span>Free for candidates, free to post today</span></li>
                 <li>${icon('mail', { class: 'mk-ico-sm' })}<span>Your details go to that company only</span></li>
             </ul>
@@ -81,12 +81,12 @@ export async function renderHome(page, { categories }) {
             target.innerHTML = postingGrid(items) + safetyStrip();
         } else if (area) {
             target.innerHTML = emptyBox(`Nothing posted in ${area} yet`,
-                'No approved company has listed from there. The rest of the board is open to you now, and a company that needs work done can post it itself.',
+                'No company has listed from there yet. The rest of the board is open to you now, and a company that needs work done can post it itself.',
                 `<button class="btn btn-primary" type="button" data-region-clear>${icon('globe', { class: 'mk-ico-sm' })}Show all of Nigeria</button>
                  <a class="btn" href="/start-hiring">Register a company</a>`, 'map-pin');
         } else {
             target.innerHTML = emptyBox('The board is being hung',
-                'No company has posted a vacancy yet. Approved companies can start today.',
+                'No company has posted a vacancy yet. A company can register and post today.',
                 '<a class="btn btn-primary" href="/start-hiring">Be the first to hire</a>', 'briefcase');
         }
     } catch (error) {

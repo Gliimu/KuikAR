@@ -6,8 +6,8 @@
 // address is a handle, not a mailbox: the business app signs people in from
 // @pos.kuikar.com, and nothing is ever sent to either.
 
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { resolveShop } from './api.js?v=79';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { resolveShop } from './api.js?v=80';
 
 const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 
@@ -23,6 +23,17 @@ export async function currentVendor() {
         .eq('user_id', session.user.id)
         .maybeSingle();
     if (error) throw error;
+    if (!vendor) return null;
+
+    // Kept out of the main select so a session still opens before migration 027
+    // adds the column. Until it is pasted the status is "unknown" and posting
+    // stays open under the old rules, because the database is what enforces the gate.
+    const { data: identity, error: identityError } = await supabase
+        .from('marketplace_vendors')
+        .select('identity_status')
+        .eq('id', vendor.id)
+        .maybeSingle();
+    vendor.identity_status = identityError ? 'unknown' : (identity?.identity_status || 'none');
     return vendor;
 }
 

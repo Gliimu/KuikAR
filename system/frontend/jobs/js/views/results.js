@@ -2,10 +2,10 @@
 // One page for every list of vacancies: a search, a field, or both with filters. The address carries
 // the state, so a narrowed board stays a link worth sending to someone.
 
-import { browsePostings, PAGE_SIZE } from '../api.js?v=79';
-import { esc, naira } from '../format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
-import { emptyBox, errorBox, loadingRows, postingGrid, readError, safetyStrip } from './parts.js?v=79';
+import { browsePostings, PAGE_SIZE } from '../api.js?v=80';
+import { esc, naira } from '../format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
+import { emptyBox, errorBox, loadingRows, postingGrid, readError, safetyStrip } from './parts.js?v=80';
 
 // What the bar's Filter sheet can set, in the words a candidate would use. The chips are removable and
 // each one writes through the same [data-param] switch the sheet uses, so there is one set of filters
@@ -48,7 +48,7 @@ export async function renderResults(page, { categories, categorySlug, query }) {
         <div class="wrap">
             <div class="page-head">
                 <h1>${esc(title)}</h1>
-                <p class="muted">${esc(scope)} from every approved company, ${SORT_LABELS[sort] ? SORT_LABELS[sort].toLowerCase() : 'newest first'}.</p>
+                <p class="muted">${esc(scope)} from every company on the board, ${SORT_LABELS[sort] ? SORT_LABELS[sort].toLowerCase() : 'newest first'}.</p>
             </div>
             ${applied.length ? `
                 <div class="now-filters">

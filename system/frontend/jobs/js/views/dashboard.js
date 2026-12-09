@@ -1,11 +1,11 @@
 // dashboard.js
 // The company's own board: what is posted, how many people read it, and the buttons that change it.
 
-import { loadApplications, loadEmployerPostings, removePosting, setPostingStatus } from '../api.js?v=79';
-import { go } from '/market/js/nav.js?v=79';
-import { closesLabel, employmentLabel, esc, salaryLabel, timeAgo } from '../format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
-import { dashTabs, emptyBox } from './parts.js?v=79';
+import { loadApplications, loadEmployerPostings, removePosting, setPostingStatus } from '../api.js?v=80';
+import { go } from '/market/js/nav.js?v=80';
+import { closesLabel, employmentLabel, esc, salaryLabel, timeAgo } from '../format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
+import { dashTabs, emptyBox } from './parts.js?v=80';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -22,6 +22,14 @@ export async function renderDashboard(page, { employer }) {
                     marked filled, and a vacancy KuikAR has taken down stays down until the team reopens it.</p>
             </div>
             ${dashTabs('postings')}
+            ${employer.identity_status !== 'verified' && employer.identity_status !== 'unknown' ? `
+                <div class="notice notice-warn">
+                    ${icon('shield-check', { class: 'mk-ico-sm' })}
+                    ${employer.identity_status === 'pending'
+                        ? 'Your identity check is with us. Posting opens the moment it passes.'
+                        : 'Your company is on the board, but posting waits on one identity check. It takes a name, an identity number and a selfie.'}
+                    <a class="btn btn-sm" href="/dashboard/verify" style="margin-left: 10px;">${icon('shield-check', { class: 'mk-ico-sm' })}${employer.identity_status === 'pending' ? 'See the check' : 'Verify identity'}</a>
+                </div>` : ''}
             <div class="notice notice-trust">
                 ${icon('shield-check', { class: 'mk-ico-sm' })}
                 KuikAR never charges a candidate to apply, and never touches a salary. Ask nothing of the people who

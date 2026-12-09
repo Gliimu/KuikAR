@@ -1,16 +1,16 @@
 // posting.js
 // One vacancy, the company behind it, and the application that reaches them.
 
-import { countView, getPosting, getSimilar, sendApplication } from '../api.js?v=79';
+import { countView, getPosting, getSimilar, sendApplication } from '../api.js?v=80';
 import {
     closesLabel, employmentLabel, esc, expLabel, modeLabel, openingsLabel,
     plainSalary, place, salaryLabel, salaryNote, timeAgo
-} from '../format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
+} from '../format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
 import {
     companyPill, emptyBox, errorBox, isSample, keepRow, loadingRows, postingGrid, readError,
     reportButton, safetyStrip
-} from './parts.js?v=79';
+} from './parts.js?v=80';
 
 export async function renderPosting(page, { id }) {
     page.innerHTML = '<div class="wrap"><div class="split"><div class="card">Loading the vacancy&hellip;</div></div></div>';
@@ -184,7 +184,7 @@ export async function renderPosting(page, { id }) {
         document.getElementById('similar').innerHTML = similar.length
             ? postingGrid(similar)
             : emptyBox('Nothing else in this field yet',
-                'No other approved company has posted here. The whole board is one click away.',
+                'No other company has posted here yet. The whole board is one click away.',
                 '<a class="btn btn-primary" href="/">See every vacancy</a>', 'briefcase');
     } catch {
         // Similar vacancies are a nicety; the page is complete without them.

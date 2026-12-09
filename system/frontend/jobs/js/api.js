@@ -5,8 +5,8 @@
 // stranger could spam (an application, a report, a company registration) goes through the
 // backend instead, where it can be rate limited and where the honeypot is checked.
 
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { BACKEND_URL } from '/js/config/backend.js?v=79';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { BACKEND_URL } from '/js/config/backend.js?v=80';
 
 export const PAGE_SIZE = 20;
 
@@ -137,6 +137,13 @@ export async function getCompany(slug) {
         .maybeSingle();
     if (error) throw error;
     if (!employer) return null;
+
+    const { data: identity, error: identityError } = await supabase
+        .from('job_employers')
+        .select('identity_status')
+        .eq('id', employer.id)
+        .maybeSingle();
+    employer.identity_status = identityError ? 'unknown' : (identity?.identity_status || 'none');
 
     const { data: postings, error: postError } = await supabase
         .from('job_postings')

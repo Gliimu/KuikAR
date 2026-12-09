@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=79';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=79';
-import { getTopbar } from '../layouts/topbar.js?v=79';
-import { supabase } from '../config/supabaseClient.js?v=79';
-import { showModal, showConfirm } from '../utils/modal.js?v=79';
-import { getFooter } from '../layouts/footer.js?v=79';
-import { invalidate } from '../utils/cache.js?v=79';
+import { state } from '../state.js?v=80';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=80';
+import { getTopbar } from '../layouts/topbar.js?v=80';
+import { supabase } from '../config/supabaseClient.js?v=80';
+import { showModal, showConfirm } from '../utils/modal.js?v=80';
+import { getFooter } from '../layouts/footer.js?v=80';
+import { invalidate } from '../utils/cache.js?v=80';
 
-import { BACKEND_URL } from '../config/backend.js?v=79';
+import { BACKEND_URL } from '../config/backend.js?v=80';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -88,6 +88,7 @@ const TABS = [
     { key: 'pricing', label: 'Pricing' },
     { key: 'market', label: 'Market' },
     { key: 'jobs', label: 'Jobs' },
+    { key: 'identity', label: 'Identity' },
     { key: 'pages', label: 'Pages & Footer' }
 ];
 
@@ -324,8 +325,8 @@ export async function renderAdmin(container) {
                                 </table>
                             </div>
                             <p class="muted" style="font-size: 12px; margin-top: 12px;">
-                                Approval is the only gate: an approved shop may post freely. A suspended or rejected
-                                shop has its listings taken down with it.
+                                The board shows every approved shop at once; the identity check, not the approval, is
+                                what lets it post. A suspended or rejected shop has its listings taken down with it.
                             </p>
                         </div>
                     </div>
@@ -501,7 +502,8 @@ export async function renderAdmin(container) {
                                 </table>
                             </div>
                             <p class="muted" style="font-size: 12px; margin-top: 12px;">
-                                Approval is the only gate: an approved company may post freely. A suspended or rejected
+                                The board shows every approved company at once; the identity check, not the approval, is
+                                what lets it post. A suspended or rejected
                                 company has its live vacancies taken down with it.
                             </p>
                         </div>
@@ -637,6 +639,40 @@ export async function renderAdmin(container) {
                     </div>
                 </section>
 
+                <section class="admin-panel hidden" data-panel="identity">
+                    <div class="seg-tabs" id="identity-subtabs">
+                        <button class="seg-btn active" data-istatus="pending">Waiting</button>
+                        <button class="seg-btn" data-istatus="verified">Passed</button>
+                        <button class="seg-btn" data-istatus="rejected">Not matched</button>
+                    </div>
+                    <div class="card">
+                        <div class="card-head">
+                            <h3>Identity checks</h3>
+                            <button class="btn ghost sm" id="refresh-identity">Refresh</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Seller</th>
+                                        <th>Name on ID</th>
+                                        <th>Number</th>
+                                        <th>Checked by</th>
+                                        <th>Submitted</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="identity-table"></tbody>
+                            </table>
+                        </div>
+                        <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                            A passing check is what unlocks posting on the shop or the company; it is not an
+                            inspection of the goods or the job. Pictures are opened through a five-minute link and
+                            deleted when the row is decided.
+                        </p>
+                    </div>
+                </section>
+
                 ${getFooter()}
             </main>
         </div>
@@ -659,6 +695,7 @@ export async function renderAdmin(container) {
         }
         if (btn.dataset.tab === 'market') loadMarket();
         if (btn.dataset.tab === 'jobs') loadJobs();
+        if (btn.dataset.tab === 'identity') loadIdentity();
     });
 
     function showTab(key) {
@@ -1318,6 +1355,7 @@ export async function renderAdmin(container) {
                 </div>`;
             strip.innerHTML = [
                 stat('Awaiting approval', s.pending_vendors),
+                stat('Identity checks waiting', s.pending_identities ?? ''),
                 stat('Approved shops', s.approved_vendors),
                 stat('Live listings', s.live_listings),
                 stat('New enquiries', s.new_enquiries),
@@ -1333,6 +1371,13 @@ export async function renderAdmin(container) {
         approved: '<span class="badge ok">Approved</span>',
         rejected: '<span class="badge off">Rejected</span>',
         suspended: '<span class="badge off">Suspended</span>'
+    };
+
+    const IDENTITY_BADGES = {
+        none: '<span class="badge">ID not checked</span>',
+        pending: '<span class="badge">ID waiting</span>',
+        verified: '<span class="badge ok">ID verified</span>',
+        rejected: '<span class="badge off">ID not matched</span>'
     };
 
     async function loadMarketVendors() {
@@ -1358,7 +1403,7 @@ export async function renderAdmin(container) {
                 return `
                     <tr>
                         <td>
-                            <div>${shop} ${VENDOR_BADGES[v.status] || ''}${v.is_demo ? ' <span class="badge">example</span>' : ''}</div>
+                            <div>${shop} ${VENDOR_BADGES[v.status] || ''}${IDENTITY_BADGES[v.identity_status] || ''}${v.is_demo ? ' <span class="badge">example</span>' : ''}</div>
                             <div class="muted small">${esc(v.category || 'No category')} · ${esc([v.city, v.state].filter(Boolean).join(', ') || 'Location not given')}</div>
                             ${v.review_note ? `<div class="muted small">Note: ${esc(v.review_note)}</div>` : ''}
                         </td>
@@ -1787,6 +1832,7 @@ export async function renderAdmin(container) {
                 </div>`;
             strip.innerHTML = [
                 stat('Awaiting approval', s.pending_companies),
+                stat('Identity checks waiting', s.pending_identities ?? ''),
                 stat('Approved companies', s.approved_companies),
                 stat('Live vacancies', s.live_postings),
                 stat('New applications', s.new_applications),
@@ -1827,7 +1873,7 @@ export async function renderAdmin(container) {
                 return `
                     <tr>
                         <td>
-                            <div>${name} ${JOB_COMPANY_BADGES[c.status] || ''}${c.is_demo ? ' <span class="badge">example</span>' : ''}</div>
+                            <div>${name} ${JOB_COMPANY_BADGES[c.status] || ''}${IDENTITY_BADGES[c.identity_status] || ''}${c.is_demo ? ' <span class="badge">example</span>' : ''}</div>
                             <div class="muted small">${esc(c.industry || 'No industry')} · ${esc([c.city, c.state].filter(Boolean).join(', ') || 'Location not given')}</div>
                             ${c.review_note ? `<div class="muted small">Note: ${esc(c.review_note)}</div>` : ''}
                         </td>
@@ -2156,4 +2202,97 @@ export async function renderAdmin(container) {
             await showModal(error.message);
         }
     });
+
+    /* ---------- Identity queue ---------- */
+    // A shop or a company opens on the board without a person reading it; the
+    // check here is what unlocks its first listing or vacancy. Dojah answers
+    // most of these on its own, so the queue is mostly what it could not.
+
+    let identityStatus = 'pending';
+
+    async function openIdentityDoc(id, kind) {
+        try {
+            const { url } = await api(`/api/admin/identity/${id}/docs?kind=${kind}`);
+            window.open(url, '_blank', 'noopener');
+        } catch (error) {
+            await showModal(error.message);
+        }
+    }
+
+    async function loadIdentity() {
+        const tbody = document.getElementById('identity-table');
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { checks } = await api(`/api/admin/identity?status=${identityStatus}`);
+            if (!checks.length) {
+                const word = identityStatus === 'pending' ? 'checks waiting'
+                    : identityStatus === 'verified' ? 'passed checks'
+                    : 'checks that did not match';
+                tbody.innerHTML = `<tr><td colspan="6" class="muted" style="padding: 20px;">No ${word}.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = checks.map(c => {
+                const subject = c.subject || {};
+                const page = c.subject_type === 'shop'
+                    ? `${MARKET_ORIGIN}/shop/${encodeURIComponent(subject.slug || '')}`
+                    : `${JOBS_ORIGIN}/company/${encodeURIComponent(subject.slug || '')}`;
+                const name = subject.name
+                    ? (subject.slug ? `<a href="${page}" target="_blank" rel="noopener">${esc(subject.name)}</a>` : esc(subject.name))
+                    : 'Seller no longer on the board';
+                const actions = identityStatus === 'pending'
+                    ? `<button class="btn primary sm id-pass" data-id="${c.id}">Pass it</button>
+                       <button class="btn danger sm id-refuse" data-id="${c.id}">Refuse</button>
+                       <button class="btn ghost sm id-doc" data-id="${c.id}" data-kind="document">ID photo</button>
+                       <button class="btn ghost sm id-doc" data-id="${c.id}" data-kind="selfie">Selfie</button>`
+                    : '';
+                return `
+                    <tr>
+                        <td>
+                            <div>${name}</div>
+                            <div class="muted small">${esc(c.subject_type === 'shop' ? 'Shop' : 'Company')}${subject.status ? ` · ${esc(subject.status)}` : ''} ${IDENTITY_BADGES[subject.identity_status] || ''}</div>
+                        </td>
+                        <td>${esc(c.legal_name)}</td>
+                        <td>${esc(String(c.id_type || '').toUpperCase())} · ••••${esc(c.id_tail || '')}</td>
+                        <td class="muted small">${c.provider === 'dojah' ? 'Dojah (instant)' : 'Person'}</td>
+                        <td class="muted small">${new Date(c.created_at).toLocaleString()}${c.note ? `<div>Note: ${esc(c.note)}</div>` : ''}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>
+                    </tr>`;
+            }).join('');
+
+            const decide = async (id, decision, note) => {
+                try {
+                    await api(`/api/admin/identity/${id}/decide`, {
+                        method: 'POST',
+                        body: JSON.stringify({ decision, note })
+                    });
+                    await loadIdentity();
+                    loadMarketStats();
+                    loadJobStats();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+
+            tbody.querySelectorAll('.id-pass').forEach(b => b.addEventListener('click', (e) => decide(e.currentTarget.dataset.id, 'verified', '')));
+            tbody.querySelectorAll('.id-refuse').forEach(b => b.addEventListener('click', async (e) => {
+                const note = await promptNote('Refuse this identity check?', 'Why it did not match — the seller sees this note', 'Refuse',
+                    'A person can submit again with the exact details on the document.');
+                if (note === null) return;
+                await decide(e.currentTarget.dataset.id, 'rejected', note);
+            }));
+            tbody.querySelectorAll('.id-doc').forEach(b => b.addEventListener('click', (e) => openIdentityDoc(e.currentTarget.dataset.id, e.currentTarget.dataset.kind)));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    const identitySubtabs = document.getElementById('identity-subtabs');
+    identitySubtabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        identitySubtabs.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        identityStatus = btn.dataset.istatus;
+        loadIdentity();
+    });
+    document.getElementById('refresh-identity').addEventListener('click', loadIdentity);
 }

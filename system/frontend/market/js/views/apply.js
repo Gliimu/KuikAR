@@ -1,7 +1,9 @@
 // apply.js
-// Opening a shop. A person reads every application before the shop appears on
-// the board, which is all the "Approved by KuikAR" pill on a shop page claims:
-// that a human saw it.
+// Opening a shop. The shop is written and live at once, labelled a new shop;
+// nobody reads an application first. What a person checks is identity, and only
+// when the first listing is about to be posted — that is what buys the
+// "Identity verified" pill on a shop page, and the database will not take a
+// listing before it.
 //
 // Three visitors arrive here. A signed-in KuIKAR account opens the shop with
 // the login it already has — the form asks which business (if any) the shop
@@ -9,11 +11,11 @@
 // already signed in is simply pointed back at its dashboard. Everyone else
 // gets the original form and mints the shop's own login.
 
-import { applyAsVendor } from '../api.js?v=79';
-import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=79';
-import { go } from '../nav.js?v=79';
-import { esc, NIGERIAN_STATES } from '../format.js?v=79';
-import { icon } from '../icons.js?v=79';
+import { applyAsVendor } from '../api.js?v=80';
+import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=80';
+import { go } from '../nav.js?v=80';
+import { esc, NIGERIAN_STATES } from '../format.js?v=80';
+import { icon } from '../icons.js?v=80';
 
 const STATUS_WORD = {
     pending: 'under review',
@@ -134,8 +136,8 @@ async function renderAccountApply(page, account) {
 
                     <label class="field field-check">
                         <input type="checkbox" name="agree" required>
-                        <span class="small">I will sell only what I am allowed to sell, and I understand KuIKAR reviews
-                            each application before the shop opens.</span>
+                        <span class="small">I will sell only what I am allowed to sell, and I understand KuIKAR checks
+                            my identity before my first listing.</span>
                     </label>
 
                     <div class="form-actions">
@@ -148,9 +150,9 @@ async function renderAccountApply(page, account) {
                     <div class="card">
                         <h3>${icon('check', { class: 'mk-ico-sm' })}What happens next</h3>
                         <ol class="muted steps">
-                            <li>We check your phone number against what you have written.</li>
-                            <li>A person reads the application and opens the shop. Your KuIKAR account opens the
-                                dashboard — there is nothing to remember and nothing is emailed.</li>
+                            <li>The shop opens at once and appears on the board labelled a new shop.</li>
+                            <li>Before your first listing, verify your identity — the name on your ID, an identity
+                                number and a selfie. It is one check, and the pictures are deleted after it.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
                             <li>Buyers send enquiries into your dashboard, and you reply however you like.</li>
                         </ol>
@@ -196,12 +198,12 @@ async function renderAccountApply(page, account) {
             page.innerHTML = `
                 <div class="wrap">
                     <div class="card card-narrow">
-                        <h2>Your shop is with us</h2>
-                        <p class="muted">A person reviews applications during working hours. Your KuIKAR account opens
-                            the dashboard, so come back with the same login to see whether the shop has opened.</p>
+                        <h2>Your shop is open</h2>
+                        <p class="muted">It is on the board already, labelled a new shop. One identity check stands
+                            between you and your first listing — your KuIKAR account opens the dashboard.</p>
                         <div class="notice notice-trust">
                             ${icon('shield-check', { class: 'mk-ico-sm' })}Shop name: <strong>${esc(shop.name || payload.shop_name)}</strong>
-                            ${shop.slug ? `<br>Your page, once it opens: <strong>shop.kuikar.com/shop/${esc(shop.slug)}</strong>` : ''}
+                            ${shop.slug ? `<br>Your page: <strong>shop.kuikar.com/shop/${esc(shop.slug)}</strong>` : ''}
                         </div>
                         <div class="form-actions">
                             <a class="btn btn-primary" href="/dashboard">${icon('layout-grid', { class: 'mk-ico-sm' })}Go to my dashboard</a>
@@ -226,7 +228,8 @@ function renderGuestApply(page) {
             <div class="page-head">
                 <h1>Rent space on the market</h1>
                 <p class="muted">Space is free while KuIKAR is filling the board. You keep your own prices and your
-                    own customers; a person reads every application before a shop goes live.</p>
+                    own customers. The shop opens as soon as you write it; an identity check comes before the first
+                    listing, not before the shop.</p>
                 <p class="small muted">Already have a KuIKAR account? <a href="/sign-in?next=/start-selling">Sign in
                     first</a> and the shop opens from it — no second username or password.</p>
             </div>
@@ -286,8 +289,8 @@ function renderGuestApply(page) {
 
                     <label class="field field-check">
                         <input type="checkbox" name="agree" required>
-                        <span class="small">I will sell only what I am allowed to sell, and I understand KuIKAR reviews
-                            each application before the shop opens.</span>
+                        <span class="small">I will sell only what I am allowed to sell, and I understand KuIKAR checks
+                            my identity before my first listing.</span>
                     </label>
 
                     <div class="form-actions">
@@ -300,9 +303,9 @@ function renderGuestApply(page) {
                     <div class="card">
                         <h3>${icon('check', { class: 'mk-ico-sm' })}What happens next</h3>
                         <ol class="muted steps">
-                            <li>We check your name and phone against what you have written.</li>
-                            <li>A person reads the application and opens the shop. Nothing is emailed to you, so you
-                                sign back in with these details to see whether it has opened.</li>
+                            <li>The shop opens at once and appears on the board labelled a new shop.</li>
+                            <li>Before your first listing, verify your identity with the name on your ID, an identity
+                                number and a selfie. Nothing is emailed to you — the dashboard carries the answer.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
                             <li>Buyers send enquiries into your dashboard, and you reply however you like.</li>
                         </ol>
@@ -348,16 +351,16 @@ function renderGuestApply(page) {
             page.innerHTML = `
                 <div class="wrap">
                     <div class="card card-narrow">
-                        <h2>Your application is with us</h2>
-                        <p class="muted">We review applications during working hours. Sign in any time with these
-                            details to see whether the shop has opened.</p>
+                        <h2>Your shop is open</h2>
+                        <p class="muted">It is on the board already, labelled a new shop. Sign in with these details
+                            and verify your identity before the first listing.</p>
                         <div class="notice notice-trust">
                             ${icon('shield-check', { class: 'mk-ico-sm' })}Shop name: <strong>${esc(result.shop_name)}</strong><br>
                             Username: <strong>${esc(result.username)}</strong>
-                            ${result.shop_slug ? `<br>Your page, once it opens: <strong>shop.kuikar.com/shop/${esc(result.shop_slug)}</strong>` : ''}
+                            ${result.shop_slug ? `<br>Your page: <strong>shop.kuikar.com/shop/${esc(result.shop_slug)}</strong>` : ''}
                         </div>
                         <div class="form-actions">
-                            <button class="btn btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in to check</button>
+                            <button class="btn btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in</button>
                             <a class="btn" href="/">Back to the board</a>
                         </div>
                     </div>

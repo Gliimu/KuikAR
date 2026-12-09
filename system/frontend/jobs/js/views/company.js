@@ -1,12 +1,12 @@
 // company.js
 // A company's own page: what it says about itself, and the vacancies it has open.
 
-import { getCompany } from '../api.js?v=79';
-import { esc, initials } from '../format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
+import { getCompany } from '../api.js?v=80';
+import { esc, initials } from '../format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
 import {
     companyPill, emptyBox, errorBox, isSample, loadingRows, postingGrid, readError, reportButton, safetyStrip
-} from './parts.js?v=79';
+} from './parts.js?v=80';
 
 export async function renderCompany(page, { slug }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the company&hellip;</div></div>';
@@ -21,7 +21,7 @@ export async function renderCompany(page, { slug }) {
 
     if (!shop) {
         page.innerHTML = `<div class="wrap">${emptyBox('No company at this address',
-            'The company may not be approved any more, or the link may have a spelling mistake in it.',
+            'The company may have been taken off the board, or the link may have a spelling mistake in it.',
             '<a class="btn btn-primary" href="/">Back to the board</a>')}</div>`;
         return;
     }
@@ -60,7 +60,7 @@ export async function renderCompany(page, { slug }) {
             ${postings.length
                 ? postingGrid(postings)
                 : emptyBox('Nothing open right now',
-                    'This company is approved and has no vacancy on the board at the moment. Companies add one from their own dashboard, so it may return.',
+                    'This company has no vacancy on the board at the moment. Companies add one from their own dashboard, so it may return.',
                     '<a class="btn btn-primary" href="/">See who else is hiring</a>', 'briefcase')}
         </div>`;
 }

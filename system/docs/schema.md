@@ -23,15 +23,17 @@ moved the accounts that were built under `@ramsypos.app`.
 | `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
 | `marketplace_categories` | id, slug, name, sort_order, active | What the board is chopped into. Seeded with 14 categories; read-only to anybody, edited from the console. |
-| `marketplace_vendors` | id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, logo_url, status (`pending`/`approved`/`rejected`/`suspended`), is_demo, review_note, reviewed_by | One shop per person. Approval belongs to KuikAR alone: a trigger blocks a vendor from changing their own `status`, `is_demo`, `user_id` or `shop_slug`. |
-| `marketplace_listings` | id, vendor_id, category_id, title, description, kind (`goods`/`service`), condition, price_type (`fixed`/`negotiable`/`on_request`), price, city, state, images (jsonb), status (`live`/`sold`/`removed`), views | The board itself. Only an approved shop may post; live listings are world-readable, the rest only to their vendor. A trigger caps a signed-in shop at 20 `live` rows at a time. |
+| `marketplace_vendors` | id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, logo_url, status (`pending`/`approved`/`rejected`/`suspended`), is_demo, review_note, reviewed_by, identity_status (`none`/`pending`/`verified`/`rejected`) | One shop per person. Approval belongs to KuikAR alone: a trigger blocks a vendor from changing their own `status`, `is_demo`, `user_id` or `shop_slug`, and (from 027) `identity_status`. |
+| `marketplace_listings` | id, vendor_id, category_id, title, description, kind (`goods`/`service`), condition, price_type (`fixed`/`negotiable`/`on_request`), price, city, state, images (jsonb), status (`live`/`sold`/`removed`), views | The board itself. Only an approved shop may post, and from 027 only one whose identity check has passed; live listings are world-readable, the rest only to their vendor. A trigger caps a signed-in shop at 20 `live` rows at a time. |
 | `marketplace_enquiries` | id, listing_id, vendor_id, buyer_name, buyer_contact, message, status (`new`/`read`/`closed`), vendor_reply | Buyer → shop messages. **No INSERT policy**: the only way in is `POST /api/market/enquiry`, so a bot cannot invent a `vendor_id`. |
 | `marketplace_reports` | id, vendor_id, listing_id, reason (`fake`/`dead`/`price`/`prohibited`/`offensive`/`other`), note, reporter_name, reporter_contact, reporter_ip, status (`open`/`actioned`/`dismissed`), resolution, resolved_by, resolved_at | What a buyer says is wrong about a shop or one of its listings. RLS is enabled with **zero policies**: anon and the shop itself read nothing, so a seller cannot see who reported them. The only way in is `POST /api/market/report`; the only way out is the console. |
 | `marketplace_moderation_log` | id, actor, actor_email, action (`vendor.approved`, `listing.removed`, `report.actioned`, …), target_table, target_id, detail, created_at | Every decision the console makes about the board, appended, never overwritten. Also **zero policies** — readable only through `GET /api/admin/market/log`. |
 
 Storage bucket `item_images` is public; uploads must live under `org/{organization_id}/...`
-and storage RLS enforces it (migration 003). Older objects at the bucket root remain
-readable and are left untouched.
+and storage RLS enforces it (migration 003); since 027 a person's own avatar may also live under
+`avatars/<their uid>/`. Older objects at the bucket root remain readable and are left untouched.
+`identity_docs` is a **private** bucket created in 027: insert-only for the owner's own uid folder,
+readable only by the service role, and a photograph is deleted once the console writes its decision.
 
 ## Logins
 
@@ -253,7 +255,9 @@ Six tables: `job_employers` (the company, and the account's owner), `job_categor
 `active` and `sort_order`, seeded once), `job_postings` (a vacancy; `status` is `live`, `closed` or
 `removed`), `job_applications` (one per candidate per vacancy), `job_reports`, and
 `job_moderation_log` — the same two queues the marketplace got in migration 021, in their own
-namespace so a job report cannot appear in a shop's queue.
+namespace so a job report cannot appear in a shop's queue. Since 027 a company goes on the board as `approved`
+with `identity_status = 'none'` (a **New company** label) and waits only on the identity check before its
+first vacancy, which the recreated insert policy and `guard_job_employer()` enforce.
 
 Sign-in is the third instance of the same trick: a company account is
 `<company-slug>.<username>@jobs.kuikar.com`, and no `profiles` row exists for it, so it cannot see a
@@ -295,7 +299,9 @@ buyer's own account on the marketplace: one username, no shop, no application, n
 `023_buyer_accounts.sql`).
 
 Two tables. `kuikar_accounts` is the person — `user_id` into `auth.users`, a unique lowercase
-`username`, an optional `display_name`, and an optional `recovery_contact`. `market_saved` is the list
+`username`, an optional `display_name`, an optional `recovery_contact`, the `preferences` jsonb added
+in 026 (theme, language, currency, region), and `avatar_url` from 027 (one picture, uploaded to
+`item_images/avatars/<uid>/`). `market_saved` is the list
 they keep: `account_id`, `listing_id`, the title as it was when it was saved, capped at 200 rows by
 `guard_market_saved_cap`.
 
@@ -503,6 +509,23 @@ sidebar is refused by the router and refused again by the database.
     company buttons answer 503, opening a linked shop/company answers 404, and everything else works.
     Undo is not a plain drop: restore the two guard functions from 015/022 **before** dropping the
     columns, or every update to either table fails on a missing `new.business_id`.
+27. `migrations/026_account_preferences.sql` — a `preferences` jsonb on `kuikar_accounts`
+    (theme, language, currency, region), constrained to the same keys the products write.
+    The hub and all three products read it through `/api/account/prefs`; until it is
+    pasted that endpoint answers `{stored:false}`, the PUT answers `503`, and each device
+    keeps its own choice exactly as before. Nothing else depends on it.
+28. `migrations/027_identity_and_avatars.sql` — `avatar_url` on `kuikar_accounts` with the
+    `avatars/<uid>/` insert policy on `item_images`; `identity_status` on
+    `marketplace_vendors` and `job_employers` (existing rows grandfathered to `verified`);
+    the `identity_checks` table (RLS on, **no policies**); the private `identity_docs`
+    bucket with insert-only access to the owner's folder; helper functions
+    `current_market_vendor_verified()` / `current_job_employer_verified()`; every listing and
+    vacancy insert policy recreated to require the helper; and guard triggers extended so
+    a signed-in shop or company cannot promote its own `identity_status`. Until it runs,
+    both session readers see the column missing, report `unknown`, and posting keeps
+    working under the pre-027 policies — the identity gate simply has not started. The
+    `identity_checks` table has no policy, so even after it exists the document path, the
+    number and the answer are readable only through the backend and the console.
 
 ## Known gaps
 

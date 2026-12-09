@@ -541,6 +541,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 }
 
 .avatar-disc .mk-ico { width: 17px; height: 17px; }
+.avatar-disc img { width: 100%; height: 100%; object-fit: cover; border-radius: 999px; }
 .avatar-caret { display: inline-flex; color: var(--head-ink-2); }
 .avatar-caret .mk-ico { width: 15px; height: 15px; }
 
@@ -2171,6 +2172,11 @@ button.acct-link {
    ground every other card flag uses, so it still reads over a photograph. */
 .pill-demo { color: var(--ink-2); border-color: var(--rule-2); background: var(--paper); }
 
+/* A new shop opened the moment it was written. It is a fact about the shop, not an assurance,
+   so it wears the same quiet ink as an example, with its own word. */
+.pill-new { color: var(--ink-2); border-color: var(--rule-2); background: var(--paper); }
+.pill-warn { color: var(--warn); border-color: var(--warn); }
+
 /* ---------- Listing detail ---------- */
 
 .gallery { display: grid; gap: 10px; }
@@ -2585,6 +2591,12 @@ button.acct-link {
 .form-grid { display: grid; gap: 15px; }
 .form-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
 .form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+/* The identity check: a small proof of each picture beside the field that took it,
+   and a consent row whose words are read, so they get room to be read. */
+.verify-preview img { display: block; width: 92px; height: 92px; object-fit: cover; border-radius: 8px; margin-top: 8px; border: 1px solid var(--rule); }
+.verify-consent { display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.verify-consent input { margin-top: 3px; }
 
 .honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 

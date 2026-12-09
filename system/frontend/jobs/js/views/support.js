@@ -5,19 +5,19 @@
 // here describes the board as it works today: there are no interviews, no offers and no KuikAR-held
 // money to explain, because there are none.
 
-import { esc } from '../format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=79';
-import { reportButton } from './parts.js?v=79';
+import { esc } from '../format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=80';
+import { reportButton } from './parts.js?v=80';
 
 const FAQS = [
     [
         'Are the companies on this board real?',
-        'Some are and some are ours. A company marked Example was written by KuikAR to show what a company page looks like while employers are still arriving — nobody works there and an application sent to it goes nowhere. A company marked Approved applied on its own and was accepted by a person.'
+        'Some are and some are ours. A company marked Example was written by KuikAR to show what a company page looks like while employers are still arriving — nobody works there and an application sent to it goes nowhere. Every other company registered itself and opened on the board at once, unread by a person. What it must pass before its first vacancy is an identity check.'
     ],
     [
-        'Why does a company have to be checked before it can post?',
-        'Because a stranger is about to hand that company a phone number and a CV. KuikAR reads what an applicant submits, and only an approved company can post a vacancy. The mark beside a company\'s name means a person saw the application — it is not a guarantee of the salary, the job, or what happens after you are hired.'
+        'Why does a company need an identity check to post?',
+        'Because a stranger is about to hand that company a phone number and a CV. A company opens on the board the moment it registers, but before its first vacancy the owner passes one identity check: the name on their ID, an identity number, and a selfie matched to it. The tick beside a company\'s name means that check passed — it is not a guarantee of the salary, the job, or what happens after you are hired.'
     ],
     [
         'Does it cost anything to apply?',
@@ -32,8 +32,8 @@ const FAQS = [
         'Nothing on this board obliges a company to reply, and most receive more applications than they read. Keep applying elsewhere, and treat a vacancy whose closing date has passed as gone. If a company posted something dishonest, tell us through the report form.'
     ],
     [
-        'How long does a company application take, and how do we hear about it?',
-        'A person reviews it, which takes as long as it takes. Nothing is emailed to you: sign in at /sign-in with the company name, username and password you registered with, and that page will tell you whether the company is pending, approved, rejected or on hold — with the note our reviewer left if there is one.'
+        'How long does it take to open a company?',
+        'There is no application to wait on: the company is on the board as soon as you register it, labelled a new company. Posting a vacancy waits on one identity check, taken from your dashboard. Nothing is emailed to you — the dashboard says whether that check is waiting, passed or refused.'
     ],
     [
         'What kind of vacancy may be posted?',
@@ -89,13 +89,13 @@ export async function renderSupport(page) {
                 ${helpCard('finding', 'For candidates', 'Finding a vacancy and applying for it', [
                     'Search, or open Fields and pick the kind of work. Both lead to the same list of live vacancies.',
                     'Narrow it with the filter sheet: kind of work, whether it is on-site or remote, the state, a lowest monthly pay, and the order the list comes back in.',
-                    'Open a vacancy to read the company, the pay, the years asked for and the last day to apply. A company marked Approved was accepted by a person; one marked Example is ours.',
+                    'Open a vacancy to read the company, the pay, the years asked for and the last day to apply. A company marked Identity verified passed an identity check before posting; one marked New company has not posted yet; one marked Example is ours.',
                     'Press Send application. Your name, your contact, an optional CV link and what you wrote arrive in that company\'s dashboard and nowhere else.',
                     'Keeping a vacancy with the bookmark puts it on your shortlist in this browser. It reserves nothing and the company is not told.'
                 ])}
                 ${helpCard('hiring', 'For companies', 'Registering and posting a vacancy', [
-                    'Register at Hire with us. You give the company name, who you are, where the company works, what it does, and how candidates reach you.',
-                    'A person at KuikAR reviews it. Until the company is approved, nothing you write goes live.',
+                    'Register at Hire with us. You give the company name, who you are, where the company works, what it does, and how candidates reach you. The company is on the board at once, labelled a new company.',
+                    'Before your first vacancy, verify your identity from the dashboard: the name on your ID, an identity number, and a selfie to match. The check passes and posting opens; nothing is emailed to you.',
                     'Sign in with the company name, your username and your password. Handles on this board end in @jobs.kuikar.com.',
                     'Post a vacancy from your dashboard: title, what the work is, what you are looking for, the field, the pay and how often it is paid, the openings, the place, and the last day to apply.',
                     'Applications arrive in the Applications tab. Mark one read or close it, then call or write to the candidate yourself.',

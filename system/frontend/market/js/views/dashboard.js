@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=79';
-import { go } from '../nav.js?v=79';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=79';
-import { tabs } from './tabs.js?v=79';
-import { emptyBox } from './parts.js?v=79';
-import { icon } from '../icons.js?v=79';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=80';
+import { go } from '../nav.js?v=80';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=80';
+import { tabs } from './tabs.js?v=80';
+import { emptyBox } from './parts.js?v=80';
+import { icon } from '../icons.js?v=80';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -16,6 +16,7 @@ const STATUS_PILLS = {
 };
 
 export async function renderDashboard(page, { vendor }) {
+    const needsCheck = vendor.identity_status !== 'verified' && vendor.identity_status !== 'unknown';
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
@@ -24,6 +25,14 @@ export async function renderDashboard(page, { vendor }) {
                     have marked sold or taken down.</p>
             </div>
             ${tabs('listings')}
+            ${needsCheck ? `
+                <div class="notice notice-warn">
+                    ${icon('shield-check', { class: 'mk-ico-sm' })}
+                    ${vendor.identity_status === 'pending'
+                        ? 'Your identity check is with us. Posting opens the moment it passes.'
+                        : 'Your shop is live, but posting waits on one identity check. It takes a name, an identity number and a selfie.'}
+                    <a class="btn btn-sm" href="/dashboard/verify" style="margin-left: 10px;">${icon('shield-check', { class: 'mk-ico-sm' })}${vendor.identity_status === 'pending' ? 'See the check' : 'Verify identity'}</a>
+                </div>` : ''}
             <div class="notice notice-trust">
                 ${icon('shield-check', { class: 'mk-ico-sm' })}
                 KuikAR never collects money from a buyer for you. Take payment when you hand the item over —

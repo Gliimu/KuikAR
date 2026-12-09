@@ -4,26 +4,27 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=79';
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=79';
-import { esc, initials } from './format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=79';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=79';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=79';
-import { renderHome } from './views/home.js?v=79';
-import { renderResults } from './views/results.js?v=79';
-import { renderPosting } from './views/posting.js?v=79';
-import { renderCompany } from './views/company.js?v=79';
-import { renderRegister } from './views/register.js?v=79';
-import { renderSignIn } from './views/sign-in.js?v=79';
-import { renderDashboard } from './views/dashboard.js?v=79';
-import { renderApplicants } from './views/applicants.js?v=79';
-import { renderCompanyDetails } from './views/company-details.js?v=79';
-import { renderPostingForm } from './views/posting-form.js?v=79';
-import { renderSupport } from './views/support.js?v=79';
-import { renderSaved } from './views/saved.js?v=79';
+import { currentEmployer, signOut } from './session.js?v=80';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=80';
+import { esc, initials } from './format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=80';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=80';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=80';
+import { renderHome } from './views/home.js?v=80';
+import { renderResults } from './views/results.js?v=80';
+import { renderPosting } from './views/posting.js?v=80';
+import { renderCompany } from './views/company.js?v=80';
+import { renderRegister } from './views/register.js?v=80';
+import { renderSignIn } from './views/sign-in.js?v=80';
+import { renderDashboard } from './views/dashboard.js?v=80';
+import { renderApplicants } from './views/applicants.js?v=80';
+import { renderCompanyDetails } from './views/company-details.js?v=80';
+import { renderPostingForm } from './views/posting-form.js?v=80';
+import { renderVerify } from '/market/js/views/verify.js?v=80';
+import { renderSupport } from './views/support.js?v=80';
+import { renderSaved } from './views/saved.js?v=80';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -39,7 +40,8 @@ const ROUTES = [
     [/^\/dashboard$/, () => ({ view: renderDashboard, employerOnly: true })],
     [/^\/dashboard\/applicants$/, () => ({ view: renderApplicants, employerOnly: true })],
     [/^\/dashboard\/profile$/, () => ({ view: renderCompanyDetails, employerOnly: true })],
-    [/^\/dashboard\/new$/, () => ({ view: renderPostingForm, employerOnly: true })],
+    [/^\/dashboard\/verify$/, () => ({ view: renderVerify, employerOnly: true, subjectType: 'company' })],
+    [/^\/dashboard\/new$/, () => ({ view: renderPostingForm, employerOnly: true, needsIdentity: true })],
     [/^\/dashboard\/edit\/([0-9a-f-]{36})$/, m => ({ view: renderPostingForm, id: m[1], employerOnly: true })]
 ];
 
@@ -327,7 +329,7 @@ function header(employer) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=79" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=80" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -397,7 +399,7 @@ function statusGate(employer) {
     // state — a rejection without it leaves the company guessing.
     const note = employer.review_note ? `<p class="small muted">${esc(employer.review_note)}</p>` : '';
     const bodies = {
-        pending: 'We are checking your application. Approved companies can post vacancies. Nothing is emailed to you: come back with these same details to see whether the company has opened.',
+        pending: 'We are checking this company. Nothing is emailed to you: come back with these same details to see whether it has opened.',
         rejected: 'We could not approve this company. If you think that is a mistake, write to support with your company name.',
         suspended: 'This company is on hold. Candidates can no longer see its vacancies. Contact support to ask what is needed to reopen it.'
     };
@@ -499,6 +501,13 @@ async function render(keepOverlays) {
             page.innerHTML = gate;
             return;
         }
+        if (spec.needsIdentity && employer.identity_status !== 'verified' && employer.identity_status !== 'unknown') {
+            page.innerHTML = noticePage('One check before your first vacancy',
+                'Your company is on the board and candidates can find it. Posting needs a quick identity check first — a name, an identity number and a selfie, so nobody hires behind a made-up name.',
+                `<a class="btn btn-primary" href="/dashboard/verify">${icon('shield-check', { class: 'mk-ico-sm' })}Verify my identity</a>
+                 <a class="btn" href="/dashboard">Back to the dashboard</a>`);
+            return;
+        }
     }
 
     const cats = await categories().catch(() => []);
@@ -507,6 +516,7 @@ async function render(keepOverlays) {
         categories: cats,
         id: spec.id,
         slug: spec.slug,
+        subjectType: spec.subjectType,
         categorySlug: spec.categorySlug,
         query: new URLSearchParams(window.location.search)
     });

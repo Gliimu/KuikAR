@@ -1,11 +1,12 @@
 // register.js
-// Registering a company. A person reads every application before the company can post, which is all
-// the "Approved by KuikAR" pill on a company page claims: that a human saw it.
+// Registering a company. The company is on the board the moment it is written and is labelled a new
+// company; a person does not read it first. What comes before the first vacancy is an identity check,
+// and that check is the only thing the tick on a company page ever claims.
 
-import { registerCompany } from '../api.js?v=79';
-import { go } from '/market/js/nav.js?v=79';
-import { esc, NIGERIAN_STATES } from '../format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
+import { registerCompany } from '../api.js?v=80';
+import { go } from '/market/js/nav.js?v=80';
+import { esc, NIGERIAN_STATES } from '../format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
 
 export async function renderRegister(page) {
     page.innerHTML = `
@@ -13,7 +14,8 @@ export async function renderRegister(page) {
             <div class="page-head">
                 <h1>Post vacancies on the job board</h1>
                 <p class="muted">Registering is free while KuikAR is filling the board, and posting costs nothing per
-                    applicant. A person reads each application before a company goes live.</p>
+                    applicant. The company goes on the board as soon as you write it; one identity check comes
+                    before the first vacancy, not before the company.</p>
             </div>
 
             <div class="split">
@@ -79,11 +81,11 @@ export async function renderRegister(page) {
                     <label class="field field-check">
                         <input type="checkbox" name="agree" required>
                         <span class="small">I work for this company, I will not ask candidates for money, and I
-                            understand KuikAR reads each application before the company can post.</span>
+                            understand KuikAR checks my identity before the company can post its first vacancy.</span>
                     </label>
 
                     <div class="form-actions">
-                        <button class="btn btn-primary" type="submit">${icon('building-2', { class: 'mk-ico-sm' })}Apply to hire</button>
+                        <button class="btn btn-primary" type="submit">${icon('building-2', { class: 'mk-ico-sm' })}Put the company on the board</button>
                         <span class="small muted" id="register-state"></span>
                     </div>
                 </form>
@@ -92,8 +94,9 @@ export async function renderRegister(page) {
                     <div class="card">
                         <h3>${icon('check', { class: 'mk-ico-sm' })}What happens next</h3>
                         <ol class="muted steps">
-                            <li>We check the company name and phone against what you have written.</li>
+                            <li>The company opens at once and appears on the board labelled a new company.</li>
                             <li>The company opens, and you sign in with the company name, your username and this password.</li>
+                            <li>Before your first vacancy, verify your identity from the dashboard: the name on your ID, an identity number and a selfie. The pictures are deleted after the check.</li>
                             <li>You post vacancies. Each one appears on the board as soon as it is saved.</li>
                             <li>Applications land in your dashboard, and you reply on the number or email each person left.</li>
                         </ol>
@@ -143,15 +146,15 @@ export async function renderRegister(page) {
             page.innerHTML = `
                 <div class="wrap">
                     <div class="card card-narrow">
-                        <h2>Your application is with us</h2>
-                        <p class="muted">We read applications during working hours. Sign in any time with these details
-                            to see whether the company has opened — nothing is emailed to you.</p>
+                        <h2>Your company is on the board</h2>
+                        <p class="muted">It is on the board already, labelled a new company. Sign in with these details and
+                            one identity check stands between you and your first vacancy — nothing is emailed to you.</p>
                         <div class="notice notice-trust">
                             ${icon('shield-check', { class: 'mk-ico-sm' })}Company name: <strong>${esc(result.company_name)}</strong><br>
                             Username: <strong>${esc(result.username)}</strong>
                         </div>
                         <div class="form-actions">
-                            <button class="btn btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in to check</button>
+                            <button class="btn btn-primary" type="button" id="go-sign-in">${icon('user', { class: 'mk-ico-sm' })}Sign in</button>
                             <a class="btn" href="/">Back to the board</a>
                         </div>
                     </div>

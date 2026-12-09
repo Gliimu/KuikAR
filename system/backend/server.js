@@ -4,6 +4,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
+import { kycConfigured, verifyNigeriaId } from './kyc.js';
 
 dotenv.config();
 
@@ -1922,8 +1923,9 @@ app.post('/api/market/resolve-shop', async (req, res) => {
   res.json({ namespace: found.shop_slug, domain: VENDOR_EMAIL_DOMAIN, shop_name: found.shop_name });
 });
 
-// Opening a shop. The account is created straight away but the shop stays
-// invisible until a platform admin approves it.
+// Opening a shop. The account and the shop are created at once and the shop is
+// live immediately, labelled a new shop. What waits for a person is the first
+// listing: identity verification (027) gates that, not the shop itself.
 app.post('/api/market/apply', async (req, res) => {
   const ip = clientIp(req);
   if (limited(marketApplyAttempts, ip, 60 * 60 * 1000, 5)) {
@@ -1987,12 +1989,12 @@ app.post('/api/market/apply', async (req, res) => {
         state: String(state).trim(),
         category: category ? String(category).trim() : null,
         description: String(description || '').trim().slice(0, 1000),
-        status: 'pending'
+        status: 'approved'
       });
     if (rowError) throw rowError;
 
     res.json({
-      message: 'Application received. We review shops during working hours.',
+      message: 'Your shop is open. Verify your identity from the dashboard to post your first listing.',
       shop_name: String(shop_name).trim(),
       username,
       shop_slug: slug
@@ -2217,9 +2219,17 @@ app.get('/api/admin/market/vendors', async (req, res) => {
   const open = tally(enquiries, 'vendor_id', row => row.status !== 'closed');
   const reported = tally(reports, 'vendor_id', row => row.status === 'open');
 
+  // Read on its own so this tab keeps working before migration 027 is pasted.
+  const identity = new Map();
+  const { data: identityRows, error: identityError } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, identity_status');
+  if (!identityError) (identityRows || []).forEach(row => identity.set(row.id, row.identity_status));
+
   res.json({
     vendors: (vendors || []).map(vendor => ({
       ...vendor,
+      identity_status: identity.get(vendor.id) || 'none',
       live_listings: live[vendor.id] || 0,
       open_enquiries: open[vendor.id] || 0,
       open_reports: reported[vendor.id] || 0
@@ -2529,8 +2539,15 @@ app.get('/api/admin/market/stats', async (req, res) => {
     return total || 0;
   };
 
+  const { count: identities, error: identityError } = await supabaseAdmin
+    .from('identity_checks')
+    .select('id', { count: 'exact', head: true })
+    .eq('subject_type', 'shop')
+    .eq('status', 'pending');
+
   res.json({
     pending_vendors: await count('marketplace_vendors', { status: 'pending' }),
+    pending_identities: identityError ? 0 : (identities || 0),
     approved_vendors: await count('marketplace_vendors', { status: 'approved' }),
     live_listings: await count('marketplace_listings', { status: 'live' }),
     new_enquiries: await count('marketplace_enquiries', { status: 'new' }),
@@ -2790,6 +2807,14 @@ app.get('/api/account/overview', async (req, res) => {
   const account = await accountFromRequest(req);
   if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
   try {
+    // Until migration 027 adds the column this read fails harmlessly and the
+    // page simply has no picture to paint.
+    const { data: avatarRow } = await supabaseAdmin
+      .from('kuikar_accounts')
+      .select('avatar_url')
+      .eq('id', account.id)
+      .maybeSingle();
+    account.avatar_url = avatarRow?.avatar_url || null;
     res.json(await accountOverview(account));
   } catch (error) {
     console.error('Account overview error:', error);
@@ -3093,7 +3118,7 @@ app.post('/api/account/business/:id/shop', async (req, res) => {
         state,
         category: req.body?.category ? String(req.body.category).trim().slice(0, 60) : null,
         description: String(req.body?.description || '').trim().slice(0, 1000),
-        status: 'pending'
+        status: 'approved'
       })
       .select('id, shop_slug, shop_name, status')
       .single();
@@ -3160,7 +3185,7 @@ app.post('/api/account/shop', async (req, res) => {
         state,
         category: req.body?.category ? String(req.body.category).trim().slice(0, 60) : null,
         description: String(req.body?.description || '').trim().slice(0, 1000),
-        status: 'pending'
+        status: 'approved'
       })
       .select('id, shop_slug, shop_name, status')
       .single();
@@ -3234,7 +3259,7 @@ app.post('/api/account/business/:id/company', async (req, res) => {
         state,
         industry: req.body?.industry ? String(req.body.industry).trim().slice(0, 60) : null,
         about: String(req.body?.about || '').trim().slice(0, 1500),
-        status: 'pending'
+        status: 'approved'
       })
       .select('id, company_slug, company_name, status')
       .single();
@@ -3322,6 +3347,347 @@ app.post('/api/account/open', async (req, res) => {
   } catch (error) {
     console.error('Account open error:', error);
     res.status(500).json({ error: 'Could not open that tool. Try again.' });
+  }
+});
+
+// =========================================
+// IDENTITY (the first-listing gate)
+// =========================================
+//
+// A shop or company opens the moment it is created and appears on its board
+// labelled new. Its first listing is what waits: the owner sends a legal name,
+// a NIN / vNIN / BVN, a photo of the identity document and a selfie. The selfie
+// and number go to Dojah; when the keys are absent the check is parked for a
+// person in the console instead. The document and selfie sit in the private
+// identity_docs bucket, and are deleted as soon as a decision is recorded.
+//
+// identity_checks has RLS on and no policies, so only the service role reads
+// the number and the pictures; the public vendor/company row carries only the
+// identity_status word.
+
+const identityAttempts = new Map();
+
+const IDENTITY_SUBJECTS = {
+  shop:    { table: 'marketplace_vendors', label: 'shop' },
+  company: { table: 'job_employers',       label: 'company' }
+};
+
+const ID_RULES = {
+  nin:  { label: 'NIN',  pattern: /^\d{11}$/,         hint: '11 digits' },
+  vnin: { label: 'vNIN', pattern: /^[A-Za-z0-9]{15,17}$/, hint: 'the 16-character virtual NIN' },
+  bvn:  { label: 'BVN',  pattern: /^\d{11}$/,         hint: '11 digits' }
+};
+
+async function authUserFromRequest(req) {
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) return null;
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !user) return null;
+  return user;
+}
+
+async function identitySubjectFor(userId, subjectType) {
+  const type = IDENTITY_SUBJECTS[subjectType] || IDENTITY_SUBJECTS.shop;
+  const { data, error } = await supabaseAdmin
+    .from(type.table)
+    .select('id, status, identity_status, user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { ...data, type } : null;
+}
+
+async function deleteIdentityDocs(paths) {
+  const real = paths.filter(Boolean);
+  if (!real.length) return;
+  try {
+    await supabaseAdmin.storage.from('identity_docs').remove(real);
+  } catch (error) {
+    console.error('Identity doc cleanup error:', error);
+  }
+}
+
+app.get('/api/identity/status', async (req, res) => {
+  const user = await authUserFromRequest(req);
+  if (!user) return res.status(401).json({ error: 'Sign in first' });
+
+  const subjectType = req.query.subject_type === 'company' ? 'company' : 'shop';
+  try {
+    const subject = await identitySubjectFor(user.id, subjectType);
+    if (!subject) return res.status(404).json({ error: `This login has no ${IDENTITY_SUBJECTS[subjectType].label}` });
+
+    const { data: latest } = await supabaseAdmin
+      .from('identity_checks')
+      .select('status, note, created_at, decided_at')
+      .eq('subject_type', subjectType)
+      .eq('subject_id', subject.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    res.json({
+      configured: kycConfigured(),
+      status: subject.identity_status || 'none',
+      subject_status: subject.status,
+      latest: latest || null
+    });
+  } catch (error) {
+    console.error('Identity status error:', error);
+    res.status(503).json({ error: 'Identity checks are not switched on yet' });
+  }
+});
+
+app.post('/api/identity/submit', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(identityAttempts, ip, 60 * 60 * 1000, 10)) {
+    return res.status(429).json({ error: 'That is several attempts. Try again later.' });
+  }
+
+  const user = await authUserFromRequest(req);
+  if (!user) return res.status(401).json({ error: 'Sign in first' });
+
+  const subjectType = req.body?.subject_type === 'company' ? 'company' : 'shop';
+  const subjectLabel = IDENTITY_SUBJECTS[subjectType].label;
+
+  const legalName = String(req.body?.legal_name || '').trim().slice(0, 120);
+  const idType = String(req.body?.id_type || '').toLowerCase();
+  const idNumber = String(req.body?.id_number || '').replace(/\s+/g, '').toUpperCase();
+  const documentPath = String(req.body?.document_path || '').trim();
+  const selfiePath = String(req.body?.selfie_path || '').trim();
+
+  if (req.body?.consent !== true) {
+    return res.status(400).json({ error: 'Agree to the identity check before sending it' });
+  }
+  if (legalName.length < 2) {
+    return res.status(400).json({ error: 'Give the full name on the identity document' });
+  }
+  const rule = ID_RULES[idType];
+  if (!rule) return res.status(400).json({ error: 'Choose NIN, vNIN or BVN' });
+  if (!rule.pattern.test(idNumber)) {
+    return res.status(400).json({ error: `A ${rule.label} is ${rule.hint}` });
+  }
+
+  // Files were uploaded from this browser straight to the private bucket under
+  // its own account folder; anything outside that folder is refused here as
+  // well as by the storage policy.
+  const prefix = `${user.id}/`;
+  if (!documentPath.startsWith(prefix) || !selfiePath.startsWith(prefix)) {
+    return res.status(400).json({ error: 'Those pictures did not come from this account' });
+  }
+
+  try {
+    const subject = await identitySubjectFor(user.id, subjectType);
+    if (!subject) return res.status(404).json({ error: `This login has no ${subjectLabel}` });
+    if (subject.status !== 'approved') {
+      return res.status(400).json({ error: `That ${subjectLabel} is not active` });
+    }
+    if (subject.identity_status === 'verified') {
+      return res.json({ status: 'verified', message: 'This account is already verified.' });
+    }
+
+    const { data: live } = await supabaseAdmin
+      .from('identity_checks')
+      .select('id')
+      .eq('subject_type', subjectType)
+      .eq('subject_id', subject.id)
+      .in('status', ['pending', 'verified'])
+      .maybeSingle();
+    if (live) {
+      return res.status(409).json({ error: 'A check is already with us. Wait for its answer before sending another.' });
+    }
+
+    let result = { outcome: 'unknown', reason: 'not_configured' };
+    if (kycConfigured()) {
+      try {
+        const { data: blob, error: downloadError } = await supabaseAdmin
+          .storage.from('identity_docs').download(selfiePath);
+        if (downloadError || !blob) throw downloadError || new Error('No selfie file');
+        const buffer = Buffer.from(await blob.arrayBuffer());
+        if (buffer.length > 6 * 1024 * 1024) {
+          return res.status(400).json({ error: 'That selfie is too large. Take a fresh photo.' });
+        }
+        result = await verifyNigeriaId({
+          idType,
+          idNumber,
+          selfieDataUrl: `data:image/jpeg;base64,${buffer.toString('base64')}`
+        });
+      } catch (error) {
+        console.error('Identity provider error:', error);
+        result = { outcome: 'unknown', reason: 'provider_error' };
+      }
+    }
+
+    const status = result.outcome === 'verified' ? 'verified'
+      : result.outcome === 'rejected' ? 'rejected'
+      : 'pending';
+
+    const note = status === 'pending'
+      ? 'Waiting for a person to review the identity'
+      : result.outcome === 'rejected'
+        ? 'The identity check did not match'
+        : '';
+
+    const { data: check, error: insertError } = await supabaseAdmin
+      .from('identity_checks')
+      .insert({
+        subject_type: subjectType,
+        subject_id: subject.id,
+        account_user_id: user.id,
+        legal_name: legalName,
+        id_type: idType,
+        id_number: idNumber,
+        id_tail: idNumber.slice(-4),
+        document_path: documentPath,
+        selfie_path: selfiePath,
+        status,
+        provider: kycConfigured() ? 'dojah' : 'manual',
+        provider_result: result.raw || null,
+        note
+      })
+      .select('id, status')
+      .single();
+    if (insertError) throw insertError;
+
+    const { error: subjectError } = await supabaseAdmin
+      .from(subject.type.table)
+      .update({ identity_status: status })
+      .eq('id', subject.id);
+    if (subjectError) throw subjectError;
+
+    if (status !== 'pending') {
+      await deleteIdentityDocs([documentPath, selfiePath]);
+    }
+
+    const messages = {
+      verified: 'Identity verified. You can post your first listing now.',
+      rejected: 'The identity check did not match. Try again with the exact details on the document.',
+      pending: 'Received. A person will check it and the dashboard will show the answer.'
+    };
+    res.json({ status, check_id: check.id, message: messages[status] });
+  } catch (error) {
+    console.error('Identity submit error:', error);
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'A check is already with us. Wait for its answer before sending another.' });
+    }
+    res.status(500).json({ error: 'The identity check could not be sent. Try again.' });
+  }
+});
+
+// ---------- The console's side ----------
+
+app.get('/api/admin/identity', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Not allowed' });
+
+  const status = ['pending', 'verified', 'rejected'].includes(req.query.status)
+    ? req.query.status
+    : 'pending';
+
+  try {
+    const { data: checks, error } = await supabaseAdmin
+      .from('identity_checks')
+      .select('id, subject_type, subject_id, legal_name, id_type, id_tail, status, provider, note, created_at, decided_at')
+      .eq('status', status)
+      .order('created_at', { ascending: true })
+      .limit(200);
+    if (error) throw error;
+
+    const shopIds = checks.filter((c) => c.subject_type === 'shop').map((c) => c.subject_id);
+    const companyIds = checks.filter((c) => c.subject_type === 'company').map((c) => c.subject_id);
+
+    const [{ data: shops }, { data: companies }] = await Promise.all([
+      shopIds.length
+        ? supabaseAdmin.from('marketplace_vendors').select('id, shop_name, shop_slug, status, identity_status, is_demo').in('id', shopIds)
+        : Promise.resolve({ data: [] }),
+      companyIds.length
+        ? supabaseAdmin.from('job_employers').select('id, company_name, company_slug, status, identity_status, is_demo').in('id', companyIds)
+        : Promise.resolve({ data: [] })
+    ]);
+
+    const subjects = new Map();
+    (shops || []).forEach((row) => subjects.set(row.id, { name: row.shop_name, slug: row.shop_slug, status: row.status, identity_status: row.identity_status, is_demo: row.is_demo }));
+    (companies || []).forEach((row) => subjects.set(row.id, { name: row.company_name, slug: row.company_slug, status: row.status, identity_status: row.identity_status, is_demo: row.is_demo }));
+
+    res.json({
+      checks: checks.map((check) => ({ ...check, subject: subjects.get(check.subject_id) || null }))
+    });
+  } catch (error) {
+    console.error('Admin identity list error:', error);
+    res.status(500).json({ error: 'Could not read the identity queue' });
+  }
+});
+
+app.get('/api/admin/identity/:id/docs', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Not allowed' });
+
+  const column = req.query.kind === 'selfie' ? 'selfie_path' : 'document_path';
+  const { data: check, error } = await supabaseAdmin
+    .from('identity_checks')
+    .select('id, document_path, selfie_path')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: 'Could not read that check' });
+  if (!check) return res.status(404).json({ error: 'No such check' });
+
+  const path = check[column];
+  if (!path) return res.status(404).json({ error: 'That picture is no longer kept' });
+
+  const { data: signed, error: signError } = await supabaseAdmin
+    .storage.from('identity_docs').createSignedUrl(path, 300);
+  if (signError || !signed?.signedUrl) {
+    return res.status(404).json({ error: 'That picture is no longer kept' });
+  }
+  res.json({ url: signed.signedUrl, expires_in: 300 });
+});
+
+app.post('/api/admin/identity/:id/decide', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Not allowed' });
+
+  const decision = req.body?.decision === 'verified' ? 'verified'
+    : req.body?.decision === 'rejected' ? 'rejected'
+    : null;
+  if (!decision) return res.status(400).json({ error: 'Choose verified or rejected' });
+  const note = String(req.body?.note || '').trim().slice(0, 500);
+
+  try {
+    const { data: check, error } = await supabaseAdmin
+      .from('identity_checks')
+      .select('id, subject_type, subject_id, status, document_path, selfie_path')
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!check) return res.status(404).json({ error: 'No such check' });
+
+    const { error: updateError } = await supabaseAdmin
+      .from('identity_checks')
+      .update({
+        status: decision,
+        note: note || (decision === 'verified' ? 'Checked by KuikAR' : 'Not accepted by KuikAR'),
+        decided_by: caller.user.id,
+        decided_at: new Date().toISOString()
+      })
+      .eq('id', check.id);
+    if (updateError) throw updateError;
+
+    const table = check.subject_type === 'company' ? 'job_employers' : 'marketplace_vendors';
+    const { error: subjectError } = await supabaseAdmin
+      .from(table)
+      .update({ identity_status: decision })
+      .eq('id', check.subject_id);
+    if (subjectError) throw subjectError;
+
+    await deleteIdentityDocs([check.document_path, check.selfie_path]);
+
+    res.json({ id: check.id, status: decision });
+  } catch (error) {
+    console.error('Admin identity decide error:', error);
+    res.status(500).json({ error: 'Could not record that decision' });
   }
 });
 
@@ -3467,12 +3833,12 @@ app.post('/api/jobs/register', async (req, res) => {
         state: String(state).trim(),
         industry: industry ? String(industry).trim() : null,
         about: String(about || '').trim().slice(0, 1500),
-        status: 'pending'
+        status: 'approved'
       });
     if (rowError) throw rowError;
 
     res.json({
-      message: 'Application received. We review companies during working hours.',
+      message: 'Your company is on the board. Verify your identity from the dashboard to post your first vacancy.',
       company_name: String(company_name).trim(),
       username,
       company_slug: slug
@@ -3699,9 +4065,16 @@ app.get('/api/admin/jobs/companies', async (req, res) => {
   const unread = tally(applications, 'employer_id', row => row.status === 'new');
   const reported = tally(reports, 'employer_id', row => row.status === 'open');
 
+  const identity = new Map();
+  const { data: identityRows, error: identityError } = await supabaseAdmin
+    .from('job_employers')
+    .select('id, identity_status');
+  if (!identityError) (identityRows || []).forEach(row => identity.set(row.id, row.identity_status));
+
   res.json({
     companies: (companies || []).map(company => ({
       ...company,
+      identity_status: identity.get(company.id) || 'none',
       live_postings: live[company.id] || 0,
       new_applications: unread[company.id] || 0,
       open_reports: reported[company.id] || 0
@@ -3998,8 +4371,15 @@ app.get('/api/admin/jobs/stats', async (req, res) => {
     return total || 0;
   };
 
+  const { count: identities, error: identityError } = await supabaseAdmin
+    .from('identity_checks')
+    .select('id', { count: 'exact', head: true })
+    .eq('subject_type', 'company')
+    .eq('status', 'pending');
+
   res.json({
     pending_companies: await count('job_employers', { status: 'pending' }),
+    pending_identities: identityError ? 0 : (identities || 0),
     approved_companies: await count('job_employers', { status: 'approved' }),
     live_postings: await count('job_postings', { status: 'live' }),
     new_applications: await count('job_applications', { status: 'new' }),

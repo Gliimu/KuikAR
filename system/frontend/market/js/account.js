@@ -13,9 +13,9 @@
 // The address is a handle, not a mailbox: <username>@kuikar.com never receives anything, which is
 // why a forgotten password with no recovery contact typed in has no way back. The form says so.
 
-import { supabase } from '/js/config/supabaseClient.js?v=79';
-import { BACKEND_URL } from '/js/config/backend.js?v=79';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=79';
+import { supabase } from '/js/config/supabaseClient.js?v=80';
+import { BACKEND_URL } from '/js/config/backend.js?v=80';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=80';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -128,6 +128,15 @@ export async function currentAccount() {
         return null;
     }
     account = data;
+
+    // The picture column arrives with migration 027; read separately so the
+    // disc keeps its letter until then instead of the whole lookup failing.
+    const { data: face, error: faceError } = await supabase
+        .from('kuikar_accounts')
+        .select('avatar_url')
+        .eq('id', data.id)
+        .maybeSingle();
+    account.avatar_url = faceError ? null : face?.avatar_url || null;
     return account;
 }
 

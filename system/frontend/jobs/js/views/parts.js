@@ -4,12 +4,12 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=79';
-import { icon } from '/market/js/icons.js?v=79';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=79';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=79';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=79';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=79';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=80';
+import { icon } from '/market/js/icons.js?v=80';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=80';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=80';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=80';
+import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=80';
 
 export { errorBox, readError, emptyBox };
 
@@ -407,11 +407,23 @@ export function isSample(company) {
     return !!company?.is_demo;
 }
 
+/* A company opens on the board the moment it registers, so the tick is reserved for one
+   thing exactly: the owner matched a selfie to a government identity number before the first
+   vacancy went up. Until then the company is simply new, and the pill says nothing more. */
 export function companyPill(company) {
     if (isSample(company)) {
         return `<span class="pill pill-demo" title="${esc(SAMPLE_TITLE)}">${icon('info', { class: 'mk-ico-sm' })}Example company</span>`;
     }
-    return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Approved by KuikAR</span>`;
+    if (company?.identity_status === 'verified') {
+        return `<span class="pill pill-verified">${icon('shield-check', { class: 'mk-ico-sm' })}Identity verified</span>`;
+    }
+    if (company?.identity_status === 'rejected') {
+        return `<span class="pill pill-warn">${icon('triangle-alert', { class: 'mk-ico-sm' })}Not verified</span>`;
+    }
+    if (company?.identity_status === 'none' || company?.identity_status === 'pending') {
+        return `<span class="pill pill-new">${icon('sparkles', { class: 'mk-ico-sm' })}New company</span>`;
+    }
+    return '';
 }
 
 export function sampleNote(what = 'vacancy') {
