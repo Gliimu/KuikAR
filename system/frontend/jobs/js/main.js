@@ -4,26 +4,26 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=77';
-import { supabase } from '/js/config/supabaseClient.js?v=77';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=77';
-import { esc, initials } from './format.js?v=77';
-import { icon } from '/market/js/icons.js?v=77';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from '/market/js/prefs.js?v=77';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=77';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=77';
-import { renderHome } from './views/home.js?v=77';
-import { renderResults } from './views/results.js?v=77';
-import { renderPosting } from './views/posting.js?v=77';
-import { renderCompany } from './views/company.js?v=77';
-import { renderRegister } from './views/register.js?v=77';
-import { renderSignIn } from './views/sign-in.js?v=77';
-import { renderDashboard } from './views/dashboard.js?v=77';
-import { renderApplicants } from './views/applicants.js?v=77';
-import { renderCompanyDetails } from './views/company-details.js?v=77';
-import { renderPostingForm } from './views/posting-form.js?v=77';
-import { renderSupport } from './views/support.js?v=77';
-import { renderSaved } from './views/saved.js?v=77';
+import { currentEmployer, signOut } from './session.js?v=78';
+import { supabase } from '/js/config/supabaseClient.js?v=78';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=78';
+import { esc, initials } from './format.js?v=78';
+import { icon } from '/market/js/icons.js?v=78';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=78';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=78';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=78';
+import { renderHome } from './views/home.js?v=78';
+import { renderResults } from './views/results.js?v=78';
+import { renderPosting } from './views/posting.js?v=78';
+import { renderCompany } from './views/company.js?v=78';
+import { renderRegister } from './views/register.js?v=78';
+import { renderSignIn } from './views/sign-in.js?v=78';
+import { renderDashboard } from './views/dashboard.js?v=78';
+import { renderApplicants } from './views/applicants.js?v=78';
+import { renderCompanyDetails } from './views/company-details.js?v=78';
+import { renderPostingForm } from './views/posting-form.js?v=78';
+import { renderSupport } from './views/support.js?v=78';
+import { renderSaved } from './views/saved.js?v=78';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -71,6 +71,7 @@ function setTheme(theme, remember) {
     } catch {
         /* private mode: the choice lasts for the visit, which is honest */
     }
+    if (remember) pushAccountPrefs({ theme });
 }
 
 setTheme(document.documentElement.dataset.theme || 'light', false);
@@ -326,7 +327,7 @@ function header(employer) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=77" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=78" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -829,6 +830,14 @@ if (sso) {
     } catch {
         window.location.assign('/sign-in');
     }
+}
+
+// One account follows the person: the lights, the money, the area and the
+// language come from the account where it has a choice. Read before the first
+// paint, so a fresh device does not flicker into the person's own look.
+const accountPrefs = await syncAccountPrefs().catch(() => null);
+if (accountPrefs?.theme === 'dark' || accountPrefs?.theme === 'light') {
+    setTheme(accountPrefs.theme, false);
 }
 
 // A returning reader who left the board reading dollars should not have to ask twice, so the rate is

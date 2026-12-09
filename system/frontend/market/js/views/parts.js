@@ -2,10 +2,11 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=77';
-import { icon } from '../icons.js?v=77';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=77';
-import { isSaved, shortlistCount } from '../shortlist.js?v=77';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=78';
+import { icon } from '../icons.js?v=78';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=78';
+import { isSaved, shortlistCount } from '../shortlist.js?v=78';
+import { businessesOf } from '../account.js?v=78';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -222,8 +223,12 @@ export function accountMenu(vendor, account) {
     /* Three states, because a buyer with an account is not the same visitor as a shop or a stranger:
        the shop's column is its work, the buyer's is the two things an account is actually for, and a
        stranger gets the doors. No row repeats what the bar already holds — the board is searched from
-       the strip and the shortlist is the round tab, so neither is a link here. */
+       the strip and the shortlist is the round tab, so neither is a link here. A buyer who runs shops
+       gets those as buttons first: one account is enough to walk into any of them. */
     const title = vendor ? 'Your shop' : account ? 'Your account' : 'Your visit';
+    const owned = account
+        ? (businessesOf() || []).filter(business => business.shop)
+        : [];
     const shop = vendor
         ? [
             ['/dashboard', 'Shop overview', 'layout-grid'],
@@ -232,17 +237,20 @@ export function accountMenu(vendor, account) {
             ['/dashboard/shop', 'Shop page and details', 'store']
         ]
         : account
-            ? [
-                ['/account', 'Your account', 'user'],
-                ['/start-selling', 'Open a shop — free today', 'sparkles']
-            ]
+            ? owned.map(business => ['', `Open ${business.shop.name}`, 'store', business.id])
+                .concat([
+                    ['/account', 'Your account', 'user'],
+                    ['/start-selling', 'Open a shop — free today', 'sparkles']
+                ])
             : [
                 ['/join', 'Create an account — free', 'user-plus'],
                 ['/sign-in', 'Sign in', 'user'],
                 ['/start-selling', 'Open a shop — free today', 'sparkles']
             ];
-    const row = ([href, label, glyph]) =>
-        `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
+    const row = ([href, label, glyph, businessId]) =>
+        businessId
+            ? `<button class="acct-link" type="button" data-open-shop="${esc(businessId)}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></button>`
+            : `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
     // The saved region is readable here as one line, and it is all the foot holds: narrowing the board
     // happens on the Filter button under the banner, so this only says what the board is showing you.

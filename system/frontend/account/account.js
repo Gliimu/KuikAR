@@ -10,9 +10,9 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=77';
-import { BACKEND_URL } from '/js/config/backend.js?v=77';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=77';
+import { supabase } from '/js/config/supabaseClient.js?v=78';
+import { BACKEND_URL } from '/js/config/backend.js?v=78';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=78';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -20,6 +20,8 @@ const hub = document.getElementById('hub');
 let overview = null;
 let notice = '';
 let tab = window.location.hash === '#create' ? 'create' : 'signin';
+let accountPrefs = null;
+let prefsStored = false;
 
 
 function setBusy(button, busy, workingLabel) {
@@ -78,6 +80,33 @@ async function hubCall(path, payload) {
     return body;
 }
 
+// Preferences live on the person's account row, so every product picks them up
+// at sign-in. `stored` is false while the account table has no place for them
+// yet; the page still shows the choices, they just save nothing.
+async function readPrefs() {
+    const token = await sessionToken();
+    if (!token) return;
+    const response = await fetch(`${BACKEND_URL}/api/account/prefs`, {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    const body = await response.json().catch(() => ({}));
+    accountPrefs = body.preferences || {};
+    prefsStored = response.ok && body.stored === true;
+}
+
+async function savePrefs(patch) {
+    const token = await sessionToken();
+    if (!token) throw new Error('Sign in first');
+    const response = await fetch(`${BACKEND_URL}/api/account/prefs`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(patch)
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Could not save preferences');
+    return body.preferences || {};
+}
+
 async function signInPersonal(username, password) {
     const { error } = await supabase.auth.signInWithPassword({
         email: `${username}${ACCOUNT_DOMAIN}`,
@@ -89,6 +118,7 @@ async function signInPersonal(username, password) {
         await supabase.auth.signOut();
         throw new Error('That login is not a personal KuIKAR account. Sign in with the username alone, not a business handle.');
     }
+    await readPrefs().catch(() => null);
     return next;
 }
 
@@ -211,6 +241,52 @@ function paintSignedOut(message) {
 /* ---------- A business, and the boards it can stand on ---------- */
 
 const stateOptions = () => NIGERIAN_STATES.map((state) => `<option value="${esc(state)}">${esc(state)}</option>`).join('');
+
+const CURRENCIES = [['NGN', 'Naira'], ['USD', 'US dollar'], ['GBP', 'Pound'], ['EUR', 'Euro']];
+
+function preferencesCard() {
+    const prefs = accountPrefs || {};
+    const theme = prefs.theme === 'dark' ? 'dark' : 'light';
+    const currency = CURRENCIES.some(([code]) => code === prefs.currency) ? prefs.currency : 'NGN';
+    const region = NIGERIAN_STATES.includes(prefs.region) ? prefs.region : '';
+    return `
+        <section class="acc-card">
+            <h2 class="acc-h2">Preferences</h2>
+            <p class="acc-fine" style="margin-top: 6px;">Kept with your account, so the market, job board and point of sale look the same wherever you sign in.</p>
+            <form id="acc-prefs-form" class="acc-form" style="margin-top: 16px;">
+                <div class="biz-two">
+                    <label class="acc-field">Theme
+                        <select name="theme">
+                            <option value="light" ${theme === 'light' ? 'selected' : ''}>Light</option>
+                            <option value="dark" ${theme === 'dark' ? 'selected' : ''}>Dark</option>
+                        </select>
+                    </label>
+                    <label class="acc-field">Currency
+                        <select name="currency">
+                            ${CURRENCIES.map(([code, label]) => `<option value="${code}" ${currency === code ? 'selected' : ''}>${label} (${code})</option>`).join('')}
+                        </select>
+                    </label>
+                </div>
+                <div class="biz-two">
+                    <label class="acc-field">Region
+                        <select name="region">
+                            <option value="">No region</option>
+                            ${NIGERIAN_STATES.map((state) => `<option value="${esc(state)}" ${region === state ? 'selected' : ''}>${esc(state)}</option>`).join('')}
+                        </select>
+                    </label>
+                    <label class="acc-field">Language
+                        <select name="language" disabled><option value="en">English</option></select>
+                        <span class="acc-hint">English for now; more are planned.</span>
+                    </label>
+                </div>
+                <button class="clay-btn clay-btn-sm" type="submit">Save preferences</button>
+            </form>
+            <p class="acc-fine" style="margin-top: 12px;">${prefsStored
+                ? 'Saved to your account.'
+                : 'Account storage for preferences is not switched on yet, so these choices save nowhere for now.'}</p>
+            <p class="acc-error" role="alert" hidden></p>
+        </section>`;
+}
 
 // Both boards are read by a person before they open. The business password is
 // the shop's and the company's password too, which is the whole point of this
@@ -411,6 +487,8 @@ function paintSignedIn() {
             <p class="acc-error" role="alert" hidden></p>
         </section>
 
+        ${preferencesCard()}
+
         <details class="acc-card acc-details">
             <summary>Account details</summary>
             <form id="acc-details-form" class="acc-form">
@@ -431,6 +509,8 @@ function paintSignedIn() {
         overview = null;
         notice = '';
         tab = 'signin';
+        accountPrefs = null;
+        prefsStored = false;
         paint();
     });
 
@@ -510,6 +590,28 @@ function paintSignedIn() {
         }
     });
 
+    const prefsForm = document.getElementById('acc-prefs-form');
+    prefsForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = prefsForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Saving…');
+        const data = new FormData(prefsForm);
+        try {
+            accountPrefs = await savePrefs({
+                theme: String(data.get('theme') || 'light'),
+                language: 'en',
+                currency: String(data.get('currency') || 'NGN'),
+                region: String(data.get('region') || '')
+            });
+            prefsStored = true;
+            notice = 'Preferences saved.';
+            paint();
+        } catch (error) {
+            showError(prefsForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
     const detailsForm = document.getElementById('acc-details-form');
     detailsForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -559,5 +661,6 @@ async function openTool(tool, businessId, button) {
         paintSignedOut(error.message);
         return;
     }
+    if (overview) await readPrefs().catch(() => null);
     paint();
 })();

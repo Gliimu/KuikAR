@@ -82,6 +82,16 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 
 ## Open items as of 2026-12-07
 
+- **2026-12-09 — one account across every tool is written, waiting on `026_account_preferences.sql`.**
+  `kuikar.com/account`, POS, Market and Jobs all accept the person's `<username>@kuikar.com` login now; if
+  the account owns businesses the product asks which one (or enters the only one), otherwise the market
+  opens as a buyer. The staff door is untouched. Theme, language, currency and region are read from and
+  written to `kuikar_accounts.preferences` through `/api/account/prefs` once 026 is pasted — until then the
+  hub says storage is not switched on and each device keeps its own choice. The ownership check on
+  `/api/account/open` now also accepts a business login and maps it back to its owner through
+  `kuikar_businesses.auth_user_id`. Cache token is `?v=78`. No dashboard change is needed beyond the
+  migration; one real test sign-in on each of the three products is the remaining check.
+
 - The POS frontend still points at the original backend host; the switch to the renamed Render service is
   pending, not forgotten.
 - Starter passwords for new members wait on `014_first_login_password_change.sql`. **Paystack webhook

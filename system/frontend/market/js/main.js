@@ -5,29 +5,29 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=77';
-import { currentAccount, loadSaved, signOutAccount } from './account.js?v=77';
-import { supabase } from '/js/config/supabaseClient.js?v=77';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=77';
-import { esc, initials } from './format.js?v=77';
-import { icon } from './icons.js?v=77';
-import { getCurrency, getRegion, loadRates, setCurrency, setRegion } from './prefs.js?v=77';
-import { renderHome } from './views/home.js?v=77';
-import { renderResults } from './views/results.js?v=77';
-import { renderListing } from './views/listing.js?v=77';
-import { renderShop } from './views/shop.js?v=77';
-import { renderApply } from './views/apply.js?v=77';
-import { renderSignIn } from './views/sign-in.js?v=77';
-import { renderJoin } from './views/join.js?v=77';
-import { renderAccount } from './views/account.js?v=77';
-import { renderDashboard } from './views/dashboard.js?v=77';
-import { renderEnquiries } from './views/enquiries.js?v=77';
-import { renderShopDetails } from './views/shop-details.js?v=77';
-import { renderListingForm } from './views/listing-form.js?v=77';
-import { renderSupport } from './views/support.js?v=77';
-import { renderShortlist } from './views/shortlist.js?v=77';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=77';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=77';
+import { currentVendor } from './session.js?v=78';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=78';
+import { supabase } from '/js/config/supabaseClient.js?v=78';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=78';
+import { esc, initials } from './format.js?v=78';
+import { icon } from './icons.js?v=78';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=78';
+import { renderHome } from './views/home.js?v=78';
+import { renderResults } from './views/results.js?v=78';
+import { renderListing } from './views/listing.js?v=78';
+import { renderShop } from './views/shop.js?v=78';
+import { renderApply } from './views/apply.js?v=78';
+import { renderSignIn } from './views/sign-in.js?v=78';
+import { renderJoin } from './views/join.js?v=78';
+import { renderAccount } from './views/account.js?v=78';
+import { renderDashboard } from './views/dashboard.js?v=78';
+import { renderEnquiries } from './views/enquiries.js?v=78';
+import { renderShopDetails } from './views/shop-details.js?v=78';
+import { renderListingForm } from './views/listing-form.js?v=78';
+import { renderSupport } from './views/support.js?v=78';
+import { renderShortlist } from './views/shortlist.js?v=78';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=78';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=78';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -83,6 +83,7 @@ function setTheme(theme, remember) {
     } catch {
         /* private mode: the choice lasts for the visit, which is honest */
     }
+    if (remember) pushAccountPrefs({ theme });
 }
 
 setTheme(document.documentElement.dataset.theme || 'light', false);
@@ -387,7 +388,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=77" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=78" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -530,7 +531,11 @@ async function render(keepOverlays) {
     let account = null;
     try {
         account = await currentAccount();
-        if (account) await loadSaved();
+        if (account) {
+            await loadSaved();
+            // The shops this person runs, for the account panel's doors.
+            await loadBusinesses().catch(() => null);
+        }
     } catch (error) {
         console.warn('Account session lookup failed:', error);
     }
@@ -842,6 +847,19 @@ document.addEventListener('click', event => {
         && !event.target.closest('#market-account') && !event.target.closest('[data-account-toggle]')) {
         setAccount(false);
     }
+    // A shop door in the account panel: the backend hands over the business's
+    // own session, so the buyer login stays a buyer login until this is asked.
+    const shopDoor = event.target.closest('[data-open-shop]');
+    if (shopDoor) {
+        shopDoor.disabled = true;
+        openOwnedShop(shopDoor.dataset.openShop).catch(error => {
+            shopDoor.disabled = false;
+            const label = shopDoor.querySelector('span');
+            if (label) label.textContent = 'Could not open — try again';
+            console.warn('Open shop:', error);
+        });
+        return;
+    }
     // The lights moved into this panel. Choosing one repaints the board behind the panel and marks the
     // choice taken, without closing the panel or rebuilding the page: the row you just used stays put,
     // and the meta colour and the tab's favicon still follow the theme because setTheme owns them.
@@ -924,6 +942,15 @@ document.addEventListener('keydown', event => {
 
 function closeAll() {
     closeOthers(null);
+}
+
+// One account follows the person: the lights, the money, the area and the
+// language come from the account where it has a choice. Read before the first
+// paint, so a device that has never been here does not flicker from the
+// default into the person's own look.
+const accountPrefs = await syncAccountPrefs().catch(() => null);
+if (accountPrefs?.theme === 'dark' || accountPrefs?.theme === 'light') {
+    setTheme(accountPrefs.theme, false);
 }
 
 // A returning reader who left the board reading dollars should not have to ask twice, so the

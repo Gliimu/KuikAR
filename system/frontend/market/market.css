@@ -1443,6 +1443,17 @@ select.input {
     transition: color var(--t);
 }
 
+/* A shop door is a button, not a link: opening it asks the backend for a
+   one-time handover, so it must not look or behave like navigation. */
+button.acct-link {
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    width: calc(100% + 16px);
+}
+
 .acct-link:hover { color: var(--accent-ink); text-decoration: none; }
 .acct-link .mk-ico { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
 .acct-link:hover .mk-ico { color: inherit; }

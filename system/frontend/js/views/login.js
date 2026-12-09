@@ -1,12 +1,12 @@
 // login.js
-import { setUser } from '../state.js?v=77';
-import { showModal } from '../utils/modal.js?v=77';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=77';
-import { supabase } from '../config/supabaseClient.js?v=77';
-import { isAdminHost } from '../utils/env.js?v=77';
-import { loadSignInProfile } from '../utils/profile.js?v=77';
+import { setUser } from '../state.js?v=78';
+import { showModal } from '../utils/modal.js?v=78';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=78';
+import { supabase } from '../config/supabaseClient.js?v=78';
+import { isAdminHost } from '../utils/env.js?v=78';
+import { loadSignInProfile } from '../utils/profile.js?v=78';
 
-import { BACKEND_URL } from '../config/backend.js?v=77';
+import { BACKEND_URL } from '../config/backend.js?v=78';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -31,7 +31,8 @@ export function renderLogin(container) {
                 <form id="login-form" class="login-form">
                     <div class="input-group">
                         <label>Business name or code</label>
-                        <input type="text" id="business" class="login-input" placeholder="e.g. Gliimu Stores or 4821" value="${onConsole ? 'kuikar' : ''}" required>
+                        <input type="text" id="business" class="login-input" placeholder="e.g. Gliimu Stores or 4821" value="${onConsole ? 'kuikar' : ''}" ${onConsole ? 'required' : ''}>
+                        ${onConsole ? '' : '<span class="login-hint">Leave it empty to sign in with your KuikAR account.</span>'}
                     </div>
                     <div class="input-group">
                         <label>Username</label>
@@ -69,8 +70,18 @@ export function renderLogin(container) {
         const business = document.getElementById('business').value.trim();
         const rawUsername = document.getElementById('username').value.trim().toLowerCase().replace(/\s+/g, '');
         const password = document.getElementById('password').value;
+        const submit = document.querySelector('#login-form button[type="submit"]');
 
         try {
+            // One KuikAR account is enough to walk in anywhere: with the
+            // business box empty, the username and password are the person's
+            // own, and the business they want to open is chosen next.
+            if (!business && !onConsole) {
+                submit.disabled = true;
+                await enterAsAccount(container, rawUsername, password);
+                return;
+            }
+
             let localPart = rawUsername;
             const lookup = await fetch(`${BACKEND_URL}/api/resolve-org`, {
                 method: 'POST',
@@ -107,9 +118,111 @@ export function renderLogin(container) {
             }
 
         } catch (error) {
+            if (submit) submit.disabled = false;
             await showModal('Login failed: ' + error.message);
         }
     });
+}
+
+const ACCOUNT_DOMAIN = '@kuikar.com';
+
+async function sessionToken() {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session?.access_token || '';
+}
+
+// The person's own login: carry it into this terminal. One business opens
+// straight away; several are offered as buttons. The handover is the same
+// one-time link kuikar.com/account uses, so the business keeps its own session
+// and the personal password is never stored here.
+async function enterAsAccount(container, username, password) {
+    const { error } = await supabase.auth.signInWithPassword({
+        email: `${username}${ACCOUNT_DOMAIN}`,
+        password
+    });
+    if (error) {
+        throw new Error('No business was named, and that username and password are not a KuikAR account either. If you are staff, type your business name.');
+    }
+
+    const token = await sessionToken();
+    const response = await fetch(`${BACKEND_URL}/api/account/overview`, {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        await supabase.auth.signOut();
+        throw new Error(body.error || 'That login is not a personal KuikAR account.');
+    }
+
+    const businesses = body.businesses || [];
+    if (!businesses.length) {
+        await supabase.auth.signOut();
+        throw new Error('That account has no business yet. Start one at kuikar.com/account, then come back.');
+    }
+    if (businesses.length === 1) {
+        await openBusiness(businesses[0].id);
+        return;
+    }
+    chooseBusiness(container, businesses);
+}
+
+async function openBusiness(businessId) {
+    const token = await sessionToken();
+    const response = await fetch(`${BACKEND_URL}/api/account/open`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ tool: 'pos', business_id: businessId })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Could not open that business.');
+    window.location.assign(body.url);
+}
+
+function chooseBusiness(container, businesses) {
+    const form = container.querySelector('#login-form');
+    if (form) form.hidden = true;
+
+    const picker = document.createElement('div');
+    picker.className = 'business-picker';
+
+    const question = document.createElement('p');
+    question.className = 'login-hint';
+    question.style.margin = '0 0 12px';
+    question.textContent = 'Which business?';
+    picker.appendChild(question);
+
+    businesses.forEach((business) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn primary';
+        button.style.cssText = 'display:block;width:100%;margin-top:8px;padding:12px 14px;text-align:left;';
+        button.textContent = business.name;
+        if (business.pos?.code) button.textContent += ` — ${business.pos.code}`;
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                await openBusiness(business.id);
+            } catch (error) {
+                button.disabled = false;
+                await showModal(error.message);
+            }
+        });
+        picker.appendChild(button);
+    });
+
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'btn ghost';
+    back.style.cssText = 'display:block;width:100%;margin-top:14px;padding:10px 14px;';
+    back.textContent = 'Use a different login';
+    back.addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        renderLogin(container);
+    });
+    picker.appendChild(back);
+
+    const card = container.querySelector('.login-card');
+    (card || container).appendChild(picker);
 }
 
 // Public support form for people who cannot sign in yet.

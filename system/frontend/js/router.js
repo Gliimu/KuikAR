@@ -1,31 +1,48 @@
 // router.js
-import { renderLogin } from './views/login.js?v=77';
-import { renderDashboard } from './views/dashboard.js?v=77';
-import { renderPos } from './views/pos.js?v=77';
-import { renderInventory } from './views/inventory.js?v=77';
-import { renderTeam } from './views/team.js?v=77';
-import { renderSettings } from './views/settings.js?v=77';
-import { renderPayments } from './views/payments.js?v=77';
-import { renderInfoPage } from './views/pages.js?v=77';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=77';
-import { renderSignup } from './views/signup.js?v=77';
-import { renderAdmin } from './views/admin.js?v=77';
-import { renderProfile } from './views/profile.js?v=77';
-import { renderPort } from './views/port.js?v=77';
-import { renderDeviceLogin } from './views/device.js?v=77';
-import { renderSetPassword } from './views/set-password.js?v=77';
-import { renderThanks } from './views/thanks.js?v=77';
-import { BACK_KEY } from './views/thanks.js?v=77';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=77';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=77';
-import { loadSignInProfile } from './utils/profile.js?v=77';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=77';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=77';
-import { supabase } from './config/supabaseClient.js?v=77';
-import { showModal } from './utils/modal.js?v=77';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=77';
+import { renderLogin } from './views/login.js?v=78';
+import { renderDashboard } from './views/dashboard.js?v=78';
+import { renderPos } from './views/pos.js?v=78';
+import { renderInventory } from './views/inventory.js?v=78';
+import { renderTeam } from './views/team.js?v=78';
+import { renderSettings } from './views/settings.js?v=78';
+import { renderPayments } from './views/payments.js?v=78';
+import { renderInfoPage } from './views/pages.js?v=78';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=78';
+import { renderSignup } from './views/signup.js?v=78';
+import { renderAdmin } from './views/admin.js?v=78';
+import { renderProfile } from './views/profile.js?v=78';
+import { renderPort } from './views/port.js?v=78';
+import { renderDeviceLogin } from './views/device.js?v=78';
+import { renderSetPassword } from './views/set-password.js?v=78';
+import { renderThanks } from './views/thanks.js?v=78';
+import { BACK_KEY } from './views/thanks.js?v=78';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks } from './state.js?v=78';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=78';
+import { loadSignInProfile } from './utils/profile.js?v=78';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=78';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=78';
+import { supabase } from './config/supabaseClient.js?v=78';
+import { showModal } from './utils/modal.js?v=78';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=78';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=78';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
+
+// The person's own look follows them to the till: one account, one theme.
+// The session here is the business's own login, which the backend resolves to
+// the person who owns it; a staff login resolves to nobody and keeps the
+// device's choice. Read once per page load, after the first route's data.
+let accountThemeChecked = false;
+async function applyAccountTheme() {
+    if (accountThemeChecked) return;
+    accountThemeChecked = true;
+    const preferences = await pullAccountPrefs();
+    const theme = preferences?.theme;
+    if (theme !== 'dark' && theme !== 'light') return;
+    const dark = theme === 'dark';
+    try { localStorage.setItem('darkMode', String(dark)); } catch { /* private mode */ }
+    document.body.classList.toggle('dark-mode', dark);
+}
 
 const routes = {
     '/': renderLogin,
@@ -297,6 +314,7 @@ async function router() {
         }
 
         await Promise.all(jobs);
+        await applyAccountTheme();
 
         if (state.organizationId) applyBranding(state.organization);
 
@@ -369,10 +387,18 @@ async function router() {
         if (path === '#login' || path === '/' || path === '#signup') {
             if (state.user && isBackOffice(state.user.role)) {
                 navigate('#dashboard');
-            } else {
-                navigate('#pos');
+                return;
             }
-            return;
+            if (state.user) {
+                navigate('#pos');
+                return;
+            }
+            // A session with no business profile behind it is a personal login
+            // left on this origin (the picker was never finished, or the page
+            // was reloaded during the handover). The till cannot use it, so it
+            // is ended here and the sign-in form stays open.
+            await supabase.auth.signOut();
+            clearUser();
         }
 
         // Remind whoever can pay about a bill that is closing

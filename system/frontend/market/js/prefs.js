@@ -1,8 +1,10 @@
 // prefs.js
 // Three things a buyer can decide about how the board reads: which part of Nigeria to
 // look at, what money is written in, and which language the page speaks. They are saved on
-// the device, not in an account — a buyer has no account when they need them, and a shop
-// owner's listings must not change shape because a stranger set a preference.
+// the device, and on the person's own KuikAR account when one is signed in — a shop owner's
+// listings must not change shape because a stranger set a preference.
+
+import { pullAccountPrefs, pushAccountPrefs } from '/js/utils/accountPrefs.js?v=78';
 
 const STORE_KEY = 'market-prefs';
 const RATE_KEY = 'market-rates';
@@ -60,6 +62,7 @@ export function getRegion() {
 
 export function setRegion(state) {
     write({ state: state || '' });
+    pushAccountPrefs({ region: state || '' });
 }
 
 export function getCurrency() {
@@ -68,8 +71,26 @@ export function getCurrency() {
 
 export function setCurrency(code) {
     write({ currency: CURRENCIES.some(c => c.code === code) ? code : 'NGN' });
+    pushAccountPrefs({ currency: getCurrency() });
     if (getCurrency() !== 'NGN') loadRates();
 }
+
+// The account's own answer, read once when the board boots. Where the account
+// has a choice it wins over the device; a device that has never signed in is
+// left exactly as it was. The theme comes back with it so the caller can set
+// the lights (the board has its own setTheme).
+export async function syncAccountPrefs() {
+    const stored = await pullAccountPrefs();
+    if (!stored) return null;
+    const patch = {};
+    if (typeof stored.region === 'string') patch.state = stored.region;
+    if (CURRENCIES.some(c => c.code === stored.currency)) patch.currency = stored.currency;
+    if (LANGUAGES.some(l => l.code === stored.language)) patch.language = stored.language;
+    if (Object.keys(patch).length) write(patch);
+    return stored;
+}
+
+export { pushAccountPrefs };
 
 export function getLanguage() {
     return read().language;

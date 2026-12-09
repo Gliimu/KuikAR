@@ -396,6 +396,38 @@ close, and the router sends a manager or admin to Usage to settle it but an atte
 their Profile page with the reason — the bill is not theirs to look at, and bouncing them
 into a page they cannot use would only invite a redirect loop.
 
+### One account across every tool
+
+A person's `<username>@kuikar.com` login (the buyer account, with its row in
+`kuikar_accounts`) now opens every product:
+
+- **The hub** is `kuikar.com/account`. It lists the market as a buyer and every business
+  the person owns, starts new businesses, and carries the Preferences card.
+- **POS** — the business field on `#login` may be left empty; the form then signs in as
+  the personal account, reads `GET /api/account/overview`, and either enters the only
+  business straight away or shows a "Which business?" picker.
+- **Market** — the sign-in sheet has the account door; the account drop lists each owned
+  shop as *Open &lt;shop&gt;*.
+- **Jobs** — the sign-in page keeps the company door and adds "Or use your KuikAR
+  account", which lists each owned company.
+
+None of these swaps the session by hand. `POST /api/account/open` checks ownership with
+the caller's token and answers a one-time magic link
+(`https://{pos|shop|jobs}.kuikar.com…/#sso=<hashed_token>`); the product redeems it with
+`verifyOtp` before its router runs, so the product's session still belongs to the
+business's own login. The staff door is unchanged: a member without a personal account
+types the business handle and username exactly as before, and `@pos.kuikar.com` handles
+never appear in any picker.
+
+**Preferences.** Theme, language, currency and region are stored on the account row in
+`kuikar_accounts.preferences` (migration `026`). `GET`/`PUT /api/account/prefs` accept
+either the person's own token or a business login, which is mapped back to its owner
+through `kuikar_businesses.auth_user_id` — so a POS session can read and write the same
+choices the hub shows. Writes are limited to 60 per 10 minutes per address. Until `026`
+is pasted the GET answers `{stored:false}`, the PUT answers `503`, and every product
+keeps its existing device-local key: the account choice is an overlay on top of
+`darkMode`, `market-prefs` and `jobs-theme`, never a replacement.
+
 ### The till: who authorises a sale, and whose name is on the slip
 
 `js/views/pos.js` runs one rule at the counter: **nothing is written until the person selling
@@ -605,6 +637,7 @@ folder that has it, or leave the committed PNG as it is.
 | Supabase → SQL Editor | ~~run `migrations/023_buyer_accounts.sql`~~ **done, verified 2026-12-07** | `kuikar_accounts` and `market_saved` exist, `current_kuikar_account_id()` answers `null` for a signed-out caller, and an anonymous insert into either table is refused with `42501` — so the row-level security is live, not merely declared. Because each file is one `begin`/`commit`, the tables and policies being present proves the whole file ran, including the 200-item trigger |
 | Supabase → SQL Editor | ~~run `migrations/024_kuikar_businesses.sql`~~ **done 2026-12-08** | `kuikar_businesses` and `organizations.business_id` exist (the table is empty, which is the fresh state) |
 | Supabase → SQL Editor | ~~run `migrations/025_kuikar_business_links.sql`~~ **done 2026-12-08, after 024** | `business_id` reads back on `marketplace_vendors` and `job_employers`, null on the existing rows — the guards and partial unique indexes are live with it |
+| Supabase → SQL Editor | run `migrations/026_account_preferences.sql` | adds `kuikar_accounts.preferences jsonb`. Until it runs, the hub's Preferences card says storage is not switched on, the GET answers `stored:false`, the PUT answers `503`, and each product keeps its own theme on the device — nothing breaks, nothing syncs |
 | Cloudflare → Workers & Pages → kuikar → Settings → Domains & Routes | add `jobs.kuikar.com` | the Worker routes it and the app is served at `/jobs/home` already; without the record the board has no address, so the landing page and the sitemap name no door to it |
 | Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | **nothing in the product asks anyone to use that address today** — every page sends the reader to the form at `kuikar.com/contact` instead, because `kuikar.com` has no MX record and mail sent there goes nowhere. Routing is free on the plan this zone already uses; switch it on, then an address can be printed |
 | Supabase → SQL Editor (optional tidy) | `delete from platform_pages where slug in ('terms','privacy');` | those two rows still hold the old short wording from before the documents moved to `frontend/legal/`, and the console still offers them for editing. Nothing renders them: the router redirects both names to kuikar.com and the footer builds its links from the same table. Delete them only if you want the console to stop offering text nobody reads — the footer keeps Terms and Privacy either way |
@@ -652,3 +685,8 @@ was healthy and serving through the apex.
    disallows `/successful`, and the page carries `noindex`.
 8. On a phone: the sidebar is a scrollable strip of names at the top (no hamburger), the footer
    offers **Get the app**, and a tenant with an uploaded logo shows that logo in the tab.
+9. One account: sign in at `kuikar.com/account` with a personal username, open a business (or the
+   market) with one click, and leave the sign-in form's business field empty on `pos.` to prove the
+   personal door. Change the theme in the hub's Preferences card and reload the market: it follows.
+   Before migration `026` the card says preferences are not switched on and the theme stays on the
+   device — that sentence is the honest state, not a failure.

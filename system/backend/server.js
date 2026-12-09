@@ -2648,6 +2648,36 @@ async function accountFromRequest(req) {
   return account || null;
 }
 
+// A product signs in as the business's own login, but preferences belong to the
+// person. This resolves either identity to the one kuikar_accounts row behind a
+// business, so a terminal or shop session can carry the owner's choices without
+// asking for the personal password again. Staff logins map to nothing: only the
+// business's own auth user is linked in kuikar_businesses.
+async function ownerAccountFromRequest(req) {
+  const account = await accountFromRequest(req);
+  if (account) return account;
+
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) return null;
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !user) return null;
+
+  const { data: business } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('owner_account_id')
+    .eq('auth_user_id', user.id)
+    .maybeSingle();
+  if (!business) return null;
+
+  const { data: owner } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id, user_id, username, display_name, recovery_contact, created_at')
+    .eq('id', business.owner_account_id)
+    .maybeSingle();
+  return owner || null;
+}
+
 async function accountOverview(account) {
   const { data: businesses, error } = await supabaseAdmin
     .from('kuikar_businesses')
@@ -2735,6 +2765,76 @@ app.get('/api/account/overview', async (req, res) => {
     res.status(500).json({ error: 'Could not read your account' });
   }
 });
+
+// ---------- Preferences (one person, every product) ----------
+// Theme, language, the money a price is read in, and the part of the country a
+// buyer watches travel with the account instead of the device. The terminal and
+// the shops arrive as the business's own login, which ownerAccountFromRequest
+// resolves to the person who owns it; staff logins resolve to nobody and are
+// simply told to sign in as the account. Values are checked against the same
+// lists the frontends draw from, so a hand-made request cannot store junk.
+
+const PREF_THEMES = new Set(['light', 'dark']);
+const PREF_LANGUAGES = new Set(['en']);
+const PREF_CURRENCIES = new Set(['NGN', 'USD', 'GBP', 'EUR']);
+const accountPrefAttempts = new Map();
+
+function cleanPreferences(input) {
+  const clean = {};
+  if (!input || typeof input !== 'object') return clean;
+  if (PREF_THEMES.has(input.theme)) clean.theme = input.theme;
+  if (PREF_LANGUAGES.has(input.language)) clean.language = input.language;
+  if (PREF_CURRENCIES.has(input.currency)) clean.currency = input.currency;
+  if (typeof input.region === 'string') {
+    clean.region = input.region.trim().slice(0, 40);
+  }
+  return clean;
+}
+
+app.get('/api/account/prefs', async (req, res) => {
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account' });
+  const { data, error } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('preferences')
+    .eq('id', account.id)
+    .maybeSingle();
+  // Until migration 026 is pasted the column does not exist. The account still
+  // works; it just has nowhere to keep preferences yet.
+  if (error) return res.json({ preferences: {}, stored: false });
+  res.json({ preferences: data?.preferences || {}, stored: true });
+});
+
+app.put('/api/account/prefs', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountPrefAttempts, ip, 10 * 60 * 1000, 60)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account' });
+
+  const patch = cleanPreferences(req.body);
+  const { data: current, error: readError } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('preferences')
+    .eq('id', account.id)
+    .maybeSingle();
+  if (readError) {
+    return res.status(503).json({ error: 'Preferences are not switched on yet.' });
+  }
+
+  const preferences = { ...(current?.preferences || {}), ...patch };
+  const { error } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .update({ preferences })
+    .eq('id', account.id);
+  if (error) {
+    console.error('Account prefs error:', error);
+    return res.status(503).json({ error: 'Preferences are not switched on yet.' });
+  }
+  res.json({ preferences });
+});
+
 
 const accountBusinessAttempts = new Map();
 const MAX_BUSINESSES = 5;
@@ -3071,7 +3171,9 @@ app.post('/api/account/open', async (req, res) => {
     return res.status(429).json({ error: 'That is a lot of sign-ins. Try again in a few minutes.' });
   }
 
-  const account = await accountFromRequest(req);
+  // Either the person's own login or one of their businesses' logins may ask;
+  // both resolve to the same account, and ownership is still checked below.
+  const account = await ownerAccountFromRequest(req);
   if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
 
   const tool = String(req.body?.tool || '');

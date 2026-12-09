@@ -13,18 +13,61 @@
 // The address is a handle, not a mailbox: <username>@kuikar.com never receives anything, which is
 // why a forgotten password with no recovery contact typed in has no way back. The form says so.
 
-import { supabase } from '/js/config/supabaseClient.js?v=77';
-import { BACKEND_URL } from '/js/config/backend.js?v=77';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=77';
+import { supabase } from '/js/config/supabaseClient.js?v=78';
+import { BACKEND_URL } from '/js/config/backend.js?v=78';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=78';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAVED_SELECT = 'id, listing_id, title, created_at';
 
 let account = null;
+let businesses = null;
 
 export function accountOf() {
     return account;
+}
+
+// What this person runs, for the account panel's shop doors. Read once per
+// session; a business's own login is not queried here because the panel only
+// draws this column for the buyer account.
+export async function loadBusinesses(force) {
+    if (businesses && !force) return businesses;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+        businesses = null;
+        return null;
+    }
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/account/overview`, {
+            headers: { Authorization: `Bearer ${session.access_token}` }
+        });
+        const body = response.ok ? await response.json().catch(() => ({})) : {};
+        businesses = Array.isArray(body.businesses) ? body.businesses : [];
+    } catch {
+        businesses = null;
+    }
+    return businesses;
+}
+
+export function businessesOf() {
+    return businesses;
+}
+
+// Opening a shop is the same one-time handover the account page uses: the
+// backend mints a link for the business that owns it, and this origin swaps
+// the buyer session for the shop's.
+export async function openOwnedShop(businessId) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sign in first');
+    const response = await fetch(`${BACKEND_URL}/api/account/open`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ tool: 'market', business_id: businessId })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'That shop could not be opened.');
+    window.location.assign(body.url);
 }
 
 export async function currentAccount() {
