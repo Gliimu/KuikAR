@@ -82,6 +82,16 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 
 ## Open items as of 2026-12-09
 
+- **2026-12-09 — the console can verify or approve a business by hand.** `?v=84`. The
+  console's **Identity** tab gained a **Businesses** view: every shop and company with its
+  board status and ID state, a **Verify by hand** button (the mark without a submission),
+  **Remove mark** (which decides any live check as withdrawn and deletes its photographs),
+  and **Approve** for a business still pending or suspended. `GET /api/admin/identity/subjects`
+  feeds the list and `POST /api/admin/identity/subjects/:type/:id` records `verified` or
+  `none`; each decision goes to the board's moderation log. No migration: it is the service
+  role writing `identity_status`, which the guard trigger allows. The backend redeploys on
+  the push, so the buttons answer only once Render has the new build.
+
 - **2026-12-09 — a profile picture, instant shops and companies, and one identity check before the
   first post.** `?v=83`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the
   `avatars/` folder of `item_images`; the hub and the market bar both show it. Shops and companies

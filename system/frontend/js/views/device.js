@@ -1,9 +1,9 @@
 // device.js
 // Landing page for the sign-in QR code. Opening it on a phone or tablet asks
 // for the user's password (never stored in the code) and starts their session.
-import { state, setUser } from '../state.js?v=83';
-import { supabase } from '../config/supabaseClient.js?v=83';
-import { brandingOf } from '../utils/theme.js?v=83';
+import { state, setUser } from '../state.js?v=84';
+import { supabase } from '../config/supabaseClient.js?v=84';
+import { brandingOf } from '../utils/theme.js?v=84';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 

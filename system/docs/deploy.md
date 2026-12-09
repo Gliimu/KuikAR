@@ -460,7 +460,12 @@ RLS on and no policies, so only
 the service role reads it. A pass sets `identity_status = 'verified'` and the badge;
 a refusal sets `rejected`; an unclear answer leaves `pending` for the console's
 **Identity** tab, where a person approves or refuses and can open five-minute signed
-links to the document. The document and selfie are deleted from storage once a decision
+links to the document. The same tab has a **Businesses** view listing every shop and
+company with its board status and ID state: **Verify by hand** gives the mark without a
+submission (`POST /api/admin/identity/subjects/:type/:id` with `decision: 'verified'`),
+**Remove mark** takes it back and decides any live check as withdrawn, and **Approve**
+opens a business that is still pending or suspended. Every hand decision is written to
+that board's moderation log. The document and selfie are deleted from storage once a decision
 is written.
 
 The database, not the screen, is the gate: `027` recreates every listing and vacancy

@@ -3627,6 +3627,147 @@ app.get('/api/admin/identity', async (req, res) => {
   }
 });
 
+// Every shop and company with its identity state, so a person can grant or
+// take the mark away by hand. The queue below decides a submission that was
+// actually sent; this list also covers a business that sent nothing — when
+// Dojah is unreachable, or when the owner has met the person another way.
+app.get('/api/admin/identity/subjects', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Not allowed' });
+
+  try {
+    const [{ data: shops, error: shopError }, { data: companies, error: companyError }, { data: checks }] = await Promise.all([
+      supabaseAdmin.from('marketplace_vendors')
+        .select('id, shop_name, shop_slug, status, identity_status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(300),
+      supabaseAdmin.from('job_employers')
+        .select('id, company_name, company_slug, status, identity_status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(300),
+      supabaseAdmin.from('identity_checks')
+        .select('subject_type, subject_id, status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(600)
+    ]);
+    if (shopError) throw shopError;
+    if (companyError) throw companyError;
+
+    const latest = new Map();
+    (checks || []).forEach((check) => {
+      const key = `${check.subject_type}:${check.subject_id}`;
+      if (!latest.has(key)) latest.set(key, { status: check.status, created_at: check.created_at });
+    });
+
+    const subjects = [
+      ...(shops || []).map((vendor) => ({
+        subject_type: 'shop',
+        id: vendor.id,
+        name: vendor.shop_name,
+        slug: vendor.shop_slug,
+        status: vendor.status,
+        identity_status: vendor.identity_status || 'none',
+        created_at: vendor.created_at
+      })),
+      ...(companies || []).map((company) => ({
+        subject_type: 'company',
+        id: company.id,
+        name: company.company_name,
+        slug: company.company_slug,
+        status: company.status,
+        identity_status: company.identity_status || 'none',
+        created_at: company.created_at
+      }))
+    ]
+      .map((subject) => ({ ...subject, latest_check: latest.get(`${subject.subject_type}:${subject.id}`) || null }))
+      // Things still to check come first; within each group, newest first.
+      .sort((a, b) => Number(a.identity_status === 'verified') - Number(b.identity_status === 'verified')
+        || String(b.created_at).localeCompare(String(a.created_at)));
+
+    res.json({ subjects });
+  } catch (error) {
+    console.error('Admin identity subjects error:', error);
+    res.status(500).json({ error: 'Could not read the businesses' });
+  }
+});
+
+// verified = give the mark; none = take it away. Any submission still pending
+// is decided in the same write, and its photographs are deleted, so the seller
+// is never left looking at a check that can no longer be answered.
+app.post('/api/admin/identity/subjects/:type/:id', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Not allowed' });
+
+  const subjectType = String(req.params.type || '');
+  if (!IDENTITY_SUBJECTS[subjectType]) return res.status(400).json({ error: 'That is not a shop or a company' });
+  const decision = req.body?.decision === 'verified' ? 'verified'
+    : req.body?.decision === 'none' ? 'none'
+    : null;
+  if (!decision) return res.status(400).json({ error: 'Choose verified or none' });
+
+  const table = IDENTITY_SUBJECTS[subjectType].table;
+  const nameColumn = subjectType === 'shop' ? 'shop_name' : 'company_name';
+  const slugColumn = subjectType === 'shop' ? 'shop_slug' : 'company_slug';
+  const note = String(req.body?.note || '').trim().slice(0, 500);
+
+  try {
+    const { data: subject, error } = await supabaseAdmin
+      .from(table)
+      .select(`id, ${nameColumn}, ${slugColumn}, status, identity_status`)
+      .eq('id', req.params.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!subject) return res.status(404).json({ error: 'No business by that id' });
+
+    const { data: live } = await supabaseAdmin
+      .from('identity_checks')
+      .select('id, status, document_path, selfie_path')
+      .eq('subject_type', subjectType)
+      .eq('subject_id', subject.id)
+      .in('status', ['pending', 'verified'])
+      .maybeSingle();
+
+    let closedPaths = null;
+    if (live && (decision === 'none' || live.status === 'pending')) {
+      const { error: checkError } = await supabaseAdmin
+        .from('identity_checks')
+        .update({
+          status: decision === 'verified' ? 'verified' : 'rejected',
+          note: note || (decision === 'verified'
+            ? 'Verified by KuikAR by hand'
+            : live.status === 'pending' ? 'Withdrawn by KuikAR before review' : 'Verification withdrawn by KuikAR'),
+          decided_by: caller.user.id,
+          decided_at: new Date().toISOString()
+        })
+        .eq('id', live.id);
+      if (checkError) throw checkError;
+      closedPaths = [live.document_path, live.selfie_path];
+    }
+
+    const { error: subjectError } = await supabaseAdmin
+      .from(table)
+      .update({ identity_status: decision })
+      .eq('id', subject.id);
+    if (subjectError) throw subjectError;
+
+    if (closedPaths) await deleteIdentityDocs(closedPaths);
+
+    const detail = `${subject[nameColumn]} (${subject[slugColumn]}): identity ${subject.identity_status || 'none'} to ${decision} by hand`;
+    if (subjectType === 'shop') {
+      await logMarketModeration(caller, `identity.${decision}`, 'vendor', subject.id, detail);
+    } else {
+      await logJobModeration(caller, `identity.${decision}`, 'employer', subject.id, detail);
+    }
+
+    res.json({ status: decision });
+  } catch (error) {
+    console.error('Admin identity subject decide error:', error);
+    res.status(500).json({ error: 'Could not record that decision' });
+  }
+});
+
 app.get('/api/admin/identity/:id/docs', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });

@@ -1,15 +1,15 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=83';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=83';
-import { getTopbar } from '../layouts/topbar.js?v=83';
-import { supabase } from '../config/supabaseClient.js?v=83';
-import { showModal, showConfirm } from '../utils/modal.js?v=83';
-import { getFooter } from '../layouts/footer.js?v=83';
-import { invalidate } from '../utils/cache.js?v=83';
+import { state } from '../state.js?v=84';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=84';
+import { getTopbar } from '../layouts/topbar.js?v=84';
+import { supabase } from '../config/supabaseClient.js?v=84';
+import { showModal, showConfirm } from '../utils/modal.js?v=84';
+import { getFooter } from '../layouts/footer.js?v=84';
+import { invalidate } from '../utils/cache.js?v=84';
 
-import { BACKEND_URL } from '../config/backend.js?v=83';
+import { BACKEND_URL } from '../config/backend.js?v=84';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -644,8 +644,9 @@ export async function renderAdmin(container) {
                         <button class="seg-btn active" data-istatus="pending">Waiting</button>
                         <button class="seg-btn" data-istatus="verified">Passed</button>
                         <button class="seg-btn" data-istatus="rejected">Not matched</button>
+                        <button class="seg-btn" data-istatus="businesses">Businesses</button>
                     </div>
-                    <div class="card">
+                    <div class="card" id="identity-checks-card">
                         <div class="card-head">
                             <h3>Identity checks</h3>
                             <button class="btn ghost sm" id="refresh-identity">Refresh</button>
@@ -669,6 +670,34 @@ export async function renderAdmin(container) {
                             A passing check is what unlocks posting on the shop or the company; it is not an
                             inspection of the goods or the job. Pictures are opened through a five-minute link and
                             deleted when the row is decided.
+                        </p>
+                    </div>
+                    <div class="card hidden" id="identity-businesses-card">
+                        <div class="card-head">
+                            <h3>Shops and companies</h3>
+                            <button class="btn ghost sm" id="refresh-identity-businesses">Refresh</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Business</th>
+                                        <th>Board</th>
+                                        <th>On the board</th>
+                                        <th>Identity</th>
+                                        <th>Last check</th>
+                                        <th>Opened</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="identity-businesses-table"></tbody>
+                            </table>
+                        </div>
+                        <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                            Verify by hand when the identity was checked another way — a person met the owner, or
+                            Dojah could not answer. The mark is what allows the first listing or vacancy; it says
+                            nothing about the goods or the job. Removing the mark leaves the board as it was and
+                            lets the owner submit a fresh check.
                         </p>
                     </div>
                 </section>
@@ -695,7 +724,7 @@ export async function renderAdmin(container) {
         }
         if (btn.dataset.tab === 'market') loadMarket();
         if (btn.dataset.tab === 'jobs') loadJobs();
-        if (btn.dataset.tab === 'identity') loadIdentity();
+        if (btn.dataset.tab === 'identity') openIdentity();
     });
 
     function showTab(key) {
@@ -2212,6 +2241,17 @@ export async function renderAdmin(container) {
 
     let identityStatus = 'pending';
 
+    const identityChecksCard = document.getElementById('identity-checks-card');
+    const identityBusinessesCard = document.getElementById('identity-businesses-card');
+
+    function openIdentity() {
+        const businesses = identityStatus === 'businesses';
+        identityChecksCard.classList.toggle('hidden', businesses);
+        identityBusinessesCard.classList.toggle('hidden', !businesses);
+        if (businesses) loadIdentityBusinesses();
+        else loadIdentity();
+    }
+
     async function openIdentityDoc(id, kind) {
         try {
             const { url } = await api(`/api/admin/identity/${id}/docs?kind=${kind}`);
@@ -2288,13 +2328,107 @@ export async function renderAdmin(container) {
         }
     }
 
+    /* ---------- Every business, with the mark in reach ---------- */
+
+    async function loadIdentityBusinesses() {
+        const tbody = document.getElementById('identity-businesses-table');
+        tbody.innerHTML = '<tr><td colspan="7" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { subjects } = await api('/api/admin/identity/subjects');
+            if (!subjects.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="muted" style="padding: 20px;">No shops or companies on the board yet.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = subjects.map((s) => {
+                const page = s.subject_type === 'shop'
+                    ? `${MARKET_ORIGIN}/shop/${encodeURIComponent(s.slug || '')}`
+                    : `${JOBS_ORIGIN}/company/${encodeURIComponent(s.slug || '')}`;
+                const name = s.slug
+                    ? `<a href="${page}" target="_blank" rel="noopener">${esc(s.name)}</a>`
+                    : esc(s.name || 'Unnamed');
+                const board = s.subject_type === 'shop' ? 'Market' : 'Jobs';
+                const status = s.status === 'approved'
+                    ? '<span class="badge ok">Approved</span>'
+                    : `<span class="badge off">${esc(s.status || 'pending')}</span>`;
+                const mark = IDENTITY_BADGES[s.identity_status] || IDENTITY_BADGES.none;
+                const last = s.latest_check
+                    ? `${IDENTITY_BADGES[s.latest_check.status] || esc(s.latest_check.status)}
+                       <div class="muted small">${new Date(s.latest_check.created_at).toLocaleDateString()}</div>`
+                    : '<span class="muted small">Never sent</span>';
+
+                const actions = [
+                    s.status !== 'approved'
+                        ? `<button class="btn ghost sm biz-approve" data-type="${s.subject_type}" data-id="${s.id}">Approve</button>`
+                        : '',
+                    s.identity_status === 'verified'
+                        ? `<button class="btn ghost sm biz-unverify" data-type="${s.subject_type}" data-id="${s.id}" data-name="${esc(s.name || '')}">Remove mark</button>`
+                        : `<button class="btn primary sm biz-verify" data-type="${s.subject_type}" data-id="${s.id}" data-name="${esc(s.name || '')}">Verify by hand</button>`
+                ].filter(Boolean).join(' ');
+
+                return `
+                    <tr>
+                        <td>${name}<div class="muted small">@${esc(s.slug || '—')}</div></td>
+                        <td>${board}</td>
+                        <td>${status}</td>
+                        <td>${mark}</td>
+                        <td>${last}</td>
+                        <td class="muted small">${new Date(s.created_at).toLocaleDateString()}</td>
+                        <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>
+                    </tr>`;
+            }).join('');
+
+            const decideIdentity = async (type, id, decision) => {
+                try {
+                    await api(`/api/admin/identity/subjects/${type}/${id}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ decision })
+                    });
+                    await Promise.all([loadIdentityBusinesses(), loadMarketStats(), loadJobStats()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+
+            const approveBusiness = async (type, id) => {
+                const url = type === 'shop'
+                    ? `/api/admin/market/vendors/${id}/status`
+                    : `/api/admin/jobs/companies/${id}/status`;
+                try {
+                    await api(url, { method: 'POST', body: JSON.stringify({ status: 'approved', note: '' }) });
+                    await Promise.all([loadIdentityBusinesses(), loadMarketStats(), loadJobStats()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            };
+
+            tbody.querySelectorAll('.biz-verify').forEach(b => b.addEventListener('click', async (e) => {
+                const { type, id, name } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Mark ${name || 'this business'} as identity verified by hand? They will be able to post straight away.`, 'Verify by hand'))) return;
+                await decideIdentity(type, id, 'verified');
+            }));
+            tbody.querySelectorAll('.biz-unverify').forEach(b => b.addEventListener('click', async (e) => {
+                const { type, id, name } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Take the identity mark off ${name || 'this business'}? Their posts stay on the board; they need a fresh check before the next one.`, 'Remove mark'))) return;
+                await decideIdentity(type, id, 'none');
+            }));
+            tbody.querySelectorAll('.biz-approve').forEach(b => b.addEventListener('click', (e) => {
+                const { type, id } = e.currentTarget.dataset;
+                approveBusiness(type, id);
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="7" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
     const identitySubtabs = document.getElementById('identity-subtabs');
     identitySubtabs.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
         identitySubtabs.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
         identityStatus = btn.dataset.istatus;
-        loadIdentity();
+        openIdentity();
     });
     document.getElementById('refresh-identity').addEventListener('click', loadIdentity);
+    document.getElementById('refresh-identity-businesses').addEventListener('click', loadIdentityBusinesses);
 }
