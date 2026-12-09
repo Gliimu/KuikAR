@@ -10,9 +10,9 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=81';
-import { BACKEND_URL } from '/js/config/backend.js?v=81';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=81';
+import { supabase } from '/js/config/supabaseClient.js?v=82';
+import { BACKEND_URL } from '/js/config/backend.js?v=82';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=82';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -328,7 +328,8 @@ function preferencesCard() {
         </section>`;
 }
 
-// Both boards are read by a person before they open. The business password is
+// A shop and a company open at once; the owner's identity check comes before
+// the first listing or vacancy, never before the shop. The business password is
 // the shop's and the company's password too, which is the whole point of this
 // page: one handle, one password, every tool it can open.
 function shopDoor(business) {

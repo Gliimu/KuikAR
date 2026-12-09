@@ -3,11 +3,11 @@
 // held here and nowhere else — which is the honest version of an "applied" tracker on a board that
 // cannot see what a company does afterwards. No statuses, no totals, no promise a company is waiting.
 
-import { getPostings } from '../api.js?v=81';
-import { esc, salaryLabel, place, timeAgo } from '../format.js?v=81';
-import { icon } from '/market/js/icons.js?v=81';
-import { savedEntries } from '/market/js/shortlist.js?v=81';
-import { emptyBox, errorBox, keepRow, loadingRows, readError, safetyStrip } from './parts.js?v=81';
+import { getPostings } from '../api.js?v=82';
+import { esc, salaryLabel, place, timeAgo } from '../format.js?v=82';
+import { icon } from '/market/js/icons.js?v=82';
+import { savedEntries } from '/market/js/shortlist.js?v=82';
+import { emptyBox, errorBox, keepRow, loadingRows, readError, safetyStrip } from './parts.js?v=82';
 
 function goneRow(entry) {
     return `

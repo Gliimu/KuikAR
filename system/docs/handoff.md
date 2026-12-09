@@ -67,9 +67,9 @@ When checking a deploy from the outside, three things have fooled people here:
   the footer prints its own links so a console page titled "Terms of Usage" cannot grow a second version.
 - **Live numbers stay where they are set.** The figures a bill is made of are read from `/api/pricing` and
   printed on the Usage page; the Terms document describes the rules and points there for amounts.
-- **A product that is not open gets an address, not a button.** The landing page lists six tools in three
-  tiers and only links the ones a person can actually use today; `pay.`, `ads.`, `ship.` and `jobs.` appear as
-  text. Nothing anywhere should advertise a page that answers nothing.
+- **A product that is not open gets an address, not a button.** The landing page lists the tools and only
+  links the ones a person can actually use today; `pay.`, `ads.`, `ship.`, `team.`, `blog.` and `earn.`
+  appear as text. Nothing anywhere should advertise a page that answers nothing.
 - **No page tells anyone to write to an email that has no mailbox.** Until `support@kuikar.com` is routed, the
   only intake is the form at `kuikar.com/contact`, which lands in the console's queries queue.
 
@@ -83,7 +83,7 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 ## Open items as of 2026-12-09
 
 - **2026-12-09 — a profile picture, instant shops and companies, and one identity check before the
-  first post.** `?v=81`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the
+  first post.** `?v=82`. The hub uploads a picture to `kuikar_accounts.avatar_url` and the
   `avatars/` folder of `item_images`; the hub and the market bar both show it. Shops and companies
   now go on the board the moment they are written, labelled **New shop** / **New company**; the
   one check that remains is the first listing or first vacancy, which asks the owner for the name on
@@ -95,7 +95,9 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   against self-promotion — the database is the gate, the `/dashboard/verify` card is only the
   explanation. Until `027` is pasted the status reads `unknown` and posting keeps working under the
   old policies, so the deploy cannot lock sellers out. The privacy page now has a section for the
-  check and Dojah. **Owner: paste `027_identity_and_avatars.sql`, and put `DOJAH_APP_ID` and
+  check and Dojah, and the Terms, the market and jobs descriptions, the landing's jobs card and the
+  market's legacy pending-shop screen all say the same: a shop or company opens at once, one account
+  spans the products, and the identity check comes before the first post. `?v=82` carries that copy. **Owner: paste `027_identity_and_avatars.sql`, and put `DOJAH_APP_ID` and
   `DOJAH_SECRET_KEY` into the Render environment (never into the repo or chat).** Without Dojah the
   form says the check is not switched on, and the console can still pass a seller by hand.
 

@@ -5,30 +5,30 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=81';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=81';
-import { supabase } from '/js/config/supabaseClient.js?v=81';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=81';
-import { esc, initials } from './format.js?v=81';
-import { icon } from './icons.js?v=81';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=81';
-import { renderHome } from './views/home.js?v=81';
-import { renderResults } from './views/results.js?v=81';
-import { renderListing } from './views/listing.js?v=81';
-import { renderShop } from './views/shop.js?v=81';
-import { renderApply } from './views/apply.js?v=81';
-import { renderSignIn } from './views/sign-in.js?v=81';
-import { renderJoin } from './views/join.js?v=81';
-import { renderAccount } from './views/account.js?v=81';
-import { renderDashboard } from './views/dashboard.js?v=81';
-import { renderEnquiries } from './views/enquiries.js?v=81';
-import { renderShopDetails } from './views/shop-details.js?v=81';
-import { renderListingForm } from './views/listing-form.js?v=81';
-import { renderVerify } from './views/verify.js?v=81';
-import { renderSupport } from './views/support.js?v=81';
-import { renderShortlist } from './views/shortlist.js?v=81';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=81';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=81';
+import { currentVendor } from './session.js?v=82';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=82';
+import { supabase } from '/js/config/supabaseClient.js?v=82';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=82';
+import { esc, initials } from './format.js?v=82';
+import { icon } from './icons.js?v=82';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=82';
+import { renderHome } from './views/home.js?v=82';
+import { renderResults } from './views/results.js?v=82';
+import { renderListing } from './views/listing.js?v=82';
+import { renderShop } from './views/shop.js?v=82';
+import { renderApply } from './views/apply.js?v=82';
+import { renderSignIn } from './views/sign-in.js?v=82';
+import { renderJoin } from './views/join.js?v=82';
+import { renderAccount } from './views/account.js?v=82';
+import { renderDashboard } from './views/dashboard.js?v=82';
+import { renderEnquiries } from './views/enquiries.js?v=82';
+import { renderShopDetails } from './views/shop-details.js?v=82';
+import { renderListingForm } from './views/listing-form.js?v=82';
+import { renderVerify } from './views/verify.js?v=82';
+import { renderSupport } from './views/support.js?v=82';
+import { renderShortlist } from './views/shortlist.js?v=82';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=82';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=82';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -394,7 +394,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=81" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=82" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -479,7 +479,7 @@ function statusGate(vendor, account) {
             <div class="wrap">
                 <div class="card card-narrow">
                     <h2>Your shop is with us, ${esc(vendor.shop_name)}</h2>
-                    <p class="muted">A person is checking the application. Approved shops can post listings.
+                    <p class="muted">A person is looking at this shop. Nothing can be posted until it opens.
                         ${wayBack}</p>
                     ${address}
                     ${note}

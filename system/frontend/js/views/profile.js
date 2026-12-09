@@ -2,13 +2,13 @@
 // The signed-in user's own page: who they are and the training lessons that
 // teach them how to use the platform. Signing a phone in moved to the Port
 // add-on page.
-import { state } from '../state.js?v=81';
-import { getSidebar } from '../layouts/sidebar.js?v=81';
-import { getTopbar } from '../layouts/topbar.js?v=81';
-import { supabase } from '../config/supabaseClient.js?v=81';
-import { getFooter } from '../layouts/footer.js?v=81';
-import { cached } from '../utils/cache.js?v=81';
-import { TRAINING_LESSONS } from '../utils/training.js?v=81';
+import { state } from '../state.js?v=82';
+import { getSidebar } from '../layouts/sidebar.js?v=82';
+import { getTopbar } from '../layouts/topbar.js?v=82';
+import { supabase } from '../config/supabaseClient.js?v=82';
+import { getFooter } from '../layouts/footer.js?v=82';
+import { cached } from '../utils/cache.js?v=82';
+import { TRAINING_LESSONS } from '../utils/training.js?v=82';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
