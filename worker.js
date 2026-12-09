@@ -115,6 +115,10 @@ export default {
             const headers = new Headers(request.headers);
             const clientIp = headers.get('cf-connecting-ip');
             if (clientIp) headers.set('x-forwarded-for', clientIp);
+            /* The shared-session cookie is scoped to .kuikar.com, and the API
+               decides that scope from the host the browser used. Render sees
+               its own onrender.com hostname, so the Worker names the real one. */
+            headers.set('x-kuikar-host', url.hostname);
             try {
                 return await fetch(target, {
                     method: request.method,

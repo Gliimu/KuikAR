@@ -3629,7 +3629,10 @@ function cookieValue(req, name) {
 }
 
 function ssoCookieOptions(req) {
-  const host = String(req.hostname || '').toLowerCase();
+  // The Worker forwards /api/* to Render, which would otherwise read its own
+  // onrender.com hostname. x-kuikar-host is the host the browser actually
+  // used, and it is what decides whether the cookie belongs to .kuikar.com.
+  const host = String(req.headers['x-kuikar-host'] || req.hostname || '').toLowerCase();
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
   const branded = host === 'kuikar.com' || host.endsWith('.kuikar.com');
   return {
