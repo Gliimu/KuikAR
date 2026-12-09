@@ -91,6 +91,13 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   and `kuikar.com/account` both show the shop, and `resolve-shop` answers the account handle for it.
   Cache token is `?v=79`. Needs the Render redeploy that a push gives it; no migration.
 
+- **2026-12-09 — `kuikar.com/account` was stuck on "Opening your account…" until `7c1813b`.** The hub's
+  new preferences import reaches `/js/utils/accountPrefs.js`, and the apex allowlist in `worker.js` did not
+  let `/js/utils/` through: the path was answered with the landing page HTML, which is a module MIME error,
+  so `account.js` died before it painted. Bytes of the hub files were correct — a byte check cannot catch
+  this; the browser console can. `/js/utils/` now passes on the apex. `worker.js` deploys on its own push,
+  so there was no token bump.
+
 - **2026-12-09 — one account across every tool is written, waiting on `026_account_preferences.sql`.**
   `kuikar.com/account`, POS, Market and Jobs all accept the person's `<username>@kuikar.com` login now; if
   the account owns businesses the product asks which one (or enters the only one), otherwise the market
