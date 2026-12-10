@@ -1,5 +1,5 @@
 // modal.js
-import { DEFAULT_LOGO } from './theme.js?v=91';
+import { DEFAULT_LOGO } from './theme.js?v=92';
 
 export function showModal(message, title = "KuikAR") {
     return new Promise((resolve) => {

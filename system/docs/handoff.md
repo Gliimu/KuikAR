@@ -232,11 +232,17 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   or points at the account page when there are none (`#stores` stays open to it). The Jobs bar shows the
   person's initials, their account door and a Sign out row whenever a personal session is present.
   Scope, as decided: personal accounts only — business and staff logins keep their own product. No
-  migration. Cache token is `?v=91` (91 also makes the drop rule local: a personal session is only ended when this origin has seen the shared cookie before (`kuikar:sharedSeen` in localStorage)  a session older than the cookie is adopted with one `remember` instead of being signed out, and the shape of the own address decides "personal", because a long-open session may carry a token the server no longer resolves. 90 fixed the `#sso` arrival: that exchange spends its token
+  migration. Cache token is `?v=92` (92 replaces a localStorage guess with a fact: Supabase ends every session a person has the moment one product signs out, because `signOut()` is global by default, so a page left open on another product keeps a token that answers 403 `session_not_found` to everything it touches. `POST /api/session/remember` now reports `ended: true` when the bearer it was handed is refused, and a product holding a personal session with no shared cookie calls it at boot: `shared: true` means the sign-in is real and simply predates the cookie, so the cookie is adopted; `ended: true` means this browser is remembering a sign-in that already ended somewhere, so its copy is dropped. Anything else - offline, rate-limited, a failed lookup - changes nothing. The drop runs inside `sessionReady()`, which every product awaits before it paints, so what shows is the sign-in card rather than a signed-in shell that fails on its first click. "Personal" is still decided by the shape of the address this browser holds, because a long-open session may carry a token the server no longer resolves and the shared `state` answer says nothing about it. 90 fixed the `#sso` arrival: that exchange spends its token
   before the watcher exists, so `sso.js`, `market/js/main.js` and `jobs/js/main.js` now call
   `rememberSession()` right after `verifyOtp()` — otherwise `settleSession()` sees no cookie, reads the
   bearer as a personal session and signs the newcomer back out). **It needs the Render redeploy a push
   gives it; until then every `/api/session/*` call is a 404 and settle does nothing.** To prove it live:
   `GET /api/session/state` answers JSON (not the app shell), a handoff with no cookie answers `401` and
   clears the cookie, a personal sign-in answers `Set-Cookie: kuikar_sso=…; Domain=.kuikar.com`, a second
-  product reloads signed in, and signing out on one leaves the others signed out on their next load.
+  product reloads signed in, and signing out on one leaves the others signed out on their next load. To see
+  the last one without waiting for a natural sign-out, manufacture a stale token: sign the test account in
+  twice with `POST /auth/v1/token?grant_type=password` (the second call ends the first session), put the
+  older `access_token` in the page's auth storage, and load `https://shop.kuikar.com/?stale=1` — boot reads
+  the refused bearer as `ended`, the sign-in card shows and no cookie comes back. A genuine handoff needs no
+  code reading: `performance.getEntriesByType('resource')` shows one `POST /api/session/handoff` plus one
+  Supabase `/verify` call on the product that had no session of its own.

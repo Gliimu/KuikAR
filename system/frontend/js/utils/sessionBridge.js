@@ -20,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=91';
-import { BACKEND_URL } from '../config/backend.js?v=91';
+import { supabase } from '../config/supabaseClient.js?v=92';
+import { BACKEND_URL } from '../config/backend.js?v=92';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.
@@ -75,21 +75,22 @@ export function sessionReady() {
     return ready;
 }
 
-// Written on this origin the first time a shared sign-in is seen. A personal
-// session that predates the cookie must not be read as "somebody signed out".
-const SEEN_KEY = 'kuikar:sharedSeen';
-
-const seenShared = () => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; } };
-const markShared = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ } };
+// A personal session that the auth server no longer recognises.
+//
+// Supabase ends every session of a person when one product signs out, so a page
+// left open on another product keeps a token that fails on its first call. This
+// is settled before a page is painted, so what appears is the sign-in form
+// rather than a signed-in shell whose every request answers 403.
+async function dropStaleSession(session) {
+    const kept = await call('/api/session/remember', { method: 'POST', session });
+    if (!kept.ok || kept.body.ended !== true) return;
+    await supabase.auth.signOut();
+}
 
 async function settleSession() {
     let { data: { session } } = await supabase.auth.getSession();
     const state = await call('/api/session/state', { session });
-    if (!state.ok) {
-        settled = true;
-        return false;
-    }
-    if (state.body.signedIn) markShared();
+    if (!state.ok) return false;
 
     // A different personal account holds the shared sign-in (two people on
     // one browser across products). The shared one is the person's choice,
@@ -100,8 +101,6 @@ async function settleSession() {
         session = null;
     }
 
-    settled = true;
-
     if (state.body.signedIn && !session) {
         const handed = await call(`/api/session/handoff?audience=${audience()}`, { method: 'POST' });
         if (!handed.ok || !handed.body.token_hash) return false;
@@ -109,16 +108,13 @@ async function settleSession() {
         return !error;
     }
 
+    settled = true;
+
     // Only a personal session follows the shared one — decided by the shape of
     // this browser's own address, because a session that has been open for a
     // while may carry a token the server no longer reads. A business or staff
     // login on this browser is untouched.
-    if (!state.body.signedIn && personal(session)) {
-        if (seenShared()) await supabase.auth.signOut();
-        // Signed in here before the shared cookie existed: join the family
-        // rather than ending a sign-in nobody ended.
-        else await rememberSession();
-    }
+    if (!state.body.signedIn && personal(session)) await dropStaleSession(session);
     return false;
 }
 

@@ -3665,6 +3665,18 @@ async function ssoAccount(req) {
   return data || null;
 }
 
+// Supabase ends every session of a person when any one product signs out, so a
+// page can be holding a token the auth server no longer recognises. That is not
+// "a login with nobody to share" — the product has to be told, or it keeps a
+// sign-in that answers 403 to everything.
+async function bearerRefused(req) {
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) return false;
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  return !!error || !user;
+}
+
 // A product calls this after any sign-in. A personal login owns the cookie; a
 // business login with an owner leaves the person's own cookie where it is; a
 // staff login has nobody to share and clears it.
@@ -3680,6 +3692,7 @@ app.post('/api/session/remember', async (req, res) => {
     }
     const owner = await ownerAccountFromRequest(req);
     if (owner) return res.json({ shared: false, kept: true });
+    if (await bearerRefused(req)) return res.json({ shared: false, ended: true });
     clearSsoCookie(req, res);
     res.json({ shared: false });
   } catch (error) {
