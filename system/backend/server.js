@@ -1004,6 +1004,42 @@ app.post('/api/paystack/webhook', async (req, res) => {
 });
 
 // Delete user with password verification
+// A manager who arrived through kuikar.com/account holds a business session
+// made by a one-time link, so they may never type that login's password again.
+// Accept the password of the login this session belongs to, or of the personal
+// KuIKAR account that owns the business — whichever they actually remember.
+async function managerPasswordMatches(caller, organizationId, password) {
+  const emails = [caller.user.email];
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('business_id')
+    .eq('id', organizationId)
+    .maybeSingle();
+  if (org?.business_id) {
+    const { data: business } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('owner_account_id')
+      .eq('id', org.business_id)
+      .maybeSingle();
+    if (business?.owner_account_id) {
+      const { data: account } = await supabaseAdmin
+        .from('kuikar_accounts')
+        .select('user_id')
+        .eq('id', business.owner_account_id)
+        .maybeSingle();
+      if (account?.user_id) {
+        const { data: owner } = await supabaseAdmin.auth.admin.getUserById(account.user_id);
+        if (owner?.user?.email) emails.push(owner.user.email);
+      }
+    }
+  }
+  for (const email of emails.filter(Boolean)) {
+    const { error } = await supabaseAdmin.auth.signInWithPassword({ email, password });
+    if (!error) return true;
+  }
+  return false;
+}
+
 app.post('/api/delete-user', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
@@ -1027,19 +1063,31 @@ app.post('/api/delete-user', async (req, res) => {
       .from('profiles')
       .select('id, organization_id')
       .eq('id', user_id)
-      .single();
+      .maybeSingle();
 
-    if (!target || target.organization_id !== organizationId) {
+    if (target && target.organization_id !== organizationId) {
       return res.status(404).json({ error: 'User not found in your organization' });
     }
 
-    const { error: pwError } = await supabaseAdmin.auth.signInWithPassword({
-      email: caller.user.email,
-      password: manager_password
-    });
-
-    if (pwError) {
+    const passwordOk = await managerPasswordMatches(caller, organizationId, manager_password);
+    if (!passwordOk) {
       return res.status(401).json({ error: 'Incorrect password' });
+    }
+
+    // A retry after a half-finished delete: the profile is gone but the login
+    // may still exist, or the other way round. Finish the job either way.
+    const { data: authTarget, error: authLookupError } = await supabaseAdmin.auth.admin.getUserById(user_id);
+    const authUser = authTarget?.user || null;
+    if (authLookupError || !authUser) {
+      if (target) {
+        await supabaseAdmin
+          .from('profiles')
+          .delete()
+          .eq('id', user_id)
+          .eq('organization_id', organizationId);
+        return res.status(200).json({ message: 'User deleted successfully' });
+      }
+      return res.status(404).json({ error: 'User not found in your organization' });
     }
 
     // 1. Delete related records first (to avoid foreign key constraint errors)
@@ -1072,9 +1120,11 @@ app.post('/api/delete-user', async (req, res) => {
     if (profileError) console.log('Note: Could not delete profile:', profileError.message);
     
     // 2. Now delete the auth user
-    const { data, error } = await supabaseAdmin.auth.admin.deleteUser(user_id);
-    
-    if (error) throw error;
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(user_id);
+
+    // A retry racing the first request can find the login already gone; the
+    // member's rows are cleaned up, so that is still a success.
+    if (error && !/not found/i.test(error.message || '')) throw error;
 
     res.status(200).json({ message: 'User deleted successfully' });
   } catch (error) {
@@ -1123,10 +1173,13 @@ app.post('/api/resolve-org', async (req, res) => {
     // <business>.<their username>@kuikar.com. Saying so here means the terminal's
     // sign-in keeps working without a second namespace to remember. Organizations
     // that signed up at the terminal itself answer exactly as before.
+    // Staff always sign in at the till namespace, <business>.<username>@pos…,
+    // even when the business itself also has a kuikar.com handle.
     res.json({
       slug: org.slug,
       code: org.code || null,
       namespace: org.business_id ? null : (org.slug === DEFAULT_ORG_SLUG ? null : org.slug),
+      staff_prefix: org.slug === DEFAULT_ORG_SLUG ? null : org.slug,
       domain: org.business_id ? '@kuikar.com' : null,
       prefix: org.business_id ? org.slug : null
     });

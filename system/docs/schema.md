@@ -420,7 +420,10 @@ Backend endpoints, all requiring the personal account's Supabase access token as
 
 `POST /api/resolve-org` answers `domain: '@kuikar.com'` and `prefix: <slug>` for an organization
 with a `business_id`, so the terminal's own sign-in accepts the business name, the owner's
-username and the business password. `POST /api/resolve-shop` and `/resolve-company` answer the
+username and the business password. Members always sign in at the till namespace:
+`staff_prefix` is the business slug (null for the default tenant), and the form tries
+`<staff_prefix>.<username>@pos.kuikar.com` first, falling back once to the business handle.
+`POST /api/resolve-shop` and `/resolve-company` answer the
 same way for a linked shop/company: the namespace becomes the business slug and the domain
 `@kuikar.com`, so market and jobs sign-in pages accept one handle everywhere
 (`<business>.<user>@kuikar.com`). A shop or company with `business_id` null keeps its

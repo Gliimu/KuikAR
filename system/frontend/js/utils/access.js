@@ -5,7 +5,7 @@
 // Public pages (#support, #page/…) and the sign-in flow are deliberately
 // absent: an unlisted page is open to anyone. Terms and privacy are not routes at all —
 // they are documents at kuikar.com, which every product links to.
-import { state } from '../state.js?v=96';
+import { state } from '../state.js?v=97';
 
 const EVERYONE = ['manager', 'admin', 'pos_attendant'];
 const BACK_OFFICE = ['manager', 'admin'];

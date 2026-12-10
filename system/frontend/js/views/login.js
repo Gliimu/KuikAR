@@ -1,13 +1,13 @@
 // login.js
-import { setUser } from '../state.js?v=96';
-import { showModal } from '../utils/modal.js?v=96';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=96';
-import { supabase } from '../config/supabaseClient.js?v=96';
-import { isAdminHost } from '../utils/env.js?v=96';
-import { loadSignInProfile } from '../utils/profile.js?v=96';
-import { signOutEverywhere } from '../utils/sessionBridge.js?v=96';
+import { setUser } from '../state.js?v=97';
+import { showModal } from '../utils/modal.js?v=97';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=97';
+import { supabase } from '../config/supabaseClient.js?v=97';
+import { isAdminHost } from '../utils/env.js?v=97';
+import { loadSignInProfile } from '../utils/profile.js?v=97';
+import { signOutEverywhere } from '../utils/sessionBridge.js?v=97';
 
-import { BACKEND_URL } from '../config/backend.js?v=96';
+import { BACKEND_URL } from '../config/backend.js?v=97';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -84,7 +84,6 @@ export function renderLogin(container) {
                 return;
             }
 
-            let localPart = rawUsername;
             const lookup = await fetch(`${BACKEND_URL}/api/resolve-org`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -92,17 +91,27 @@ export function renderLogin(container) {
             });
             const result = await lookup.json();
             if (!lookup.ok) throw new Error(result.error || 'Business not found');
-            // A business started from kuikar.com/account has one login for every
-            // tool: <business>.<their username>@kuikar.com. Everything else keeps
-            // its own terminal namespace exactly as it always has.
-            if (result.prefix) localPart = `${result.prefix}.${rawUsername}`;
-            else if (result.namespace) localPart = `${result.namespace}.${rawUsername}`;
-            const fakeEmail = `${localPart}${result.domain || '@pos.kuikar.com'}`;
 
-            const { data, error } = await supabase.auth.signInWithPassword({
-                email: fakeEmail,
+            // Staff sign in at the till namespace: <business>.<username>@pos.kuikar.com
+            // (bare <username> for the default business). A business started from
+            // kuikar.com/account also has its own login at <business>.<their
+            // username>@kuikar.com, so that is tried once as a fallback — the
+            // manager may be using the handle they chose at the hub.
+            const staffLocal = result.staff_prefix ? `${result.staff_prefix}.${rawUsername}` : rawUsername;
+            const staffEmail = `${staffLocal}@pos.kuikar.com`;
+
+            let { data, error } = await supabase.auth.signInWithPassword({
+                email: staffEmail,
                 password: password,
             });
+
+            if (error && result.prefix) {
+                const ownerEmail = `${result.prefix}.${rawUsername}${result.domain || '@kuikar.com'}`;
+                ({ data, error } = await supabase.auth.signInWithPassword({
+                    email: ownerEmail,
+                    password: password,
+                }));
+            }
 
             if (error) throw error;
 

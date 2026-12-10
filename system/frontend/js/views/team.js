@@ -1,14 +1,14 @@
 // team.js
-import { state } from '../state.js?v=96';
-import { getSidebar } from '../layouts/sidebar.js?v=96';
-import { getTopbar } from '../layouts/topbar.js?v=96';
-import { supabase } from '../config/supabaseClient.js?v=96';
-import { showModal, showConfirm } from '../utils/modal.js?v=96';
-import { getFooter } from '../layouts/footer.js?v=96';
-import { cached, invalidate } from '../utils/cache.js?v=96';
-import { invalidateCategories } from '../utils/categories.js?v=96';
+import { state } from '../state.js?v=97';
+import { getSidebar } from '../layouts/sidebar.js?v=97';
+import { getTopbar } from '../layouts/topbar.js?v=97';
+import { supabase } from '../config/supabaseClient.js?v=97';
+import { showModal, showConfirm } from '../utils/modal.js?v=97';
+import { getFooter } from '../layouts/footer.js?v=97';
+import { cached, invalidate } from '../utils/cache.js?v=97';
+import { invalidateCategories } from '../utils/categories.js?v=97';
 
-import { BACKEND_URL } from '../config/backend.js?v=96';
+import { BACKEND_URL } from '../config/backend.js?v=97';
 
 const TEAM_TTL = 5 * 60 * 1000;
 const teamKey = () => `kuikar:team:${state.organizationId || 'none'}`;
@@ -473,9 +473,6 @@ export async function renderTeam(container) {
     }
 
     async function showDeletePasswordModal(member, userId) {
-        const { data: { session } } = await supabase.auth.getSession();
-        const managerEmail = session?.user?.email;
-        
         const overlay = document.createElement('div');
         overlay.id = 'delete-password-modal';
         overlay.style.cssText = `
@@ -498,7 +495,7 @@ export async function renderTeam(container) {
                         You are about to delete <strong>${member.full_name || 'this user'}</strong>.<br>
                         This action cannot be undone.
                     </p>
-                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 15px;">Enter your password to confirm:</p>
+                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 15px;">Enter this business's password, or your KuIKAR account password:</p>
                     <input type="password" id="delete-confirm-password" placeholder="Your password" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; background: var(--bg); color: var(--text); margin-bottom: 15px;">
                     <p id="delete-error" style="color: var(--danger); font-size: 13px; margin-bottom: 10px; display: none;"></p>
                     <div style="display: flex; gap: 10px;">
@@ -529,19 +526,9 @@ export async function renderTeam(container) {
             }
 
             try {
-                // Verify password by signing in
-                const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-                    email: managerEmail,
-                    password: password
-                });
-
-                if (signInError) {
-                    errorEl.textContent = 'Incorrect password';
-                    errorEl.style.display = 'block';
-                    return;
-                }
-
-                // Password correct, now delete the user via backend
+                // The backend re-checks the password against this business's
+                // login and against the owning KuIKAR account, so a session
+                // handed over from kuikar.com/account is not locked out.
                 const response = await fetch(`${BACKEND_URL}/api/delete-user`, {
                     method: 'POST',
                     headers: await backendHeaders(),
@@ -553,7 +540,7 @@ export async function renderTeam(container) {
 
                 const result = await response.json();
                 
-                if (!response.ok) throw new Error(result.error);
+                if (!response.ok) throw new Error(result.error || 'Could not delete that member');
 
                 overlay.remove();
                 await showModal('User deleted successfully!');
