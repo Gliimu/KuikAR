@@ -604,7 +604,7 @@ sidebar is refused by the router and refused again by the database.
     backfilled from the business in their own handle. Until it is pasted, a member created by an
     older backend keeps a profile with no business, which row-level security hides from that
     member: the app answers 406 on its own profile read and every `/api` route 401s.
-32. `migrations/032_support_identity.sql` — `platform_queries.username`/`.company`/`.avatar_url`
+32. `migrations/032_support_identity.sql` — **applied 2026-12-10**. `platform_queries.username`/`.company`/`.avatar_url`
     and `platform_messages.sender_avatar_url`. A message from somebody who cannot sign in carries
     the two things a session would have supplied, and a conversation carries the sender's face.
     Until it is pasted the backend drops those keys and retries, so the form still files the
