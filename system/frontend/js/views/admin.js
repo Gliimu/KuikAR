@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=98';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=98';
-import { getTopbar } from '../layouts/topbar.js?v=98';
-import { supabase } from '../config/supabaseClient.js?v=98';
-import { showModal, showConfirm } from '../utils/modal.js?v=98';
-import { getFooter } from '../layouts/footer.js?v=98';
-import { invalidate } from '../utils/cache.js?v=98';
-import { avatarDisc } from '../utils/avatar.js?v=98';
+import { state } from '../state.js?v=99';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=99';
+import { getTopbar } from '../layouts/topbar.js?v=99';
+import { supabase } from '../config/supabaseClient.js?v=99';
+import { showModal, showConfirm } from '../utils/modal.js?v=99';
+import { getFooter } from '../layouts/footer.js?v=99';
+import { invalidate } from '../utils/cache.js?v=99';
+import { avatarDisc } from '../utils/avatar.js?v=99';
 
-import { BACKEND_URL } from '../config/backend.js?v=98';
+import { BACKEND_URL } from '../config/backend.js?v=99';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -87,32 +87,6 @@ const SCOPE_WORDS = {
     pages: 'Pages and footer',
     admins: 'Other platform admins'
 };
-
-function composeMessageModal(org) {
-    return new Promise((resolve) => {
-        const overlay = document.createElement('div');
-        overlay.className = 'modal-overlay';
-        overlay.innerHTML = `
-            <div class="modal-card">
-                <h3 style="margin-bottom: 6px;">Message ${esc(org.name || 'Business ' + (org.code || ''))}</h3>
-                <p class="muted" style="font-size: 13px; margin-bottom: 12px;">Managers see this on their Usage page.</p>
-                <textarea id="admin-message-body" rows="6" maxlength="2000" placeholder="Type your message..."></textarea>
-                <div class="modal-actions">
-                    <button class="btn ghost" id="admin-message-cancel">Cancel</button>
-                    <button class="btn primary" id="admin-message-send">Send</button>
-                </div>
-            </div>`;
-        document.body.appendChild(overlay);
-        const close = (value) => { overlay.remove(); resolve(value); };
-        document.getElementById('admin-message-cancel').addEventListener('click', () => close(null));
-        document.getElementById('admin-message-send').addEventListener('click', () => {
-            const text = document.getElementById('admin-message-body').value.trim();
-            if (!text) return showModal('Type a message first');
-            close(text);
-        });
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
-    });
-}
 
 const TABS = [
     { key: 'companies', label: 'Companies' },
@@ -828,7 +802,6 @@ export async function renderAdmin(container) {
                                 <input type="number" class="trial-days-input" data-id="${o.id}" min="1" max="365" placeholder="days" style="width: 64px;">
                                 <button class="btn ghost sm trial-btn" data-id="${o.id}">Trial</button>
                             </span>
-                            <button class="btn ghost sm message-btn" data-id="${o.id}">Message</button>
                             <button class="btn danger sm delete-btn" data-id="${o.id}" data-name="${esc(o.name || o.slug)}">Delete</button>
                         </div>
                     </td>
@@ -872,23 +845,6 @@ export async function renderAdmin(container) {
                         await showModal(error.message);
                         e.currentTarget.disabled = false;
                     }
-                });
-            });
-
-            tbody.querySelectorAll('.message-btn').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
-                    const id = e.currentTarget.dataset.id;
-                    const org = orgs.find(o => o.id === id);
-                    const body = await composeMessageModal(org);
-                    if (!body) return;
-                    e.currentTarget.disabled = true;
-                    try {
-                        await api(`/api/admin/orgs/${id}/message`, { method: 'POST', body: JSON.stringify({ body }) });
-                        await showModal('Message sent');
-                    } catch (error) {
-                        await showModal(error.message);
-                    }
-                    e.currentTarget.disabled = false;
                 });
             });
 

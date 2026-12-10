@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=98';
-import { getSidebar } from '../layouts/sidebar.js?v=98';
-import { getTopbar } from '../layouts/topbar.js?v=98';
-import { supabase } from '../config/supabaseClient.js?v=98';
-import { showModal } from '../utils/modal.js?v=98';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=98';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=98';
-import { getFooter } from '../layouts/footer.js?v=98';
-import { cached, invalidate } from '../utils/cache.js?v=98';
+import { state, setOrganization } from '../state.js?v=99';
+import { getSidebar } from '../layouts/sidebar.js?v=99';
+import { getTopbar } from '../layouts/topbar.js?v=99';
+import { supabase } from '../config/supabaseClient.js?v=99';
+import { showModal } from '../utils/modal.js?v=99';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=99';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=99';
+import { getFooter } from '../layouts/footer.js?v=99';
+import { cached, invalidate } from '../utils/cache.js?v=99';
 
-import { BACKEND_URL } from '../config/backend.js?v=98';
+import { BACKEND_URL } from '../config/backend.js?v=99';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -131,46 +131,17 @@ async function loadUsage() {
     }
 }
 
-async function loadPlatformMessages(organizationId) {
-    if (!organizationId) return [];
-    try {
-        const { data } = await supabase
-            .from('platform_messages')
-            .select('id, body, created_at, read_at')
-            .eq('sender_role', 'platform')
-            .order('created_at', { ascending: false })
-            .limit(10);
-        return data || [];
-    } catch (error) {
-        console.error('Error loading platform messages:', error);
-        return [];
-    }
-}
-
-async function markMessagesRead(organizationId) {
-    try {
-        await supabase
-            .from('platform_messages')
-            .update({ read_at: new Date().toISOString() })
-            .eq('organization_id', organizationId)
-            .is('read_at', null);
-    } catch (error) {
-        console.error('Error marking messages read:', error);
-    }
-}
-
 export async function renderPayments(container) {
     const user = state.user || { name: 'Guest', role: 'manager' };
     const { data: { session } } = await supabase.auth.getSession();
     const userId = session?.user?.id;
 
-    const [usage, messages, historyRows, pricing] = await Promise.all([
+    const [usage, historyRows, pricing] = await Promise.all([
         cached('kuikar:usage', 5 * 60 * 1000, async () => {
             const data = await loadUsage();
             if (!data) throw new Error('usage unavailable');
             return data;
         }).catch(() => null),
-        loadPlatformMessages(state.organizationId),
         loadPaymentHistoryRows(),
         loadPricing()
     ]);
@@ -195,17 +166,6 @@ export async function renderPayments(container) {
             </aside>
             ${getTopbar('Usage')}
             <main class="main-content">
-
-                ${messages.length ? `
-                <div class="card" style="margin-bottom: 20px; border-left: 4px solid var(--button-bg);">
-                    <h3 style="margin-bottom: 12px;">Messages from KuikAR</h3>
-                    ${messages.map(m => `
-                        <div style="padding: 10px 0; border-bottom: 1px solid var(--border);">
-                            <p style="white-space: pre-wrap;">${esc(m.body)}</p>
-                            <p class="muted small" style="margin-top: 4px;">${new Date(m.created_at).toLocaleString()}</p>
-                        </div>
-                    `).join('')}
-                </div>` : ''}
 
                 <div class="card" style="margin-bottom: 20px;">
                     <div class="card-head">
@@ -278,11 +238,6 @@ export async function renderPayments(container) {
             </main>
         </div>
     `;
-
-    if (messages.some(m => !m.read_at)) {
-        markMessagesRead(state.organizationId);
-    }
-
 
     const payBtn = document.getElementById('pay-bill');
     payBtn?.addEventListener('click', async () => {

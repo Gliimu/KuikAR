@@ -6,10 +6,10 @@
 // there are no orders, no refunds and no KuikAR-held payments to explain, because there are
 // none.
 
-import { esc } from '../format.js?v=98';
-import { icon } from '../icons.js?v=98';
-import { reportButton } from './parts.js?v=98';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=98';
+import { esc } from '../format.js?v=99';
+import { icon } from '../icons.js?v=99';
+import { reportButton } from './parts.js?v=99';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=99';
 
 const FAQS = [
     [

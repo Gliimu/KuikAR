@@ -2242,25 +2242,6 @@ app.post('/api/admin/orgs/:id/trial', async (req, res) => {
   res.json({ message: `Trial set to end ${trialEnd.toLocaleDateString()}`, trial_end_date: trialEnd.toISOString() });
 });
 
-// Message the company's managers (shown in the app on next load)
-app.post('/api/admin/orgs/:id/message', async (req, res) => {
-  const caller = await getCaller(req);
-  if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!(await isPlatformAdmin(caller.user.id))) {
-    return res.status(403).json({ error: 'Platform admins only' });
-  }
-
-  const body = String(req.body.body || '').trim();
-  if (!body) return res.status(400).json({ error: 'Message is required' });
-  if (body.length > 2000) return res.status(400).json({ error: 'Message is too long' });
-
-  const { error } = await supabaseAdmin
-    .from('platform_messages')
-    .insert({ organization_id: req.params.id, body });
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ message: 'Message sent' });
-});
-
 // Permanently delete a company and its logins (the KuikAR tenant is protected)
 app.post('/api/admin/orgs/:id/delete', async (req, res) => {
   const caller = await getCaller(req);

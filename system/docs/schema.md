@@ -19,7 +19,7 @@ moved the accounts that were built under `@ramsypos.app`.
 | `platform_admins` | user_id | Platform-level operators; `permissions text[]` (migration `028`, default `{all}`) limits which console sections each may open, `added_by` names who granted it. Enforced per request in `backend/server.js`. |
 | `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
-| `platform_messages` | id, organization_id, body, created_at, read_at | Operator → manager notices, shown on the Usage page. |
+| `platform_messages` | id, organization_id, body, created_at, read_at, sender_role, sender_name, sender_avatar_url | The support conversation between a business and KuikAR, read and written through `/api/support/*`. |
 | `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
 | `marketplace_categories` | id, slug, name, sort_order, active | What the board is chopped into. Seeded with 14 categories; read-only to anybody, edited from the console. |
@@ -171,7 +171,7 @@ whose category was since removed still shows in its edit form.
 
 Visible to rows in `platform_admins`, narrowed by each row's `permissions` (an `all` row
 sees everything; otherwise only the tabs it names). Can: pause/activate a company, set a
-company's trial length, message its managers (shown on their Usage page, marked read), delete a
+company's trial length, delete a
 company with all members/items/sales/messages (the `kuikar` tenant is protected), edit
 pricing settings, and edit the terms, privacy, support, blog, and training pages. The
 **Team** tab holds a **Platform admins** card where a full admin grants, narrows or removes
@@ -609,6 +609,10 @@ sidebar is refused by the router and refused again by the database.
     the two things a session would have supplied, and a conversation carries the sender's face.
     Until it is pasted the backend drops those keys and retries, so the form still files the
     message; the console simply shows no username, company or picture for the new rows.
+33. `migrations/033_drop_usage_notices.sql` — deletes the notices the console used to write onto a
+    business's Usage page. That button is gone from the code, so nothing new can be filed this way;
+    the file only clears what is already stored. A row written by a reply from the support
+    **Messages** tab always carries a `sender_name`, so the delete cannot empty a conversation.
 
 ## Known gaps
 
