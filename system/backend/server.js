@@ -207,7 +207,14 @@ async function upsertProfile(row) {
     const { error } = await supabaseAdmin.from('profiles').upsert(attempt, { onConflict: 'id' });
     if (!error) return null;
     lastError = error;
-    if (!/does not exist|Could not find the column/i.test(error.message || '')) return error;
+    // PostgREST reports unknown columns as "Could not find the 'x' column of
+    // 'profiles' in the schema cache", which the old narrower pattern missed —
+    // so an un-migrated database turned member creation into a 500 after the
+    // login already existed, leaving a trigger-made profile with no business.
+    const missingColumn = error.code === 'PGRST204'
+      || error.code === '42703'
+      || /does not exist|Could not find|schema cache/i.test(error.message || '');
+    if (!missingColumn) return error;
   }
   return lastError;
 }

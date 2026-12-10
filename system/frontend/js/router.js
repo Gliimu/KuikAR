@@ -1,34 +1,34 @@
 // router.js
-import { renderLogin } from './views/login.js?v=95';
-import { renderDashboard } from './views/dashboard.js?v=95';
-import { renderPos } from './views/pos.js?v=95';
-import { renderInventory } from './views/inventory.js?v=95';
-import { renderTeam } from './views/team.js?v=95';
-import { renderSettings } from './views/settings.js?v=95';
-import { renderPayments } from './views/payments.js?v=95';
-import { renderInfoPage } from './views/pages.js?v=95';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=95';
-import { renderSignup } from './views/signup.js?v=95';
-import { renderAdmin } from './views/admin.js?v=95';
-import { renderProfile } from './views/profile.js?v=95';
-import { renderPort } from './views/port.js?v=95';
-import { renderDeviceLogin } from './views/device.js?v=95';
-import { renderSetPassword } from './views/set-password.js?v=95';
-import { renderThanks } from './views/thanks.js?v=95';
-import { renderStores } from './views/stores.js?v=95';
-import { renderChoose } from './views/choose.js?v=95';
-import { BACK_KEY } from './views/thanks.js?v=95';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=95';
-import { getProductLinks } from './api.js?v=95';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=95';
-import { loadSignInProfile } from './utils/profile.js?v=95';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=95';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=95';
-import { supabase } from './config/supabaseClient.js?v=95';
-import { showModal } from './utils/modal.js?v=95';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=95';
-import { sessionReady } from './utils/sessionBridge.js?v=95';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=95';
+import { renderLogin } from './views/login.js?v=96';
+import { renderDashboard } from './views/dashboard.js?v=96';
+import { renderPos } from './views/pos.js?v=96';
+import { renderInventory } from './views/inventory.js?v=96';
+import { renderTeam } from './views/team.js?v=96';
+import { renderSettings } from './views/settings.js?v=96';
+import { renderPayments } from './views/payments.js?v=96';
+import { renderInfoPage } from './views/pages.js?v=96';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=96';
+import { renderSignup } from './views/signup.js?v=96';
+import { renderAdmin } from './views/admin.js?v=96';
+import { renderProfile } from './views/profile.js?v=96';
+import { renderPort } from './views/port.js?v=96';
+import { renderDeviceLogin } from './views/device.js?v=96';
+import { renderSetPassword } from './views/set-password.js?v=96';
+import { renderThanks } from './views/thanks.js?v=96';
+import { renderStores } from './views/stores.js?v=96';
+import { renderChoose } from './views/choose.js?v=96';
+import { BACK_KEY } from './views/thanks.js?v=96';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=96';
+import { getProductLinks } from './api.js?v=96';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=96';
+import { loadSignInProfile } from './utils/profile.js?v=96';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=96';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=96';
+import { supabase } from './config/supabaseClient.js?v=96';
+import { showModal } from './utils/modal.js?v=96';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=96';
+import { sessionReady } from './utils/sessionBridge.js?v=96';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=96';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -266,6 +266,10 @@ async function router() {
         if (await enforceDeviceSession()) return;
 
         const userId = session.user.id;
+        // A personal KuIKAR account (bare name@kuikar.com) has no till profile:
+        // its row is hidden by row-level security and asking for it only paints
+        // the console red. The business picker handles it instead.
+        const personalSession = /^[^@.]+@kuikar\.com$/i.test(session.user.email || '');
 
         // Bootstrap everything in parallel; results are cached per session so
         // navigation only pays for the first load.
@@ -273,6 +277,7 @@ async function router() {
 
         jobs.push((async () => {
             if (state.user) return;
+            if (personalSession && !isAdminHost()) return;
             const profile = await loadSignInProfile(userId).catch(() => null);
             if (profile) {
                 setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password, profile.avatar_url);
@@ -288,7 +293,9 @@ async function router() {
         // Subscription only gates POS/Forum and the expiry notice, so the view
         // must not wait on it (it can hit a cold backend for seconds). The
         // platform console never gates on a bill.
-        const subscriptionJob = isAdminHost() ? Promise.resolve() : getSubscriptionStatus(userId).then(setSubscription);
+        const subscriptionJob = (isAdminHost() || personalSession)
+            ? Promise.resolve()
+            : getSubscriptionStatus(userId).then(setSubscription);
 
         // Platform admins can reach every feature and page, and are exempt
         // from subscription gates.
@@ -337,7 +344,6 @@ async function router() {
         // A personal KuIKAR account that arrived from another product has no
         // till profile, and that is not a broken login. It is shown the
         // businesses it can open; the console still turns it away below.
-        const personalSession = /^[^@.]+@kuikar\.com$/i.test(session.user.email || '');
         if (personalSession && !state.user && !isAdminHost() && path !== '#choose' && path !== '#stores') {
             navigate('#choose');
             return;
