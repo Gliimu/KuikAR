@@ -212,6 +212,20 @@ async function upsertProfile(row) {
   return lastError;
 }
 
+// Supabase has no getUserByEmail, and a failed createUser only says "already
+// registered" — so a retry has to find the login it collided with.
+async function findAuthUserByEmail(email) {
+  const wanted = email.toLowerCase();
+  for (let page = 1; page <= 25; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) return null;
+    const hit = (data?.users || []).find(user => (user.email || '').toLowerCase() === wanted);
+    if (hit) return hit;
+    if ((data?.users || []).length < 200) return null;
+  }
+  return null;
+}
+
 // Feature catalog. Workspace features (group 'basic') are included in every
 // business; only add-ons are selectable. Pricing = enabled features x members
 // x unit price, with a platform-configurable monthly minimum.
@@ -469,28 +483,67 @@ app.post('/api/create-user', async (req, res) => {
     }
 
     const fakeEmail = `${orgLoginLocalPart(org.slug, localName)}${STAFF_EMAIL_DOMAIN}`;
+    const metadata = {
+      full_name: full_name,
+      role: role,
+      category: category || 'all',
+      job_title: jobTitle,
+      department: dept,
+      organization_id: organizationId
+    };
 
     const starterPassword = generateStarterPassword();
+    let user = null;
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: fakeEmail,
       password: starterPassword,
       email_confirm: true,
-      user_metadata: {
-        full_name: full_name,
-        role: role,
-        category: category || 'all',
-        job_title: jobTitle,
-        department: dept,
-        organization_id: organizationId
-      }
+      user_metadata: metadata
     });
 
-    if (error) throw error;
+    if (error) {
+      const duplicate = /already (been )?registered|email[_ ]?exists|User already exists/i.test(error.message || '');
+      const existing = duplicate ? await findAuthUserByEmail(fakeEmail) : null;
+      if (!existing) throw error;
+
+      // The login exists. Whose is it? A profile already in this business means
+      // the username belongs to the manager's own sign-in, or to a member who
+      // is already on the team — either way, adding it again must not reset
+      // somebody else's password.
+      const { data: occupant } = await supabaseAdmin
+        .from('profiles')
+        .select('id, organization_id')
+        .eq('id', existing.id)
+        .maybeSingle();
+      if (occupant && occupant.organization_id === organizationId) {
+        return res.status(409).json({
+          error: `"${localName}" is already in use in this business — it may be your own sign-in. Choose a different username, or use the key icon on the team list to give a staff member a new password.`
+        });
+      }
+      if (occupant && occupant.organization_id && occupant.organization_id !== organizationId) {
+        return res.status(409).json({ error: `"${localName}" is already in use by another business. Choose a different username.` });
+      }
+
+      // No profile, or one without a business: an earlier add stopped after
+      // the login was made (a downstream step failed and the request 500'd).
+      // Finish that attempt with a fresh starter password instead of trapping
+      // the manager in a duplicate forever.
+      const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(existing.id, {
+        password: starterPassword,
+        email_confirm: true,
+        user_metadata: metadata
+      });
+      if (updateError) throw updateError;
+      console.log('Recovered a previously half-created login for', localName);
+      user = existing;
+    } else {
+      user = data.user;
+    }
 
     // The auth trigger may create the profile row without an org; make sure
     // the new user belongs to the manager's organization.
     const profileError = await upsertProfile({
-      id: data.user.id,
+      id: user.id,
       full_name: full_name,
       role: role,
       category: category || 'all',
@@ -502,22 +555,32 @@ app.post('/api/create-user', async (req, res) => {
 
     if (profileError) throw profileError;
 
-    // Create trial subscription for new users
-    const settings = await getPlatformSettings();
-    const trialStart = new Date();
-    const trialEnd = new Date();
-    trialEnd.setDate(trialEnd.getDate() + (settings.trial_days || 3));
+    // One trial subscription per member; a recovered login may already have one.
+    const { data: existingSub } = await supabaseAdmin
+      .from('subscriptions')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle();
 
-    const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
-      user_id: data.user.id,
-      organization_id: organizationId,
-      plan: 'trial',
-      status: 'trial',
-      trial_start_date: trialStart.toISOString(),
-      trial_end_date: trialEnd.toISOString()
-    });
+    if (!existingSub) {
+      const settings = await getPlatformSettings();
+      const trialStart = new Date();
+      const trialEnd = new Date();
+      trialEnd.setDate(trialEnd.getDate() + (settings.trial_days || 3));
 
-    if (subError) throw subError;
+      const { error: subError } = await supabaseAdmin.from('subscriptions').insert({
+        user_id: user.id,
+        organization_id: organizationId,
+        plan: 'trial',
+        status: 'trial',
+        trial_start_date: trialStart.toISOString(),
+        trial_end_date: trialEnd.toISOString()
+      });
+
+      // The member exists and can sign in; a missing trial row must not turn
+      // the response into a 500 that makes the manager retry and collide.
+      if (subError) console.error('Trial subscription not created:', subError.message);
+    }
 
     const businessNote = org.slug === DEFAULT_ORG_SLUG
       ? ''
