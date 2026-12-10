@@ -2,11 +2,11 @@
 // What the shop does with an order: confirm it, say it is ready, hand it over,
 // or cancel it (which returns counted stock to the inventory).
 
-import { vendorOrders, vendorOrderAction } from '../orders.js?v=92';
-import { esc, timeAgo, naira } from '../format.js?v=92';
-import { tabs } from './tabs.js?v=92';
-import { errorBox } from './parts.js?v=92';
-import { icon } from '../icons.js?v=92';
+import { vendorOrders, vendorOrderAction } from '../orders.js?v=93';
+import { esc, timeAgo, naira } from '../format.js?v=93';
+import { tabs } from './tabs.js?v=93';
+import { errorBox } from './parts.js?v=93';
+import { icon } from '../icons.js?v=93';
 
 const STATUS = {
     placed: 'New — not confirmed yet',

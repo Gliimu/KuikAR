@@ -8,8 +8,8 @@
 // backend resolves that login to the person who owns it. A staff login maps to
 // nobody and simply keeps the device copy.
 
-import { supabase } from '../config/supabaseClient.js?v=92';
-import { BACKEND_URL } from '../config/backend.js?v=92';
+import { supabase } from '../config/supabaseClient.js?v=93';
+import { BACKEND_URL } from '../config/backend.js?v=93';
 
 let timer = null;
 let pending = null;

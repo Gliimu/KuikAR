@@ -1,8 +1,8 @@
 // api.js
-import { supabase } from './config/supabaseClient.js?v=92';
-import { BACKEND_URL } from './config/backend.js?v=92';
-import { state } from './state.js?v=92';
-import { cached, invalidate } from './utils/cache.js?v=92';
+import { supabase } from './config/supabaseClient.js?v=93';
+import { BACKEND_URL } from './config/backend.js?v=93';
+import { state } from './state.js?v=93';
+import { cached, invalidate } from './utils/cache.js?v=93';
 
 const itemsKey = () => `kuikar:items:${state.organizationId || 'none'}`;
 const ITEMS_TTL = 45 * 1000;

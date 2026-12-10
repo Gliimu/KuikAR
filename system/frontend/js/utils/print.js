@@ -1,6 +1,6 @@
 // print.js
-import { state } from '../state.js?v=92';
-import { brandingOf } from '../utils/theme.js?v=92';
+import { state } from '../state.js?v=93';
+import { brandingOf } from '../utils/theme.js?v=93';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

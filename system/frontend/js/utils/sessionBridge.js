@@ -20,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=92';
-import { BACKEND_URL } from '../config/backend.js?v=92';
+import { supabase } from '../config/supabaseClient.js?v=93';
+import { BACKEND_URL } from '../config/backend.js?v=93';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.
@@ -48,6 +48,10 @@ async function call(path, { method = 'GET', session, timeout = SLOW } = {}) {
         const response = await fetch(`${BACKEND_URL}${path}`, {
             method,
             credentials: 'include',
+            // A cached answer here is worse than no answer: the express ETag makes
+            // a plain GET revalidate to 304, and the browser would then hand back
+            // the signed-in state somebody had already signed out of.
+            cache: 'no-store',
             signal: controller.signal,
             headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}
         });

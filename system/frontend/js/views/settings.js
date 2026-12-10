@@ -1,13 +1,13 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=92';
-import { getSidebar } from '../layouts/sidebar.js?v=92';
-import { getTopbar } from '../layouts/topbar.js?v=92';
-import { supabase } from '../config/supabaseClient.js?v=92';
-import { showModal } from '../utils/modal.js?v=92';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=92';
-import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=92';
-import { pushAccountPrefs } from '../utils/accountPrefs.js?v=92';
-import { getFooter } from '../layouts/footer.js?v=92';
+import { state, setOrganization } from '../state.js?v=93';
+import { getSidebar } from '../layouts/sidebar.js?v=93';
+import { getTopbar } from '../layouts/topbar.js?v=93';
+import { supabase } from '../config/supabaseClient.js?v=93';
+import { showModal } from '../utils/modal.js?v=93';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=93';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=93';
+import { pushAccountPrefs } from '../utils/accountPrefs.js?v=93';
+import { getFooter } from '../layouts/footer.js?v=93';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
