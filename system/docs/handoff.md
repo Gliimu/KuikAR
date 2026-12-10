@@ -246,3 +246,6 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   the refused bearer as `ended`, the sign-in card shows and no cookie comes back. A genuine handoff needs no
   code reading: `performance.getEntriesByType('resource')` shows one `POST /api/session/handoff` plus one
   Supabase `/verify` call on the product that had no session of its own.
+  One known limit, accepted for now: the cookie is a signed value, not a row, so a sign-out removes it from
+  the browser but cannot revoke a copy of it elsewhere - it dies with its 30-day expiry. Closing that needs a
+  revocation column on `kuikar_accounts` and a migration, so it stays documented rather than half-built.
