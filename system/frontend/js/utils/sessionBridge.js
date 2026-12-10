@@ -20,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=90';
-import { BACKEND_URL } from '../config/backend.js?v=90';
+import { supabase } from '../config/supabaseClient.js?v=91';
+import { BACKEND_URL } from '../config/backend.js?v=91';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.
@@ -75,6 +75,13 @@ export function sessionReady() {
     return ready;
 }
 
+// Written on this origin the first time a shared sign-in is seen. A personal
+// session that predates the cookie must not be read as "somebody signed out".
+const SEEN_KEY = 'kuikar:sharedSeen';
+
+const seenShared = () => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; } };
+const markShared = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ } };
+
 async function settleSession() {
     let { data: { session } } = await supabase.auth.getSession();
     const state = await call('/api/session/state', { session });
@@ -82,6 +89,7 @@ async function settleSession() {
         settled = true;
         return false;
     }
+    if (state.body.signedIn) markShared();
 
     // A different personal account holds the shared sign-in (two people on
     // one browser across products). The shared one is the person's choice,
@@ -101,10 +109,15 @@ async function settleSession() {
         return !error;
     }
 
-    // Ended on another product. Only a personal session follows the shared
-    // one; a business or staff session on this browser is untouched.
-    if (!state.body.signedIn && session && state.body.personal === true) {
-        await supabase.auth.signOut();
+    // Only a personal session follows the shared one — decided by the shape of
+    // this browser's own address, because a session that has been open for a
+    // while may carry a token the server no longer reads. A business or staff
+    // login on this browser is untouched.
+    if (!state.body.signedIn && personal(session)) {
+        if (seenShared()) await supabase.auth.signOut();
+        // Signed in here before the shared cookie existed: join the family
+        // rather than ending a sign-in nobody ended.
+        else await rememberSession();
     }
     return false;
 }

@@ -232,7 +232,7 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   or points at the account page when there are none (`#stores` stays open to it). The Jobs bar shows the
   person's initials, their account door and a Sign out row whenever a personal session is present.
   Scope, as decided: personal accounts only — business and staff logins keep their own product. No
-  migration. Cache token is `?v=90` (90 also fixes the `#sso` arrival: that exchange spends its token
+  migration. Cache token is `?v=91` (91 also makes the drop rule local: a personal session is only ended when this origin has seen the shared cookie before (`kuikar:sharedSeen` in localStorage)  a session older than the cookie is adopted with one `remember` instead of being signed out, and the shape of the own address decides "personal", because a long-open session may carry a token the server no longer resolves. 90 fixed the `#sso` arrival: that exchange spends its token
   before the watcher exists, so `sso.js`, `market/js/main.js` and `jobs/js/main.js` now call
   `rememberSession()` right after `verifyOtp()` — otherwise `settleSession()` sees no cookie, reads the
   bearer as a personal session and signs the newcomer back out). **It needs the Render redeploy a push

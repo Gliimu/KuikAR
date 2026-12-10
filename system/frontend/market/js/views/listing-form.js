@@ -2,11 +2,11 @@
 // Posting something, or changing it afterwards. Pictures are uploaded into the
 // shop's own folder and kept as a list of URLs on the row.
 
-import { getOwnListing, saveListing } from '../api.js?v=90';
-import { uploadShopImage } from '../upload.js?v=90';
-import { go } from '../nav.js?v=90';
-import { esc, NIGERIAN_STATES } from '../format.js?v=90';
-import { icon } from '../icons.js?v=90';
+import { getOwnListing, saveListing } from '../api.js?v=91';
+import { uploadShopImage } from '../upload.js?v=91';
+import { go } from '../nav.js?v=91';
+import { esc, NIGERIAN_STATES } from '../format.js?v=91';
+import { icon } from '../icons.js?v=91';
 
 const MAX_PHOTOS = 6;
 
