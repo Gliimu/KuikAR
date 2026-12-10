@@ -3,10 +3,10 @@
 // forgotten password is a nuisance or the end of the list. Nothing here is a profile other people
 // read — the board shows a shop, never a buyer.
 
-import { updateAccount } from '../account.js?v=93';
-import { esc } from '../format.js?v=93';
-import { icon } from '../icons.js?v=93';
-import { isAccountList, shortlistCount } from '../shortlist.js?v=93';
+import { updateAccount } from '../account.js?v=94';
+import { esc } from '../format.js?v=94';
+import { icon } from '../icons.js?v=94';
+import { isAccountList, shortlistCount } from '../shortlist.js?v=94';
 
 function day(value) {
     const date = new Date(value);
@@ -39,16 +39,13 @@ export async function renderAccount(page, { account }) {
                     </div>
                 </div>
 
-                <form class="card form-grid" id="recovery-form">
+                <form class="card form-grid" id="details-form">
                     <h3>${icon('life-buoy', { class: 'mk-ico-sm' })}A way back in</h3>
                     <p class="small muted">${account.recovery_contact
-                        ? 'This is where a reset would be sent if there were one. Nothing is posted to it today, so keep it correct yourself.'
-                        : 'Without a contact detail here, a forgotten password ends the account: no reset, no proof it was yours, and the saved list goes with it.'}</p>
-                    <label class="field">Recovery email or phone
-                        <input class="input" name="recovery_contact" maxlength="160"
-                            placeholder="you@example.com or 08031234567"
-                            value="${esc(account.recovery_contact || '')}">
-                    </label>
+                        ? `A recovery contact is saved: ${esc(account.recovery_contact)}.`
+                        : 'Nothing is saved that could prove this account yours if the password went.'}
+                        Whether the contact is verified, and the two private questions, are managed on the
+                        <a href="https://kuikar.com/account#recover">KuIKAR account page</a> — the same sign-in as this board.</p>
                     <label class="field">Name to show
                         <input class="input" name="display_name" maxlength="60"
                             placeholder="Whatever you prefer above your own name"
@@ -58,7 +55,7 @@ export async function renderAccount(page, { account }) {
                         <button class="btn" type="submit">Save</button>
                         <a class="btn btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>
                     </div>
-                    <p class="small muted" id="recovery-state"></p>
+                    <p class="small muted" id="details-state"></p>
                 </form>
             </div>
 
@@ -69,18 +66,15 @@ export async function renderAccount(page, { account }) {
             </p>
         </div>`;
 
-    const form = document.getElementById('recovery-form');
-    const state = document.getElementById('recovery-state');
+    const form = document.getElementById('details-form');
+    const state = document.getElementById('details-state');
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const fields = new FormData(form);
         state.textContent = 'Saving...';
         try {
-            await updateAccount({
-                display_name: fields.get('display_name'),
-                recovery_contact: fields.get('recovery_contact')
-            });
+            await updateAccount({ display_name: fields.get('display_name') });
             state.textContent = 'Saved.';
         } catch (error) {
             state.textContent = error.message || 'That could not be saved.';

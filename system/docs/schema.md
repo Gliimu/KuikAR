@@ -332,10 +332,44 @@ an account goes through `POST /api/account/join`, which is the only place that c
 address (5/hour), refuse a filled-in honeypot, check the username is free, and delete the auth user
 again if the row insert fails.
 
-The address `<username>@kuikar.com` is a handle, not a mailbox — it never receives anything. That is
-why a forgotten password with no `recovery_contact` typed in has no way back, and why the form says so
-before the person presses the button. A reset is not built: it needs a sender (Cloudflare Email
-Routing, or Resend/Brevo on their free tiers) and that is a separate pass.
+The address `<username>@kuikar.com` is a handle, not a mailbox — it never receives anything. The way
+back into a forgotten password is therefore never mail sent to the handle: it is the recovery proofs
+the person sets on `kuikar.com/account` (below), checked by the backend and ended with a one-time
+in-memory ticket.
+
+### The way back in (`kuikar_account_recovery`, migration 030)
+
+`migrations/030_account_recovery.sql` adds one service-role-only table, `kuikar_account_recovery`,
+keyed by `account_id → kuikar_accounts(id) on delete cascade`. RLS is on with **no policies** and
+`revoke all` from `anon` and `authenticated` — the browser reaches it only through the backend,
+exactly like `identity_checks` in 027. It holds:
+
+- `contact_hash` / `contact_verified_at` — HMAC-SHA256 (keyed with the session secret) of
+  `recovery_contact` as it stood when a code was passed, and the time. The verified mark is a digest
+  of the address, not a flag, so editing the contact silently counts as unverified until a new code
+  passes — even if the edit came from the market's direct PostgREST write.
+- `code_hash` (`"<salt>:<sha256>"`), `code_expires_at`, `code_sent_at` — one live 6-digit code per
+  account, 15 minutes and 60 seconds between sends.
+- `questions` jsonb (max 3 entries; the UI stores exactly 2) of `{id, salt, hash}` against a fixed
+  8-question bank in `server.js`, plus `questions_set_at`.
+- `attempts` and `locked_until` — one counter for both paths; six wrong answers or codes pause that
+  account's recovery for 30 minutes. Changing the questions resets both.
+
+Endpoints, all first-party only and rate limited per address:
+
+- Signed in (personal token): `GET /api/account/security`; `POST /api/account/recovery/questions`
+  (two distinct bank ids, ≥2-character answers, current password required);
+  `POST /api/account/recovery/contact/send` and `/confirm` (email only, password required to send).
+- Signed out: `POST /api/recover/start` (answers *questions* or *code*, never says more than the
+  account already allows), `/answer`, `/code`, and `/reset` (a single-use ticket, 10 minutes, new
+  password ≥8 characters via `auth.admin.updateUserById`). A missing account and an account with no
+  proofs get the same 404 text.
+
+Mail leaves through `system/backend/mail.js`, a plain `fetch` to Resend (`RESEND_API_KEY`) or Brevo
+(`BREVO_API_KEY`) with `MAIL_FROM`; without a key it is inert and the send route answers 503 with a
+truthful message. The questions path needs no sender at all. A completed reset cannot end Supabase
+sessions already open on other devices — the page says so, and closing them is the job of the shared
+cookie's revocation pass (migration 031).
 
 `/sign-in` asks a visitor which of the two they are — *I am buying* (this namespace) or *I am selling*
 (`<slug>.<user>@shop.kuikar.com`). Both go through the same Supabase session, so a browser is one
@@ -555,6 +589,13 @@ sidebar is refused by the router and refused again by the database.
     schema error, `/stores` renders an empty directory, and checkout fails when it posts.
     Nothing already working depends on it. The POS writes the order's sale into `sales` at
     completion, so the analytics page shows market revenue once this is applied.
+30. `migrations/030_account_recovery.sql` — `kuikar_account_recovery` (RLS on, no policies,
+    `revoke all`), the verified-contact digest, the one-live-code fields, the hashed question
+    answers and the shared attempt counter. Until it is pasted, `GET /api/account/security`
+    reports the table missing, the questions/send/confirm routes answer 503, and `/api/recover/*`
+    answers 503 — the hub's card says recovery storage is not switched on. Nothing else depends
+    on it. A verified mark is a digest of the contact text, so changing the contact from any
+    surface (including the market's direct update) invalidates it without a trigger.
 
 ## Known gaps
 

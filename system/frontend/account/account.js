@@ -10,10 +10,10 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=93';
-import { BACKEND_URL } from '/js/config/backend.js?v=93';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=93';
-import { sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=93';
+import { supabase } from '/js/config/supabaseClient.js?v=94';
+import { BACKEND_URL } from '/js/config/backend.js?v=94';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=94';
+import { sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=94';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -23,6 +23,12 @@ let notice = '';
 let tab = window.location.hash === '#create' ? 'create' : 'signin';
 let accountPrefs = null;
 let prefsStored = false;
+let security = null;
+let securityStep = 'idle';
+let securityHint = '';
+let questionsOpen = false;
+let recovery = window.location.hash === '#recover' ? { step: 'username' } : null;
+let lastUsername = '';
 
 
 function setBusy(button, busy, workingLabel) {
@@ -38,7 +44,8 @@ function setBusy(button, busy, workingLabel) {
 }
 
 function showError(form, message) {
-    const box = form.closest('.acc-card')?.querySelector('.acc-error')
+    const box = form.querySelector('.acc-error')
+        || form.closest('.acc-card')?.querySelector('.acc-error')
         || form.parentElement?.querySelector('.acc-error');
     if (!box) return;
     box.textContent = message;
@@ -120,7 +127,34 @@ async function signInPersonal(username, password) {
         throw new Error('That login is not a personal KuIKAR account. Sign in with the username alone, not a business handle.');
     }
     await readPrefs().catch(() => null);
+    security = await readSecurity().catch(() => null);
     return next;
+}
+
+// Recovery settings: whether the saved contact is verified, and the questions
+// chosen. `ready` is false until migration 030 is pasted, and the card says so
+// instead of pretending a save went somewhere.
+async function readSecurity() {
+    const token = await sessionToken();
+    if (!token) return null;
+    const response = await fetch(`${BACKEND_URL}/api/account/security`, {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Could not read your recovery settings');
+    return body;
+}
+
+// The way back in is walked signed out, so it carries no token.
+async function publicCall(path, payload) {
+    const response = await fetch(`${BACKEND_URL}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'That did not work. Try again.');
+    return body;
 }
 
 /* ---------- Drawing ---------- */
@@ -171,14 +205,17 @@ function paint() {
 }
 
 function paintSignedOut(message) {
-    document.title = 'Sign in — KuikAR account';
+    document.title = recovery ? 'A way back in — KuikAR account' : 'Sign in — KuikAR account';
     hub.innerHTML = `
         <header class="acc-intro">
             <p class="eyebrow">KuikAR account</p>
-            <h1>One account, every tool.</h1>
-            <p class="lede">Sign in once here, then open the market or any business you run. It is the same account the market already uses.</p>
+            <h1>${recovery ? 'Find your way back in.' : 'One account, every tool.'}</h1>
+            <p class="lede">${recovery
+                ? 'Two things can prove an account whose password is forgotten: the answers you set, or a code to the email you verified. Neither one emails a password.'
+                : 'Sign in once here, then open the market or any business you run. It is the same account the market already uses.'}</p>
         </header>
 
+        ${recovery ? recoveryPanel() : `
         <div class="acc-card acc-auth">
             <div class="acc-tabs" role="tablist" aria-label="Account">
                 <button type="button" class="acc-tab" role="tab" data-tab="signin" aria-selected="${tab === 'signin'}">Sign in</button>
@@ -194,6 +231,7 @@ function paintSignedOut(message) {
                     <input name="password" type="password" autocomplete="current-password" required>
                 </label>
                 <button class="clay-btn clay-btn-primary" type="submit">Sign in</button>
+                <button type="button" class="acc-link" id="acc-forgot">Forgot your password?</button>
             </form>
 
             <form id="acc-create" class="acc-form" ${tab === 'signin' ? 'hidden' : ''}>
@@ -210,7 +248,7 @@ function paintSignedOut(message) {
                 </label>
                 <label class="acc-field">Recovery email or phone (optional)
                     <input name="recovery_contact" maxlength="160" placeholder="Only used to help you get back in">
-                    <span class="acc-hint">Not checked by us yet. Without one, a forgotten password has no way back.</span>
+                    <span class="acc-hint">Set up a way back in after the account opens: two private questions, or a code to this email.</span>
                 </label>
                 <div class="honeypot" aria-hidden="true">
                     <label>Company website<input name="company_website" tabindex="-1" autocomplete="off"></label>
@@ -221,13 +259,118 @@ function paintSignedOut(message) {
 
             ${message ? `<p class="acc-notice" role="status">${esc(message)}</p>` : ''}
             <p class="acc-error" role="alert" hidden></p>
-        </div>`;
+        </div>`}`;
+
+    if (recovery) {
+        hub.querySelectorAll('[data-recover-back]').forEach((button) => {
+            button.addEventListener('click', () => {
+                recovery = null;
+                tab = 'signin';
+                if (window.location.hash === '#recover') {
+                    history.replaceState(null, '', window.location.pathname);
+                }
+                paintSignedOut();
+            });
+        });
+
+        const startForm = document.getElementById('acc-recover-start');
+        startForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = startForm.querySelector('button[type="submit"]');
+            setBusy(button, true, 'Looking…');
+            const data = new FormData(startForm);
+            const username = String(data.get('username') || '').toLowerCase().replace(/\s+/g, '');
+            try {
+                const result = await publicCall('/api/recover/start', {
+                    username,
+                    company_website: String(data.get('company_website') || '')
+                });
+                lastUsername = result.username || username;
+                recovery = result.step === 'questions'
+                    ? { step: 'questions', username: lastUsername, questions: result.questions || [] }
+                    : { step: 'code', username: lastUsername, hint: result.hint || 'your email' };
+                paintSignedOut();
+            } catch (error) {
+                showError(startForm, error.message);
+                setBusy(button, false);
+            }
+        });
+
+        const answersForm = document.getElementById('acc-answers');
+        answersForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = answersForm.querySelector('button[type="submit"]');
+            setBusy(button, true, 'Checking…');
+            const data = new FormData(answersForm);
+            try {
+                const result = await publicCall('/api/recover/answer', {
+                    username: lastUsername,
+                    answers: recovery.questions.map((question) => ({
+                        id: question.id,
+                        answer: String(data.get(`a${question.id}`) || '')
+                    }))
+                });
+                recovery = { step: 'reset', username: lastUsername, ticket: result.ticket };
+                paintSignedOut();
+            } catch (error) {
+                showError(answersForm, error.message);
+                setBusy(button, false);
+            }
+        });
+
+        const codeForm = document.getElementById('acc-code');
+        codeForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = codeForm.querySelector('button[type="submit"]');
+            setBusy(button, true, 'Checking…');
+            const data = new FormData(codeForm);
+            try {
+                const result = await publicCall('/api/recover/code', {
+                    username: lastUsername,
+                    code: String(data.get('code') || '')
+                });
+                recovery = { step: 'reset', username: lastUsername, ticket: result.ticket };
+                paintSignedOut();
+            } catch (error) {
+                showError(codeForm, error.message);
+                setBusy(button, false);
+            }
+        });
+
+        const resetForm = document.getElementById('acc-reset');
+        resetForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const data = new FormData(resetForm);
+            const password = String(data.get('password') || '');
+            if (password !== String(data.get('repeat') || '')) {
+                showError(resetForm, 'The two passwords are not the same.');
+                return;
+            }
+            const button = resetForm.querySelector('button[type="submit"]');
+            setBusy(button, true, 'Changing…');
+            try {
+                await publicCall('/api/recover/reset', { ticket: recovery.ticket, password });
+                recovery = { step: 'done' };
+                paintSignedOut();
+            } catch (error) {
+                showError(resetForm, error.message);
+                setBusy(button, false);
+            }
+        });
+        return;
+    }
 
     hub.querySelectorAll('[data-tab]').forEach((button) => {
         button.addEventListener('click', () => {
             tab = button.dataset.tab;
             paintSignedOut();
         });
+    });
+
+    document.getElementById('acc-forgot')?.addEventListener('click', () => {
+        recovery = { step: 'username' };
+        history.replaceState(null, '', `${window.location.pathname}#recover`);
+        paintSignedOut();
     });
 
     const signInForm = document.getElementById('acc-signin');
@@ -326,6 +469,214 @@ function preferencesCard() {
                 ? 'Saved to your account.'
                 : 'Account storage for preferences is not switched on yet, so these choices save nowhere for now.'}</p>
             <p class="acc-error" role="alert" hidden></p>
+        </section>`;
+}
+
+/* ---------- A way back in ---------- */
+
+function when(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? ''
+        : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// Walked signed out, so nothing here says whether a username exists until the
+// backend answers — and a missing account gets the same honest answer as one
+// with no way back.
+function recoveryPanel() {
+    const step = recovery.step;
+
+    if (step === 'questions') {
+        return `
+            <div class="acc-card acc-auth">
+                <h2 class="acc-h2">Answer your two questions</h2>
+                <p class="acc-fine">For @${esc(recovery.username)}. The answers are compared with fingerprints kept when you
+                    chose them; capital letters and extra spaces do not matter, the words do.</p>
+                <form id="acc-answers" class="acc-form">
+                    ${recovery.questions.map((question) => `
+                    <label class="acc-field">${esc(question.text)}
+                        <input name="a${question.id}" maxlength="80" autocomplete="off" required>
+                    </label>`).join('')}
+                    <button class="clay-btn clay-btn-primary" type="submit">Check my answers</button>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>
+                <button type="button" class="acc-back" data-recover-back>Use a different username</button>
+            </div>`;
+    }
+
+    if (step === 'code') {
+        return `
+            <div class="acc-card acc-auth">
+                <h2 class="acc-h2">The code sent to ${esc(recovery.hint || 'your email')}</h2>
+                <p class="acc-fine">Six digits, good for 15 minutes and once. If it does not arrive, look in the spam folder —
+                    KuIKAR sends nothing else to that address.</p>
+                <form id="acc-code" class="acc-form">
+                    <label class="acc-field">Code
+                        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+                    </label>
+                    <button class="clay-btn clay-btn-primary" type="submit">Check the code</button>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>
+                <button type="button" class="acc-back" data-recover-back>Use a different username</button>
+            </div>`;
+    }
+
+    if (step === 'reset') {
+        return `
+            <div class="acc-card acc-auth">
+                <h2 class="acc-h2">Set a new password</h2>
+                <p class="acc-fine">For @${esc(recovery.username)}. Eight characters or more. Nothing else about the account changes.</p>
+                <form id="acc-reset" class="acc-form">
+                    <label class="acc-field">New password
+                        <input name="password" type="password" minlength="8" autocomplete="new-password" required>
+                    </label>
+                    <label class="acc-field">Repeat it
+                        <input name="repeat" type="password" minlength="8" autocomplete="new-password" required>
+                    </label>
+                    <button class="clay-btn clay-btn-primary" type="submit">Change my password</button>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>
+                <p class="acc-fine">A reset cannot sign out a device that is already open. If someone else may be signed in,
+                    sign out there when you can.</p>
+            </div>`;
+    }
+
+    if (step === 'done') {
+        return `
+            <div class="acc-card acc-auth">
+                <h2 class="acc-h2">Password changed</h2>
+                <p class="acc-fine">Sign in with the new one — the market, the job board and every business you run open
+                    from the same account.</p>
+                <button class="clay-btn clay-btn-primary" type="button" data-recover-back>Sign in</button>
+            </div>`;
+    }
+
+    return `
+        <div class="acc-card acc-auth">
+            <h2 class="acc-h2">Whose account?</h2>
+            <p class="acc-fine">The username before @kuikar.com. Two things can prove an account: the two answers you set, or
+                a code to the email you verified.</p>
+            <form id="acc-recover-start" class="acc-form">
+                <label class="acc-field">Username
+                    <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="the name before @kuikar.com" required>
+                </label>
+                <div class="honeypot" aria-hidden="true">
+                    <label>Company website<input name="company_website" tabindex="-1" autocomplete="off"></label>
+                </div>
+                <button class="clay-btn clay-btn-primary" type="submit">Find my account</button>
+                <p class="acc-error" role="alert" hidden></p>
+            </form>
+            <button type="button" class="acc-back" data-recover-back>Back to sign in</button>
+        </div>`;
+}
+
+// The signed-in half: does the way back in actually work? The verified mark is
+// tied to the address it was proved against, so editing the email silently
+// counts as unverified until a new code passes.
+function securityCard() {
+    if (!security) {
+        return `
+            <section class="acc-card" id="acc-security">
+                <h2 class="acc-h2">A way back in</h2>
+                <p class="acc-fine">Your recovery settings could not be read. Reload the page to try again.</p>
+            </section>`;
+    }
+
+    const contact = security.contact || '';
+    const isEmail = contact.includes('@');
+    const chosen = security.questions || [];
+    const bank = security.bank || [];
+    const verified = security.verified;
+    const contactPill = !contact
+        ? '<span class="acc-pill">None saved</span>'
+        : verified
+            ? `<span class="acc-pill ok">Verified ${esc(when(security.verifiedAt))}</span>`
+            : '<span class="acc-pill">Not verified</span>';
+
+    const codeBlock = !contact || !isEmail || verified
+        ? ''
+        : !security.mailReady
+            ? '<p class="acc-fine">KuIKAR cannot send email yet, so a code cannot reach you. The questions below work without it.</p>'
+            : securityStep === 'sent'
+                ? `
+                <form id="acc-confirm-code" class="acc-form acc-sec-inline">
+                    <label class="acc-field">The code sent to ${esc(securityHint)}
+                        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+                    </label>
+                    <button class="clay-btn clay-btn-sm" type="submit">Mark verified</button>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>`
+                : `
+                <form id="acc-send-code" class="acc-form acc-sec-inline">
+                    <label class="acc-field">Your password, to send the code
+                        <input name="password" type="password" autocomplete="current-password" required>
+                        <span class="acc-hint">Only someone holding the password may send a code — an open laptop must not hand the account to whoever sits down.</span>
+                    </label>
+                    <button class="clay-btn clay-btn-sm" type="submit">Send a code</button>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>`;
+
+    return `
+        <section class="acc-card" id="acc-security">
+            <h2 class="acc-h2">A way back in</h2>
+            <p class="acc-fine">A forgotten password ends the account unless something here can prove it was yours. Answers are
+                kept as salted fingerprints, never as the words themselves; a code goes only to the email you verified.</p>
+
+            ${security.ready === false ? `
+            <p class="acc-notice" role="status">Recovery storage is not switched on yet, so nothing saved here sticks. This needs migration 030.</p>` : ''}
+
+            ${security.lockedUntil ? `
+            <p class="acc-notice" role="status">Recovery on this account is paused until ${esc(when(security.lockedUntil))} after too many wrong tries.</p>` : ''}
+
+            <div class="acc-sec-block">
+                <h3 class="acc-h3">Email contact</h3>
+                <p class="acc-sec-state">${contact ? esc(contact) : 'No email saved'} ${contactPill}</p>
+                <form id="acc-contact-form" class="acc-form acc-sec-inline">
+                    <label class="acc-field">Recovery email
+                        <input name="recovery_contact" maxlength="160" inputmode="email" value="${esc(contact)}" placeholder="you@example.com">
+                        <span class="acc-hint">Changing the address means verifying again — the old mark belongs to the old one. A phone number cannot receive a code yet.</span>
+                    </label>
+                    <button class="clay-btn clay-btn-sm" type="submit">Save email</button>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>
+                ${codeBlock}
+            </div>
+
+            <div class="acc-sec-block">
+                <h3 class="acc-h3">Private questions</h3>
+                ${chosen.length === 2 && !questionsOpen ? `
+                <ul class="acc-questions">${chosen.map((question) => `<li>${esc(question.text)}</li>`).join('')}</ul>
+                <p class="acc-fine">Set ${esc(when(security.questionsSetAt))}. Right answers let you set a new password while signed out.</p>
+                <button type="button" class="acc-link" id="acc-change-questions">Change the questions</button>` : `
+                ${chosen.length === 2 ? '' : '<p class="acc-fine">Two answers you will not forget, from this list. This is the path that works even with no email connected.</p>'}
+                <form id="acc-questions-form" class="acc-form">
+                    <div class="biz-two">
+                        <label class="acc-field">First question
+                            <select name="q1">${bank.map((question) => `<option value="${question.id}" ${chosen[0]?.id === question.id ? 'selected' : ''}>${esc(question.text)}</option>`).join('')}</select>
+                        </label>
+                        <label class="acc-field">Your answer
+                            <input name="a1" maxlength="80" autocomplete="off" required>
+                        </label>
+                    </div>
+                    <div class="biz-two">
+                        <label class="acc-field">Second question
+                            <select name="q2">${bank.map((question) => `<option value="${question.id}" ${chosen[1]?.id === question.id ? 'selected' : ''}>${esc(question.text)}</option>`).join('')}</select>
+                        </label>
+                        <label class="acc-field">Your answer
+                            <input name="a2" maxlength="80" autocomplete="off" required>
+                        </label>
+                    </div>
+                    <label class="acc-field">Your password
+                        <input name="password" type="password" autocomplete="current-password" required>
+                    </label>
+                    <div class="acc-sec-actions">
+                        <button class="clay-btn clay-btn-sm" type="submit">Save questions</button>
+                        ${chosen.length === 2 ? '<button type="button" class="acc-link" id="acc-cancel-questions">Keep the current ones</button>' : ''}
+                    </div>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>`}
+            </div>
         </section>`;
 }
 
@@ -475,6 +826,9 @@ function paintSignedIn() {
     const account = overview.account;
     const name = account.display_name || account.username;
     const businesses = overview.businesses || [];
+    const wayBack = security
+        ? security.verified || (security.questions || []).length === 2
+        : null;
     document.title = `${name} — KuikAR account`;
 
     hub.innerHTML = `
@@ -484,7 +838,8 @@ function paintSignedIn() {
                 <div>
                     <p class="eyebrow">Signed in</p>
                     <h1>${esc(name)}</h1>
-                    <p class="acc-handle">@${esc(account.username)}${account.recovery_contact ? '' : ' · no recovery contact yet'}</p>
+                    <p class="acc-handle">@${esc(account.username)}${wayBack === null ? ''
+                        : wayBack ? ' · a way back in is set' : ' · no way back in yet'}</p>
                 </div>
             </div>
             <button type="button" class="clay-btn clay-btn-sm" id="acc-signout">Sign out</button>
@@ -539,6 +894,8 @@ function paintSignedIn() {
 
         ${preferencesCard()}
 
+        ${securityCard()}
+
         <details class="acc-card acc-details">
             <summary>Account details</summary>
             <form id="acc-details-form" class="acc-form">
@@ -556,10 +913,6 @@ function paintSignedIn() {
                 <label class="acc-field">Display name
                     <input name="display_name" maxlength="60" value="${esc(account.display_name || '')}">
                 </label>
-                <label class="acc-field">Recovery email or phone
-                    <input name="recovery_contact" maxlength="160" value="${esc(account.recovery_contact || '')}">
-                    <span class="acc-hint">Not verified yet. Kept only so a locked-out account has a way back.</span>
-                </label>
                 <button class="clay-btn clay-btn-sm" type="submit">Save details</button>
             </form>
             <p class="acc-error" role="alert" hidden></p>
@@ -574,6 +927,12 @@ function paintSignedIn() {
         tab = 'signin';
         accountPrefs = null;
         prefsStored = false;
+        security = null;
+        securityStep = 'idle';
+        securityHint = '';
+        questionsOpen = false;
+        recovery = null;
+        lastUsername = '';
         paint();
     });
 
@@ -675,6 +1034,101 @@ function paintSignedIn() {
         }
     });
 
+    const contactForm = document.getElementById('acc-contact-form');
+    contactForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = contactForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Saving…');
+        const contact = String(new FormData(contactForm).get('recovery_contact') || '').trim().slice(0, 160);
+        try {
+            const { error } = await supabase
+                .from('kuikar_accounts')
+                .update({ recovery_contact: contact || null })
+                .eq('id', overview.account.id);
+            if (error) throw new Error('That could not be saved');
+            securityStep = 'idle';
+            securityHint = '';
+            overview = await readOverview();
+            security = await readSecurity().catch(() => null);
+            notice = contact ? 'Recovery email saved. Verify it to make it count.' : 'Recovery email removed.';
+            paint();
+        } catch (error) {
+            showError(contactForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    const sendForm = document.getElementById('acc-send-code');
+    sendForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = sendForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Sending…');
+        try {
+            const result = await hubCall('/api/account/recovery/contact/send', {
+                password: String(new FormData(sendForm).get('password') || '')
+            });
+            securityStep = 'sent';
+            securityHint = result.hint || 'your email';
+            paint();
+        } catch (error) {
+            showError(sendForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    const confirmForm = document.getElementById('acc-confirm-code');
+    confirmForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = confirmForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Checking…');
+        try {
+            await hubCall('/api/account/recovery/contact/confirm', {
+                code: String(new FormData(confirmForm).get('code') || '')
+            });
+            securityStep = 'idle';
+            securityHint = '';
+            security = await readSecurity().catch(() => null);
+            notice = 'That email is verified: a code can reach it if you forget the password.';
+            paint();
+        } catch (error) {
+            showError(confirmForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    const questionsForm = document.getElementById('acc-questions-form');
+    questionsForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = questionsForm.querySelector('button[type="submit"]');
+        setBusy(button, true, 'Saving…');
+        const data = new FormData(questionsForm);
+        try {
+            await hubCall('/api/account/recovery/questions', {
+                password: String(data.get('password') || ''),
+                answers: [
+                    { id: Number(data.get('q1')), answer: String(data.get('a1') || '') },
+                    { id: Number(data.get('q2')), answer: String(data.get('a2') || '') }
+                ]
+            });
+            questionsOpen = false;
+            security = await readSecurity().catch(() => null);
+            notice = 'Your two questions are saved.';
+            paint();
+        } catch (error) {
+            showError(questionsForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    document.getElementById('acc-change-questions')?.addEventListener('click', () => {
+        questionsOpen = true;
+        paint();
+    });
+    document.getElementById('acc-cancel-questions')?.addEventListener('click', () => {
+        questionsOpen = false;
+        paint();
+    });
+
     const detailsForm = document.getElementById('acc-details-form');
     const avatarFile = document.getElementById('acc-avatar-file');
     const avatarPreview = document.getElementById('acc-avatar-preview');
@@ -699,14 +1153,13 @@ function paintSignedIn() {
         setBusy(button, true, 'Saving…');
         const data = new FormData(detailsForm);
         const displayName = String(data.get('display_name') || '').trim().slice(0, 60);
-        const recovery = String(data.get('recovery_contact') || '').trim().slice(0, 160);
         const picture = document.getElementById('acc-avatar-file')?.files?.[0] || null;
         try {
             let avatarUrl = overview.account.avatar_url || null;
             if (picture) avatarUrl = await uploadAvatar(picture);
             else if (detailsForm.dataset.removeAvatar === '1') avatarUrl = null;
 
-            const patch = { display_name: displayName || null, recovery_contact: recovery || null };
+            const patch = { display_name: displayName || null };
             let { error } = await supabase
                 .from('kuikar_accounts')
                 .update({ ...patch, avatar_url: avatarUrl })
@@ -765,5 +1218,9 @@ await sessionReady();
         return;
     }
     if (overview) await readPrefs().catch(() => null);
+    if (overview) security = await readSecurity().catch(() => null);
     paint();
+    if (overview && window.location.hash === '#recover') {
+        document.getElementById('acc-security')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 })();

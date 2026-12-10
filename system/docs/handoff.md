@@ -196,12 +196,12 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   anonymous insert into either one refused with `42501`. Because each file is written as one
   `begin`/`commit`, the tables being present also proves the row-level security and the triggers in the
   same file were created.
-- A buyer's account has **no password reset**. That is honest for today — `kuikar.com` has no mail
-  sending at all — and the form says so before anyone opens one. The reset path that was agreed needs a
-  sender first (Cloudflare Email Routing for receiving, or Resend/Brevo free tiers for sending), then an
-  email-verification step and a few questions only the owner would know. That is the trust layer now,
-  instead of the face scan first considered: a scan proves a person exists, not that they are honest, and
-  charges per check.
+- A buyer's account **now has a way back in** (2026-12-10). Two private questions, or a one-time
+  code to a verified **email**, walked signed out at `kuikar.com/account#recover`; see the dated
+  entry at the end of this file. The earlier plan — a face scan, or a sender first — was dropped:
+  a scan proves a person exists, not that they are honest, and charges per check. The questions
+  need nothing, so a forgotten password is recoverable today; the code path switches on the moment
+  a mail key reaches Render.
 - Sold features still unbuilt, in the order the owner gave them: more than one item per listing, short
   clips on R2 (no egress fee is why that is affordable), live sessions, carousel ads, a customisable shop
   page, and a verification tick that a person is given after visiting them. Ratings and reviews come with
@@ -249,3 +249,44 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   One known limit, accepted for now: the cookie is a signed value, not a row, so a sign-out removes it from
   the browser but cannot revoke a copy of it elsewhere - it dies with its 30-day expiry. Closing that needs a
   revocation column on `kuikar_accounts` and a migration, so it stays documented rather than half-built.
+
+- **2026-12-10 — a way back into a forgotten password.** The trust layer agreed for buyer accounts, built
+  without a face scan: two private questions the person chose, and a one-time code to a **verified email**.
+  Both end in the same place — a credential-free reset — and both are walked signed out at
+  `kuikar.com/account#recover`, with the hub's signed-in page offering the setup card (`#security`, and
+  `#recover` scrolls a signed-in visitor to it). The market does not duplicate the form: its sign-in card
+  links to the hub, and its account page keeps only the display-name edit plus that link.
+  Storage is one new service-role-only table, `kuikar_account_recovery` (migration `030_account_recovery.sql`,
+  **owner must paste it**): RLS on, no policies, `revoke all` from `anon`/`authenticated`. It holds a
+  `"<salt>:<sha256>"` code hash with its 15-minute expiry and 60-second send gap, the two question answers
+  as salted hashes against a fixed 8-question bank in `server.js`, one attempt counter (six wrong answers
+  or codes pause recovery for 30 minutes), and `contact_hash` + `contact_verified_at`. The verified mark is
+  **HMAC-SHA256 of the contact text** (keyed with the session secret), not a boolean tied to nothing: editing
+  the saved contact from any surface — including the market's direct PostgREST write — silently invalidates
+  it, with no trigger. `contact_verified_at` only ever describes the address the digest matches.
+  Endpoints live in `system/backend/server.js` just before the business block: signed in (personal token,
+  `accountFromRequest`) `GET /api/account/security`, `POST /api/account/recovery/questions`,
+  `/contact/send`, `/contact/confirm`; signed out `POST /api/recover/{start,answer,code,reset}`. Every one is
+  first-party only (`firstParty`) and rate limited per address; setting or changing anything signed in costs
+  the **current password**, checked on a dedicated `passwordProbe` Supabase client so the service-role
+  `supabaseAdmin` client is never swapped for a person's credential by `signInWithPassword`. Digests are
+  compared with `timingSafeEqual`; the reset ticket is 24 random bytes held in memory for 10 minutes and
+  consumed on first use. `start` never says more than the account already allows, and an unknown username
+  and a known one with no proofs get the identical 404 text.
+  Mail is `system/backend/mail.js` — plain `fetch`, Resend (`RESEND_API_KEY`) or Brevo (`BREVO_API_KEY`),
+  `MAIL_FROM` defaulting to `KuIKAR <no-reply@kuikar.com>`, 10-second abort, never throws. The provider must
+  verify `kuikar.com` (or whatever `MAIL_FROM` names) before it will send, so the owner's setup is: key +
+  `MAIL_FROM` in Render, domain verified at the provider. **No key is set yet**, so
+  `mailConfigured()` is false and the send route honestly answers 503 while the hub says email sending is
+  not connected; the questions path needs no sender. Until the backend redeploys, every `/api/recover/*`
+  and `/api/account/security` call is a 404 and the hub card reads "could not be read".
+  To prove migration 030 with only the publishable key: `GET /rest/v1/kuikar_account_recovery?select=account_id&limit=1`
+  answers `{"code":"42501","message":"permission denied for table kuikar_account_recovery"}` once the table
+  exists (privileges revoked), and `PGRST205`/"Could not find the table" while it does not — the same shape
+  as the 027 identity-table probe. `GET /api/account/security` without a bearer answers 401 JSON (route is
+  there), and signing in at the hub should show the "A way back in" card with the question bank loaded.
+  Known limits, accepted and written on the page where they matter: the questions step reveals that a
+  username exists (the reset itself only opens with the right answers); a completed reset cannot end
+  Supabase sessions already open on other devices — that belongs to the revocation pass (task #239,
+  migration 031), which should bump a session generation on reset as well as on `forget`. Cache token is
+  `?v=94`.

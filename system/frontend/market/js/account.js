@@ -10,13 +10,14 @@
 // a shop owner who wants their buyer list opens the account instead, and the device keeps its own
 // shortlist the whole time underneath, so signing out returns them to exactly what they had.
 //
-// The address is a handle, not a mailbox: <username>@kuikar.com never receives anything, which is
-// why a forgotten password with no recovery contact typed in has no way back. The form says so.
+// The address is a handle, not a mailbox: <username>@kuikar.com never receives anything. A forgotten
+// password is opened by the proofs set on the KuIKAR account page — two private questions, or a code
+// to a verified email — never by mail sent to the handle.
 
-import { supabase } from '/js/config/supabaseClient.js?v=93';
-import { BACKEND_URL } from '/js/config/backend.js?v=93';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=93';
-import { forgetSharedSession } from '/js/utils/sessionBridge.js?v=93';
+import { supabase } from '/js/config/supabaseClient.js?v=94';
+import { BACKEND_URL } from '/js/config/backend.js?v=94';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=94';
+import { forgetSharedSession } from '/js/utils/sessionBridge.js?v=94';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

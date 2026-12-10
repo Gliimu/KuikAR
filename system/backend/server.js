@@ -5,6 +5,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import { kycConfigured, verifyNigeriaId } from './kyc.js';
+import { mailConfigured, sendMail } from './mail.js';
 
 dotenv.config();
 
@@ -3959,6 +3960,474 @@ app.put('/api/account/prefs', async (req, res) => {
   res.json({ preferences });
 });
 
+
+// ---------- Recovery (a way back into a personal account) ----------
+// Two paths out of a forgotten password, one table (030). The questions work
+// with nothing connected; a one-time code to the saved contact needs an email
+// sender (mail.js), so until one is configured the page says so rather than
+// offering a button that fails.
+//
+// The bank is fixed here, so the page can only ever store a question KuIKAR
+// wrote. Answers and codes are kept as salted digests and compared in constant
+// time; the typed text is never written down. Each public route is first-party
+// only, limited per address, and failures also count per account — six wrong
+// answers or codes pause that account's recovery for half an hour.
+
+const RECOVERY_QUESTIONS = [
+  { id: 1, text: 'What town were you born in?' },
+  { id: 2, text: 'What was the name of your primary school?' },
+  { id: 3, text: "What is your mother's first name?" },
+  { id: 4, text: 'What was the name of the first business or shop you worked at?' },
+  { id: 5, text: 'What nickname did only your family use for you?' },
+  { id: 6, text: 'What street did you grow up on?' },
+  { id: 7, text: 'What was the name of your first pet?' },
+  { id: 8, text: 'What was the make of your first vehicle?' }
+];
+const RECOVERY_QUESTION_IDS = new Map(RECOVERY_QUESTIONS.map(q => [q.id, q.text]));
+const RECOVERY_MAX_ATTEMPTS = 6;
+const RECOVERY_LOCK_MS = 30 * 60 * 1000;
+const RECOVERY_CODE_TTL_MS = 15 * 60 * 1000;
+const RECOVERY_CODE_GAP_MS = 60 * 1000;
+const RECOVERY_TICKET_TTL_MS = 10 * 60 * 1000;
+const RECOVERY_NOTHING = 'There is no way back into that account: it has no recovery questions and no verified contact. KuIKAR cannot prove it was yours, so it cannot open it — a new account is free.';
+
+// The auth server is the only thing that can say a password is right, and it
+// needs a client of its own: signing in on supabaseAdmin would swap that
+// client's credential for the person's, and every later admin call with it
+// would run as that person instead of the service role.
+const passwordProbe = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
+);
+
+const recoverStartAttempts = new Map();
+const recoverAnswerAttempts = new Map();
+const recoveryChangeAttempts = new Map();
+const recoveryTickets = new Map();
+
+function normalizeAnswer(value) {
+  return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 80);
+}
+
+// An email is compared lowercase; a phone number ignores the spaces, dashes and
+// brackets people write it with, so rewriting a saved number does not throw
+// away its verified mark.
+function normalizeContact(value) {
+  const text = String(value || '').trim().toLowerCase();
+  return text.includes('@') ? text : text.replace(/[()\s.-]/g, '');
+}
+
+function contactDigest(value) {
+  return crypto.createHmac('sha256', ssoKey()).update(`recovery-contact:${normalizeContact(value)}`).digest('hex');
+}
+
+function newSalt() {
+  return crypto.randomBytes(16).toString('hex');
+}
+
+function digestWithSalt(secret, salt) {
+  return crypto.createHash('sha256').update(`${salt}:${secret}`).digest('hex');
+}
+
+// Stored as "<salt>:<sha256>"; anything not of that shape is a mismatch.
+function secretMatches(secret, stored) {
+  const parts = String(stored || '').split(':');
+  if (parts.length !== 2 || !parts[1]) return false;
+  const expected = Buffer.from(digestWithSalt(secret, parts[0]), 'hex');
+  const given = Buffer.from(parts[1], 'hex');
+  return expected.length > 0 && expected.length === given.length && crypto.timingSafeEqual(expected, given);
+}
+
+// undefined = table 030 has not been pasted yet; null = nothing saved yet.
+async function recoveryRow(accountId) {
+  const { data, error } = await supabaseAdmin
+    .from('kuikar_account_recovery')
+    .select('account_id, contact_hash, contact_verified_at, code_hash, code_expires_at, code_sent_at, questions, questions_set_at, attempts, locked_until')
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (error) {
+    console.error('Recovery read error:', error.message);
+    return undefined;
+  }
+  return data || null;
+}
+
+async function saveRecovery(accountId, patch) {
+  const { error } = await supabaseAdmin
+    .from('kuikar_account_recovery')
+    .upsert({ account_id: accountId, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'account_id' });
+  if (error) throw error;
+}
+
+function contactState(account, row) {
+  const contact = String(account?.recovery_contact || '').trim();
+  const kind = !contact ? null : contact.includes('@') ? 'email' : 'phone';
+  const verified = Boolean(contact && row?.contact_verified_at && row.contact_hash === contactDigest(contact));
+  return { contact: contact || null, kind, verified, verifiedAt: verified ? row.contact_verified_at : null };
+}
+
+function chosenQuestions(row) {
+  const stored = Array.isArray(row?.questions) ? row.questions : [];
+  return stored
+    .map(entry => ({ id: Number(entry?.id), text: RECOVERY_QUESTION_IDS.get(Number(entry?.id)) }))
+    .filter(entry => entry.text);
+}
+
+function recoveryLocked(row) {
+  return Boolean(row?.locked_until && Date.now() < new Date(row.locked_until).getTime());
+}
+
+async function bumpRecoveryAttempts(accountId, row) {
+  const attempts = (Number(row?.attempts) || 0) + 1;
+  const lockedUntil = attempts >= RECOVERY_MAX_ATTEMPTS
+    ? new Date(Date.now() + RECOVERY_LOCK_MS).toISOString()
+    : null;
+  try {
+    await saveRecovery(accountId, { attempts, locked_until: lockedUntil });
+  } catch (error) {
+    console.warn('Could not record a recovery attempt:', error.message);
+  }
+}
+
+function maskContact(kind, contact) {
+  if (!kind || !contact) return '';
+  const text = String(contact);
+  if (kind === 'email') {
+    const [name, domain] = text.split('@');
+    return `${name.slice(0, 1)}${'*'.repeat(Math.max(2, Math.min(name.length - 1, 5)))}@${domain}`;
+  }
+  return `${text.slice(0, 3)}${'*'.repeat(Math.max(0, text.length - 5))}${text.slice(-2)}`;
+}
+
+// Setting or changing the way back in costs the current password: an open
+// laptop must not be able to hand a stranger the key to the account.
+async function passwordConfirmed(account, password) {
+  if (typeof password !== 'string' || password.length < 1) return false;
+  const { error } = await passwordProbe.auth.signInWithPassword({
+    email: `${account.username}${ACCOUNT_EMAIL_DOMAIN}`,
+    password
+  });
+  return !error;
+}
+
+async function accountByUsername(username) {
+  if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(String(username || ''))) return null;
+  const { data } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id, user_id, username, recovery_contact')
+    .eq('username', username)
+    .maybeSingle();
+  return data || null;
+}
+
+function issueTicket(account) {
+  const now = Date.now();
+  for (const [key, value] of recoveryTickets) {
+    if (value.expires < now) recoveryTickets.delete(key);
+  }
+  const ticket = crypto.randomBytes(24).toString('hex');
+  recoveryTickets.set(ticket, { userId: account.user_id, expires: now + RECOVERY_TICKET_TTL_MS });
+  return ticket;
+}
+
+// A code for the address on file. Callers report the outcome truthfully: a
+// gap means one just went out, and a failed send leaves no half-used code.
+async function mintCode(account, row) {
+  if (row?.code_sent_at && Date.now() - new Date(row.code_sent_at).getTime() < RECOVERY_CODE_GAP_MS) {
+    return { sent: false, gap: true };
+  }
+  const code = String(crypto.randomInt(100000, 1000000));
+  const salt = newSalt();
+  await saveRecovery(account.id, {
+    code_hash: `${salt}:${digestWithSalt(code, salt)}`,
+    code_expires_at: new Date(Date.now() + RECOVERY_CODE_TTL_MS).toISOString(),
+    code_sent_at: new Date().toISOString(),
+    attempts: 0,
+    locked_until: null
+  });
+  const delivered = await sendMail({
+    to: String(account.recovery_contact).trim(),
+    subject: 'Your KuikAR verification code',
+    text: `Your KuikAR verification code is ${code}.
+It is good for 15 minutes, once.
+
+If you did not ask for this, ignore the email — and change your KuIKAR
+password at https://kuikar.com/account.
+
+— KuIKAR`
+  });
+  if (!delivered.ok) {
+    console.error('Recovery code send failed:', delivered.error);
+    try {
+      await saveRecovery(account.id, { code_sent_at: null, code_hash: null, code_expires_at: null });
+    } catch { /* the code will expire on its own */ }
+    return { sent: false, gap: false };
+  }
+  return { sent: true };
+}
+
+app.get('/api/account/security', async (req, res) => {
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuIKAR account' });
+  const row = await recoveryRow(account.id);
+  const contact = contactState(account, row);
+  res.json({
+    ready: row !== undefined,
+    mailReady: mailConfigured(),
+    contact: contact.contact,
+    kind: contact.kind,
+    verified: contact.verified,
+    verifiedAt: contact.verifiedAt,
+    questions: chosenQuestions(row),
+    questionsSetAt: row?.questions_set_at || null,
+    lockedUntil: recoveryLocked(row) ? row.locked_until : null,
+    bank: RECOVERY_QUESTIONS
+  });
+});
+
+app.post('/api/account/recovery/questions', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoveryChangeAttempts, clientIp(req), 10 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again shortly.' });
+  }
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuIKAR account' });
+  if (!(await passwordConfirmed(account, req.body?.password))) {
+    return res.status(401).json({ error: 'That password is not right' });
+  }
+
+  const entries = Array.isArray(req.body?.answers) ? req.body.answers : [];
+  const clean = [];
+  for (const entry of entries) {
+    const id = Number(entry?.id);
+    const answer = normalizeAnswer(entry?.answer);
+    if (!RECOVERY_QUESTION_IDS.has(id)) return res.status(400).json({ error: 'Choose questions from the list' });
+    if (answer.length < 2) return res.status(400).json({ error: 'Each answer needs at least two characters' });
+    if (clean.some(item => item.id === id)) return res.status(400).json({ error: 'Choose two different questions' });
+    const salt = newSalt();
+    clean.push({ id, salt, hash: digestWithSalt(answer, salt) });
+  }
+  if (clean.length !== 2) return res.status(400).json({ error: 'Choose two questions and answer both' });
+
+  try {
+    await saveRecovery(account.id, {
+      questions: clean,
+      questions_set_at: new Date().toISOString(),
+      attempts: 0,
+      locked_until: null
+    });
+  } catch (error) {
+    console.error('Recovery questions error:', error.message);
+    return res.status(503).json({ error: 'Recovery is not switched on yet (migration 030).' });
+  }
+  res.json({ questions: chosenQuestions({ questions: clean }) });
+});
+
+app.post('/api/account/recovery/contact/send', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoveryChangeAttempts, clientIp(req), 10 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again shortly.' });
+  }
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuIKAR account' });
+  if (!String(account.recovery_contact || '').includes('@')) {
+    return res.status(400).json({ error: 'Only an email address can be verified — a phone number cannot receive a code yet. Save an email on your account first.' });
+  }
+  if (!mailConfigured()) {
+    return res.status(503).json({ error: 'KuIKAR cannot send email yet, so a code cannot reach you. The recovery questions work without it.' });
+  }
+  if (!(await passwordConfirmed(account, req.body?.password))) {
+    return res.status(401).json({ error: 'That password is not right' });
+  }
+  const row = await recoveryRow(account.id);
+  if (row === undefined) return res.status(503).json({ error: 'Recovery is not switched on yet (migration 030).' });
+  try {
+    const outcome = await mintCode(account, row);
+    if (outcome.gap) return res.status(429).json({ error: 'A code went out a moment ago. Give it a minute.' });
+    if (!outcome.sent) return res.status(502).json({ error: 'The code could not be sent. Try again later.' });
+  } catch (error) {
+    console.error('Recovery code error:', error.message);
+    return res.status(503).json({ error: 'Recovery is not switched on yet (migration 030).' });
+  }
+  res.json({ sent: true, hint: maskContact('email', account.recovery_contact), expiresIn: RECOVERY_CODE_TTL_MS / 1000 });
+});
+
+app.post('/api/account/recovery/contact/confirm', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoveryChangeAttempts, clientIp(req), 10 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'That is a lot of tries. Try again shortly.' });
+  }
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuIKAR account' });
+  const code = String(req.body?.code || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'A code is six digits' });
+
+  const row = await recoveryRow(account.id);
+  if (row === undefined) return res.status(503).json({ error: 'Recovery is not switched on yet (migration 030).' });
+  if (recoveryLocked(row)) return res.status(429).json({ error: 'Too many tries. Try again in half an hour.' });
+  if (!row?.code_hash) return res.status(400).json({ error: 'Ask for a code first' });
+  if (Date.now() > new Date(row.code_expires_at || 0).getTime()) {
+    try { await saveRecovery(account.id, { code_hash: null, code_expires_at: null }); } catch { /* it expires regardless */ }
+    return res.status(410).json({ error: 'That code has expired. Ask for a new one.' });
+  }
+  if (!secretMatches(code, row.code_hash)) {
+    await bumpRecoveryAttempts(account.id, row);
+    return res.status(401).json({ error: 'That code is not right' });
+  }
+
+  const contact = String(account.recovery_contact || '').trim();
+  try {
+    await saveRecovery(account.id, {
+      contact_hash: contactDigest(contact),
+      contact_verified_at: new Date().toISOString(),
+      code_hash: null,
+      code_expires_at: null,
+      attempts: 0,
+      locked_until: null
+    });
+  } catch (error) {
+    console.error('Recovery confirm error:', error.message);
+    return res.status(503).json({ error: 'The contact could not be marked verified. Try again.' });
+  }
+  res.json({ verified: true });
+});
+
+// ---------- Forgot the password (nobody signed in yet) ----------
+
+app.post('/api/recover/start', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoverStartAttempts, clientIp(req), 60 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'That is a lot of tries. Try again in a while.' });
+  }
+  const username = String(req.body?.username || '').toLowerCase().replace(/\s+/g, '');
+  if (req.body?.company_website) return res.status(404).json({ error: RECOVERY_NOTHING });
+
+  const account = await accountByUsername(username);
+  if (!account) return res.status(404).json({ error: RECOVERY_NOTHING });
+  const row = await recoveryRow(account.id);
+  if (row === undefined) return res.status(503).json({ error: 'Recovery is not switched on yet.' });
+  if (recoveryLocked(row)) return res.status(429).json({ error: 'Too many tries on that account. Try again in half an hour.' });
+
+  const questions = chosenQuestions(row);
+  if (questions.length >= 2) {
+    return res.json({ step: 'questions', username: account.username, questions });
+  }
+
+  const contact = contactState(account, row);
+  if (contact.verified && contact.kind === 'email' && mailConfigured()) {
+    try {
+      const outcome = await mintCode(account, row);
+      if (outcome.gap) return res.status(429).json({ error: 'A code went out a moment ago. Give it a minute.' });
+      if (!outcome.sent) return res.status(502).json({ error: 'The code could not be sent. Try again later.' });
+    } catch (error) {
+      console.error('Recovery code error:', error.message);
+      return res.status(503).json({ error: 'Recovery is not switched on yet.' });
+    }
+    return res.json({
+      step: 'code',
+      username: account.username,
+      hint: maskContact(contact.kind, contact.contact),
+      expiresIn: RECOVERY_CODE_TTL_MS / 1000
+    });
+  }
+
+  res.status(404).json({ error: RECOVERY_NOTHING });
+});
+
+app.post('/api/recover/answer', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoverAnswerAttempts, clientIp(req), 60 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of tries. Try again in a while.' });
+  }
+  const username = String(req.body?.username || '').toLowerCase().replace(/\s+/g, '');
+  const account = await accountByUsername(username);
+  if (!account) return res.status(404).json({ error: RECOVERY_NOTHING });
+  const row = await recoveryRow(account.id);
+  if (row === undefined) return res.status(503).json({ error: 'Recovery is not switched on yet.' });
+  if (recoveryLocked(row)) return res.status(429).json({ error: 'Too many tries on that account. Try again in half an hour.' });
+
+  const questions = chosenQuestions(row);
+  if (questions.length < 2) return res.status(404).json({ error: RECOVERY_NOTHING });
+
+  const given = Array.isArray(req.body?.answers) ? req.body.answers : [];
+  let right = true;
+  for (const question of questions) {
+    const stored = (row.questions || []).find(item => Number(item?.id) === question.id);
+    const answer = normalizeAnswer(given.find(item => Number(item?.id) === question.id)?.answer);
+    if (!stored?.salt || !stored?.hash || !answer || !secretMatches(answer, `${stored.salt}:${stored.hash}`)) {
+      right = false;
+    }
+  }
+  if (!right) {
+    await bumpRecoveryAttempts(account.id, row);
+    return res.status(401).json({ error: 'One of those answers is not right. Try again.' });
+  }
+
+  const ticket = issueTicket(account);
+  try {
+    await saveRecovery(account.id, { attempts: 0, locked_until: null, code_hash: null, code_expires_at: null });
+  } catch { /* the ticket stands; the counter is only a guard */ }
+  res.json({ ticket, expiresIn: RECOVERY_TICKET_TTL_MS / 1000 });
+});
+
+app.post('/api/recover/code', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoverAnswerAttempts, clientIp(req), 60 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of tries. Try again in a while.' });
+  }
+  const username = String(req.body?.username || '').toLowerCase().replace(/\s+/g, '');
+  const code = String(req.body?.code || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'A code is six digits' });
+
+  const account = await accountByUsername(username);
+  if (!account) return res.status(404).json({ error: RECOVERY_NOTHING });
+  const row = await recoveryRow(account.id);
+  if (row === undefined) return res.status(503).json({ error: 'Recovery is not switched on yet.' });
+  if (recoveryLocked(row)) return res.status(429).json({ error: 'Too many tries on that account. Try again in half an hour.' });
+  if (!row?.code_hash) return res.status(400).json({ error: 'Ask for a code first' });
+  if (Date.now() > new Date(row.code_expires_at || 0).getTime()) {
+    try { await saveRecovery(account.id, { code_hash: null, code_expires_at: null }); } catch { /* it expires regardless */ }
+    return res.status(410).json({ error: 'That code has expired. Start again.' });
+  }
+  if (!secretMatches(code, row.code_hash)) {
+    await bumpRecoveryAttempts(account.id, row);
+    return res.status(401).json({ error: 'That code is not right' });
+  }
+
+  const ticket = issueTicket(account);
+  try {
+    await saveRecovery(account.id, { attempts: 0, locked_until: null, code_hash: null, code_expires_at: null });
+  } catch { /* the ticket stands */ }
+  res.json({ ticket, expiresIn: RECOVERY_TICKET_TTL_MS / 1000 });
+});
+
+app.post('/api/recover/reset', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoverAnswerAttempts, clientIp(req), 60 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of tries. Try again in a while.' });
+  }
+  const key = String(req.body?.ticket || '');
+  const ticket = recoveryTickets.get(key);
+  if (!ticket || Date.now() > ticket.expires) {
+    recoveryTickets.delete(key);
+    return res.status(401).json({ error: 'That recovery has ended. Start again.' });
+  }
+  const password = String(req.body?.password || '');
+  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+
+  recoveryTickets.delete(key);
+  try {
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(ticket.userId, { password });
+    if (error) throw error;
+  } catch (error) {
+    console.error('Recovery reset error:', error.message);
+    return res.status(500).json({ error: 'That password could not be set. Try again.' });
+  }
+  // A reset cannot close sessions that are already open on other devices — the
+  // page tells the person to sign out of any device they do not hold.
+  res.json({ message: 'Password changed. Sign in with the new one.' });
+});
 
 const accountBusinessAttempts = new Map();
 const MAX_BUSINESSES = 5;

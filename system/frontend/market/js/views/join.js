@@ -3,10 +3,10 @@
 // KuikAR product. No shop, no application, nobody approving it — the whole point of this page is
 // that a buyer can be typing a username and looking at their saved list thirty seconds later.
 
-import { joinAccount } from '../account.js?v=93';
-import { go } from '../nav.js?v=93';
-import { esc } from '../format.js?v=93';
-import { icon } from '../icons.js?v=93';
+import { joinAccount } from '../account.js?v=94';
+import { go } from '../nav.js?v=94';
+import { esc } from '../format.js?v=94';
+import { icon } from '../icons.js?v=94';
 
 export async function renderJoin(page, { query }) {
     const next = query.get('next') || '/account';
@@ -36,8 +36,8 @@ export async function renderJoin(page, { query }) {
                     <label class="field">Recovery email or phone (optional)
                         <input class="input" name="recovery_contact" maxlength="160" autocomplete="email"
                             placeholder="Only used if you forget your password">
-                        <span class="hint">Leave it blank and there is no way back into this account if the password
-                            is forgotten: nothing is emailed, and KuikAR cannot verify it was you.</span>
+                        <span class="hint">You can set up a way back in from your account page afterwards: two private
+                            questions, or a code to a verified email. Leave this blank if you would rather do that later.</span>
                     </label>
 
                     <div class="honeypot" aria-hidden="true">
