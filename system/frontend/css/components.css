@@ -498,6 +498,24 @@ body.dark-mode .login-card {
     letter-spacing: 0.12em;
 }
 
+/* The face chosen at kuikar.com/account, above the business picker: the picture
+   when one exists, the person's letter before that, nothing when it is empty. */
+.choose-face {
+    display: block;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--primary);
+    color: #fff;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 64px;
+}
+.choose-face:empty { display: none; }
+.choose-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
 .login-form { display: flex; flex-direction: column; gap: 17px; }
 
 .input-group label {

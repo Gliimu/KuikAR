@@ -5,18 +5,20 @@
 // personal session with no business to open is not an error to be signed out
 // of — the account page is the place to start one.
 
-import { supabase } from '../config/supabaseClient.js?v=94';
-import { BACKEND_URL } from '../config/backend.js?v=94';
-import { showModal } from '../utils/modal.js?v=94';
-import { signOutEverywhere } from '../utils/sessionBridge.js?v=94';
+import { supabase } from '../config/supabaseClient.js?v=95';
+import { BACKEND_URL } from '../config/backend.js?v=95';
+import { showModal } from '../utils/modal.js?v=95';
+import { esc } from '/market/js/format.js?v=95';
+import { personalProfile, signOutEverywhere } from '../utils/sessionBridge.js?v=95';
 
 export function renderChoose(container) {
     container.innerHTML = `
         <div class="login-container">
             <div class="login-card">
                 <div class="login-header">
+                    <span class="choose-face" id="choose-face" aria-hidden="true"></span>
                     <h1>Which business?</h1>
-                    <p>signed in as your KuIKAR account</p>
+                    <p id="choose-as">signed in as your KuIKAR account</p>
                 </div>
                 <div id="choose-list">
                     <p class="login-hint">Reading the businesses on this account…</p>
@@ -45,6 +47,16 @@ async function load(container) {
     if (!session) {
         window.location.hash = '#login';
         return;
+    }
+
+    // The picture chosen at kuikar.com/account is the same face on this screen:
+    // the till a person opens belongs to a business, but the browser is still theirs.
+    const me = await personalProfile().catch(() => null);
+    if (me) {
+        document.getElementById('choose-as').textContent = `signed in as ${me.name} (@${me.username})`;
+        document.getElementById('choose-face').innerHTML = me.avatar_url
+            ? `<img src="${esc(me.avatar_url)}" alt="">`
+            : esc((me.name || me.username || '?').charAt(0).toUpperCase());
     }
 
     let body = {};

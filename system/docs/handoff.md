@@ -290,3 +290,16 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   Supabase sessions already open on other devices — that belongs to the revocation pass (task #239,
   migration 031), which should bump a session generation on reset as well as on `forget`. Cache token is
   `?v=94`.
+- **2026-12-10 — the same face on every platform.** The picture uploaded at `kuikar.com/account` is stored in
+  `kuikar_accounts.avatar_url` (a public URL under `item_images`, `avatars/<userId>/…`), so every surface that
+  reads that row can wear it. Market already did (its header disc shows the photo). This pass closes the two
+  gaps: the **job board's header disc** now paints the photo when `personalProfile()` carries one, keeping
+  initials for a company or a person without a picture, and the **POS business picker** (`#choose`) wears a
+  64px `.choose-face` disc above "Which business?" with the person's picture (their letter if none) and reads
+  "signed in as <name> (@username)" instead of the generic line. It imports `personalProfile` from the shared
+  `sessionBridge.js`, so it costs no extra request beyond the same read the board already makes. A business
+  or staff identity is deliberately untouched: the market still shows the shop's initials for a vendor, jobs
+  the company's for a hirer, and the POS till still uses the staff `profiles.avatar_url` — this is the
+  *person's* face following the one personal sign-in, not a business logo. Verified locally signed out (jobs
+  header unchanged, POS login card clean, no console errors); the signed-in branch needs the owner's
+  password. Cache token is `?v=95`.
