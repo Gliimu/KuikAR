@@ -6,7 +6,7 @@
 // Money is the one thing on this board that a reader's device can change (prefs.js holds
 // the choice), so every price on the page is written by money() and nothing else.
 
-import { currencyOf, getCurrency, rateFor, ratesWhen } from './prefs.js?v=89';
+import { currencyOf, getCurrency, rateFor, ratesWhen } from './prefs.js?v=90';
 
 export function esc(value) {
     return String(value ?? '')

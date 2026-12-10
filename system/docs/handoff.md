@@ -220,8 +220,10 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   out; refused for a foreign Origin). Signing out on one product therefore ends the shared session, and
   each product drops its copy on its next load — instead of following the old behaviour, a local session
   is never ended by a network failure.
-  The client is one file, `system/frontend/js/utils/sessionBridge.js`: `settleSession()` runs before the
-  first paint in `js/app.js`, `market/js/main.js`, `jobs/js/main.js` and `account/account.js`;
+  The client is one file, `system/frontend/js/utils/sessionBridge.js`: `sessionReady()` runs before the
+  first paint in `js/app.js`, `js/router.js`, `market/js/main.js`, `jobs/js/main.js` and
+  `account/account.js` — the POS router is in that list because a deferred module's top-level await does
+  not hold back `DOMContentLoaded`, and without the gate a cold handoff painted the sign-in card first;
   `watchSession()` remembers sign-ins; `signOutEverywhere()` is behind every visible sign-out (POS topbar
   and set-password, market `/sign-out`, jobs `/sign-out`, the hub), while router-internal sign-outs (admin
   host refusal, device expiry, stale business session, a handoff that failed) stay local. POS no longer
@@ -230,7 +232,7 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   or points at the account page when there are none (`#stores` stays open to it). The Jobs bar shows the
   person's initials, their account door and a Sign out row whenever a personal session is present.
   Scope, as decided: personal accounts only — business and staff logins keep their own product. No
-  migration. Cache token is `?v=89` (89 also fixes the `#sso` arrival: that exchange spends its token
+  migration. Cache token is `?v=90` (90 also fixes the `#sso` arrival: that exchange spends its token
   before the watcher exists, so `sso.js`, `market/js/main.js` and `jobs/js/main.js` now call
   `rememberSession()` right after `verifyOtp()` — otherwise `settleSession()` sees no cookie, reads the
   bearer as a personal session and signs the newcomer back out). **It needs the Render redeploy a push

@@ -1,33 +1,34 @@
 // router.js
-import { renderLogin } from './views/login.js?v=89';
-import { renderDashboard } from './views/dashboard.js?v=89';
-import { renderPos } from './views/pos.js?v=89';
-import { renderInventory } from './views/inventory.js?v=89';
-import { renderTeam } from './views/team.js?v=89';
-import { renderSettings } from './views/settings.js?v=89';
-import { renderPayments } from './views/payments.js?v=89';
-import { renderInfoPage } from './views/pages.js?v=89';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=89';
-import { renderSignup } from './views/signup.js?v=89';
-import { renderAdmin } from './views/admin.js?v=89';
-import { renderProfile } from './views/profile.js?v=89';
-import { renderPort } from './views/port.js?v=89';
-import { renderDeviceLogin } from './views/device.js?v=89';
-import { renderSetPassword } from './views/set-password.js?v=89';
-import { renderThanks } from './views/thanks.js?v=89';
-import { renderStores } from './views/stores.js?v=89';
-import { renderChoose } from './views/choose.js?v=89';
-import { BACK_KEY } from './views/thanks.js?v=89';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=89';
-import { getProductLinks } from './api.js?v=89';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=89';
-import { loadSignInProfile } from './utils/profile.js?v=89';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=89';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=89';
-import { supabase } from './config/supabaseClient.js?v=89';
-import { showModal } from './utils/modal.js?v=89';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=89';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=89';
+import { renderLogin } from './views/login.js?v=90';
+import { renderDashboard } from './views/dashboard.js?v=90';
+import { renderPos } from './views/pos.js?v=90';
+import { renderInventory } from './views/inventory.js?v=90';
+import { renderTeam } from './views/team.js?v=90';
+import { renderSettings } from './views/settings.js?v=90';
+import { renderPayments } from './views/payments.js?v=90';
+import { renderInfoPage } from './views/pages.js?v=90';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=90';
+import { renderSignup } from './views/signup.js?v=90';
+import { renderAdmin } from './views/admin.js?v=90';
+import { renderProfile } from './views/profile.js?v=90';
+import { renderPort } from './views/port.js?v=90';
+import { renderDeviceLogin } from './views/device.js?v=90';
+import { renderSetPassword } from './views/set-password.js?v=90';
+import { renderThanks } from './views/thanks.js?v=90';
+import { renderStores } from './views/stores.js?v=90';
+import { renderChoose } from './views/choose.js?v=90';
+import { BACK_KEY } from './views/thanks.js?v=90';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=90';
+import { getProductLinks } from './api.js?v=90';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=90';
+import { loadSignInProfile } from './utils/profile.js?v=90';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=90';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=90';
+import { supabase } from './config/supabaseClient.js?v=90';
+import { showModal } from './utils/modal.js?v=90';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=90';
+import { sessionReady } from './utils/sessionBridge.js?v=90';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=90';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -223,6 +224,10 @@ async function expireDevice(message) {
 async function router() {
     const app = document.getElementById('app');
 
+    // Whichever product is being opened, the shared sign-in is settled before
+    // a page is chosen: an account that arrived from another product must not
+    // be shown the sign-in form for the second its session lands.
+    await sessionReady();
     const { data: { session } } = await supabase.auth.getSession();
     const rawHash = pathRoute() || window.location.hash || '#login';
     const path = rawHash.split('?')[0];

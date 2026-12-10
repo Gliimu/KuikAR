@@ -10,10 +10,10 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=89';
-import { BACKEND_URL } from '/js/config/backend.js?v=89';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=89';
-import { settleSession, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=89';
+import { supabase } from '/js/config/supabaseClient.js?v=90';
+import { BACKEND_URL } from '/js/config/backend.js?v=90';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=90';
+import { sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=90';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -754,7 +754,7 @@ async function openTool(tool, businessId, button) {
 // itself — but a person who signed in on a product first should not find the
 // account page asking for the password again.
 watchSession();
-await settleSession();
+await sessionReady();
 
 (async () => {
     try {

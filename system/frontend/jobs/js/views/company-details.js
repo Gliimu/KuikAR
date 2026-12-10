@@ -1,12 +1,12 @@
 // company-details.js
 // The company's own card: what candidates see at the top of its page.
 
-import { saveCompanyDetails } from '../api.js?v=89';
-import { uploadCompanyLogo } from '../upload.js?v=89';
-import { go } from '/market/js/nav.js?v=89';
-import { esc, NIGERIAN_STATES } from '../format.js?v=89';
-import { icon } from '/market/js/icons.js?v=89';
-import { dashTabs } from './parts.js?v=89';
+import { saveCompanyDetails } from '../api.js?v=90';
+import { uploadCompanyLogo } from '../upload.js?v=90';
+import { go } from '/market/js/nav.js?v=90';
+import { esc, NIGERIAN_STATES } from '../format.js?v=90';
+import { icon } from '/market/js/icons.js?v=90';
+import { dashTabs } from './parts.js?v=90';
 
 export async function renderCompanyDetails(page, { employer }) {
     page.innerHTML = `

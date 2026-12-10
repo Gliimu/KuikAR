@@ -5,34 +5,34 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=89';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=89';
-import { supabase } from '/js/config/supabaseClient.js?v=89';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=89';
-import { esc, initials } from './format.js?v=89';
-import { icon } from './icons.js?v=89';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=89';
-import { renderHome } from './views/home.js?v=89';
-import { renderResults } from './views/results.js?v=89';
-import { renderListing } from './views/listing.js?v=89';
-import { renderShop } from './views/shop.js?v=89';
-import { renderApply } from './views/apply.js?v=89';
-import { renderSignIn } from './views/sign-in.js?v=89';
-import { renderJoin } from './views/join.js?v=89';
-import { renderAccount } from './views/account.js?v=89';
-import { renderDashboard } from './views/dashboard.js?v=89';
-import { renderEnquiries } from './views/enquiries.js?v=89';
-import { renderShopDetails } from './views/shop-details.js?v=89';
-import { renderListingForm } from './views/listing-form.js?v=89';
-import { renderVerify } from './views/verify.js?v=89';
-import { renderSupport } from './views/support.js?v=89';
-import { renderShortlist } from './views/shortlist.js?v=89';
-import { renderCheckout } from './views/checkout.js?v=89';
-import { renderOrders } from './views/orders.js?v=89';
-import { renderVendorOrders } from './views/vendor-orders.js?v=89';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=89';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=89';
-import { rememberSession, settleSession, watchSession } from '/js/utils/sessionBridge.js?v=89';
+import { currentVendor } from './session.js?v=90';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=90';
+import { supabase } from '/js/config/supabaseClient.js?v=90';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=90';
+import { esc, initials } from './format.js?v=90';
+import { icon } from './icons.js?v=90';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=90';
+import { renderHome } from './views/home.js?v=90';
+import { renderResults } from './views/results.js?v=90';
+import { renderListing } from './views/listing.js?v=90';
+import { renderShop } from './views/shop.js?v=90';
+import { renderApply } from './views/apply.js?v=90';
+import { renderSignIn } from './views/sign-in.js?v=90';
+import { renderJoin } from './views/join.js?v=90';
+import { renderAccount } from './views/account.js?v=90';
+import { renderDashboard } from './views/dashboard.js?v=90';
+import { renderEnquiries } from './views/enquiries.js?v=90';
+import { renderShopDetails } from './views/shop-details.js?v=90';
+import { renderListingForm } from './views/listing-form.js?v=90';
+import { renderVerify } from './views/verify.js?v=90';
+import { renderSupport } from './views/support.js?v=90';
+import { renderShortlist } from './views/shortlist.js?v=90';
+import { renderCheckout } from './views/checkout.js?v=90';
+import { renderOrders } from './views/orders.js?v=90';
+import { renderVendorOrders } from './views/vendor-orders.js?v=90';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=90';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=90';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=90';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -401,7 +401,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=89" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=90" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -1031,7 +1031,7 @@ if (sso) {
 // One personal account follows the person here from any other KuIKAR product;
 // a sign-in ended elsewhere is dropped. Settled before the board is drawn.
 watchSession();
-const landed = await settleSession();
+const landed = await sessionReady();
 if (landed) {
     const fresh = await syncAccountPrefs().catch(() => null);
     if (fresh?.theme === 'dark' || fresh?.theme === 'light') setTheme(fresh.theme, false);

@@ -6,10 +6,11 @@
 // fact they can share: an HttpOnly cookie on .kuikar.com naming the personal
 // account. This module is what each product calls at boot:
 //
-//   settleSession()  — no local session and a shared one exists: take it over
-//                      through a one-time link. A local session whose shared
-//                      sign-in was ended elsewhere is dropped. A network
-//                      failure changes nothing.
+//   sessionReady()  — the boot gate: no local session and a shared one exists,
+//                      take it over through a one-time link. A local session
+//                      whose shared sign-in was ended elsewhere is dropped. A
+//                      network failure changes nothing. Awaited by every app
+//                      before it paints, including the POS router.
 //   watchSession()   — after any sign-in, tell the backend who it was, so a
 //                      personal login sets the cookie and a staff login clears
 //                      it (a shared till must not remember the last browser).
@@ -19,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=89';
-import { BACKEND_URL } from '../config/backend.js?v=89';
+import { supabase } from '../config/supabaseClient.js?v=90';
+import { BACKEND_URL } from '../config/backend.js?v=90';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.
@@ -62,7 +63,19 @@ async function call(path, { method = 'GET', session, timeout = SLOW } = {}) {
 }
 
 // True when this call brought a shared sign-in into the page.
-export async function settleSession() {
+//
+// A deferred module's top-level await does not hold back DOMContentLoaded, so
+// the POS router can run while settle is still fetching. Whoever boots first
+// starts the check and everybody else awaits the same promise, so no product
+// paints a sign-in form for a person the shared session is about to sign in.
+let ready = null;
+
+export function sessionReady() {
+    if (!ready) ready = settleSession().catch(() => false);
+    return ready;
+}
+
+async function settleSession() {
     let { data: { session } } = await supabase.auth.getSession();
     const state = await call('/api/session/state', { session });
     if (!state.ok) {

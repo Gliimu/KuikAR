@@ -3,10 +3,10 @@
 // and the two things the buyer can still do — cancel a new order, or attach a
 // transfer receipt.
 
-import { myOrders, cancelMyOrder, sendReceipt, uploadReceipt } from '../orders.js?v=89';
-import { esc, timeAgo, naira } from '../format.js?v=89';
-import { errorBox } from './parts.js?v=89';
-import { icon } from '../icons.js?v=89';
+import { myOrders, cancelMyOrder, sendReceipt, uploadReceipt } from '../orders.js?v=90';
+import { esc, timeAgo, naira } from '../format.js?v=90';
+import { errorBox } from './parts.js?v=90';
+import { icon } from '../icons.js?v=90';
 
 const STATUS = {
     placed: ['New', 'The shop has your order and has not answered yet.'],
