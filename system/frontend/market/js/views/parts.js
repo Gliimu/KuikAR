@@ -2,12 +2,12 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=88';
-import { icon } from '../icons.js?v=88';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=88';
-import { isSaved, shortlistCount } from '../shortlist.js?v=88';
-import { businessesOf, accountShopOf } from '../account.js?v=88';
-import { productOrigin } from '/js/utils/env.js?v=88';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=89';
+import { icon } from '../icons.js?v=89';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=89';
+import { isSaved, shortlistCount } from '../shortlist.js?v=89';
+import { businessesOf, accountShopOf } from '../account.js?v=89';
+import { productOrigin } from '/js/utils/env.js?v=89';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader

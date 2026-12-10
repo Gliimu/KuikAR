@@ -3,12 +3,12 @@
 // will pay; KuikAR records the order and tells the shop, and never holds the
 // money.
 
-import { getListing } from '../api.js?v=88';
-import { placeOrder } from '../orders.js?v=88';
-import { accountOf } from '../account.js?v=88';
-import { esc, priceLabel, place } from '../format.js?v=88';
-import { firstImage, errorBox, readError, emptyBox } from './parts.js?v=88';
-import { icon } from '../icons.js?v=88';
+import { getListing } from '../api.js?v=89';
+import { placeOrder } from '../orders.js?v=89';
+import { accountOf } from '../account.js?v=89';
+import { esc, priceLabel, place } from '../format.js?v=89';
+import { firstImage, errorBox, readError, emptyBox } from './parts.js?v=89';
+import { icon } from '../icons.js?v=89';
 
 export async function renderCheckout(page, { id }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the order&hellip;</div></div>';

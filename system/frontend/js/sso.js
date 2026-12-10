@@ -7,7 +7,8 @@
 //
 // This module is imported before router.js in app.js on purpose: module
 // evaluation is ordered, so the session is in place before the first route.
-import { supabase } from './config/supabaseClient.js?v=88';
+import { supabase } from './config/supabaseClient.js?v=89';
+import { rememberSession } from './utils/sessionBridge.js?v=89';
 
 const match = /(?:^#|[#&])sso=([A-Za-z0-9._-]+)/.exec(window.location.hash);
 if (match) {
@@ -15,6 +16,10 @@ if (match) {
     try {
         const { error } = await supabase.auth.verifyOtp({ token_hash: match[1], type: 'magiclink' });
         if (error) throw error;
+        // The watcher is not attached yet, so this exchange reports itself:
+        // a personal sign-in sets the shared cookie, and a business sign-in
+        // leaves (or clears) it as the backend sees fit.
+        await rememberSession();
     } catch {
         try { sessionStorage.setItem('kuikar:ssoExpired', '1'); } catch { /* private mode */ }
     }

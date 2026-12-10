@@ -4,28 +4,28 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=88';
-import { supabase } from '/js/config/supabaseClient.js?v=88';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=88';
-import { esc, initials } from './format.js?v=88';
-import { icon } from '/market/js/icons.js?v=88';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=88';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=88';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=88';
-import { renderHome } from './views/home.js?v=88';
-import { renderResults } from './views/results.js?v=88';
-import { renderPosting } from './views/posting.js?v=88';
-import { renderCompany } from './views/company.js?v=88';
-import { renderRegister } from './views/register.js?v=88';
-import { renderSignIn } from './views/sign-in.js?v=88';
-import { renderDashboard } from './views/dashboard.js?v=88';
-import { renderApplicants } from './views/applicants.js?v=88';
-import { renderCompanyDetails } from './views/company-details.js?v=88';
-import { renderPostingForm } from './views/posting-form.js?v=88';
-import { renderVerify } from '/market/js/views/verify.js?v=88';
-import { renderSupport } from './views/support.js?v=88';
-import { renderSaved } from './views/saved.js?v=88';
-import { personalProfile, settleSession, watchSession } from '/js/utils/sessionBridge.js?v=88';
+import { currentEmployer, signOut } from './session.js?v=89';
+import { supabase } from '/js/config/supabaseClient.js?v=89';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=89';
+import { esc, initials } from './format.js?v=89';
+import { icon } from '/market/js/icons.js?v=89';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=89';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=89';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=89';
+import { renderHome } from './views/home.js?v=89';
+import { renderResults } from './views/results.js?v=89';
+import { renderPosting } from './views/posting.js?v=89';
+import { renderCompany } from './views/company.js?v=89';
+import { renderRegister } from './views/register.js?v=89';
+import { renderSignIn } from './views/sign-in.js?v=89';
+import { renderDashboard } from './views/dashboard.js?v=89';
+import { renderApplicants } from './views/applicants.js?v=89';
+import { renderCompanyDetails } from './views/company-details.js?v=89';
+import { renderPostingForm } from './views/posting-form.js?v=89';
+import { renderVerify } from '/market/js/views/verify.js?v=89';
+import { renderSupport } from './views/support.js?v=89';
+import { renderSaved } from './views/saved.js?v=89';
+import { personalProfile, rememberSession, settleSession, watchSession } from '/js/utils/sessionBridge.js?v=89';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -331,7 +331,7 @@ function header(employer, person) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=88" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=89" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -843,6 +843,9 @@ if (sso) {
     try {
         const { error } = await supabase.auth.verifyOtp({ token_hash: sso[1], type: 'magiclink' });
         if (error) throw error;
+        // This sign-in happened before the watcher below existed, so the
+        // shared cookie is set here rather than left to the SIGNED_IN event.
+        await rememberSession();
     } catch {
         window.location.assign('/sign-in');
     }

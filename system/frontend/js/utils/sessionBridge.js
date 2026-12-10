@@ -19,8 +19,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=88';
-import { BACKEND_URL } from '../config/backend.js?v=88';
+import { supabase } from '../config/supabaseClient.js?v=89';
+import { BACKEND_URL } from '../config/backend.js?v=89';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.
@@ -96,6 +96,16 @@ export async function settleSession() {
     return false;
 }
 
+// Tell the backend who just signed in. Called by the watcher, and directly
+// after a one-time link is spent: the SIGNED_IN event that verifyOtp raises
+// fires before some products have attached the watcher, and a session that
+// skips this step is signed out again by settleSession().
+export async function rememberSession() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return { ok: false };
+    return call('/api/session/remember', { method: 'POST', session });
+}
+
 // Supabase already knows when a sign-in happened; this only tells the backend
 // which kind it was. INITIAL_SESSION covers a browser that was already signed
 // in before this file loaded.
@@ -103,7 +113,7 @@ export function watchSession() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         if (!session) return;
         if (event === 'SIGNED_IN' || (event === 'INITIAL_SESSION' && settled)) {
-            call('/api/session/remember', { method: 'POST', session });
+            rememberSession();
         }
     });
     return subscription;

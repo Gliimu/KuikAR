@@ -230,8 +230,11 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   or points at the account page when there are none (`#stores` stays open to it). The Jobs bar shows the
   person's initials, their account door and a Sign out row whenever a personal session is present.
   Scope, as decided: personal accounts only — business and staff logins keep their own product. No
-  migration. Cache token is `?v=88`. **It needs the Render redeploy a push gives it; until then every
-  `/api/session/*` call is a 404 and settle does nothing.** To prove it live: `GET /api/session/state`
-  answers JSON (not the app shell), a handoff with no cookie answers `401` and clears the cookie, a
-  personal sign-in answers `Set-Cookie: kuikar_sso=…; Domain=.kuikar.com`, a second product reloads
-  signed in, and signing out on one leaves the others signed out on their next load.
+  migration. Cache token is `?v=89` (89 also fixes the `#sso` arrival: that exchange spends its token
+  before the watcher exists, so `sso.js`, `market/js/main.js` and `jobs/js/main.js` now call
+  `rememberSession()` right after `verifyOtp()` — otherwise `settleSession()` sees no cookie, reads the
+  bearer as a personal session and signs the newcomer back out). **It needs the Render redeploy a push
+  gives it; until then every `/api/session/*` call is a 404 and settle does nothing.** To prove it live:
+  `GET /api/session/state` answers JSON (not the app shell), a handoff with no cookie answers `401` and
+  clears the cookie, a personal sign-in answers `Set-Cookie: kuikar_sso=…; Domain=.kuikar.com`, a second
+  product reloads signed in, and signing out on one leaves the others signed out on their next load.
