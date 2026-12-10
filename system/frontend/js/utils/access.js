@@ -2,10 +2,14 @@
 // One table says who may open a page. The sidebar builds its links from it and
 // the router refuses anything the table does not allow, so a page a POS attendant
 // is not shown is also a page they cannot reach by typing the address.
-// Public pages (#support, #page/…) and the sign-in flow are deliberately
+// Public pages (#page/…) and the sign-in flow are deliberately
 // absent: an unlisted page is open to anyone. Terms and privacy are not routes at all —
 // they are documents at kuikar.com, which every product links to.
-import { state } from '../state.js?v=97';
+//
+// #support is the one exception that is listed and still public: the router only
+// asks this table for someone who has a session, so a signed-out visitor keeps the
+// "send us a message" form while an attendant, who does have one, is sent home.
+import { state } from '../state.js?v=98';
 
 const EVERYONE = ['manager', 'admin', 'pos_attendant'];
 const BACK_OFFICE = ['manager', 'admin'];
@@ -17,6 +21,9 @@ export const PAGE_ROLES = {
     // The roster, the roles, the departments and the item categories belong to the
     // manager alone. An admin runs the floor, not the team.
     '#team': ['manager'],
+    // The line to KuikAR belongs to the people who run the business. An attendant
+    // with a problem takes it to their manager, who already sees every thread.
+    '#support': BACK_OFFICE,
     '#pos': EVERYONE,
     '#forum': EVERYONE,
     '#port': EVERYONE,

@@ -1899,7 +1899,42 @@ function queryRateLimited(ip) {
   return attempts.length > 5;
 }
 
-// Public: the Support page form. Signed-in users get their business attached.
+// Migration 032 gives a query the writer's username, the business they named and a
+// copy of their profile image. A backend that deploys before the SQL is pasted must
+// still take the message, so the extra keys are dropped and the insert retried once
+// when PostgREST says it has never heard of them.
+const QUERY_IDENTITY_COLUMNS = ['username', 'company', 'avatar_url'];
+
+function unknownColumn(error) {
+  return error?.code === 'PGRST204' || error?.code === '42703'
+    || /Could not find|does not exist|schema cache/i.test(error?.message || '');
+}
+
+// A signed-out writer types their business the way they would type it at the sign-in
+// box, so the same three chances apply: a four-digit code, a slug, then the name.
+async function organizationByText(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  const isCode = /^\d{4}$/.test(text);
+  const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const { data: direct } = await supabaseAdmin
+    .from('organizations')
+    .select('id, name')
+    .eq(isCode ? 'code' : 'slug', isCode ? text : slug)
+    .maybeSingle();
+  if (direct) return direct;
+  if (isCode) return null;
+  const { data: byName } = await supabaseAdmin
+    .from('organizations')
+    .select('id, name')
+    .ilike('name', text.replace(/[%_\\]/g, ''))
+    .limit(1);
+  return byName?.[0] || null;
+}
+
+// Public: the Support form, open whether or not the writer has any account. A session
+// supplies the business and the face; without one the writer names both, and the
+// message still arrives.
 app.post('/api/queries', async (req, res) => {
   const ip = (req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
   if (queryRateLimited(ip)) {
@@ -1913,23 +1948,49 @@ app.post('/api/queries', async (req, res) => {
     return res.status(400).json({ error: 'Your name and message are required' });
   }
 
+  let username = String(req.body?.username || '').trim().slice(0, 80) || null;
+  let company = String(req.body?.company || '').trim().slice(0, 160) || null;
   let organizationId = null;
+  let avatarUrl = null;
   const token = getBearerToken(req);
   if (token) {
     const { data: { user } } = await supabaseAdmin.auth.getUser(token);
     if (user) {
       const { data: profile } = await supabaseAdmin
         .from('profiles')
-        .select('organization_id')
+        .select('organization_id, full_name, avatar_url')
         .eq('id', user.id)
         .maybeSingle();
       organizationId = profile?.organization_id || null;
+      avatarUrl = profile?.avatar_url || null;
+      // The login they are sitting at is the username the platform should answer to,
+      // whether or not they thought to type one in the form.
+      username = username || String(user.email || '').split('@')[0] || null;
     }
   }
 
-  const { error } = await supabaseAdmin
-    .from('platform_queries')
-    .insert({ organization_id: organizationId, name, contact, message });
+  // A visitor with no session — because they cannot sign in, or because they have no
+  // business yet — says who they are instead. The typed business is looked up so the
+  // console groups the message under a company it knows; when nothing matches, what
+  // they wrote is kept on the row and reads back as their own words.
+  if (!organizationId && company) {
+    const matched = await organizationByText(company);
+    if (matched) {
+      organizationId = matched.id;
+      company = matched.name;
+    }
+  }
+
+  const row = { organization_id: organizationId, name, contact, message };
+  if (username) row.username = username;
+  if (company) row.company = company;
+  if (avatarUrl) row.avatar_url = avatarUrl;
+
+  let { error } = await supabaseAdmin.from('platform_queries').insert(row);
+  if (error && unknownColumn(error)) {
+    for (const column of QUERY_IDENTITY_COLUMNS) delete row[column];
+    ({ error } = await supabaseAdmin.from('platform_queries').insert(row));
+  }
   if (error) return res.status(500).json({ error: error.message });
   res.status(201).json({ message: 'Thanks! Your message has been received.' });
 });
@@ -1941,11 +2002,21 @@ app.get('/api/admin/queries', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const { data, error } = await supabaseAdmin
+  const select = (columns) => supabaseAdmin
     .from('platform_queries')
-    .select('id, name, contact, message, created_at, read_at, organization_id, organizations(name, slug, code)')
+    .select(columns)
     .order('created_at', { ascending: false })
     .limit(200);
+
+  let { data, error } = await select(
+    'id, name, contact, username, company, avatar_url, message, created_at, read_at, organization_id, organizations(name, slug, code)'
+  );
+  if (error && unknownColumn(error)) {
+    ({ data, error } = await select(
+      'id, name, contact, message, created_at, read_at, organization_id, organizations(name, slug, code)'
+    ));
+    (data || []).forEach(query => QUERY_IDENTITY_COLUMNS.forEach(column => { query[column] = null; }));
+  }
   if (error) return res.status(500).json({ error: error.message });
   res.json(data || []);
 });
@@ -1998,12 +2069,19 @@ app.get('/api/support/thread', async (req, res) => {
     .eq('id', orgId)
     .maybeSingle();
 
-  const { data, error } = await supabaseAdmin
+  const readThread = (columns) => supabaseAdmin
     .from('platform_messages')
-    .select('id, body, created_at, sender_role, sender_name, read_at, platform_read_at')
+    .select(columns)
     .eq('organization_id', orgId)
     .order('created_at', { ascending: true })
     .limit(200);
+
+  let { data, error } = await readThread('id, body, created_at, sender_role, sender_name, sender_avatar_url, read_at, platform_read_at');
+  if (error && unknownColumn(error)) {
+    // Migration 032 not pasted yet: the conversation still opens, without faces.
+    ({ data, error } = await readThread('id, body, created_at, sender_role, sender_name, read_at, platform_read_at'));
+    (data || []).forEach(m => { m.sender_avatar_url = null; });
+  }
   if (error) return res.status(500).json({ error: error.message });
 
   // Mark the thread as read for whoever opened it.
@@ -2033,23 +2111,34 @@ app.post('/api/support/messages', async (req, res) => {
 
   const { data: me } = await supabaseAdmin
     .from('profiles')
-    .select('full_name')
+    .select('full_name, avatar_url')
     .eq('id', caller.user.id)
     .maybeSingle();
   const senderName = me?.full_name || caller.user.email || 'Member';
 
   const now = new Date().toISOString();
-  const { data, error } = await supabaseAdmin
+  const row = {
+    organization_id: orgId,
+    body,
+    sender_role: admin ? 'platform' : 'business',
+    sender_name: senderName,
+    ...(me?.avatar_url ? { sender_avatar_url: me.avatar_url } : {}),
+    ...(admin ? { platform_read_at: now } : {})
+  };
+  let { data, error } = await supabaseAdmin
     .from('platform_messages')
-    .insert({
-      organization_id: orgId,
-      body,
-      sender_role: admin ? 'platform' : 'business',
-      sender_name: senderName,
-      ...(admin ? { platform_read_at: now } : {})
-    })
-    .select('id, body, created_at, sender_role, sender_name')
+    .insert(row)
+    .select('id, body, created_at, sender_role, sender_name, sender_avatar_url')
     .single();
+  if (error && unknownColumn(error)) {
+    delete row.sender_avatar_url;
+    ({ data, error } = await supabaseAdmin
+      .from('platform_messages')
+      .insert(row)
+      .select('id, body, created_at, sender_role, sender_name')
+      .single());
+    if (data) data.sender_avatar_url = null;
+  }
   if (error) return res.status(500).json({ error: error.message });
   res.status(201).json(data);
 });
@@ -2061,11 +2150,17 @@ app.get('/api/admin/support/threads', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const { data, error } = await supabaseAdmin
+  const listThreads = (columns) => supabaseAdmin
     .from('platform_messages')
-    .select('id, organization_id, body, created_at, sender_role, sender_name, platform_read_at, organizations(name, slug, code)')
+    .select(columns)
     .order('created_at', { ascending: false })
     .limit(500);
+
+  let { data, error } = await listThreads('id, organization_id, body, created_at, sender_role, sender_name, sender_avatar_url, platform_read_at, organizations(name, slug, code)');
+  if (error && unknownColumn(error)) {
+    ({ data, error } = await listThreads('id, organization_id, body, created_at, sender_role, sender_name, platform_read_at, organizations(name, slug, code)'));
+    (data || []).forEach(m => { m.sender_avatar_url = null; });
+  }
   if (error) return res.status(500).json({ error: error.message });
 
   const threads = new Map();
@@ -2078,6 +2173,8 @@ app.get('/api/admin/support/threads', async (req, res) => {
       last_body: m.body,
       last_at: m.created_at,
       last_sender: m.sender_role,
+      last_sender_name: m.sender_name,
+      last_avatar_url: m.sender_avatar_url || null,
       unread: 0
     };
     if (m.sender_role !== 'platform' && !m.platform_read_at) existing.unread += 1;

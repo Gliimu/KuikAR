@@ -1,15 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=97';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=97';
-import { getTopbar } from '../layouts/topbar.js?v=97';
-import { supabase } from '../config/supabaseClient.js?v=97';
-import { showModal, showConfirm } from '../utils/modal.js?v=97';
-import { getFooter } from '../layouts/footer.js?v=97';
-import { invalidate } from '../utils/cache.js?v=97';
+import { state } from '../state.js?v=98';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=98';
+import { getTopbar } from '../layouts/topbar.js?v=98';
+import { supabase } from '../config/supabaseClient.js?v=98';
+import { showModal, showConfirm } from '../utils/modal.js?v=98';
+import { getFooter } from '../layouts/footer.js?v=98';
+import { invalidate } from '../utils/cache.js?v=98';
+import { avatarDisc } from '../utils/avatar.js?v=98';
 
-import { BACKEND_URL } from '../config/backend.js?v=97';
+import { BACKEND_URL } from '../config/backend.js?v=98';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -945,7 +946,7 @@ export async function renderAdmin(container) {
                 <tr>
                     <td>
                         <div class="member-name">
-                            <span class="avatar-dot">${esc((m.full_name || '?').charAt(0).toUpperCase())}</span>
+                            ${avatarDisc(m.full_name || '?', m.avatar_url, 'avatar-dot')}
                             ${esc(m.full_name || 'N/A')}
                             ${m.job_title ? `<span class="muted small">· ${esc(m.job_title)}</span>` : ''}
                         </div>
@@ -1183,13 +1184,18 @@ export async function renderAdmin(container) {
             }
             list.innerHTML = queries.map(q => {
                 const org = q.organizations;
-                const orgLabel = org ? (org.name || org.slug) : 'Not signed in';
+                // A business matched from what they typed wins; otherwise the console
+                // reads the company exactly as the writer named it, because a message
+                // from somebody who cannot sign in is the only record of that claim.
+                const orgLabel = org ? (org.name || org.slug) : (q.company || 'Not signed in');
                 return `
                 <article class="query ${q.read_at ? 'read' : 'unread'}">
                     <div class="query-head">
-                        <div>
+                        ${avatarDisc(q.name, q.avatar_url, 'query-avatar')}
+                        <div class="query-ident">
                             <strong>${esc(q.name)}</strong>
                             <span class="muted small">· ${esc(orgLabel)}</span>
+                            ${q.username ? `<span class="muted small">· @${esc(q.username)}</span>` : ''}
                             ${q.contact ? `<span class="muted small">· ${esc(q.contact)}</span>` : ''}
                         </div>
                         <span class="muted small">${new Date(q.created_at).toLocaleString()}</span>
@@ -1235,10 +1241,15 @@ export async function renderAdmin(container) {
         const when = new Date(message.created_at).toLocaleString([], {
             day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
         });
+        // The business's own picture sits beside what they wrote, so a thread shows
+        // who sent each line instead of trusting a name that anybody could type.
+        const who = mine ? 'You' : (message.sender_name || 'Business');
+        const face = mine ? state.user?.avatarUrl : message.sender_avatar_url;
         return `
             <div class="chat-row ${mine ? 'mine' : ''}">
+                <div class="chat-by">${avatarDisc(who, face, 'chat-avatar')}<span>${esc(who)}</span></div>
                 <div class="chat-bubble">${esc(message.body)}</div>
-                <div class="chat-meta">${esc(mine ? 'You' : (message.sender_name || 'Business'))} · ${when}</div>
+                <div class="chat-meta">${when}</div>
             </div>`;
     }
 
@@ -1253,7 +1264,8 @@ export async function renderAdmin(container) {
             }
             list.innerHTML = threads.map(t => `
                 <button type="button" class="thread-item ${activeThreadOrg === t.organization_id ? 'active' : ''}" data-id="${t.organization_id}">
-                    <span style="display: flex; justify-content: space-between; gap: 8px; align-items: center;">
+                    <span class="thread-item-head">
+                        ${avatarDisc(t.last_sender_name || t.name, t.last_avatar_url, 'thread-avatar')}
                         <strong>${esc(t.name)}</strong>
                         ${t.unread ? `<span class="thread-unread">${t.unread}</span>` : ''}
                     </span>

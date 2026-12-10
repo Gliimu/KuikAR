@@ -9,7 +9,7 @@
 // is renamed) and worker.js keeps one narrow passthrough for this file on the apex host precisely so that a host
 // change stays a one-line edit.
 
-import { BACKEND_URL } from '/js/config/backend.js?v=97';
+import { BACKEND_URL } from '/js/config/backend.js?v=98';
 
 const form = document.getElementById('kuikar-contact');
 const status = document.getElementById('query-status');
@@ -33,7 +33,15 @@ if (form && status && send) {
             const response = await fetch(`${BACKEND_URL}/api/queries`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, contact, message })
+                // Read defensively: the page and this script carry the same cache token
+                // but are fetched separately, so an old shell can outlive one reload.
+                body: JSON.stringify({
+                    name,
+                    contact,
+                    message,
+                    username: document.getElementById('query-username')?.value.trim() || '',
+                    company: document.getElementById('query-company')?.value.trim() || ''
+                })
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) {

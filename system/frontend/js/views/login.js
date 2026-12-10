@@ -1,13 +1,13 @@
 // login.js
-import { setUser } from '../state.js?v=97';
-import { showModal } from '../utils/modal.js?v=97';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=97';
-import { supabase } from '../config/supabaseClient.js?v=97';
-import { isAdminHost } from '../utils/env.js?v=97';
-import { loadSignInProfile } from '../utils/profile.js?v=97';
-import { signOutEverywhere } from '../utils/sessionBridge.js?v=97';
+import { setUser } from '../state.js?v=98';
+import { showModal } from '../utils/modal.js?v=98';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=98';
+import { supabase } from '../config/supabaseClient.js?v=98';
+import { isAdminHost } from '../utils/env.js?v=98';
+import { loadSignInProfile } from '../utils/profile.js?v=98';
+import { signOutEverywhere } from '../utils/sessionBridge.js?v=98';
 
-import { BACKEND_URL } from '../config/backend.js?v=97';
+import { BACKEND_URL } from '../config/backend.js?v=98';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -240,14 +240,22 @@ function chooseBusiness(container, businesses) {
 
 // Public support form for people who cannot sign in yet.
 function openSupportModal() {
+    // Whoever is stuck at this box has usually typed part of the answer already, so
+    // the two fields that identify them start with what the sign-in form holds.
+    const typedBusiness = document.getElementById('business')?.value.trim() || '';
+    const typedUsername = document.getElementById('username')?.value.trim() || '';
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `
         <div class="modal-card" style="text-align: left;">
             <h3 style="margin-bottom: 6px;">Contact support</h3>
-            <p class="muted small" style="margin-bottom: 16px;">Tell us what you need. We reply using the contact you leave.</p>
+            <p class="muted small" style="margin-bottom: 16px;">No account needed — a sign-in that will not open is a good reason to write. Say which business and username, and we can find the account.</p>
             <form id="login-support-form" class="stack-form">
                 <label>Your name<input type="text" id="support-name" required></label>
+                <div class="field-pair">
+                    <label>Username<input type="text" id="support-username" placeholder="What you type at sign-in" autocomplete="off"></label>
+                    <label>Business name or code<input type="text" id="support-company" placeholder="e.g. Gliimu Stores or 4821" autocomplete="off"></label>
+                </div>
                 <label>Email or phone (optional)<input type="text" id="support-contact" placeholder="How should we reach you?"></label>
                 <label>Message<textarea id="support-message" rows="5" placeholder="Type your message" required></textarea></label>
                 <div class="modal-actions" style="margin-top: 4px;">
@@ -257,6 +265,10 @@ function openSupportModal() {
             </form>
         </div>`;
     document.body.appendChild(overlay);
+    // Set through .value rather than the markup: these came from the sign-in inputs
+    // and must not be read back as HTML.
+    document.getElementById('support-company').value = typedBusiness;
+    document.getElementById('support-username').value = typedUsername;
 
     const close = () => overlay.remove();
     document.getElementById('support-cancel').addEventListener('click', close);
@@ -272,6 +284,8 @@ function openSupportModal() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     name: document.getElementById('support-name').value.trim(),
+                    username: document.getElementById('support-username').value.trim(),
+                    company: document.getElementById('support-company').value.trim(),
                     contact: document.getElementById('support-contact').value.trim(),
                     message: document.getElementById('support-message').value.trim()
                 })

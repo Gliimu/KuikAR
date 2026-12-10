@@ -371,12 +371,23 @@ The current split, and why:
 | Analytics, Inventory, Usage | yes | yes | no |
 | Management | yes | **no** | no |
 | POS, Forum, Port, Settings | yes | yes | yes |
-| Support | in the menu | in the menu | not in the menu |
+| Support | yes | yes | **no** |
 
-Support is the one place where the menu and the gate disagree on purpose: `/support` is a
-public page — anyone can reach it, signed in or not, which is how a business asks a
-question before it buys anything. Hiding it from an attendant's sidebar keeps the sidebar
-about the till; it cannot block the page without blocking the sign-in-free visitor too.
+**Support is the manager's and the admin's desk.** An attendant with a problem takes it to
+the person who runs the business, who sees the whole conversation in the console. The page
+is still open to somebody with no session at all — the router only asks `PAGE_ROLES` for a
+role it has, so a visitor at `/support` reaches the "send us a message" form exactly as
+before. That form is also on the sign-in card and at `kuikar.com/contact`, and because a
+signed-out writer has no session to read an identity from, it asks for the username and the
+business by name; `POST /api/queries` matches a four-digit code, a slug or a name against
+`organizations` and files the message under that business, keeping what was typed when
+nothing matches. Migration `032` stores those two answers and a copy of the sender's profile
+picture, which the console reads back as the sender's face.
+
+The top bar's own menu follows the same split: Profile and Settings and Sign out for
+everyone, and the doors to the other boards — this business's shop, its job board, Market,
+Jobs, the shops directory — only for the roles that run the business. A signed-out visitor
+keeps them, since for them those doors are the way out of the terminal.
 
 **Management is the manager's.** The roster, the named roles, the departments and the item
 categories are the owner's decisions, not a senior cashier's, so `#team` is gated to
@@ -669,7 +680,7 @@ static hosting.
 
 ## Checking the work before you push
 
-Five scripts in the repo root's `tools/` folder, run with plain `node` (no install step). They
+The scripts in the repo root's `tools/` folder, run with plain `node` (no install step). They
 catch the mistakes that are invisible when you open a file in a browser.
 
 | Command | What it answers |
@@ -677,6 +688,7 @@ catch the mistakes that are invisible when you open a file in a browser.
 | `node tools/check-links.mjs` | does every `href`/`src` in the HTML and JS point at a file that exists |
 | `node tools/check-order.mjs` | does any CSS rule silently override an earlier one it should not |
 | `node tools/check-tokens.mjs` | does every `var(--x)` name a custom property that is defined somewhere |
+| `node tools/bump.mjs 98` | rewrite the shared `?v=` cache token in every frontend file at once |
 | `node tools/serve.mjs --shop 4173` | serve the marketplace locally, routing paths the way the Worker does |
 | `node tools/serve.mjs --jobs 4173` | serve the job board locally — same files, different shell |
 | `node tools/serve.mjs --apex 4173` | serve kuikar.com locally, including the three `/legal/` documents at their clean paths |

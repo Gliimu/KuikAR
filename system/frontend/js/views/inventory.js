@@ -1,12 +1,12 @@
 // inventory.js
-import { state } from '../state.js?v=97';
-import { getSidebar } from '../layouts/sidebar.js?v=97';
-import { getTopbar } from '../layouts/topbar.js?v=97';
-import { getItems, addItem, deleteItem, updateItem, publishItem } from '../api.js?v=97';
-import { supabase } from '../config/supabaseClient.js?v=97';
-import { showModal } from '../utils/modal.js?v=97';
-import { getFooter } from '../layouts/footer.js?v=97';
-import { getItemCategories, withCurrent } from '../utils/categories.js?v=97';
+import { state } from '../state.js?v=98';
+import { getSidebar } from '../layouts/sidebar.js?v=98';
+import { getTopbar } from '../layouts/topbar.js?v=98';
+import { getItems, addItem, deleteItem, updateItem, publishItem } from '../api.js?v=98';
+import { supabase } from '../config/supabaseClient.js?v=98';
+import { showModal } from '../utils/modal.js?v=98';
+import { getFooter } from '../layouts/footer.js?v=98';
+import { getItemCategories, withCurrent } from '../utils/categories.js?v=98';
 
 export async function renderInventory(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
@@ -220,6 +220,9 @@ export async function renderInventory(container) {
         
         const trashIcon = `<svg width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
         const editIcon = `<svg width="16" height="16" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+        // The tag is green when the item already sits on the market board, so the
+        // same button marks a stock row for sale and takes it back off.
+        const tagIcon = (on) => `<svg width="16" height="16" fill="none" stroke="${on ? 'var(--success)' : 'var(--text-muted)'}" stroke-width="2" viewBox="0 0 24 24"><path d="M20.6 13.4L12 22l-9-9V4a1 1 0 0 1 1-1h8z"></path><circle cx="8.5" cy="8.5" r="1.5"></circle></svg>`;
         
         tbody.innerHTML = filtered.map(item => `
             <tr style="border-bottom: 1px solid var(--border);">
@@ -236,11 +239,32 @@ export async function renderInventory(container) {
                     <div style="font-size: 11px; color: var(--text-muted);">${item.stock === null || item.stock === undefined ? 'Stock not counted' : `${item.stock} in stock`}</div>
                 </td>
                 <td style="padding: 10px; text-align: right; white-space: nowrap;">
+                    <button class="icon-btn market-btn" data-id="${item.id}" title="${item.sell_online ? 'Take off the market board' : 'Sell this on KuikAR Market'}" aria-label="${item.sell_online ? 'Take off the market board' : 'Sell this on KuikAR Market'}" style="display: inline-flex; vertical-align: middle; margin-right: 5px;">${tagIcon(item.sell_online)}</button>
                     <button class="icon-btn edit-btn" data-id="${item.id}" title="Edit" style="display: inline-flex; vertical-align: middle; margin-right: 5px;">${editIcon}</button>
                     <button class="icon-btn delete-btn" data-id="${item.id}" title="Delete" style="display: inline-flex; vertical-align: middle;">${trashIcon}</button>
                 </td>
             </tr>
         `).join('');
+
+        document.querySelectorAll('.market-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const id = e.currentTarget.dataset.id;
+                const item = items.find(i => i.id === id);
+                if (!item) return;
+                const goingOnline = !item.sell_online;
+                e.currentTarget.disabled = true;
+                try {
+                    // One tap, and the server says why not if the board is not open to
+                    // this business yet — no shop, no approval, an identity check owed.
+                    await publishItem(id, goingOnline, item.online_description || '');
+                    items = await getItems();
+                    renderTable(items);
+                } catch (error) {
+                    await showModal(error.message);
+                    e.currentTarget.disabled = false;
+                }
+            });
+        });
 
         document.querySelectorAll('.delete-btn').forEach(btn => {
             btn.addEventListener('click', async (e) => {

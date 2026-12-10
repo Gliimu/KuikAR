@@ -1,9 +1,13 @@
 // topbar.js
 // Shared page header: title on the left, avatar button with a Profile /
-// Sign out menu on the right. Click handling lives in app.js so every view
-// gets it without extra wiring.
-import { state } from '../state.js?v=97';
-import { isAdminHost, adminOrigin, productOrigin } from '../utils/env.js?v=97';
+// Settings / Sign out menu on the right. The doors to the other boards sit
+// under those three, and only for the roles that run the business: an attendant
+// is offered their own page, the settings they are allowed to change, and
+// nothing else. Click handling lives in app.js so every view gets it without
+// extra wiring.
+import { state } from '../state.js?v=98';
+import { isBackOffice } from '../utils/access.js?v=98';
+import { isAdminHost, adminOrigin, productOrigin } from '../utils/env.js?v=98';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -34,6 +38,12 @@ function productDoors() {
 export function getTopbar(title, { adminLink = false } = {}) {
     const user = state.user || { name: 'Guest' };
     const onConsole = isAdminHost();
+    // The staff page and the settings are everyone's. The doors to the rest of the
+    // platform stay with the people who run the business — and with a visitor who
+    // has no business at all, for whom they are the only way out of the terminal.
+    const appMenu = !onConsole;
+    const isStaff = !!state.user && !isBackOffice(user.role);
+    const showDoors = appMenu && !isStaff;
     return `
         <header class="topbar">
             <h2>${esc(title)}</h2>
@@ -47,8 +57,9 @@ export function getTopbar(title, { adminLink = false } = {}) {
                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
                 <div class="user-menu" role="menu" hidden>
-                    ${onConsole ? '' : '<a class="user-menu-item" role="menuitem" href="#profile">Profile</a>'}
-                    ${onConsole ? '' : productDoors()}
+                    ${appMenu ? '<a class="user-menu-item" role="menuitem" href="#profile">Profile</a>' : ''}
+                    ${appMenu ? '<a class="user-menu-item" role="menuitem" href="#settings">Settings</a>' : ''}
+                    ${showDoors ? productDoors() : ''}
                     <button type="button" class="user-menu-item danger" role="menuitem" id="user-menu-signout">Sign out</button>
                 </div>
             </div>

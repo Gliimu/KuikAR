@@ -388,6 +388,18 @@ label { color: var(--text); font-size: 14px; }
     color: var(--text);
 }
 
+/* Two short answers that belong together — a username and the business it lives in —
+   share a row while there is room for both to stay readable. */
+.field-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 13px;
+}
+
+@media (max-width: 560px) {
+    .field-pair { grid-template-columns: 1fr; }
+}
+
 .inline-form {
     display: flex;
     gap: 16px;

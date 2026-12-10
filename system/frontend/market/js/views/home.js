@@ -1,11 +1,11 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=97';
-import { esc } from '../format.js?v=97';
-import { getRegion } from '../prefs.js?v=97';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=97';
-import { icon } from '../icons.js?v=97';
+import { browseListings } from '../api.js?v=98';
+import { esc } from '../format.js?v=98';
+import { getRegion } from '../prefs.js?v=98';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=98';
+import { icon } from '../icons.js?v=98';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
@@ -17,22 +17,22 @@ const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=97',
-        imgM: '/market/img/carousel-selling-m.jpg?v=97',
+        img: '/market/img/carousel-selling.jpg?v=98',
+        imgM: '/market/img/carousel-selling-m.jpg?v=98',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=97',
-        imgM: '/market/img/carousel-verified-m.jpg?v=97',
+        img: '/market/img/carousel-verified.jpg?v=98',
+        imgM: '/market/img/carousel-verified-m.jpg?v=98',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=97',
-        imgM: '/market/img/carousel-services-m.jpg?v=97',
+        img: '/market/img/carousel-services.jpg?v=98',
+        imgM: '/market/img/carousel-services-m.jpg?v=98',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
     }
 ];

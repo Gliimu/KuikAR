@@ -2,15 +2,16 @@
 // Renders the admin-editable content pages (support, blog, training and any page
 // added from the admin console). Terms and privacy are not here: they are written
 // once at kuikar.com and the router sends anybody who asks for them there.
-import { state } from '../state.js?v=97';
-import { getSidebar } from '../layouts/sidebar.js?v=97';
-import { getTopbar } from '../layouts/topbar.js?v=97';
-import { getFooter } from '../layouts/footer.js?v=97';
-import { supabase } from '../config/supabaseClient.js?v=97';
-import { showModal } from '../utils/modal.js?v=97';
-import { cached } from '../utils/cache.js?v=97';
+import { state } from '../state.js?v=98';
+import { getSidebar } from '../layouts/sidebar.js?v=98';
+import { getTopbar } from '../layouts/topbar.js?v=98';
+import { getFooter } from '../layouts/footer.js?v=98';
+import { supabase } from '../config/supabaseClient.js?v=98';
+import { showModal } from '../utils/modal.js?v=98';
+import { cached } from '../utils/cache.js?v=98';
+import { avatarDisc } from '../utils/avatar.js?v=98';
 
-import { BACKEND_URL } from '../config/backend.js?v=97';
+import { BACKEND_URL } from '../config/backend.js?v=98';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -71,9 +72,13 @@ async function renderPage(container, slug, navKey, heading) {
                 ${isSupport && !signedIn ? `
                 <div class="card" style="margin-top: 20px;">
                     <h3 style="margin-bottom: 6px;">Send us a message</h3>
-                    <p class="muted" style="font-size: 13px; margin-bottom: 16px;">Questions, feedback or a problem to report? We read every message.</p>
+                    <p class="muted" style="font-size: 13px; margin-bottom: 16px;">No account needed — sign-in trouble included. Name the business and the username you sign in with and we can find you.</p>
                     <form id="query-form" class="stack-form">
                         <label>Your name<input type="text" id="query-name" required></label>
+                        <div class="field-pair">
+                            <label>Username<input type="text" id="query-username" placeholder="What you type at sign-in" autocomplete="off"></label>
+                            <label>Business name or code<input type="text" id="query-company" placeholder="e.g. Gliimu Stores or 4821" autocomplete="off"></label>
+                        </div>
                         <label>Email or phone (optional)<input type="text" id="query-contact" placeholder="How should we reach you?"></label>
                         <label>Message<textarea id="query-message" rows="5" placeholder="Tell us what you need" required></textarea></label>
                         <button type="submit" class="btn primary">Send message</button>
@@ -104,6 +109,8 @@ async function renderPage(container, slug, navKey, heading) {
                     },
                     body: JSON.stringify({
                         name: document.getElementById('query-name').value.trim(),
+                        username: document.getElementById('query-username').value.trim(),
+                        company: document.getElementById('query-company').value.trim(),
                         contact: document.getElementById('query-contact').value.trim(),
                         message: document.getElementById('query-message').value.trim()
                     })
@@ -153,10 +160,16 @@ function chatRow(message, mine) {
     const when = new Date(message.created_at).toLocaleString([], {
         day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
     });
+    // Every line carries a face: the sender's own picture when their profile has
+    // one, an initial when it does not. A reply from KuikAR is then recognisable as
+    // a particular person rather than a label on a bubble.
+    const who = mine ? (state.user?.name || 'You') : (message.sender_name || 'KuikAR');
+    const face = mine ? state.user?.avatarUrl : message.sender_avatar_url;
     return `
         <div class="chat-row ${mine ? 'mine' : ''}">
+            <div class="chat-by">${avatarDisc(who, face, 'chat-avatar')}<span>${esc(mine ? 'You' : who)}</span></div>
             <div class="chat-bubble">${esc(message.body)}</div>
-            <div class="chat-meta">${esc(mine ? 'You' : (message.sender_name || 'KuikAR'))} · ${when}</div>
+            <div class="chat-meta">${when}</div>
         </div>`;
 }
 
