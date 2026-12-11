@@ -3,13 +3,12 @@
 --
 -- The add-on switch on the Usage page used to write `enabled_features` straight
 -- into the database from the browser. `006_platform_control_and_features.sql`
--- handed that column to every signed-in member of every business, because the
--- person who decides what features they want is not necessarily the manager who
--- owns the row — and the guard added later (013) protects the cosmetic columns,
--- not this one. That makes a paid switch free to flip: an attendant with a
--- laptop can open Management, Forum or Port without paying for them, and the bill
--- KuikAR raises is calculated from the very column they just changed. The only
--- thing standing in the way was a line of JavaScript that hides a button.
+-- handed that column to every signed-in member, on top of the row policy from
+-- `001` that already limits a write to `manager` and `admin`, and the branding
+-- guard added later (013) deliberately lets add-ons through for a staff admin.
+-- So an attendant cannot do this — but any admin of the business can, without
+-- the request ever being checked against a price list, and the bill KuikAR
+-- raises is calculated from that very column.
 --
 -- The application now asks the backend instead (POST /api/features), which
 -- checks the sign-in, the role and the business before writing anything. That

@@ -137,9 +137,10 @@ the sidebar's dimmed tabs and the console's business row. Nothing else decides w
 and the 6-/12-month pre-pay option that used to sit beside it is gone from the page and from
 the terms, because paying in advance is not how KuikAR works.
 
-Which add-ons a business has is also one write, and it is moving off the browser. A member
-used to update `organizations.enabled_features` directly (the column `006` granted to
-`authenticated`), so the paid switch was only as real as the button that hid it. The Usage page
+Which add-ons a business has is also one write, and it is moving off the browser. A manager or
+staff admin used to update `organizations.enabled_features` directly (`006` granted the column to
+`authenticated` on top of `001`'s manager-or-admin row policy, and `013` deliberately leaves add-ons
+open to an admin), so the paid switch was only as real as the button that hid it. The Usage page
 now posts to `POST /api/features`, where the sign-in, the role and the business are checked
 before anything changes; while the column is still writable directly the route falls back to
 the old path, so the fallback costs nothing and `036_paid_features_stop_direct_write.sql` is
