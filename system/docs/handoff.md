@@ -44,7 +44,7 @@ private is the owner's decision to make in GitHub settings.
   reaches git, and `tools/db.mjs` never prints it. Either way, **a migration is not assumed to have
   run until it is verified against the live schema**, and the service-role key alone cannot run DDL.
   Verification does not need a password or a dashboard: a role-switched, self-aborting SQL probe
-  proves what a member may do (see `deploy.md → Applying a migration` and the 034/035/036 rows).
+  proves what a member may do (see `deploy.md → Applying a migration` and the 034/035/036/037 rows).
 - **Dashboard actions.** Each Cloudflare, Render or Paystack change that touches production is confirmed
   by the owner at the moment it is needed. Nothing gets clicked "to see what happens".
 
@@ -202,6 +202,22 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `https://kuikar.com/api/paystack/webhook`, and one completed KuikAR checkout** — every
   transaction on the live account to date belongs to other products, so the bill-paying path has
   never carried real money end to end.
+- **A second webhook does not need a second Paystack account.** One integration can carry several
+  destinations and each picks the events it receives, so the endpoint already pointed at another site
+  and KuikAR's can coexist (`deploy.md → Paystack`). Adding it has to happen in the dashboard: the live
+  secret cannot list or manage destinations — `GET /integration` answers `401 Invalid user` and every
+  `/integration/…` path answers `400`.
+- **A payment remembered on the POS was checked and was not a payment.** The two KuikAR-shaped
+  checkouts of 2026-12-01 are `abandoned` (`paid_at: null`, `attempts: 0`, one second on the page), and
+  `public.subscriptions` holds four rows with no `paystack_reference` on any of them. So the missing
+  webhook cost no credited bill — nothing was charged. Worth knowing before anyone goes hunting for a
+  lost payment.
+- **An overdue bill now stops the till in the database, not only in the browser** (migration `037`,
+  2026-12-11). `organizations.till_locked_at` stores the instant selling stops and
+  `sales_insert_org` refuses a sales insert past it, but the *rule* still lives in one place:
+  `getBill()` computes the date and writes it. There is no scheduler and no second copy of the terms in
+  SQL, which is why the hold needs no cron and cannot drift from the page that shows the bill. Settling
+  recomputes it, so a payer is released even if their browser never comes back.
 - ~~`jobs.kuikar.com` needs its Cloudflare custom domain and DNS record~~ **done — the board answers
   there** (`https://jobs.kuikar.com/jobs/home` is 200).
 - `support@kuikar.com` has no MX record, so mail sent there goes nowhere. Every page now sends people to the

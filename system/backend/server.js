@@ -353,7 +353,7 @@ async function getBill(organizationId) {
   const settings = await getPlatformSettings();
   const { data: org } = await supabaseAdmin
     .from('organizations')
-    .select('id, name, slug, code, created_at, status, enabled_features')
+    .select('id, name, slug, code, created_at, status, enabled_features, till_locked_at')
     .eq('id', organizationId)
     .single();
   const features = sanitizeFeatures(org?.enabled_features);
@@ -398,6 +398,22 @@ async function getBill(organizationId) {
   if (!daysUsed) state = 'trial';
   else if (today > graceEnd) state = 'overdue';
   else if (today >= dueDate) state = 'due';
+
+  // The bill's verdict belongs in the database, not only on the screen: the
+  // `sales_insert_org` policy from migration 037 refuses a till write once this
+  // instant has passed. Storing an instant rather than a flag is what makes the
+  // hold bind with nothing scheduled: it is written while the bill is still
+  // current, so it fires on its own, and settling pushes it forward. The due
+  // date and the grace days are worked out above and nowhere else, so the
+  // database holds a result rather than a second copy of the rules.
+  const lockAt = org?.status === 'suspended' ? utcDay(new Date()) : graceEnd;
+  const stored = org?.till_locked_at ? new Date(org.till_locked_at).getTime() : null;
+  if (org && stored !== lockAt.getTime()) {
+    await supabaseAdmin
+      .from('organizations')
+      .update({ till_locked_at: lockAt.toISOString() })
+      .eq('id', organizationId);
+  }
 
   return {
     org,
@@ -804,6 +820,10 @@ async function recordBillPayment({ userId, organizationId, metadata, reference }
     paystack_reference: reference
   });
   if (error) throw error;
+  // A bill settled from a phone and a closed tab used to leave the business still
+  // locked out of its till, because nothing recomputed the hold. Recompute here,
+  // in the one function both the callback and the webhook pass through.
+  await getBill(organizationId);
   return coverageEnd;
 }
 
@@ -1580,7 +1600,8 @@ app.post('/api/admin/orgs/:id/status', async (req, res) => {
 
   const { error } = await supabaseAdmin
     .from('organizations')
-    .update({ status })
+    // Suspend closes the till now instead of waiting for that business to open the Usage page again; resume hands the date back to the bill itself.
+    .update({ status, till_locked_at: status === 'suspended' ? new Date().toISOString() : null })
     .eq('id', req.params.id);
 
   if (error) return serverError(req, res, error);
@@ -6331,7 +6352,7 @@ app.get('/api/admin/jobs/stats', async (req, res) => {
 });
 
 // Express 4 never sees a rejection from an async handler, and Node exits over an
-// unhandled one  so a single unanswered database call used to be enough to drop
+// unhandled one — so a single unanswered database call used to be enough to drop
 // the whole API for every business at once. Log it and stay up: a request that
 // fails this way is one the app retries, not an outage.
 process.on('unhandledRejection', (reason) => {

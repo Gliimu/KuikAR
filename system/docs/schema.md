@@ -10,7 +10,7 @@ moved the accounts that were built under `@ramsypos.app`.
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `organizations` | id, name, slug, code, app_name, receipt_name, logo_url, app_icon_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. `receipt_name` (migration 018) is the name printed across the top of a slip; empty means print `name`. `app_icon_url` (migration 019) is the 512×512 square cut from the logo, used for an installed desktop app and a phone home screen; empty means the KuikAR icon. Every org defaults to KuikAR branding and the default feature set. |
+| `organizations` | id, name, slug, code, app_name, receipt_name, logo_url, app_icon_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), till_locked_at, plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. `receipt_name` (migration 018) is the name printed across the top of a slip; empty means print `name`. `app_icon_url` (migration 019) is the 512×512 square cut from the logo, used for an installed desktop app and a phone home screen; empty means the KuikAR icon. `till_locked_at` (migration 037) is the instant this business's till writes stop — the bill's verdict, written by `getBill()` through the service role and unreadable-by-nothing but unwritable-by-a-browser; null means no bill has been computed, which means open. Every org defaults to KuikAR branding and the default feature set. |
 | `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id, must_change_password | One row per user. `job_title`/`department` are labels copied from `org_options`. `must_change_password` (migration 014) holds a member on `#set-password` until they replace the password their manager handed out. |
 | `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
 | `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at, attendant_id (migration 035, **applied 2026-12-11**) | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others" and what came from the board — a Market order is filed under `attendant_name = 'KuikAR Market'`. A POS line counts `qty`, a Market line counts `quantity`, and Analytics reads both. `attendant_id` is stamped by a trigger from the signed-in member, so Analytics filters on the person and a rename cannot split their history; a row from before 035 has no id, so the page still falls back to `attendant_name` for those. |
@@ -128,14 +128,19 @@ the live `bill` object (window, due date, grace end, days used, amount due, stat
 
 Unpaid past the 3-day grace blocks selling only: POS, Port and the Forum redirect to
 Usage, while Analytics, Inventory, Management and Settings stay open. `/api/subscription`
-derives `is_active` from that state, so the old prepaid date check is gone. The default
-free trial length is `trial_days` (3), overridable per company from the admin console.
+derives `is_active` from that state, so the old prepaid date check is gone. That redirect is
+no longer the whole of it: since `037` the same calculation also stores the instant behind it
+on the business row (`organizations.till_locked_at`), and the `sales` insert policy reads that,
+so the hold survives a tab that was already open when the grace days ran out. The default free
+trial length is `trial_days` (3), overridable per company from the admin console.
 
 One model, one door: the bill is computed in exactly one place, `getBill()` in
 `backend/server.js`, and every page that quotes a number reads it from there — Usage's hero,
 the sidebar's dimmed tabs and the console's business row. Nothing else decides what is owed,
-and the 6-/12-month pre-pay option that used to sit beside it is gone from the page and from
-the terms, because paying in advance is not how KuikAR works.
+and the database does not decide it either: it stores the answer `getBill()` reached rather than
+keeping its own copy of the due day and the grace count. The 6-/12-month pre-pay option that used
+to sit beside it is gone from the page and from the terms, because paying in advance is not how
+KuikAR works.
 
 Which add-ons a business has is one write, and since 2026-12-11 it is a backend write. A manager or
 staff admin used to update `organizations.enabled_features` directly (`006` granted the column to
@@ -652,19 +657,37 @@ sidebar is refused by the router and refused again by the database.
     shipped first (`3d24ce8`), and the Usage page's fallback direct write has since been deleted, so
     one path remains. If the toggle ever fails in the field, the recovery is the single `grant`
     written at the foot of that file.
+37. `migrations/037_overdue_till_hold.sql` — **applied and verified 2026-12-11**. Moves the bill's
+    verdict out of the browser. `organizations.till_locked_at` is the instant new sales stop being
+    accepted; `public.till_is_open()` reads it as the row owner (security definer, so an attendant
+    who cannot read `organizations` still gets an answer), and `sales_insert_org` is 001's rule with
+    that gate added. The date is written by `getBill()` and nowhere else, so the policy asks about a
+    stored result instead of repeating "the 28th plus three days" in SQL — one billing system, not
+    two. An instant rather than a flag is what makes it bind with nothing scheduled: it is written
+    while the bill is still current, so it fires on its own even if that business never opens the app
+    again. `recordBillPayment` recomputes it, which is how a payer is released without a browser;
+    suspending a business in the console writes the lock on the spot and resuming clears it.
+    `authenticated` has no column privilege on it, exactly as with `enabled_features` in 036, so a
+    tenant cannot lift their own hold. Proved on the live database with role-switched probes that
+    aborted on purpose: nothing computed → sale accepted; instant in the past → `42501`; a day away →
+    accepted; the member clearing their own hold → `42501`. Only a `sales` insert is gated, because
+    that is the act of selling: stock, categories and the roster stay editable and the ledger stays
+    readable while a bill is unpaid, so the hold stops new debt rather than locking anyone out of
+    their own records.
 
 ## Known gaps
 
-- No migration file on disk is unapplied: `node tools/db.mjs status` reports 001–036 in the ledger,
-  and 034, 035 and 036 were run and then probed as each role on 2026-12-11 (see
+- No migration file on disk is unapplied: `node tools/db.mjs status` reports 001–037 in the ledger,
+  and 034, 035, 036 and 037 were each run and then probed as the roles they affect on 2026-12-11 (see
   `deploy.md → Applying a migration` for the tool and the order it enforces). One decision is still
   unwritten as a file: revoking a sealed `kuikar_sso` cookie the moment its personal account signs
-  out needs its own table of revoked ids, which would be `037`.
-- An overdue bill pauses the app in the visitor's browser, not in the database: `is_active`
-  comes from `getBill()`, and the router dims or redirects the till pages, but a member who
-  keeps an old tab open can still write a `sales` row after the grace period ends. Making that
-  hold means the database consulting the same single bill calculation rather than a second copy
-  of the rules, so it is a design decision, not a line of SQL — say the word and it gets built.
+  out needs its own table of revoked ids, which would be `038`.
+- An overdue bill used to pause only the visitor's browser. `037` closed that: the verdict
+  `getBill()` reaches is stored on the business row and the insert policy reads it, so a member with a
+  tab opened last month cannot write a sale after the grace days. What is still a browser rule by
+  design is which *tabs* a business sees — an unselected add-on is hidden by the sidebar and refused by
+  the router, not by row-level security, because the ledger rows behind those tabs belong to the
+  business and nothing is being created that the platform has to stop.
 - Two `platform_pages` rows are now dead text. Read through PostgREST on 2026-12-05, the live table holds
   `terms`, `privacy`, `support`, `blog` and `training`, and the `privacy` row's seeded copy still names
   `support@kuikar.com` — an address with no mailbox behind it. Neither legal row renders anywhere: the router

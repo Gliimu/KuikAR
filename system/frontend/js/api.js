@@ -1,8 +1,8 @@
 // api.js
-import { supabase } from './config/supabaseClient.js?v=103';
-import { BACKEND_URL } from './config/backend.js?v=103';
-import { state } from './state.js?v=103';
-import { cached, invalidate } from './utils/cache.js?v=103';
+import { supabase } from './config/supabaseClient.js?v=104';
+import { BACKEND_URL } from './config/backend.js?v=104';
+import { state } from './state.js?v=104';
+import { cached, invalidate } from './utils/cache.js?v=104';
 
 const itemsKey = () => `kuikar:items:${state.organizationId || 'none'}`;
 const ITEMS_TTL = 45 * 1000;
@@ -78,6 +78,23 @@ export async function getProductLinks() {
 }
 
 // --- Sales API ---
+// Migration 037 moved the overdue bill into the database, so a till that outlived
+// its grace days is refused by row-level security on the insert itself. PostgREST
+// reports that as a privilege error naming no cause, which means nothing to whoever
+// is standing at the counter with a customer waiting. The bill the router fetched at
+// boot is what says why, so the sentence follows that verdict instead of guessing:
+// a refusal with no overdue bill behind it stays the raw error it was.
+function describeSaleError(error) {
+    const refused = error?.code === '42501' || /row-level security/i.test(error?.message || '');
+    const verdict = state.subscriptionData?.status;
+    if (!refused || (verdict !== 'overdue' && verdict !== 'suspended')) return error;
+    const held = new Error(verdict === 'overdue'
+        ? 'this business is past its grace days, so the till stays closed until the bill is settled'
+        : 'this business is suspended, so the till is closed');
+    held.cause = error;
+    return held;
+}
+
 export async function saveSale(cart, total, attendantName, paymentMethod, paymentNote) {
     const record = {
         attendant_name: attendantName,
@@ -96,7 +113,7 @@ export async function saveSale(cart, total, attendantName, paymentMethod, paymen
         delete record.payment_note;
         ({ data, error } = await supabase.from('sales').insert([record]));
     }
-    if (error) throw error;
+    if (error) throw describeSaleError(error);
     invalidate('kuikar:sales:');
     // Counted stock leaves the shelf with the sale, exactly as an online order
     // takes it. An old database without 029 simply logs nothing here; the sale
