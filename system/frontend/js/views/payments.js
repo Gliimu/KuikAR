@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=102';
-import { getSidebar } from '../layouts/sidebar.js?v=102';
-import { getTopbar } from '../layouts/topbar.js?v=102';
-import { supabase } from '../config/supabaseClient.js?v=102';
-import { showModal } from '../utils/modal.js?v=102';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=102';
-import { brandingOf } from '../utils/theme.js?v=102';
-import { getFooter } from '../layouts/footer.js?v=102';
-import { cached, invalidate } from '../utils/cache.js?v=102';
+import { state, setOrganization } from '../state.js?v=103';
+import { getSidebar } from '../layouts/sidebar.js?v=103';
+import { getTopbar } from '../layouts/topbar.js?v=103';
+import { supabase } from '../config/supabaseClient.js?v=103';
+import { showModal } from '../utils/modal.js?v=103';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=103';
+import { brandingOf } from '../utils/theme.js?v=103';
+import { getFooter } from '../layouts/footer.js?v=103';
+import { cached, invalidate } from '../utils/cache.js?v=103';
 
-import { BACKEND_URL } from '../config/backend.js?v=102';
+import { BACKEND_URL } from '../config/backend.js?v=103';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,6 +39,7 @@ async function authHeader() {
 // One add-on, on or off. The switch lives on the backend so the feature list a
 // business is billed for is written in the same place the bill is read, instead
 // of being rebuilt in a browser from whatever page state it happens to hold.
+// Migration 036 took the column away from the browser, so this is the only path.
 async function setAddon(feature, add) {
     const response = await fetch(`${BACKEND_URL}/api/features`, {
         method: 'POST',
@@ -46,25 +47,8 @@ async function setAddon(feature, add) {
         body: JSON.stringify({ feature, add })
     });
     const body = await response.json().catch(() => ({}));
-    // The API and the pages are deployed separately, so a release that lands
-    // before the new door still has to switch an add-on. Migration 036 takes
-    // this path away once the door is confirmed live.
-    if (response.status === 404 || response.status === 405) return writeAddonFromPage(feature, add);
     if (!response.ok) throw new Error(body.error || 'That add-on could not be changed.');
     return body;
-}
-
-async function writeAddonFromPage(feature, add) {
-    const current = brandingOf(state.organization).features;
-    const wanted = add ? [...new Set([...current, feature])] : current.filter(f => f !== feature);
-    const { data, error } = await supabase
-        .from('organizations')
-        .update({ enabled_features: wanted })
-        .eq('id', state.organizationId)
-        .select('enabled_features')
-        .single();
-    if (error) throw error;
-    return { features: data.enabled_features };
 }
 
 // The rates come from the platform settings, so this page cannot drift away from what the backend

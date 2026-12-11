@@ -460,7 +460,6 @@ function checkoutEmail(userEmail, org) {
 // Paystack Configuration
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
-const FRONTEND_URL = process.env.FRONTEND_URL || 'https://kuikar.pages.dev';
 // Where Paystack hands the payer back. The card lives on the apex, not on the
 // till's origin, because it is the address a payer keeps; an env var overrides it.
 const SUCCESS_URL = process.env.SUCCESS_URL || 'https://kuikar.com/successful';

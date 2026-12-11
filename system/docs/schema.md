@@ -13,14 +13,14 @@ moved the accounts that were built under `@ramsypos.app`.
 | `organizations` | id, name, slug, code, app_name, receipt_name, logo_url, app_icon_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. `receipt_name` (migration 018) is the name printed across the top of a slip; empty means print `name`. `app_icon_url` (migration 019) is the 512×512 square cut from the logo, used for an installed desktop app and a phone home screen; empty means the KuikAR icon. Every org defaults to KuikAR branding and the default feature set. |
 | `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id, must_change_password | One row per user. `job_title`/`department` are labels copied from `org_options`. `must_change_password` (migration 014) holds a member on `#set-password` until they replace the password their manager handed out. |
 | `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
-| `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at, attendant_id (migration 035, awaiting application) | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others" and what came from the board — a Market order is filed under `attendant_name = 'KuikAR Market'`. A POS line counts `qty`, a Market line counts `quantity`, and Analytics reads both. `attendant_id` is who was signed in; Analytics still groups by `attendant_name` until 035 runs, so two members with one display name are one figure meanwhile. |
+| `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at, attendant_id (migration 035, **applied 2026-12-11**) | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others" and what came from the board — a Market order is filed under `attendant_name = 'KuikAR Market'`. A POS line counts `qty`, a Market line counts `quantity`, and Analytics reads both. `attendant_id` is stamped by a trigger from the signed-in member, so Analytics filters on the person and a rename cannot split their history; a row from before 035 has no id, so the page still falls back to `attendant_name` for those. |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. Post-paid bill payments land here as `plan = 'postpaid'` with `subscription_end_date` = the day the paid bill covers up to. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 | `platform_admins` | user_id | Platform-level operators; `permissions text[]` (migration `028`, default `{all}`) limits which console sections each may open, `added_by` names who granted it. Enforced per request in `backend/server.js`. |
 | `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at, sender_role, sender_name, sender_avatar_url | The support conversation between a business and KuikAR, read and written through `/api/support/*`. |
-| `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. `020_role_gating.sql` kept writing these to the manager alone, so an admin cannot file a category that does not exist yet until `034_admin_item_categories.sql` runs. |
+| `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. `020_role_gating.sql` kept writing these to the manager alone; `034_admin_item_categories.sql`, **applied 2026-12-11**, widened the insert and delete policies to `('manager','admin')` so an admin can file the category an enlistment needs. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
 | `marketplace_categories` | id, slug, name, sort_order, active | What the board is chopped into. Seeded with 14 categories; read-only to anybody, edited from the console. |
 | `marketplace_vendors` | id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, logo_url, status (`pending`/`approved`/`rejected`/`suspended`), is_demo, review_note, reviewed_by, identity_status (`none`/`pending`/`verified`/`rejected`) | One shop per person. Approval belongs to KuikAR alone: a trigger blocks a vendor from changing their own `status`, `is_demo`, `user_id` or `shop_slug`, and (from 027) `identity_status`. |
@@ -137,14 +137,15 @@ the sidebar's dimmed tabs and the console's business row. Nothing else decides w
 and the 6-/12-month pre-pay option that used to sit beside it is gone from the page and from
 the terms, because paying in advance is not how KuikAR works.
 
-Which add-ons a business has is also one write, and it is moving off the browser. A manager or
+Which add-ons a business has is one write, and since 2026-12-11 it is a backend write. A manager or
 staff admin used to update `organizations.enabled_features` directly (`006` granted the column to
 `authenticated` on top of `001`'s manager-or-admin row policy, and `013` deliberately leaves add-ons
 open to an admin), so the paid switch was only as real as the button that hid it. The Usage page
-now posts to `POST /api/features`, where the sign-in, the role and the business are checked
-before anything changes; while the column is still writable directly the route falls back to
-the old path, so the fallback costs nothing and `036_paid_features_stop_direct_write.sql` is
-what actually closes it. Apply that file only once the release carrying the route is live.
+posts to `POST /api/features`, where the sign-in, the role and the business are checked before
+anything changes, and `036_paid_features_stop_direct_write.sql` then revoked the column from
+`authenticated` — so a browser can read which features a business is billed for and cannot extend
+them. That revoke went in after the route was live, which is the only order that was ever safe, and
+the page's fallback direct write has since been deleted.
 
 Paystack never sees a member's real login address. `checkoutEmail()` rewrites it as
 `<user>@<business-slug>.kuikar` (e.g. `tosin@ramsy-stores.kuikar`) so the checkout page and
@@ -461,11 +462,10 @@ Inside an org, `current_user_role()` also gates *who* (migration `020_role_gatin
 an item may be read by any member — the till needs the list — but only a manager or an
 admin may add, reprice or delete one; the sales ledger is readable by those two roles only,
 though anyone at the till may write a sale; and `org_options` (named roles, departments,
-item categories) plus another member's `profiles` row answer to the manager alone. Categories
-are the exception waiting to be corrected: an admin may already add, reprice and enlist an
-item, so being unable to name its category is an oversight rather than a rule, and
-`034_admin_item_categories.sql` moves them in line with the items they file. The Team page and
-the brand settings stay manager-only either way. The
+item categories) plus another member's `profiles` row answer to the manager alone. Categories were
+the exception, and `034_admin_item_categories.sql`, applied 2026-12-11, moved them in line with the
+items an admin may already file: roles and departments stay manager-only, and so do the Team page
+and the brand settings. The
 frontend reads the same rules from `js/utils/access.js`, so a page missing from a role's
 sidebar is refused by the router and refused again by the database.
 
@@ -515,7 +515,8 @@ sidebar is refused by the router and refused again by the database.
     `organizations`: a staff `admin` updating a branding column fails with "Only the
     business manager can change brand settings". Add-ons (`enabled_features`) are not
     blocked, so an admin can still buy or remove one. Nothing breaks before it runs — the
-    Settings page already hides the card from admins.
+    Settings page already hides the card from admins. *(Later: `036`, applied 2026-12-11, took the
+    column away from every browser write, so that toggle now goes through `POST /api/features`.)*
 15. `migrations/014_first_login_password_change.sql` — `profiles.must_change_password`.
     Safe to run at any time and safe to leave: existing accounts keep `false`, and the
     frontend falls back to selecting without the column, so nobody is locked out either way.
@@ -632,15 +633,33 @@ sidebar is refused by the router and refused again by the database.
     used to write onto a business's Usage page. That button is gone from the code, so nothing new can
     be filed this way; the file only cleared what was already stored. A reply written from the support
     **Messages** tab always carries a `sender_name`, so the delete could not empty a conversation.
+34. `migrations/034_admin_item_categories.sql` — **applied and verified 2026-12-11**.
+    `org_options_insert_owner` and `org_options_delete_owner` are recreated against
+    `current_user_role() in ('manager','admin')` instead of the manager alone, so a staff admin can
+    file the item category an enlistment needs. Row policies are permissive, so 006's manager-only
+    `organizations_update_self` never blocked this; `Identity > People` stays manager-only by design.
+35. `migrations/035_sale_attendant_id.sql` — **applied and verified 2026-12-11**. Adds
+    `sales.attendant_id` (uuid, indexed with `sales_org_attendant_idx`) and the security-definer
+    trigger `sale_attendant_stamp` (`before insert`) that fills an empty field from `auth.uid()`, so
+    the person on the record is whoever was signed in rather than whatever the browser sent. A row
+    written without a browser session — a Market order completed at the till — keeps its null.
+    Historical sales were matched only where `attendant_name` names exactly one member: **21 of the
+    44 rows that had no attendant at all**, the rest stay unattributed rather than guessed.
+36. `migrations/036_paid_features_stop_direct_write.sql` — **applied and verified 2026-12-11**.
+    `revoke update (enabled_features) on organizations from authenticated`, which is what makes the
+    paid switch real: a business admin can no longer write the column the bill is computed from.
+    Reading it is untouched, so the app still knows which tabs a business has. `POST /api/features`
+    shipped first (`3d24ce8`), and the Usage page's fallback direct write has since been deleted, so
+    one path remains. If the toggle ever fails in the field, the recovery is the single `grant`
+    written at the foot of that file.
 
 ## Known gaps
 
-- Three migration files are written and waiting to be run: `034_admin_item_categories.sql`
-  (an admin cannot file a new item category), `035_sale_attendant_id.sql` (a sale is tied to a
-  name, not a person) and `036_paid_features_stop_direct_write.sql`, which had to go *after* the
-  release carrying `POST /api/features` — that release is live since 2026-12-11 (`3d24ce8`), so all
-  three are now safe to paste. The app is written so each one is harmless before it runs and
-  correct after, and `deploy.md` lists them in that state.
+- No migration file on disk is unapplied: `node tools/db.mjs status` reports 001–036 in the ledger,
+  and 034, 035 and 036 were run and then probed as each role on 2026-12-11 (see
+  `deploy.md → Applying a migration` for the tool and the order it enforces). One decision is still
+  unwritten as a file: revoking a sealed `kuikar_sso` cookie the moment its personal account signs
+  out needs its own table of revoked ids, which would be `037`.
 - An overdue bill pauses the app in the visitor's browser, not in the database: `is_active`
   comes from `getBill()`, and the router dims or redirects the till pages, but a member who
   keeps an old tab open can still write a `sales` row after the grace period ends. Making that

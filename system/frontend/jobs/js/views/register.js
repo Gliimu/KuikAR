@@ -3,10 +3,10 @@
 // company; a person does not read it first. What comes before the first vacancy is an identity check,
 // and that check is the only thing the tick on a company page ever claims.
 
-import { registerCompany } from '../api.js?v=102';
-import { go } from '/market/js/nav.js?v=102';
-import { esc, NIGERIAN_STATES } from '../format.js?v=102';
-import { icon } from '/market/js/icons.js?v=102';
+import { registerCompany } from '../api.js?v=103';
+import { go } from '/market/js/nav.js?v=103';
+import { esc, NIGERIAN_STATES } from '../format.js?v=103';
+import { icon } from '/market/js/icons.js?v=103';
 
 export async function renderRegister(page) {
     page.innerHTML = `

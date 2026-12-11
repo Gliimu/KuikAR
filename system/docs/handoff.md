@@ -22,17 +22,29 @@ private is the owner's decision to make in GitHub settings.
 
 ## What is deliberately not in git
 
-- **`system/backend/.env`** — the Supabase URL and service-role key, the Paystack secret key. It is
-  untracked on purpose and stays that way. On a new machine the owner types the values in. **Never try
-  to recover them** from chat history, log files, a browser profile or anywhere else: either ask, or
-  choose a path that does not need the credential at all.
-- **Database changes.** Two sanctioned routes: the owner pastes the file from
-  `system/docs/migrations/` into the Supabase SQL Editor, **or** (as on 2026-12-09) the owner puts a
-  short-lived personal access token in the untracked `system/backend/.env` as
+- **`system/backend/.env`** — four lines, each a different system's secret: `SUPABASE_URL` (the
+  `https://<ref>.supabase.co` address), `SUPABASE_SERVICE_ROLE_KEY` (the `sb_secret_…` the backend
+  writes with), `PAYSTACK_SECRET_KEY` (a `sk_live_…` / `sk_test_…`) and, when migrations are being
+  run, `SUPABASE_ACCESS_TOKEN` (a `sbp_…`). It is untracked on purpose and stays that way. On a new
+  machine the owner types the values in. **Never try to recover them** from chat history, log files,
+  a browser profile or anywhere else: either ask, or choose a path that does not need the credential
+  at all. A paste can land on the wrong line, and the shapes differ enough to notice without
+  reading a secret aloud: check each value's prefix and length, report which line looks wrong, and
+  let the owner fix it. `tools/db.mjs status` is the quiet test — it connects only when a usable
+  Supabase credential is on its own line.
+- **Database changes.** Three sanctioned routes, and since 2026-12-11 the third is the default:
+  the owner pastes the file from `system/docs/migrations/` into the Supabase SQL Editor; **or**
+  (as on 2026-12-09) a short-lived personal access token goes in the untracked `.env` as
   `SUPABASE_ACCESS_TOKEN=sbp_…`, the agent applies the file through
   `POST https://api.supabase.com/v1/projects/<ref>/database/query`, deletes the line, and the owner
-  revokes the token. Either way, **a migration is not assumed to have run until it is verified
-  against the live schema** with the public key — and the service-role key alone cannot run DDL.
+  revokes the token; **or** `node tools/db.mjs apply` does the same thing with a ledger. That tool
+  records each file in `public.kuikar_migrations` with a `sha256`, so it cannot run one twice and an
+  edited file reports as drift; `verify`/`adopt` exist because this database was migrated by hand.
+  Leave the token in `.env` if you want migrations to stay a one-command job — the file never
+  reaches git, and `tools/db.mjs` never prints it. Either way, **a migration is not assumed to have
+  run until it is verified against the live schema**, and the service-role key alone cannot run DDL.
+  Verification does not need a password or a dashboard: a role-switched, self-aborting SQL probe
+  proves what a member may do (see `deploy.md → Applying a migration` and the 034/035/036 rows).
 - **Dashboard actions.** Each Cloudflare, Render or Paystack change that touches production is confirmed
   by the owner at the moment it is needed. Nothing gets clicked "to see what happens".
 
@@ -175,15 +187,23 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `kuikar_businesses.auth_user_id`. Cache token is `?v=78`. No dashboard change is needed beyond the
   migration; one real test sign-in on each of the three products is the remaining check.
 
-- The POS frontend still points at the original backend host; the switch to the renamed Render service is
-  pending, not forgotten.
+- ~~The POS frontend still points at the original backend host~~ **done.** `js/config/backend.js` is
+  `https://kuikar.com`, so every product calls the apex and `worker.js` forwards `/api/*` to the
+  Render service behind `API_ORIGIN`. A browser never reaches Render, which is what keeps the API
+  usable on networks that refuse TLS to `*.onrender.com`.
 - Starter passwords are live: `014_first_login_password_change.sql` was verified applied on 2026-12-11, so a
   created member goes to `#set-password` on their first sign-in. **Paystack webhook
   verification does not wait on any migration** — the signature check is in the code and answers `401` to
   anything it cannot match; what is missing is the webhook URL in the Paystack dashboard.
-- The Paystack account still needs its live domain and the backend's `FRONTEND_URL`.
-- `jobs.kuikar.com` needs its Cloudflare custom domain and DNS record. The Worker already routes it and the
-  landing page already describes it, so the board waits on an address rather than on work.
+- ~~the backend's `FRONTEND_URL`~~ **that variable was never read.** It looked as if it steered the
+  Paystack callback, but the callback comes from `SUCCESS_URL`, its own constant
+  (`https://kuikar.com/successful`, env-overridable). The unused line in `server.js` was deleted on
+  2026-12-11, so the env can drop it too. **What Paystack genuinely still needs: the webhook
+  `https://kuikar.com/api/paystack/webhook`, and one completed KuikAR checkout** — every
+  transaction on the live account to date belongs to other products, so the bill-paying path has
+  never carried real money end to end.
+- ~~`jobs.kuikar.com` needs its Cloudflare custom domain and DNS record~~ **done — the board answers
+  there** (`https://jobs.kuikar.com/jobs/home` is 200).
 - `support@kuikar.com` has no MX record, so mail sent there goes nowhere. Every page now sends people to the
   form at `kuikar.com/contact` instead; the address can be printed again once Email Routing exists.
 - Two seeded test shops (and their sample listings) exist for verification and must be removed before
