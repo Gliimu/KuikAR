@@ -636,9 +636,10 @@ sidebar is refused by the router and refused again by the database.
 
 - Three migration files are written and waiting to be run: `034_admin_item_categories.sql`
   (an admin cannot file a new item category), `035_sale_attendant_id.sql` (a sale is tied to a
-  name, not a person) and `036_paid_features_stop_direct_write.sql`, which must go *after* the
-  release carrying `POST /api/features` or the Usage add-on toggle breaks. The app is written so
-  each one is harmless before it runs and correct after, and `deploy.md` lists them in that state.
+  name, not a person) and `036_paid_features_stop_direct_write.sql`, which had to go *after* the
+  release carrying `POST /api/features` — that release is live since 2026-12-11 (`3d24ce8`), so all
+  three are now safe to paste. The app is written so each one is harmless before it runs and
+  correct after, and `deploy.md` lists them in that state.
 - An overdue bill pauses the app in the visitor's browser, not in the database: `is_active`
   comes from `getBill()`, and the router dims or redirects the till pages, but a member who
   keeps an old tab open can still write a `sales` row after the grace period ends. Making that
