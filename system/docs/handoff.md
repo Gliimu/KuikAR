@@ -177,7 +177,8 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
 
 - The POS frontend still points at the original backend host; the switch to the renamed Render service is
   pending, not forgotten.
-- Starter passwords for new members wait on `014_first_login_password_change.sql`. **Paystack webhook
+- Starter passwords are live: `014_first_login_password_change.sql` was verified applied on 2026-12-11, so a
+  created member goes to `#set-password` on their first sign-in. **Paystack webhook
   verification does not wait on any migration** — the signature check is in the code and answers `401` to
   anything it cannot match; what is missing is the webhook URL in the Paystack dashboard.
 - The Paystack account still needs its live domain and the backend's `FRONTEND_URL`.

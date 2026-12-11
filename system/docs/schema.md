@@ -13,14 +13,14 @@ moved the accounts that were built under `@ramsypos.app`.
 | `organizations` | id, name, slug, code, app_name, receipt_name, logo_url, app_icon_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. `receipt_name` (migration 018) is the name printed across the top of a slip; empty means print `name`. `app_icon_url` (migration 019) is the 512×512 square cut from the logo, used for an installed desktop app and a phone home screen; empty means the KuikAR icon. Every org defaults to KuikAR branding and the default feature set. |
 | `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id, must_change_password | One row per user. `job_title`/`department` are labels copied from `org_options`. `must_change_password` (migration 014) holds a member on `#set-password` until they replace the password their manager handed out. |
 | `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
-| `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others". |
+| `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at, attendant_id (migration 035, awaiting application) | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others" and what came from the board — a Market order is filed under `attendant_name = 'KuikAR Market'`. A POS line counts `qty`, a Market line counts `quantity`, and Analytics reads both. `attendant_id` is who was signed in; Analytics still groups by `attendant_name` until 035 runs, so two members with one display name are one figure meanwhile. |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. Post-paid bill payments land here as `plan = 'postpaid'` with `subscription_end_date` = the day the paid bill covers up to. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 | `platform_admins` | user_id | Platform-level operators; `permissions text[]` (migration `028`, default `{all}`) limits which console sections each may open, `added_by` names who granted it. Enforced per request in `backend/server.js`. |
 | `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at, sender_role, sender_name, sender_avatar_url | The support conversation between a business and KuikAR, read and written through `/api/support/*`. |
-| `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. |
+| `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. `020_role_gating.sql` kept writing these to the manager alone, so an admin cannot file a category that does not exist yet until `034_admin_item_categories.sql` runs. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
 | `marketplace_categories` | id, slug, name, sort_order, active | What the board is chopped into. Seeded with 14 categories; read-only to anybody, edited from the console. |
 | `marketplace_vendors` | id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, logo_url, status (`pending`/`approved`/`rejected`/`suspended`), is_demo, review_note, reviewed_by, identity_status (`none`/`pending`/`verified`/`rejected`) | One shop per person. Approval belongs to KuikAR alone: a trigger blocks a vendor from changing their own `status`, `is_demo`, `user_id` or `shop_slug`, and (from 027) `identity_status`. |
@@ -130,6 +130,20 @@ Unpaid past the 3-day grace blocks selling only: POS, Port and the Forum redirec
 Usage, while Analytics, Inventory, Management and Settings stay open. `/api/subscription`
 derives `is_active` from that state, so the old prepaid date check is gone. The default
 free trial length is `trial_days` (3), overridable per company from the admin console.
+
+One model, one door: the bill is computed in exactly one place, `getBill()` in
+`backend/server.js`, and every page that quotes a number reads it from there — Usage's hero,
+the sidebar's dimmed tabs and the console's business row. Nothing else decides what is owed,
+and the 6-/12-month pre-pay option that used to sit beside it is gone from the page and from
+the terms, because paying in advance is not how KuikAR works.
+
+Which add-ons a business has is also one write, and it is moving off the browser. A member
+used to update `organizations.enabled_features` directly (the column `006` granted to
+`authenticated`), so the paid switch was only as real as the button that hid it. The Usage page
+now posts to `POST /api/features`, where the sign-in, the role and the business are checked
+before anything changes; while the column is still writable directly the route falls back to
+the old path, so the fallback costs nothing and `036_paid_features_stop_direct_write.sql` is
+what actually closes it. Apply that file only once the release carrying the route is live.
 
 Paystack never sees a member's real login address. `checkoutEmail()` rewrites it as
 `<user>@<business-slug>.kuikar` (e.g. `tosin@ramsy-stores.kuikar`) so the checkout page and
@@ -446,7 +460,11 @@ Inside an org, `current_user_role()` also gates *who* (migration `020_role_gatin
 an item may be read by any member — the till needs the list — but only a manager or an
 admin may add, reprice or delete one; the sales ledger is readable by those two roles only,
 though anyone at the till may write a sale; and `org_options` (named roles, departments,
-item categories) plus another member's `profiles` row answer to the manager alone. The
+item categories) plus another member's `profiles` row answer to the manager alone. Categories
+are the exception waiting to be corrected: an admin may already add, reprice and enlist an
+item, so being unable to name its category is an oversight rather than a rule, and
+`034_admin_item_categories.sql` moves them in line with the items they file. The Team page and
+the brand settings stay manager-only either way. The
 frontend reads the same rules from `js/utils/access.js`, so a page missing from a role's
 sidebar is refused by the router and refused again by the database.
 
@@ -616,6 +634,16 @@ sidebar is refused by the router and refused again by the database.
 
 ## Known gaps
 
+- Three migration files are written and waiting to be run: `034_admin_item_categories.sql`
+  (an admin cannot file a new item category), `035_sale_attendant_id.sql` (a sale is tied to a
+  name, not a person) and `036_paid_features_stop_direct_write.sql`, which must go *after* the
+  release carrying `POST /api/features` or the Usage add-on toggle breaks. The app is written so
+  each one is harmless before it runs and correct after, and `deploy.md` lists them in that state.
+- An overdue bill pauses the app in the visitor's browser, not in the database: `is_active`
+  comes from `getBill()`, and the router dims or redirects the till pages, but a member who
+  keeps an old tab open can still write a `sales` row after the grace period ends. Making that
+  hold means the database consulting the same single bill calculation rather than a second copy
+  of the rules, so it is a design decision, not a line of SQL — say the word and it gets built.
 - Two `platform_pages` rows are now dead text. Read through PostgREST on 2026-12-05, the live table holds
   `terms`, `privacy`, `support`, `blog` and `training`, and the `privacy` row's seeded copy still names
   `support@kuikar.com` — an address with no mailbox behind it. Neither legal row renders anywhere: the router

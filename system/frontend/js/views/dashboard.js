@@ -1,11 +1,11 @@
 // dashboard.js
-import { state } from '../state.js?v=100';
-import { getSidebar } from '../layouts/sidebar.js?v=100';
-import { getTopbar } from '../layouts/topbar.js?v=100';
-import { supabase } from '../config/supabaseClient.js?v=100';
-import { getFooter } from '../layouts/footer.js?v=100';
-import { cached } from '../utils/cache.js?v=100';
-import { showModal } from '../utils/modal.js?v=100';
+import { state } from '../state.js?v=101';
+import { getSidebar } from '../layouts/sidebar.js?v=101';
+import { getTopbar } from '../layouts/topbar.js?v=101';
+import { supabase } from '../config/supabaseClient.js?v=101';
+import { getFooter } from '../layouts/footer.js?v=101';
+import { cached } from '../utils/cache.js?v=101';
+import { showModal } from '../utils/modal.js?v=101';
 
 let lastSales = [];
 let membersCache = [];
@@ -16,6 +16,20 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 // is the last part before the sign. Shown next to a display name it is what tells
 // two "Ibrahim Musa"s apart.
 const handleOf = (email) => String(email || '').split('@')[0].split('.').pop();
+
+// A line the POS sold counts `qty`; a line that arrived from a Market order counts
+// `quantity`. Both have to read as the same receipt.
+const lineQty = (item) => Number(item.qty ?? item.quantity) || 0;
+
+// An online order arrives in the same ledger, filed under the board that sent it.
+// It is not a person, so it gets no profile card and no claim that someone left.
+function attendantCell(sale) {
+    const name = sale.attendant_name || '—';
+    if (name === 'KuikAR Market') {
+        return '<span class="muted" title="Sold on shop.kuikar.com">Market order</span>';
+    }
+    return `<span class="attendant-link" data-name="${esc(name)}" data-id="${esc(sale.attendant_id || '')}">${esc(name)}</span>`;
+}
 
 function memberCard(member, name) {
     if (!member) {
@@ -88,7 +102,7 @@ export async function renderDashboard(container) {
                     <input type="date" id="date-filter" class="filter-btn" />
                     <select id="attendant-filter" class="filter-btn">
                         <option value="all">All Members</option>
-                        ${profiles ? profiles.map(p => `<option value="${esc(p.full_name)}">${esc(p.full_name)} · ${esc(handleOf(p.email) || 'no sign-in name')}</option>`).join('') : ''}
+                        ${profiles ? profiles.map(p => `<option value="${esc(p.id)}">${esc(p.full_name)} · ${esc(handleOf(p.email) || 'no sign-in name')}</option>`).join('') : ''}
                     </select>
                     <button id="export-csv" class="btn primary">Export CSV</button>
                 </div>
@@ -140,6 +154,10 @@ export async function renderDashboard(container) {
     }
 }
 
+// `attendant` is the id of the chosen member once migration 035 has run, so two
+// people who share a display name are no longer the same figure. Sales recorded
+// before that column existed carry only a name, so they are matched on it — and a
+// Market order has no attendant at a till, so it answers to nobody.
 async function loadAnalytics(range, attendant, specificDate) {
     if (!allSalesCache) {
         const { data, error } = await supabase.from('sales').select('*').order('created_at', { ascending: false });
@@ -165,7 +183,10 @@ async function loadAnalytics(range, attendant, specificDate) {
     }
 
     if (attendant !== 'all') {
-        filteredSales = filteredSales.filter(sale => sale.attendant_name === attendant);
+        const chosen = membersCache.find(p => String(p.id) === String(attendant));
+        filteredSales = filteredSales.filter(sale => sale.attendant_id
+            ? sale.attendant_id === attendant
+            : (chosen && sale.attendant_name === chosen.full_name));
     }
 
     lastSales = filteredSales;
@@ -193,7 +214,7 @@ async function loadAnalytics(range, attendant, specificDate) {
                 ${filteredSales.map(sale => `
                     <tr class="tx-row" style="border-bottom: 1px solid var(--border);" data-items='${JSON.stringify(sale.items)}'>
                         <td style="padding: 12px 10px; color: var(--text);">${new Date(sale.created_at).toLocaleString()}</td>
-                        <td style="padding: 12px 10px; color: var(--text);"><span class="attendant-link" data-name="${esc(sale.attendant_name)}">${esc(sale.attendant_name)}</span></td>
+                        <td style="padding: 12px 10px; color: var(--text);">${attendantCell(sale)}</td>
                         <td style="padding: 12px 10px; font-weight: bold; color: var(--text); text-align: right;">₦${sale.total_amount.toLocaleString()}</td>
                     </tr>
                 `).join('')}
@@ -207,7 +228,10 @@ async function loadAnalytics(range, attendant, specificDate) {
         el.addEventListener('click', (e) => {
             e.stopPropagation();
             const name = el.dataset.name;
-            memberCard(membersCache.find(p => p.full_name === name), name);
+            // The id opened the right person even when two share a name; the name is
+            // only what a sale made before migration 035 has to go on.
+            const id = el.dataset.id;
+            memberCard(membersCache.find(p => id ? String(p.id) === id : p.full_name === name), name);
         });
     });
 
@@ -219,8 +243,8 @@ async function loadAnalytics(range, attendant, specificDate) {
             const modalList = document.getElementById('modal-items-list');
             modalList.innerHTML = items.map(item => `
                 <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border);">
-                    <span style="color: var(--text);">${Number(item.qty) || 0}x ${esc(item.name)}</span>
-                    <span style="color: var(--text); font-weight: bold;">₦${(item.price * item.qty).toLocaleString()}</span>
+                    <span style="color: var(--text);">${lineQty(item)}x ${esc(item.name)}</span>
+                    <span style="color: var(--text); font-weight: bold;">₦${(item.price * lineQty(item)).toLocaleString()}</span>
                 </div>
             `).join('');
             
@@ -240,7 +264,7 @@ function exportSalesCsv() {
     const rows = lastSales.map(sale => {
         let items = [];
         try { items = Array.isArray(sale.items) ? sale.items : JSON.parse(sale.items || '[]'); } catch (err) { items = []; }
-        const itemsText = items.map(item => `${item.qty}x ${item.name}`).join('; ');
+        const itemsText = items.map(item => `${lineQty(item)}x ${item.name}`).join('; ');
         return [new Date(sale.created_at).toLocaleString(), sale.attendant_name, sale.total_amount, itemsText];
     });
     const csv = [header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');

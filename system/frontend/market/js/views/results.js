@@ -2,10 +2,10 @@
 // One page for every list of listings: a search, a category, or both with
 // filters. The address carries the state, so a filtered view can be shared.
 
-import { browseListings, PAGE_SIZE } from '../api.js?v=100';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=100';
-import { esc, naira } from '../format.js?v=100';
-import { icon } from '../icons.js?v=100';
+import { browseListings, PAGE_SIZE } from '../api.js?v=101';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=101';
+import { esc, naira } from '../format.js?v=101';
+import { icon } from '../icons.js?v=101';
 
 // What the bar's Filter sheet can set, in the words a buyer would use for each. The chips are
 // removable, and each one writes through the same [data-param] switch the sheet uses, so there is
