@@ -747,8 +747,11 @@ that goes in is recorded in `public.kuikar_migrations` with a `sha256` of its te
 never repeat one and an edited file shows up as `changed since applied` rather than being skipped.
 **`apply` refuses to run while there is no ledger at all**, and a `gaps` line from `verify` means
 an object that file creates is missing from the live database, so it was never really applied —
-read it before adopting anything. On 2026-12-11 the ledger was built this way and filled to 36
-rows, which is how 034, 035 and 036 landed with nobody pasting SQL.
+read it before adopting anything. A policy or column that a *later* file renames is reported as
+`superseded by a later file` instead, which is why `001` and `007` still read `ok`: 020 and 034
+recreated those five policies under new names. On 2026-12-11 the ledger was built this way and
+filled to 36 rows, and `verify` reports every file `ok`, which is how 034, 035 and 036 landed with
+nobody pasting SQL.
 
 A migration that is live in the database but has no row in `kuikar_migrations` still counts as
 pending, so after any hand-paste run `verify` and `adopt` through that number before writing the

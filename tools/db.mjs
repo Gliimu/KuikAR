@@ -142,15 +142,36 @@ async function appliedMap(db) {
 // Object names a file is expected to have left behind. Comments are stripped so
 // an example in the verification footer is not read as a statement, and a policy
 // that a later statement drops is not counted as one that should exist.
-function markers(sql) {
+function statements(sql) {
     // Comments go first, then the inside of every string literal: a DO block that
     // builds SQL with format() would otherwise be read as a statement the file ran.
-    const body = sql
+    return sql
         .split(/\r?\n/)
         .map((line) => line.replace(/--.*$/, ''))
         .join('\n')
         .replace(/'(?:[^']|'')*'/g, "''")
         .toLowerCase();
+}
+
+// Names a file removes, in the same `table.column` / `table.policy` shape that
+// markers() reports, so verify can tell a rename from a migration that failed.
+function drops(sql) {
+    const body = statements(sql);
+    const out = new Set();
+    for (const m of body.matchAll(/drop\s+table\s+(?:if\s+exists\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?>/g)) out.add(`tables.${m[1]}`);
+    for (const m of body.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?\s+drop\s+column\s+(?:if\s+exists\s+)?"?([a-z_][a-z0-9_]*)"?>/g)) out.add(`columns.${m[1]}.${m[2]}`);
+    for (const m of body.matchAll(/drop\s+policy\s+(?:if\s+exists\s+)?([a-z_][a-z0-9_]*)\s+on\s+(?:public\.)?"?([a-z_][a-z0-9_]*)"?/g)) out.add(`policies.${m[2]}.${m[1]}`);
+    for (const m of body.matchAll(/drop\s+function\s+(?:if\s+exists\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?/g)) out.add(`functions.${m[1]}`);
+    for (const m of body.matchAll(/drop\s+trigger\s+(?:if\s+exists\s+)?([a-z_][a-z0-9_]*)\s+on\s+(?:public\.)?"?([a-z_][a-z0-9_]*)"?/g)) out.add(`triggers.${m[1]}`);
+    for (const m of body.matchAll(/drop\s+(?:unique\s+)?index\s+(?:if\s+exists\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?/g)) out.add(`indexes.${m[1]}`);
+    return out;
+}
+
+// One number per file: how many objects it creates, so the report can say 13/18.
+const total = (marks) => Object.values(marks).reduce((n, list) => n + list.length, 0);
+
+function markers(sql) {
+    const body = statements(sql);
     const out = { tables: [], columns: [], policies: [], functions: [], triggers: [], indexes: [] };
     const add = (kind, ...parts) => {
         const name = parts.join('.');
@@ -207,16 +228,28 @@ if (command === 'status') {
             'indexes', (select coalesce(json_agg(indexname), '[]') from pg_indexes where schemaname = 'public')
         ) as snap`);
         const have = row.snap;
+        // A name a LATER file removes was deliberately renamed away, so its absence
+        // is history rather than a failed migration. Without this, 001 reports five
+        // "missing" policies that 020 and 034 replaced under new names.
+        const droppedLater = [];
+        let suffix = new Set();
+        for (let i = files.length - 1; i >= 0; i--) {
+            droppedLater[i] = suffix;
+            suffix = new Set([...suffix, ...drops(files[i].sql)]);
+        }
         let gaps = 0;
-        for (const file of files) {
+        for (const [i, file] of files.entries()) {
             const marks = markers(file.sql);
-            const total = Object.values(marks).reduce((n, list) => n + list.length, 0);
-            const missing = Object.entries(marks)
-                .flatMap(([kind, list]) => list.filter((name) => !have[kind].includes(name)).map((name) => `${kind} ${name}`));
+            const gone = droppedLater[i] || new Set();
+            const entries = Object.entries(marks).flatMap(([kind, list]) =>
+                list.filter((name) => !have[kind].includes(name)).map((name) => ({ key: `${kind}.${name}`, label: `${kind} ${name}` })));
+            const missing = entries.filter((e) => !gone.has(e.key)).map((e) => e.label);
+            const renamed = entries.filter((e) => gone.has(e.key)).map((e) => e.label);
             if (missing.length) gaps++;
             console.log(
-                `${missing.length ? 'gaps' : 'ok  '} ${file.name}  ${total - missing.length}/${total}` +
-                (missing.length ? `  missing: ${missing.join(', ')}` : '')
+                `${missing.length ? 'gaps' : 'ok  '} ${file.name}  ${total(marks) - missing.length}/${total(marks)}` +
+                (missing.length ? `  missing: ${missing.join(', ')}` : '') +
+                (renamed.length ? `  superseded by a later file: ${renamed.join(', ')}` : '')
             );
         }
         console.log(gaps ? `${gaps} file(s) have objects not in the live database — read them before adopting.` : 'Every object any file creates is present.');
