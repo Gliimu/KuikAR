@@ -4,28 +4,28 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=99';
-import { supabase } from '/js/config/supabaseClient.js?v=99';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=99';
-import { esc, initials } from './format.js?v=99';
-import { icon } from '/market/js/icons.js?v=99';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=99';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=99';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=99';
-import { renderHome } from './views/home.js?v=99';
-import { renderResults } from './views/results.js?v=99';
-import { renderPosting } from './views/posting.js?v=99';
-import { renderCompany } from './views/company.js?v=99';
-import { renderRegister } from './views/register.js?v=99';
-import { renderSignIn } from './views/sign-in.js?v=99';
-import { renderDashboard } from './views/dashboard.js?v=99';
-import { renderApplicants } from './views/applicants.js?v=99';
-import { renderCompanyDetails } from './views/company-details.js?v=99';
-import { renderPostingForm } from './views/posting-form.js?v=99';
-import { renderVerify } from '/market/js/views/verify.js?v=99';
-import { renderSupport } from './views/support.js?v=99';
-import { renderSaved } from './views/saved.js?v=99';
-import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=99';
+import { currentEmployer, signOut } from './session.js?v=100';
+import { supabase } from '/js/config/supabaseClient.js?v=100';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=100';
+import { esc, initials } from './format.js?v=100';
+import { icon } from '/market/js/icons.js?v=100';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=100';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=100';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=100';
+import { renderHome } from './views/home.js?v=100';
+import { renderResults } from './views/results.js?v=100';
+import { renderPosting } from './views/posting.js?v=100';
+import { renderCompany } from './views/company.js?v=100';
+import { renderRegister } from './views/register.js?v=100';
+import { renderSignIn } from './views/sign-in.js?v=100';
+import { renderDashboard } from './views/dashboard.js?v=100';
+import { renderApplicants } from './views/applicants.js?v=100';
+import { renderCompanyDetails } from './views/company-details.js?v=100';
+import { renderPostingForm } from './views/posting-form.js?v=100';
+import { renderVerify } from '/market/js/views/verify.js?v=100';
+import { renderSupport } from './views/support.js?v=100';
+import { renderSaved } from './views/saved.js?v=100';
+import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=100';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -334,7 +334,7 @@ function header(employer, person) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=99" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=100" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

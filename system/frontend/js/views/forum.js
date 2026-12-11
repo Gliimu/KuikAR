@@ -1,10 +1,10 @@
 // forum.js
-import { state } from '../state.js?v=99';
-import { getSidebar } from '../layouts/sidebar.js?v=99';
-import { getTopbar } from '../layouts/topbar.js?v=99';
-import { supabase } from '../config/supabaseClient.js?v=99';
-import { showModal } from '../utils/modal.js?v=99';
-import { cached, invalidate } from '../utils/cache.js?v=99';
+import { state } from '../state.js?v=100';
+import { getSidebar } from '../layouts/sidebar.js?v=100';
+import { getTopbar } from '../layouts/topbar.js?v=100';
+import { supabase } from '../config/supabaseClient.js?v=100';
+import { showModal } from '../utils/modal.js?v=100';
+import { cached, invalidate } from '../utils/cache.js?v=100';
 
 let messageSubscription = null;
 let allTeamMembers = [];
@@ -371,7 +371,9 @@ async function showMentionModal(senderName, content) {
 }
 
 function updateNotificationBadge() {
-    const forumNav = document.querySelector('.nav-item[onclick*="forum"]');
+    // The sidebar builds plain <a href="#forum"> links, so this used to look for an
+    // onclick that has never existed — the unread count was computed and thrown away.
+    const forumNav = document.querySelector('.nav-item[href="#forum"]');
     if (forumNav) {
         let badge = forumNav.querySelector('.notification-badge');
         if (!badge) {

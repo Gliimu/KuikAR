@@ -1010,3 +1010,5 @@ body.dark-mode .query { background: rgba(255, 255, 255, 0.03); }
     .stores-nav a:not(.stores-signin) { display: none; }
     .stores-bar { padding-bottom: 12px; }
 }
+.attendant-link { cursor: pointer; border-bottom: 1px dashed transparent; }
+.attendant-link:hover { color: var(--primary); border-bottom-color: var(--primary); }

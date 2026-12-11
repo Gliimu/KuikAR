@@ -1,34 +1,34 @@
 // router.js
-import { renderLogin } from './views/login.js?v=99';
-import { renderDashboard } from './views/dashboard.js?v=99';
-import { renderPos } from './views/pos.js?v=99';
-import { renderInventory } from './views/inventory.js?v=99';
-import { renderTeam } from './views/team.js?v=99';
-import { renderSettings } from './views/settings.js?v=99';
-import { renderPayments } from './views/payments.js?v=99';
-import { renderInfoPage } from './views/pages.js?v=99';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=99';
-import { renderSignup } from './views/signup.js?v=99';
-import { renderAdmin } from './views/admin.js?v=99';
-import { renderProfile } from './views/profile.js?v=99';
-import { renderPort } from './views/port.js?v=99';
-import { renderDeviceLogin } from './views/device.js?v=99';
-import { renderSetPassword } from './views/set-password.js?v=99';
-import { renderThanks } from './views/thanks.js?v=99';
-import { renderStores } from './views/stores.js?v=99';
-import { renderChoose } from './views/choose.js?v=99';
-import { BACK_KEY } from './views/thanks.js?v=99';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=99';
-import { getProductLinks } from './api.js?v=99';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=99';
-import { loadSignInProfile } from './utils/profile.js?v=99';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=99';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=99';
-import { supabase } from './config/supabaseClient.js?v=99';
-import { showModal } from './utils/modal.js?v=99';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=99';
-import { sessionReady } from './utils/sessionBridge.js?v=99';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=99';
+import { renderLogin } from './views/login.js?v=100';
+import { renderDashboard } from './views/dashboard.js?v=100';
+import { renderPos } from './views/pos.js?v=100';
+import { renderInventory } from './views/inventory.js?v=100';
+import { renderTeam } from './views/team.js?v=100';
+import { renderSettings } from './views/settings.js?v=100';
+import { renderPayments } from './views/payments.js?v=100';
+import { renderInfoPage } from './views/pages.js?v=100';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=100';
+import { renderSignup } from './views/signup.js?v=100';
+import { renderAdmin } from './views/admin.js?v=100';
+import { renderProfile } from './views/profile.js?v=100';
+import { renderPort } from './views/port.js?v=100';
+import { renderDeviceLogin } from './views/device.js?v=100';
+import { renderSetPassword } from './views/set-password.js?v=100';
+import { renderThanks } from './views/thanks.js?v=100';
+import { renderStores } from './views/stores.js?v=100';
+import { renderChoose } from './views/choose.js?v=100';
+import { BACK_KEY } from './views/thanks.js?v=100';
+import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=100';
+import { getProductLinks } from './api.js?v=100';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=100';
+import { loadSignInProfile } from './utils/profile.js?v=100';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=100';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=100';
+import { supabase } from './config/supabaseClient.js?v=100';
+import { showModal } from './utils/modal.js?v=100';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=100';
+import { sessionReady } from './utils/sessionBridge.js?v=100';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=100';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -118,7 +118,7 @@ function navigate(hash) {
         return;
     }
     history.replaceState(null, '', `/${hash}`);
-    router();
+    runRouter();
 }
 
 // True while the signed-in person is still sitting on a password someone else
@@ -466,7 +466,33 @@ async function router() {
     if (path === '#forum') {
         resetUnreadCount();
     }
-    (view || renderLogin)(app);
+    // A page that throws has to say so. Without this the spinner from the route
+    // switch stays on screen, and the attendant's only move is to reload and lose
+    // the basket they had just built.
+    try {
+        await (view || renderLogin)(app);
+    } catch (error) {
+        console.error('Page failed to render:', error);
+        app.innerHTML = crashCard();
+        const retry = app.querySelector('#crash-retry');
+        if (retry) retry.addEventListener('click', runRouter);
+    }
+}
+
+function crashCard() {
+    return `
+        <div class="app-layout">
+            <main class="main-content">
+                <div class="card" style="max-width:460px;margin:8vh auto;text-align:center;">
+                    <h3>This page did not load</h3>
+                    <p class="muted">Nothing was lost. Try again, or go back to the till.</p>
+                    <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;">
+                        <button id="crash-retry" class="btn primary" type="button">Try again</button>
+                        <a class="btn ghost" href="#pos">Back to the till</a>
+                    </div>
+                </div>
+            </main>
+        </div>`;
 }
 
 async function showBillDueModal(subscription) {
@@ -522,8 +548,18 @@ async function showBillDueModal(subscription) {
     });
 }
 
-window.addEventListener('hashchange', router);
-window.addEventListener('DOMContentLoaded', router);
+window.addEventListener('hashchange', runRouter);
+window.addEventListener('DOMContentLoaded', runRouter);
+
+// The boot path can fail before a view is ever chosen (a cold backend during the
+// subscription check), so the entry point needs the same guard as the dispatch.
+function runRouter() {
+    router().catch((error) => {
+        console.error('Router failed:', error);
+        const app = document.getElementById('app');
+        if (app) app.innerHTML = crashCard();
+    });
+}
 
 supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {

@@ -38,6 +38,17 @@ function getBearerToken(req) {
 }
 
 async function getCaller(req) {
+  try {
+    return await readCaller(req);
+  } catch (error) {
+    // Transient: say what failed, treat the caller as not signed in, and let the
+    // client try again rather than taking every other till down with us.
+    console.error('Could not read caller for a request:', error && error.message);
+    return null;
+  }
+}
+
+async function readCaller(req) {
   if (req.caller) return req.caller;
   const token = getBearerToken(req);
   if (!token) return null;
@@ -53,6 +64,14 @@ async function getCaller(req) {
 
   if (!profile || !profile.organization_id) return null;
   return { user, profile };
+}
+
+// Upstream errors name tables, columns and internal addresses. A shopkeeper
+// cannot act on that text and it describes the database to anyone who asks, so
+// the answer is one honest sentence and the detail goes to the log.
+function serverError(req, res, error) {
+  console.error(`${req.method} ${req.path} failed:`, error && error.message);
+  return res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
 }
 
 function isManager(profile) {
@@ -598,7 +617,7 @@ app.post('/api/create-user', async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating user:', error);
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -647,7 +666,7 @@ app.post('/api/reset-password', async (req, res) => {
     });
   } catch (error) {
     console.error('Error resetting password:', error);
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -680,7 +699,7 @@ app.post('/api/set-password', async (req, res) => {
     res.status(200).json({ message: 'Password updated. Use it the next time you sign in.' });
   } catch (error) {
     console.error('Error setting password:', error);
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -755,7 +774,7 @@ app.get('/api/subscription/:userId', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching subscription:', error);
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -850,7 +869,7 @@ app.post('/api/paystack/initialize', async (req, res) => {
     });
   } catch (error) {
     console.error('Error initializing payment:', error);
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -927,7 +946,7 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
     });
   } catch (error) {
     console.error('Error verifying payment:', error);
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -1129,7 +1148,7 @@ app.post('/api/delete-user', async (req, res) => {
     res.status(200).json({ message: 'User deleted successfully' });
   } catch (error) {
     console.error('Error deleting user:', error);
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -1525,7 +1544,7 @@ app.get('/api/admin/orgs', async (req, res) => {
     .select('*')
     .order('created_at', { ascending: true });
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   const result = [];
   for (const org of orgs) {
@@ -1565,7 +1584,7 @@ app.post('/api/admin/orgs/:id/status', async (req, res) => {
     .update({ status })
     .eq('id', req.params.id);
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.status(200).json({ message: `Organization ${status}` });
 });
 
@@ -1591,7 +1610,7 @@ app.get('/api/pricing', async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -1607,7 +1626,7 @@ app.get('/api/usage', async (req, res) => {
   try {
     res.json({ ...await getBill(caller.profile.organization_id), mode: 'postpaid' });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return serverError(req, res, error);
   }
 });
 
@@ -1641,7 +1660,7 @@ app.post('/api/admin/settings', async (req, res) => {
     .eq('id', 1)
     .select()
     .single();
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json(data);
 });
 
@@ -1656,7 +1675,7 @@ app.get('/api/admin/pages', async (req, res) => {
     .select('slug, title, content, in_footer, sort_order, updated_at')
     .order('sort_order')
     .order('slug');
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json(data);
 });
 
@@ -1698,7 +1717,7 @@ app.post('/api/admin/pages', async (req, res) => {
     })
     .select()
     .single();
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.status(201).json(data);
 });
 
@@ -1724,7 +1743,7 @@ app.post('/api/admin/pages/:slug', async (req, res) => {
     .eq('slug', req.params.slug)
     .select()
     .maybeSingle();
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   if (!data) return res.status(404).json({ error: 'Page not found' });
   res.json(data);
 });
@@ -1747,7 +1766,7 @@ app.get('/api/admin/orgs/:id/members', async (req, res) => {
     .select('id, full_name, email, role, job_title, department, avatar_url, created_at')
     .eq('organization_id', req.params.id)
     .order('created_at', { ascending: true });
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json(data || []);
 });
 
@@ -1847,7 +1866,7 @@ app.post('/api/admin/members/:userId', async (req, res) => {
     .eq('id', req.params.userId)
     .select('id, full_name, role, job_title, department')
     .maybeSingle();
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   if (!data) return res.status(404).json({ error: 'Member not found' });
   res.json(data);
 });
@@ -1881,7 +1900,7 @@ app.post('/api/admin/members/:userId/delete', async (req, res) => {
   }
 
   const { error } = await supabaseAdmin.auth.admin.deleteUser(target.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ message: `Deleted ${target.full_name || 'member'}` });
 });
 
@@ -1991,7 +2010,7 @@ app.post('/api/queries', async (req, res) => {
     for (const column of QUERY_IDENTITY_COLUMNS) delete row[column];
     ({ error } = await supabaseAdmin.from('platform_queries').insert(row));
   }
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.status(201).json({ message: 'Thanks! Your message has been received.' });
 });
 
@@ -2017,7 +2036,7 @@ app.get('/api/admin/queries', async (req, res) => {
     ));
     (data || []).forEach(query => QUERY_IDENTITY_COLUMNS.forEach(column => { query[column] = null; }));
   }
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json(data || []);
 });
 
@@ -2031,7 +2050,7 @@ app.post('/api/admin/queries/:id/read', async (req, res) => {
     .from('platform_queries')
     .update({ read_at: new Date().toISOString() })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ message: 'Marked as read' });
 });
 
@@ -2045,7 +2064,7 @@ app.post('/api/admin/queries/:id/delete', async (req, res) => {
     .from('platform_queries')
     .delete()
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ message: 'Query deleted' });
 });
 
@@ -2060,6 +2079,11 @@ app.get('/api/support/thread', async (req, res) => {
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
 
   const admin = await isPlatformAdmin(caller.user.id);
+  // Support is a manager's page in the app, so the API has to agree: an attendant
+  // must not read or write the owner's conversation with us.
+  if (!admin && !isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only a manager or admin can use this thread' });
+  }
   const orgId = admin && req.query.org ? String(req.query.org) : caller.profile.organization_id;
   if (!orgId) return res.status(400).json({ error: 'No business is linked to this account' });
 
@@ -2082,7 +2106,7 @@ app.get('/api/support/thread', async (req, res) => {
     ({ data, error } = await readThread('id, body, created_at, sender_role, sender_name, read_at, platform_read_at'));
     (data || []).forEach(m => { m.sender_avatar_url = null; });
   }
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   // Mark the thread as read for whoever opened it.
   const unread = (data || []).filter(m =>
@@ -2106,6 +2130,11 @@ app.post('/api/support/messages', async (req, res) => {
   if (!body) return res.status(400).json({ error: 'Type a message first' });
 
   const admin = await isPlatformAdmin(caller.user.id);
+  // Support is a manager's page in the app, so the API has to agree: an attendant
+  // must not read or write the owner's conversation with us.
+  if (!admin && !isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only a manager or admin can use this thread' });
+  }
   const orgId = admin && req.body?.org ? String(req.body.org) : caller.profile.organization_id;
   if (!orgId) return res.status(400).json({ error: 'No business is linked to this account' });
 
@@ -2139,7 +2168,7 @@ app.post('/api/support/messages', async (req, res) => {
       .single());
     if (data) data.sender_avatar_url = null;
   }
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.status(201).json(data);
 });
 
@@ -2161,7 +2190,7 @@ app.get('/api/admin/support/threads', async (req, res) => {
     ({ data, error } = await listThreads('id, organization_id, body, created_at, sender_role, sender_name, platform_read_at, organizations(name, slug, code)'));
     (data || []).forEach(m => { m.sender_avatar_url = null; });
   }
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   const threads = new Map();
   for (const m of data || []) {
@@ -2217,7 +2246,7 @@ app.post('/api/admin/orgs/:id/trial', async (req, res) => {
         ...(sub.status === 'trial' ? {} : { status: 'trial' })
       })
       .eq('id', sub.id);
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) return serverError(req, res, error);
   } else {
     const { data: manager } = await supabaseAdmin
       .from('profiles')
@@ -2236,7 +2265,7 @@ app.post('/api/admin/orgs/:id/trial', async (req, res) => {
       trial_start_date: new Date().toISOString(),
       trial_end_date: trialEnd.toISOString()
     });
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) return serverError(req, res, error);
   }
 
   res.json({ message: `Trial set to end ${trialEnd.toLocaleDateString()}`, trial_end_date: trialEnd.toISOString() });
@@ -2278,7 +2307,7 @@ app.post('/api/admin/orgs/:id/delete', async (req, res) => {
     .from('organizations')
     .delete()
     .eq('id', orgId);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   res.json({ message: `Deleted ${org.name || org.slug}` });
 });
@@ -2634,6 +2663,17 @@ const marketOrderAttempts = new Map();
 // Some doors (a shop's own orders) only need to know who holds the token, not
 // which business they belong to, so this stops short of getCaller's profile.
 async function tokenUser(req) {
+  try {
+    return await readTokenUser(req);
+  } catch (error) {
+    // Transient: say what failed, treat the caller as not signed in, and let the
+    // client try again rather than taking every other till down with us.
+    console.error('Could not read token for a request:', error && error.message);
+    return null;
+  }
+}
+
+async function readTokenUser(req) {
   if (req.tokenUser) return req.tokenUser;
   const token = getBearerToken(req);
   if (!token) return null;
@@ -2644,6 +2684,17 @@ async function tokenUser(req) {
 }
 
 async function vendorOfUser(userId) {
+  try {
+    return await readVendorOfUser(userId);
+  } catch (error) {
+    // Transient: say what failed, treat the caller as not signed in, and let the
+    // client try again rather than taking every other till down with us.
+    console.error('Could not read shop for a request:', error && error.message);
+    return null;
+  }
+}
+
+async function readVendorOfUser(userId) {
   const { data } = await supabaseAdmin
     .from('marketplace_vendors')
     .select('id, user_id, business_id, shop_slug, shop_name, city, state, status, identity_status')
@@ -2890,7 +2941,7 @@ app.post('/api/pos/publish', async (req, res) => {
 
   if (listed) {
     const { error } = await supabaseAdmin.from('marketplace_listings').update(row).eq('id', listed.id);
-    if (error) return res.status(500).json({ error: error.message });
+    if (error) return serverError(req, res, error);
     await markOnline(true);
     return res.json({ sell_online: true, listing_id: listed.id, shop_slug: vendor.shop_slug });
   }
@@ -2911,7 +2962,7 @@ app.post('/api/pos/publish', async (req, res) => {
     .insert({ ...row, views: 0 })
     .select('id')
     .single();
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   await markOnline(true);
   res.json({ sell_online: true, listing_id: created.id, shop_slug: vendor.shop_slug });
 });
@@ -3126,22 +3177,30 @@ app.post('/api/market/orders/:id/receipt', async (req, res) => {
     .from('market_orders')
     .update({ transfer_receipt_url: url, payment_status: 'receipt_sent', payment_method: 'transfer', updated_at: new Date().toISOString() })
     .eq('id', order.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ message: 'Receipt sent to the shop' });
 });
 
 // Ends a placed order and returns its counted stock. Used by the buyer and by
 // the shop, so the restock rule lives in one place.
 async function cancelOrder(order) {
+  // Cancelling hands stock back, so it may only happen once. The row moves to
+  // cancelled and only the request that wins that race restocks: a buyer and a
+  // platform admin cancelling together would otherwise give back the goods twice.
+  const { data: moved } = await supabaseAdmin
+    .from('market_orders')
+    .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+    .eq('id', order.id)
+    .neq('status', 'cancelled')
+    .select('id');
+  if (!moved || !moved.length) return false;
+
   const { data: items } = await supabaseAdmin
     .from('market_order_items')
     .select('item_id, quantity')
     .eq('order_id', order.id);
-  await supabaseAdmin
-    .from('market_orders')
-    .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-    .eq('id', order.id);
   await restock((items || []).filter(row => row.item_id));
+  return true;
 }
 
 const SELLER_ACTIONS = {
@@ -3200,10 +3259,18 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
   if (order.status === 'cancelled') return res.status(400).json({ error: 'This order was cancelled' });
   if (order.status === 'completed') return res.status(400).json({ error: 'This order is already completed' });
 
-  await supabaseAdmin
+  const { data: moved } = await supabaseAdmin
     .from('market_orders')
     .update({ status: step.status, updated_at: new Date().toISOString() })
-    .eq('id', order.id);
+    .eq('id', order.id)
+    .eq('status', order.status)
+    .select('id');
+
+  // Two taps on "sold" arrive as two requests that both read the same status. Only
+  // the one that actually moves the row may write the sale and touch stock.
+  if (!moved || !moved.length) {
+    return res.status(409).json({ error: 'That order had already moved on. Reload the list.' });
+  }
 
   // A completed order is a sale in the business's own ledger, so the terminal
   // dashboard and analytics count what the market sold without a second report.
@@ -3268,7 +3335,7 @@ app.get('/api/admin/market/vendors', async (req, res) => {
     .select('id, shop_slug, shop_name, username, owner_name, phone, email, city, state, category, description, logo_url, status, is_demo, review_note, created_at');
   if (status) query = query.eq('status', status);
   const { data: vendors, error } = await query.order('created_at', { ascending: false }).limit(300);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   // Tallying in memory is enough at this size and avoids a per-row request.
   const { data: listings } = await supabaseAdmin
@@ -3337,7 +3404,7 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
       reviewed_at: new Date().toISOString()
     })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   // A shop that closes takes its board with it, so nothing keeps selling from
   // a suspended or rejected vendor.
@@ -3379,7 +3446,7 @@ app.get('/api/admin/market/listings', async (req, res) => {
   if (term) query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
 
   const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ listings: data || [] });
 });
 
@@ -3413,7 +3480,7 @@ app.post('/api/admin/market/listings/:id/status', async (req, res) => {
     .from('marketplace_listings')
     .update({ status })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   await logMarketModeration(caller, `listing.${status}`, 'listing', req.params.id,
     `"${before.title}" in ${before.marketplace_vendors?.shop_name || 'a shop'}: ${before.status} to ${status}${reason ? ` — ${reason}` : ''}`);
@@ -3443,7 +3510,7 @@ app.get('/api/admin/market/reports', async (req, res) => {
   if (status) query = query.eq('status', status);
 
   const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ reports: data || [] });
 });
 
@@ -3482,7 +3549,7 @@ app.post('/api/admin/market/reports/:id/status', async (req, res) => {
       resolved_at: new Date().toISOString()
     })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   let takenDown = 0;
   if (req.body?.remove_listing && report.listing_id && status === 'actioned') {
@@ -3517,7 +3584,7 @@ app.get('/api/admin/market/log', async (req, res) => {
     .select('id, actor_email, action, target_table, target_id, detail, created_at')
     .order('created_at', { ascending: false })
     .limit(150);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ entries: data || [] });
 });
 
@@ -3546,7 +3613,7 @@ app.post('/api/admin/market/vendors/:id/demo', async (req, res) => {
     .from('marketplace_vendors')
     .update({ is_demo: isDemo })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   await logMarketModeration(caller, isDemo ? 'vendor.mark_demo' : 'vendor.unmark_demo', 'vendor', req.params.id,
     `${vendor.shop_name} (${vendor.shop_slug}) ${isDemo ? 'marked as an example' : 'lifted to a real shop'}`);
@@ -3565,7 +3632,7 @@ app.get('/api/admin/market/categories', async (req, res) => {
     .from('marketplace_categories')
     .select('id, slug, name, sort_order, active')
     .order('sort_order');
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ categories: data || [] });
 });
 
@@ -3593,7 +3660,7 @@ app.post('/api/admin/market/categories', async (req, res) => {
   const { error } = await supabaseAdmin
     .from('marketplace_categories')
     .upsert(row, row.id ? { onConflict: 'id' } : { onConflict: 'slug' });
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ message: row.id ? 'Category updated' : 'Category added' });
 });
 
@@ -3734,6 +3801,17 @@ app.post('/api/account/join', async (req, res) => {
 // token, which these endpoints check before trusting any id in the body.
 
 async function accountFromRequest(req) {
+  try {
+    return await readAccountFromRequest(req);
+  } catch (error) {
+    // Transient: say what failed, treat the caller as not signed in, and let the
+    // client try again rather than taking every other till down with us.
+    console.error('Could not read account for a request:', error && error.message);
+    return null;
+  }
+}
+
+async function readAccountFromRequest(req) {
   const header = String(req.headers.authorization || '');
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) return null;
@@ -5865,7 +5943,7 @@ app.get('/api/admin/jobs/companies', async (req, res) => {
     .select('id, company_slug, company_name, username, contact_name, phone, email, website, city, state, industry, about, logo_url, status, is_demo, review_note, created_at');
   if (status) query = query.eq('status', status);
   const { data: companies, error } = await query.order('created_at', { ascending: false }).limit(300);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   const { data: postings } = await supabaseAdmin
     .from('job_postings')
@@ -5932,7 +6010,7 @@ app.post('/api/admin/jobs/companies/:id/status', async (req, res) => {
       reviewed_at: new Date().toISOString()
     })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   // A company that closes takes its vacancies with it: nobody should be able to
   // apply to a firm that is no longer allowed on the board.
@@ -5972,7 +6050,7 @@ app.get('/api/admin/jobs/postings', async (req, res) => {
   if (term) query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
 
   const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ postings: data || [] });
 });
 
@@ -6003,7 +6081,7 @@ app.post('/api/admin/jobs/postings/:id/status', async (req, res) => {
     .from('job_postings')
     .update({ status })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   await logJobModeration(caller, `posting.${status}`, 'posting', req.params.id,
     `"${before.title}" at ${before.job_employers?.company_name || 'a company'}: ${before.status} to ${status}${reason ? ` — ${reason}` : ''}`);
@@ -6031,7 +6109,7 @@ app.get('/api/admin/jobs/reports', async (req, res) => {
   if (status) query = query.eq('status', status);
 
   const { data, error } = await query.order('created_at', { ascending: false }).limit(200);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ reports: data || [] });
 });
 
@@ -6067,7 +6145,7 @@ app.post('/api/admin/jobs/reports/:id/status', async (req, res) => {
       resolved_at: new Date().toISOString()
     })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   let takenDown = 0;
   if (req.body?.remove_posting && report.posting_id && status === 'actioned') {
@@ -6102,7 +6180,7 @@ app.get('/api/admin/jobs/log', async (req, res) => {
     .select('id, actor_email, action, target_table, target_id, detail, created_at')
     .order('created_at', { ascending: false })
     .limit(150);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ entries: data || [] });
 });
 
@@ -6128,7 +6206,7 @@ app.post('/api/admin/jobs/companies/:id/demo', async (req, res) => {
     .from('job_employers')
     .update({ is_demo: isDemo })
     .eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
 
   await logJobModeration(caller, isDemo ? 'company.mark_demo' : 'company.unmark_demo', 'employer', req.params.id,
     `${company.company_name} (${company.company_slug}) ${isDemo ? 'marked as an example' : 'lifted to a real company'}`);
@@ -6147,7 +6225,7 @@ app.get('/api/admin/jobs/categories', async (req, res) => {
     .from('job_categories')
     .select('id, slug, name, sort_order, active')
     .order('sort_order');
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ categories: data || [] });
 });
 
@@ -6175,7 +6253,7 @@ app.post('/api/admin/jobs/categories', async (req, res) => {
   const { error } = await supabaseAdmin
     .from('job_categories')
     .upsert(row, row.id ? { onConflict: 'id' } : { onConflict: 'slug' });
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return serverError(req, res, error);
   res.json({ message: row.id ? 'Category updated' : 'Category added' });
 });
 
@@ -6207,6 +6285,18 @@ app.get('/api/admin/jobs/stats', async (req, res) => {
     new_applications: await count('job_applications', { status: 'new' }),
     open_reports: await count('job_reports', { status: 'open' })
   });
+});
+
+// Express 4 never sees a rejection from an async handler, and Node exits over an
+// unhandled one  so a single unanswered database call used to be enough to drop
+// the whole API for every business at once. Log it and stay up: a request that
+// fails this way is one the app retries, not an outage.
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection:', reason && reason.message ? reason.message : reason);
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught exception:', error && error.message ? error.message : error);
 });
 
 const PORT = process.env.PORT || 3000;

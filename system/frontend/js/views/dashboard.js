@@ -1,12 +1,44 @@
 // dashboard.js
-import { state } from '../state.js?v=99';
-import { getSidebar } from '../layouts/sidebar.js?v=99';
-import { getTopbar } from '../layouts/topbar.js?v=99';
-import { supabase } from '../config/supabaseClient.js?v=99';
-import { getFooter } from '../layouts/footer.js?v=99';
-import { cached } from '../utils/cache.js?v=99';
+import { state } from '../state.js?v=100';
+import { getSidebar } from '../layouts/sidebar.js?v=100';
+import { getTopbar } from '../layouts/topbar.js?v=100';
+import { supabase } from '../config/supabaseClient.js?v=100';
+import { getFooter } from '../layouts/footer.js?v=100';
+import { cached } from '../utils/cache.js?v=100';
+import { showModal } from '../utils/modal.js?v=100';
 
 let lastSales = [];
+let membersCache = [];
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// A sign-in handle is <business>.<user>@pos.kuikar.com, so the member's own name
+// is the last part before the sign. Shown next to a display name it is what tells
+// two "Ibrahim Musa"s apart.
+const handleOf = (email) => String(email || '').split('@')[0].split('.').pop();
+
+function memberCard(member, name) {
+    if (!member) {
+        return showModal(`${esc(name)} is no longer on the team, so their profile cannot be shown. Their sales are still counted here.`);
+    }
+    const initials = String(member.full_name || name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    const face = member.avatar_url
+        ? `<img src="${esc(member.avatar_url)}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;">`
+        : `<div style="width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;">${esc(initials)}</div>`;
+    const line = (label, value) => value
+        ? `<div style="display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--border);">
+               <span style="color:var(--text-muted);">${label}</span><strong style="color:var(--text);">${esc(value)}</strong>
+           </div>` : '';
+    return showModal(`
+        <div style="text-align:center;margin-bottom:14px;">${face}</div>
+        <div style="font-weight:700;color:var(--text);font-size:16px;">${esc(member.full_name || name)}</div>
+        <div style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">@${esc(handleOf(member.email))}</div>
+        ${line('Role', member.role)}
+        ${line('Department', member.department)}
+        ${line('Job title', member.job_title)}
+        <div style="color:var(--text-muted);font-size:12px;margin-top:12px;">Sales taken on this device are grouped by the name the member signs in with.</div>
+    `, 'Team member');
+}
 let allSalesCache = null;
 
 export async function renderDashboard(container) {
@@ -14,7 +46,10 @@ export async function renderDashboard(container) {
     const orgKey = state.organizationId || 'none';
     const [profiles, sales] = await Promise.all([
         cached(`kuikar:profiles:${orgKey}`, 5 * 60 * 1000, async () => {
-            const { data } = await supabase.from('profiles').select('full_name').order('full_name', { ascending: true });
+            const { data } = await supabase.from('profiles')
+                .select('id, full_name, email, role, department, job_title, avatar_url')
+                .order('full_name', { ascending: true });
+            membersCache = data || [];
             return data || [];
         }),
         cached(`kuikar:sales:${orgKey}`, 45 * 1000, async () => {
@@ -53,7 +88,7 @@ export async function renderDashboard(container) {
                     <input type="date" id="date-filter" class="filter-btn" />
                     <select id="attendant-filter" class="filter-btn">
                         <option value="all">All Members</option>
-                        ${profiles ? profiles.map(p => `<option value="${p.full_name}">${p.full_name}</option>`).join('') : ''}
+                        ${profiles ? profiles.map(p => `<option value="${esc(p.full_name)}">${esc(p.full_name)} · ${esc(handleOf(p.email) || 'no sign-in name')}</option>`).join('') : ''}
                     </select>
                     <button id="export-csv" class="btn primary">Export CSV</button>
                 </div>
@@ -158,13 +193,23 @@ async function loadAnalytics(range, attendant, specificDate) {
                 ${filteredSales.map(sale => `
                     <tr class="tx-row" style="border-bottom: 1px solid var(--border);" data-items='${JSON.stringify(sale.items)}'>
                         <td style="padding: 12px 10px; color: var(--text);">${new Date(sale.created_at).toLocaleString()}</td>
-                        <td style="padding: 12px 10px; color: var(--text);">${sale.attendant_name}</td>
+                        <td style="padding: 12px 10px; color: var(--text);"><span class="attendant-link" data-name="${esc(sale.attendant_name)}">${esc(sale.attendant_name)}</span></td>
                         <td style="padding: 12px 10px; font-weight: bold; color: var(--text); text-align: right;">₦${sale.total_amount.toLocaleString()}</td>
                     </tr>
                 `).join('')}
             </tbody>
         </table>
     `;
+
+    // A name in the ledger is a person, so it opens that person: an owner can see
+    // whose figure is whose without leaving analytics.
+    document.querySelectorAll('.attendant-link').forEach(el => {
+        el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const name = el.dataset.name;
+            memberCard(membersCache.find(p => p.full_name === name), name);
+        });
+    });
 
     document.querySelectorAll('.tx-row').forEach(row => {
         row.addEventListener('click', (e) => {
@@ -174,7 +219,7 @@ async function loadAnalytics(range, attendant, specificDate) {
             const modalList = document.getElementById('modal-items-list');
             modalList.innerHTML = items.map(item => `
                 <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border);">
-                    <span style="color: var(--text);">${item.qty}x ${item.name}</span>
+                    <span style="color: var(--text);">${Number(item.qty) || 0}x ${esc(item.name)}</span>
                     <span style="color: var(--text); font-weight: bold;">₦${(item.price * item.qty).toLocaleString()}</span>
                 </div>
             `).join('');

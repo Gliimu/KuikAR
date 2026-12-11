@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=99';
-import { getSidebar } from '../layouts/sidebar.js?v=99';
-import { getTopbar } from '../layouts/topbar.js?v=99';
-import { supabase } from '../config/supabaseClient.js?v=99';
-import { showModal } from '../utils/modal.js?v=99';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=99';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=99';
-import { getFooter } from '../layouts/footer.js?v=99';
-import { cached, invalidate } from '../utils/cache.js?v=99';
+import { state, setOrganization } from '../state.js?v=100';
+import { getSidebar } from '../layouts/sidebar.js?v=100';
+import { getTopbar } from '../layouts/topbar.js?v=100';
+import { supabase } from '../config/supabaseClient.js?v=100';
+import { showModal } from '../utils/modal.js?v=100';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=100';
+import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=100';
+import { getFooter } from '../layouts/footer.js?v=100';
+import { cached, invalidate } from '../utils/cache.js?v=100';
 
-import { BACKEND_URL } from '../config/backend.js?v=99';
+import { BACKEND_URL } from '../config/backend.js?v=100';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -159,6 +159,14 @@ export async function renderPayments(container) {
         overdue: ['Overdue', 'off']
     })[bill?.state] || ['Unavailable', ''];
 
+    // A cold backend answers nothing here, and an empty page with a zero on it
+    // reads like a zero bill. Say the figures are asleep and wake them up.
+    const usageRetry = bill ? '' : `
+        <div class="muted small" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+            <span>Your figures could not be reached, so the amounts below are not real yet.</span>
+            <button class="btn ghost sm" id="retry-usage" type="button">Try again</button>
+        </div>`;
+
     container.innerHTML = `
         <div class="app-layout">
             <aside class="sidebar">
@@ -172,6 +180,7 @@ export async function renderPayments(container) {
                         <h3>Amount Due</h3>
                         <span class="badge ${billTone}">${billLabel}</span>
                     </div>
+                    ${usageRetry}
                     ${bill ? `
                         <div class="bill-hero">
                             <div>
@@ -238,6 +247,11 @@ export async function renderPayments(container) {
             </main>
         </div>
     `;
+
+    document.getElementById('retry-usage')?.addEventListener('click', async () => {
+        invalidate('kuikar:usage');
+        await renderPayments(container);
+    });
 
     const payBtn = document.getElementById('pay-bill');
     payBtn?.addEventListener('click', async () => {
