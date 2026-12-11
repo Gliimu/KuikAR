@@ -609,10 +609,10 @@ sidebar is refused by the router and refused again by the database.
     the two things a session would have supplied, and a conversation carries the sender's face.
     Until it is pasted the backend drops those keys and retries, so the form still files the
     message; the console simply shows no username, company or picture for the new rows.
-33. `migrations/033_drop_usage_notices.sql` — deletes the notices the console used to write onto a
-    business's Usage page. That button is gone from the code, so nothing new can be filed this way;
-    the file only clears what is already stored. A row written by a reply from the support
-    **Messages** tab always carries a `sender_name`, so the delete cannot empty a conversation.
+33. `migrations/033_drop_usage_notices.sql` — **applied 2026-12-11**. Deletes the notices the console
+    used to write onto a business's Usage page. That button is gone from the code, so nothing new can
+    be filed this way; the file only cleared what was already stored. A reply written from the support
+    **Messages** tab always carries a `sender_name`, so the delete could not empty a conversation.
 
 ## Known gaps
 
