@@ -9,7 +9,7 @@
 // #support is the one exception that is listed and still public: the router only
 // asks this table for someone who has a session, so a signed-out visitor keeps the
 // "send us a message" form while an attendant, who does have one, is sent home.
-import { state } from '../state.js?v=101';
+import { state } from '../state.js?v=102';
 
 const EVERYONE = ['manager', 'admin', 'pos_attendant'];
 const BACK_OFFICE = ['manager', 'admin'];

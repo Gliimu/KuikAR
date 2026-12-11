@@ -9,7 +9,7 @@
 // is renamed) and worker.js keeps one narrow passthrough for this file on the apex host precisely so that a host
 // change stays a one-line edit.
 
-import { BACKEND_URL } from '/js/config/backend.js?v=101';
+import { BACKEND_URL } from '/js/config/backend.js?v=102';
 
 const form = document.getElementById('kuikar-contact');
 const status = document.getElementById('query-status');

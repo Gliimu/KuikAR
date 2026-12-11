@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=101';
-import { getSidebar } from '../layouts/sidebar.js?v=101';
-import { getTopbar } from '../layouts/topbar.js?v=101';
-import { supabase } from '../config/supabaseClient.js?v=101';
-import { showModal } from '../utils/modal.js?v=101';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=101';
-import { brandingOf, WORKSPACE_FEATURES } from '../utils/theme.js?v=101';
-import { getFooter } from '../layouts/footer.js?v=101';
-import { cached, invalidate } from '../utils/cache.js?v=101';
+import { state, setOrganization } from '../state.js?v=102';
+import { getSidebar } from '../layouts/sidebar.js?v=102';
+import { getTopbar } from '../layouts/topbar.js?v=102';
+import { supabase } from '../config/supabaseClient.js?v=102';
+import { showModal } from '../utils/modal.js?v=102';
+import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=102';
+import { brandingOf } from '../utils/theme.js?v=102';
+import { getFooter } from '../layouts/footer.js?v=102';
+import { cached, invalidate } from '../utils/cache.js?v=102';
 
-import { BACKEND_URL } from '../config/backend.js?v=101';
+import { BACKEND_URL } from '../config/backend.js?v=102';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -34,6 +34,37 @@ const ADDON_CATALOG = [
 async function authHeader() {
     const { data: { session } } = await supabase.auth.getSession();
     return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+}
+
+// One add-on, on or off. The switch lives on the backend so the feature list a
+// business is billed for is written in the same place the bill is read, instead
+// of being rebuilt in a browser from whatever page state it happens to hold.
+async function setAddon(feature, add) {
+    const response = await fetch(`${BACKEND_URL}/api/features`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify({ feature, add })
+    });
+    const body = await response.json().catch(() => ({}));
+    // The API and the pages are deployed separately, so a release that lands
+    // before the new door still has to switch an add-on. Migration 036 takes
+    // this path away once the door is confirmed live.
+    if (response.status === 404 || response.status === 405) return writeAddonFromPage(feature, add);
+    if (!response.ok) throw new Error(body.error || 'That add-on could not be changed.');
+    return body;
+}
+
+async function writeAddonFromPage(feature, add) {
+    const current = brandingOf(state.organization).features;
+    const wanted = add ? [...new Set([...current, feature])] : current.filter(f => f !== feature);
+    const { data, error } = await supabase
+        .from('organizations')
+        .update({ enabled_features: wanted })
+        .eq('id', state.organizationId)
+        .select('enabled_features')
+        .single();
+    if (error) throw error;
+    return { features: data.enabled_features };
 }
 
 // The rates come from the platform settings, so this page cannot drift away from what the backend
@@ -277,21 +308,13 @@ export async function renderPayments(container) {
         btn.addEventListener('click', async () => {
             const key = btn.dataset.key;
             const turnOn = btn.dataset.on !== 'true';
-            const current = brandingOf(state.organization).features;
-            const addons = ADDON_CATALOG.map(a => a.key).filter(k => k === key ? turnOn : current.includes(k));
             btn.disabled = true;
             btn.textContent = turnOn ? 'Adding...' : 'Removing...';
             try {
-                const { data: updated, error } = await supabase
-                    .from('organizations')
-                    .update({ enabled_features: [...WORKSPACE_FEATURES, ...addons] })
-                    .eq('id', state.organizationId)
-                    .select('name, app_name, receipt_name, app_icon_url, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
-                    .single();
-                if (error) throw error;
+                const { features } = await setAddon(key, turnOn);
                 clearSubscriptionCache();
                 invalidate('kuikar:usage');
-                setOrganization(updated);
+                setOrganization({ ...state.organization, enabled_features: features });
                 await renderPayments(container);
             } catch (error) {
                 await showModal('Could not update add-ons: ' + error.message);

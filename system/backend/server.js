@@ -2838,6 +2838,50 @@ async function directoryRows(vendors) {
   };
 }
 
+// Turning a paid add-on on or off. The bill itself is still worked out in one
+// place, getBill(); this only moves a feature key, and it does so here rather
+// than in the browser so the console and a tenant cannot disagree about what
+// a business is paying for. Migration 036 is what closes the old direct write.
+app.post('/api/features', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Sign in to the business first' });
+  if (!isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only a manager or admin can change add-ons' });
+  }
+
+  const add = req.body?.add === true;
+  const feature = String(req.body?.feature || '').trim();
+  if (!FEATURES[feature] || FEATURES[feature].group !== 'addon') {
+    return res.status(400).json({ error: 'That add-on is not on the price list' });
+  }
+
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('id, enabled_features')
+    .eq('id', caller.profile.organization_id)
+    .maybeSingle();
+  if (!org) return res.status(404).json({ error: 'That business was not found' });
+
+  const current = sanitizeFeatures(org.enabled_features);
+  const has = current.includes(feature);
+  // A repeated tap asks for the state the row is already in, so nothing is
+  // written twice and the page still gets the live list back.
+  if (add === has) return res.json({ features: current, changed: false });
+
+  const wanted = add ? [...current, feature] : current.filter(f => f !== feature);
+  const { data: saved, error } = await supabaseAdmin
+    .from('organizations')
+    .update({ enabled_features: sanitizeFeatures(wanted) })
+    .eq('id', org.id)
+    .select('enabled_features')
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+
+  const features = sanitizeFeatures(saved?.enabled_features);
+  return res.json({ features, changed: features.includes(feature) === add });
+});
+
+
 // Putting an inventory item on the global market (and taking it back off).
 // The listing is the shop's, the stock is the terminal's; both point at the
 // same items row so a sale on either side subtracts the same units.

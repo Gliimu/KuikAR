@@ -4,7 +4,7 @@
 // into another firm's path with a crafted filename. Migration 022's storage policy is what
 // makes that folder real: it refuses a write anywhere but jobs/<their own company id>/.
 
-import { supabase } from '/js/config/supabaseClient.js?v=101';
+import { supabase } from '/js/config/supabaseClient.js?v=102';
 
 const BUCKET = 'item_images';
 
