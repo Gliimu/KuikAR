@@ -313,7 +313,10 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   re-verified from the Security card). No frontend change, so no cache bump. Proof on the day: a local boot
   without the variable answered remember/handoff `503`, state `200 signedIn:false`, forget `200`, and logged
   the warning; the same boot with a dummy key answered `200 {shared:false}` / `401 No shared sign-in here`
-  and logged no warning.
+  and logged no warning. **Done the same day:** the owner set `SSO_SECRET` in Render and the live probe
+  answered handoff (no cookie) `401 "No shared sign-in here"`, remember without a bearer `200
+  {shared:false}`, a bogus bearer `200 {shared:false,ended:true}`, a garbage cookie `401`, state `200
+  signedIn:false`, `/api/pricing` `200` — the seal is on again.
 
 - **2026-12-10 — a way back into a forgotten password.** The trust layer agreed for buyer accounts, built
   without a face scan: two private questions the person chose, and a one-time code to a **verified email**.

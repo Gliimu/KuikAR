@@ -875,6 +875,10 @@ breaks, cross-product sign-in is simply off.
 **Live check after the Render redeploy:** `POST https://kuikar.com/api/session/handoff` with no cookie —
 `503` means the variable is still missing, `401 "No shared sign-in here"` means it is set and the seal is on.
 
+**Status 2026-12-13:** set on the `kuikar` service. The live check answered `401 "No shared sign-in here"`,
+remember without a bearer `200 {"shared":false}`, a bogus bearer `200 {"shared":false,"ended":true}`, a
+garbage `kuikar_sso` cookie `401`, `state` `200 signedIn:false`, `/api/pricing` `200`.
+
 Old cookies were signed with the old key and are now ignored; people sign in once per product until the
 shared cookie is re-established. Recovery contact hashes no longer follow the signer: `contactDigest()` is
 derived from `SUPABASE_SERVICE_ROLE_KEY` alone, which is the key every hash was written with while `SSO_SECRET`
