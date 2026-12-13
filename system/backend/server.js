@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import { kycConfigured, verifyNigeriaId } from './kyc.js';
 import { mailConfigured, sendMail } from './mail.js';
+import { listSettledBillPayments, paystackReadable } from './settlements.js';
 
 dotenv.config();
 
@@ -747,7 +748,17 @@ app.get('/api/subscription/:userId', async (req, res) => {
   try {
     // Billing is per business and post-paid: the app keeps running while the
     // bill accrues, and selling stops only once the grace period has passed.
-    const bill = await getBill(organizationId);
+    let bill = await getBill(organizationId);
+
+    // A business that owes may have paid and closed the tab on the way back from
+    // Paystack, which is the hole an unregistered webhook leaves. Ask before
+    // answering, but only when there is something to settle: a tenant whose bill is
+    // current or free never causes a read, and the five-minute throttle covers a
+    // till that reloads repeatedly while it is blocked.
+    if (bill.suspended || bill.bill.state === 'due' || bill.bill.state === 'overdue') {
+      const collected = await collectPaidBills(organizationId);
+      if (collected.credited) bill = await getBill(organizationId);
+    }
 
     const { data: row } = await supabaseAdmin
       .from('subscriptions')
@@ -969,6 +980,118 @@ app.get('/api/paystack/verify/:reference', async (req, res) => {
   }
 });
 
+// Settling a bill
+// Paystack can tell us a payment happened in two ways, and only one of them is
+// something we control: it posts to a webhook URL, and this account has a single
+// webhook field already given to another site. So the second way is to ask. The
+// transaction list says what has landed, and everything found is put through the one
+// function below, which is the same door the webhook ends at. A settlement cannot
+// mean two different things depending on which path noticed it.
+
+async function settleConfirmedPayment(reference, expectedOrganizationId) {
+  // This call also sits in front of a person trying to open their till, so it gives
+  // up rather than hang. A settlement that cannot be read stays unrecorded and the
+  // next look finds it.
+  const verifyResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
+    headers: { 'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`, 'Accept': 'application/json' },
+    signal: AbortSignal.timeout(8000)
+  });
+  const verified = await verifyResponse.json().catch(() => null);
+  if (!verifyResponse.ok) {
+    throw new Error(verified?.message || `Paystack verify answered ${verifyResponse.status}`);
+  }
+
+  const tx = verified?.data;
+  if (tx?.status !== 'success') return { credited: false, reason: 'not-confirmed' };
+
+  const metadata = tx.metadata || {};
+  const userId = metadata.user_id;
+  if (!userId) return { credited: false, reason: 'unattributable' };
+  if (metadata.amount && tx.amount !== Math.round(Number(metadata.amount) * 100)) {
+    return { credited: false, reason: 'amount-mismatch' };
+  }
+
+  const { data: buyer } = await supabaseAdmin
+    .from('profiles')
+    .select('organization_id')
+    .eq('id', userId)
+    .single();
+  if (!buyer?.organization_id) throw new Error(`No organization found for user ${userId}`);
+  if (expectedOrganizationId && buyer.organization_id !== expectedOrganizationId) {
+    return { credited: false, reason: 'other-business' };
+  }
+
+  const coverageEnd = await recordBillPayment({
+    userId,
+    organizationId: buyer.organization_id,
+    metadata,
+    reference
+  });
+
+  return { credited: true, paid_through: coverageEnd.toISOString() };
+}
+
+// A collector is a question, not a notification, so it has to be asked at a rate:
+// once per business every five minutes on its own, more often when a person presses
+// the button. A failed read is not an error the app needs to see — the bill stays
+// exactly as it was and the next look tries again.
+const COLLECT_EVERY_MS = 5 * 60 * 1000;
+// A little over a year, so a settlement of last year's window is still found. The
+// list arrives newest first and the walk stops at this line, which keeps the read to
+// one or two pages however long the account has been taking payments.
+const COLLECT_LOOKBACK_DAYS = 400;
+const lastCollectedAt = new Map();
+
+async function collectPaidBills(organizationId, { force = false } = {}) {
+  if (!organizationId || !paystackReadable()) return { checked: 0, credited: 0 };
+  const last = lastCollectedAt.get(organizationId) || 0;
+  if (!force && Date.now() - last < COLLECT_EVERY_MS) {
+    return { checked: 0, credited: 0, skipped: 'checked moments ago' };
+  }
+  lastCollectedAt.set(organizationId, Date.now());
+
+  const found = await listSettledBillPayments({
+    organizationId,
+    since: Date.now() - COLLECT_LOOKBACK_DAYS * 86400000
+  });
+  if (!found.ok) {
+    console.warn(`Bill collection for ${organizationId} failed: ${found.reason}`);
+    return { checked: 0, credited: 0, error: found.reason };
+  }
+
+  const { data: recorded } = await supabaseAdmin
+    .from('subscriptions')
+    .select('paystack_reference')
+    .eq('organization_id', organizationId)
+    .not('paystack_reference', 'is', null);
+  const known = new Set((recorded || []).map(row => row.paystack_reference).filter(Boolean));
+
+  let credited = 0;
+  const ignored = [];
+  for (const tx of found.rows) {
+    if (known.has(tx.reference)) continue;
+    // A row on the success list is a reason to look, not a reason to credit: each one
+    // is verified individually before it touches a bill.
+    let settled;
+    try {
+      settled = await settleConfirmedPayment(tx.reference, organizationId);
+    } catch (error) {
+      // A till that asks for its bill must not fail because Paystack did. Anything
+      // that goes wrong here leaves the bill exactly as it was and is retried later.
+      console.error(`Collection could not settle ${tx.reference}:`, error && error.message);
+      ignored.push(`${tx.reference}: could not be settled`);
+      continue;
+    }
+    if (settled.credited) credited++;
+    else ignored.push(`${tx.reference}: ${settled.reason}`);
+  }
+
+  if (credited || ignored.length) {
+    console.log(`Bill collection for ${organizationId}: ${found.rows.length} settled, ${credited} credited, ${ignored.join(', ') || 'nothing refused'}`);
+  }
+  return { checked: found.rows.length, credited, ignored };
+}
+
 // Paystack Webhook (automatic confirmation)
 // Paystack signs every webhook with the secret this server also holds. Without
 // checking it, anyone who posts a well-shaped "charge.success" here could mark a
@@ -997,47 +1120,39 @@ app.post('/api/paystack/webhook', async (req, res) => {
   try {
     // Never trust the numbers in the notification: ask Paystack what actually
     // landed and credit the bill from their answer.
-    const verifyResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
-      headers: { 'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}` }
-    });
-    const verified = await verifyResponse.json();
-    if (!verifyResponse.ok || verified.data?.status !== 'success') {
-      console.warn(`Paystack did not confirm transaction ${reference}`);
-      return res.status(200).send('Payment not confirmed');
+    const settled = await settleConfirmedPayment(reference);
+    if (!settled.credited) {
+      console.warn(`Transaction ${reference} was not credited: ${settled.reason}`);
+      return res.status(200).send(`Payment not credited (${settled.reason})`);
     }
-
-    const tx = verified.data;
-    const metadata = tx.metadata || {};
-    const userId = metadata.user_id;
-    if (!userId) {
-      console.warn(`Transaction ${reference} carries no user id`);
-      return res.status(200).send('Payment not attributable');
-    }
-    if (metadata.amount && tx.amount !== Math.round(Number(metadata.amount) * 100)) {
-      console.warn(`Transaction ${reference} paid ${tx.amount} kobo against a bill of ${metadata.amount} naira`);
-      return res.status(200).send('Amount does not match the bill');
-    }
-
-    const { data: buyer } = await supabaseAdmin
-      .from('profiles')
-      .select('organization_id')
-      .eq('id', userId)
-      .single();
-
-    if (!buyer?.organization_id) throw new Error(`No organization found for user ${userId}`);
-
-    await recordBillPayment({
-      userId,
-      organizationId: buyer.organization_id,
-      metadata,
-      reference
-    });
-
     res.status(200).send('Webhook received');
   } catch (error) {
     console.error('Webhook error:', error);
-    // 5xx makes Paystack retry, which is better than losing the notification.
+    // 5xx makes Paystack retry, which is better than losing the notification. A
+    // retry of a payment already recorded is harmless: recordBillPayment answers
+    // before it inserts when it has seen the reference.
     res.status(500).send('Webhook error');
+  }
+});
+
+// The button behind "I paid and it has not shown". A manager can only ever collect
+// for the business their own session belongs to, and the credits it writes go through
+// the same verification the webhook insists on.
+app.post('/api/paystack/collect', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!isManager(caller.profile)) {
+    return res.status(403).json({ error: 'Only a manager or admin can check for payments' });
+  }
+  if (!paystackReadable()) return res.status(503).json({ error: 'Payments cannot be checked right now' });
+
+  try {
+    const out = await collectPaidBills(caller.profile.organization_id, { force: true });
+    if (out.error) return res.status(502).json({ error: out.error, ...out });
+    res.status(200).json(out);
+  } catch (error) {
+    console.error('Payment collection error:', error);
+    return serverError(req, res, error);
   }
 });
 

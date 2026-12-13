@@ -116,13 +116,16 @@ A bill window opens the day after the trial ends, or the day after the last paid
 covered, and closes on the next 28th (`BILL_DUE_DAY`). `amount_due = full-month total ×
 days_used / 30`, where `days_used` stops counting at due date + 3 grace days because
 selling is blocked past that point. Paying records coverage up to the window end, so the
-next count starts fresh the following day, deduped on `paystack_reference`. Both doors
-confirm the money actually moved: the browser return calls `GET /api/paystack/verify/:ref`,
-and `POST /api/paystack/webhook` first checks Paystack's `x-paystack-signature` (HMAC-SHA512
-over the raw request body, compared in constant time) and then re-verifies the reference with
-Paystack, crediting the bill from Paystack's own metadata and rejecting a paid amount that
-does not match the bill. An unsigned or wrongly signed post is refused with 401, so a
-hand-made "charge.success" cannot mark a business paid. `GET /api/usage` and `GET /api/subscription/:userId` both return
+next count starts fresh the following day, deduped on `paystack_reference`. Every path that
+credits a bill confirms the money actually moved, and they all end at one function,
+`settleConfirmedPayment()`: the browser return calls `GET /api/paystack/verify/:ref`;
+`POST /api/paystack/webhook` first checks Paystack's `x-paystack-signature` (HMAC-SHA512 over the raw
+request body, compared in constant time) and then re-verifies the reference with Paystack; and
+`POST /api/paystack/collect` — also run automatically when a till opens onto a bill it cannot use —
+lists what Paystack marks `success` for that business and verifies each reference it has not already
+recorded. All of them credit the bill from Paystack's own metadata and reject a paid amount that does
+not match the bill, and an unsigned or wrongly signed post is refused with 401, so a hand-made
+"charge.success" cannot mark a business paid. `GET /api/usage` and `GET /api/subscription/:userId` both return
 the live `bill` object (window, due date, grace end, days used, amount due, state =
 `trial`/`current`/`due`/`overdue`).
 

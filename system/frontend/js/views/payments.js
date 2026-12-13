@@ -1,15 +1,15 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=104';
-import { getSidebar } from '../layouts/sidebar.js?v=104';
-import { getTopbar } from '../layouts/topbar.js?v=104';
-import { supabase } from '../config/supabaseClient.js?v=104';
-import { showModal } from '../utils/modal.js?v=104';
-import { initializePayment, verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=104';
-import { brandingOf } from '../utils/theme.js?v=104';
-import { getFooter } from '../layouts/footer.js?v=104';
-import { cached, invalidate } from '../utils/cache.js?v=104';
+import { state, setOrganization } from '../state.js?v=105';
+import { getSidebar } from '../layouts/sidebar.js?v=105';
+import { getTopbar } from '../layouts/topbar.js?v=105';
+import { supabase } from '../config/supabaseClient.js?v=105';
+import { showModal } from '../utils/modal.js?v=105';
+import { initializePayment, verifyPayment, clearSubscriptionCache, collectPayments } from '../utils/subscription.js?v=105';
+import { brandingOf } from '../utils/theme.js?v=105';
+import { getFooter } from '../layouts/footer.js?v=105';
+import { cached, invalidate } from '../utils/cache.js?v=105';
 
-import { BACKEND_URL } from '../config/backend.js?v=104';
+import { BACKEND_URL } from '../config/backend.js?v=105';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -182,6 +182,16 @@ export async function renderPayments(container) {
             <button class="btn ghost sm" id="retry-usage" type="button">Try again</button>
         </div>`;
 
+    // Money can leave a bank account and never reach this page: the payer closes the tab
+    // between Paystack and back, and the webhook that would have told us is on another
+    // site's single field. Whoever paid is the one who knows, so they get the door. Asking
+    // is one read, the answer is only ever what Paystack confirms as settled for this
+    // business, and it stays out of the way while a bill is merely accruing.
+    const verdict = state.subscriptionData?.status;
+    const billCheck = bill && (bill.state === 'due' || bill.state === 'overdue' || verdict === 'suspended') ? `
+                        <button class="btn ghost sm" id="check-payment" type="button">I paid and it still shows here</button>
+                        <p class="muted small" id="check-payment-note"></p>` : '';
+
     container.innerHTML = `
         <div class="app-layout">
             <aside class="sidebar">
@@ -215,6 +225,7 @@ export async function renderPayments(container) {
                                         ? `Unpaid since ${day(bill.due_date)}. Selling stays paused until this bill is settled.`
                                         : `Pay by ${day(bill.due_date)}. Use after that is billed for ${bill.grace_days ?? 3} more days, then selling pauses.`}
                                 </p>
+                                ${billCheck}
                             </div>
                         </div>
                         <p class="muted small" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
@@ -286,6 +297,31 @@ export async function renderPayments(container) {
             payBtn.disabled = false;
             payBtn.textContent = `Pay ${naira(bill?.amount_due)}`;
         }
+    });
+
+    const checkBtn = document.getElementById('check-payment');
+    checkBtn?.addEventListener('click', async () => {
+        const note = document.getElementById('check-payment-note');
+        checkBtn.disabled = true;
+        checkBtn.textContent = 'Asking Paystack...';
+        const result = await collectPayments();
+        checkBtn.disabled = false;
+        checkBtn.textContent = 'I paid and it still shows here';
+        if (result?.error) {
+            if (note) note.textContent = result.error;
+            return;
+        }
+        if (!result?.credited) {
+            if (note) {
+                note.textContent = 'Paystack has not settled a payment for this business that we have not already recorded. '
+                    + 'A payment can show as pending for a few minutes before it settles, so try again shortly.';
+            }
+            return;
+        }
+        clearSubscriptionCache(userId);
+        invalidate('kuikar:usage');
+        await renderPayments(container);
+        await showModal('Payment found and credited. The till opens again now.');
     });
 
     document.querySelectorAll('.addon-toggle').forEach(btn => {

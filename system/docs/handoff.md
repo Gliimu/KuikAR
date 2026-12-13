@@ -202,11 +202,12 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `https://kuikar.com/api/paystack/webhook`, and one completed KuikAR checkout** — every
   transaction on the live account to date belongs to other products, so the bill-paying path has
   never carried real money end to end.
-- **A second webhook does not need a second Paystack account.** One integration can carry several
-  destinations and each picks the events it receives, so the endpoint already pointed at another site
-  and KuikAR's can coexist (`deploy.md → Paystack`). Adding it has to happen in the dashboard: the live
-  secret cannot list or manage destinations — `GET /integration` answers `401 Invalid user` and every
-  `/integration/…` path answers `400`.
+- **A second webhook is not needed, and was never available on this account either.** Paystack's
+  documentation says one integration can carry several destinations, but the dashboard here has one
+  live webhook field and another site holds it; the live secret cannot list or manage destinations
+  (`GET /integration` answers `401 Invalid user`, every `/integration/…` path `400`,
+  `GET /webhook-endpoint` `404`), and the *Add IP address* button nearby is an inbound API allowlist,
+  not a webhook. So billing does not wait on it any more — see the next bullet.
 - **A payment remembered on the POS was checked and was not a payment.** The two KuikAR-shaped
   checkouts of 2026-12-01 are `abandoned` (`paid_at: null`, `attempts: 0`, one second on the page), and
   `public.subscriptions` holds four rows with no `paystack_reference` on any of them. So the missing
@@ -218,6 +219,16 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `getBill()` computes the date and writes it. There is no scheduler and no second copy of the terms in
   SQL, which is why the hold needs no cron and cannot drift from the page that shows the bill. Settling
   recomputes it, so a payer is released even if their browser never comes back.
+- **A settled bill no longer depends on a webhook** (2026-12-12, `system/backend/settlements.js`). The
+  server asks Paystack what has actually settled, for one business at a time, and every reference it
+  finds goes through the same `settleConfirmedPayment()` the webhook ends at — so there is still exactly
+  one definition of "paid" and one place money is credited. It runs when a till opens onto a bill it
+  cannot use (throttled to one look per business every five minutes) and when the person presses *"I paid
+  and it still shows here"* on Usage. Only a row whose metadata says `plan: 'postpaid'`, carries this
+  business's id and a bill window is even a candidate, which is why another site's settled payments on the
+  same Paystack account are left alone. A browser can never name a business or hold a Paystack key:
+  `POST /api/paystack/collect` takes the business from the caller's own session and needs manager or
+  admin. `deploy.md → Bills settle without a webhook` has the proofs and the two limits.
 - ~~`jobs.kuikar.com` needs its Cloudflare custom domain and DNS record~~ **done — the board answers
   there** (`https://jobs.kuikar.com/jobs/home` is 200).
 - `support@kuikar.com` has no MX record, so mail sent there goes nowhere. Every page now sends people to the

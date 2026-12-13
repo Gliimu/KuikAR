@@ -764,7 +764,7 @@ next file. New numbered files stay plain SQL: the tool feeds them verbatim and w
 |---|---|---|
 | Render → the backend service, named `kuikar` → `https://kuikar.onrender.com` (live 2026-12-08) | Root Directory `system/backend`, Build `npm install`, Start `node server.js`, plus `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYSTACK_SECRET_KEY`. **`FRONTEND_URL` is no longer read by anything** — it used to sit here as if it steered the Paystack callback, but `SUCCESS_URL` is its own constant, so the variable and the line in `server.js` were removed on 2026-12-11 | Paystack `callback_url` is **`https://kuikar.com/successful`** (constant `SUCCESS_URL` in `server.js`, env-overridable): a congratulations card the Worker serves from `system/frontend/success/` on the apex, so the address a payer keeps is kuikar.com's. Paystack cannot know which page the manager started from, so `router.js` records every real page in `sessionStorage` **and** in a `kuikar_last_page` cookie on the shared `kuikar.com` domain (sessionStorage cannot cross origins), and the card's back arrow returns there, defaulting to `#payments`. The card has no till session, so `GET /api/paystack/verify/:reference` also answers without a token there — Paystack is asked server-side with its secret, the bill is only closed when the amount matches the bill (as the webhook demands), and `recordBillPayment` ignores a reference it has seen, so a reload is harmless. The older `#thanks` card on the POS host stays for links already in flight. Until the backend on this service redeploys, checkouts still return to `/#payments`. Nothing in a product names Render any more: every product calls `https://kuikar.com/api/*` and `worker.js` forwards it to the service (`API_ORIGIN`). The service that served before this one, `ramsypos-backend`, was retired the same day: **a rename never moves the `onrender.com` address** — the subdomain is fixed at creation, so it was replaced by a new service rather than renamed (renaming it to `Kuikarpos-backend`, then `Kuikar`, and deploying both times left `kuikarpos-backend.onrender.com` and `kuikar.onrender.com` at 404 while the old name kept serving). Reading Render status: a **404** on an `*.onrender.com` name means the name does not exist (the wildcard edge answers 404 for any unknown name, over TLS); a **503** with the Render boot screen means it is waking; a 502 with an empty body over plain HTTP is what the edge says for *every* name and proves nothing. The repo folder was renamed `pos-system/` → `system/` on 2026-12-08 (`a6c8948`), and a Render build whose Root Directory does not exist fails before anything starts |
 | Paystack → Settings → Domains | add `pos.kuikar.com` | live-mode checkout refuses unverified domains |
-| Paystack → Settings → Add Webhook (dashboard, **still not done as of 2026-12-11**) | `https://kuikar.com/api/paystack/webhook`, with the signing secret set to the same value as Render's `PAYSTACK_SECRET_KEY`. **One integration can carry several destinations, each choosing its own events, so the endpoint already pointed at another site stays — no second Paystack account is needed for KuikAR.** Adding it here is the only way: this secret cannot read or manage destinations through the API (`GET /integration` answers 401 "Invalid user" and every `/integration/…` path answers 400), so the dashboard has to be opened by hand | bills settle even if the browser never returns; the proxy passes the body through untouched, so the HMAC still verifies, and the endpoint answers **401** to anything it cannot match. Until it is registered, a payer who closes the tab mid-return is never credited. Related finding, same day: **the payment remembered on the POS was not a payment.** The two KuikAR-shaped checkouts of 2026-12-01 are `abandoned` — `paid_at: null`, `attempts: 0`, one second on the page — and the only successful transactions on this integration belong to another product's top-ups, while `public.subscriptions` holds four rows and not one of them carries a `paystack_reference`. So the missing webhook lost no money; nothing was charged. The live account is still owed its first sale, which is what the paragraph above is for |
+| Paystack → Settings → Add Webhook (dashboard, **not needed any more since 2026-12-12 — see "Bills settle without a webhook" below**) | `https://kuikar.com/api/paystack/webhook`, with the signing secret set to the same value as Render's `PAYSTACK_SECRET_KEY`. Paystack's own documentation says one integration can carry several destinations, each choosing its own events, **but the dashboard on this account has a single live webhook field and it is already filled by another site**, so there is nowhere to add KuikAR beside it. The API cannot help: this secret answers 401 "Invalid user" to `GET /integration`, 400 to every `/integration/…` path and 404 to `GET /webhook-endpoint`. A second Paystack account was never the answer. The **Add IP address** button nearby is not a substitute either — that is an inbound allowlist for API calls, and filling it with Render's addresses would break the app the day Render moves them | bills would settle even if the browser never returned; the proxy passes the body through untouched, so the HMAC still verifies, and the endpoint answers **401** to anything it cannot match. What a missing webhook used to cost — a payer who closes the tab mid-return and is never credited — is now closed by asking Paystack directly, so registering an endpoint is a convenience rather than a dependency. Related finding, same day: **the payment remembered on the POS was not a payment.** The two KuikAR-shaped checkouts of 2026-12-01 are `abandoned` — `paid_at: null`, `attempts: 0`, one second on the page — and the only successful transactions on this integration belong to another product's top-ups, while `public.subscriptions` holds four rows and not one of them carries a `paystack_reference`. So the missing webhook lost no money; nothing was charged. The live account is still owed its first sale, which is what the paragraph above is for |
 | Supabase → Authentication → URL Configuration | Site URL `https://pos.kuikar.com` | sign-in is password-based, so this only affects mail links |
 | Supabase → SQL Editor | ~~run `migrations/014_first_login_password_change.sql`~~ **done, verified 2026-12-11** | `must_change_password` reads back on `profiles` for the `authenticated` role, so a created member is sent to `#set-password` on their first sign-in |
 | Supabase → SQL Editor | ~~run `migrations/015_marketplace.sql`~~ **done** | the board has served real listings since 2026-12-03, which is only possible with these tables present |
@@ -797,6 +797,60 @@ service is one constant in `worker.js`; do not test a service by pointing a brow
 `*.onrender.com` — on 2026-12-08 this network accepted the connection to Render's edge and then
 closed it with no certificate (`ERR_CONNECTION_CLOSED`; openssl read 0 bytes) while the service
 was healthy and serving through the apex.
+
+## Bills settle without a webhook
+
+A bill has one computation (`getBill()` in `system/backend/server.js`) and now has one door through
+which a payment is believed: `settleConfirmedPayment(reference, expectedOrganizationId)`. It asks
+Paystack for the transaction rather than taking a notification's word, refuses anything not marked
+`success`, refuses a row with no `user_id` in its metadata, refuses a payment whose amount is not the
+one the bill asked for, refuses a payer who turns out to belong to a different business, and only
+then calls `recordBillPayment` — which is the function that closes the window, writes the payment row
+with its `paystack_reference` and asks `getBill()` again so the till hold lifts. Both doors end there,
+so "settled" cannot mean one thing to the webhook and another thing to the collector. The webhook
+keeps its signature check and answers 401 to anything unsigned; when Paystack itself cannot be reached
+it now answers 5xx so Paystack retries, where it used to answer 200 and drop the notification.
+
+The reading side is `system/backend/settlements.js`, a small adapter in the same style as `kyc.js` and
+`mail.js`: it reads `GET https://api.paystack.co/transaction?status=success`, newest first, stops at
+the first row older than its lookback (400 days) and at five pages of a hundred, gives each call six
+seconds and never throws over a failure — it answers `{ ok: false, reason }`. A row counts as a KuikAR
+bill payment only when its metadata carries `plan: 'postpaid'`, the `organization_id` of the business
+being collected for and a `bill_coverage_end`, which are exactly the fields
+`POST /api/paystack/initialize` attaches. That is what keeps another site's money out of a KuikAR bill:
+the same account has three settled transactions from another product and a collection for a KuikAR
+business finds none of them.
+
+`collectPaidBills(organizationId)` in `server.js` is the caller. It keeps an in-memory stamp per
+business and asks at most once every five minutes unless forced, drops every reference already recorded
+in `subscriptions`, and verifies what is left one at a time, so a repeat costs nothing and a payment
+found twice is credited once. It runs in two places. `GET /api/subscription/:userId` calls it when the
+bill it just computed says `due` or `overdue`, or when the business is suspended — a till that opens,
+finds itself held and asks Paystack whether the money arrived before it tells anyone, while a tenant
+whose bill is merely accruing never causes a read. `POST /api/paystack/collect` is the on-demand
+version: manager/admin only (the same `isManager` the add-on switch uses), taking the business from the
+caller's own session so nobody can name someone else's, answering 401 unsigned, 403 to an attendant and
+502 when Paystack could not be read. The Usage page puts that route under the Pay button as
+*"I paid and it still shows here"*, shown only while a bill is due, overdue or held; it reports what it
+found and reloads the figures.
+
+Proved on 2026-12-12 without spending money or writing a row. Live reads: the account answers 19
+transactions, 3 of them `success` and none carrying KuikAR metadata, so a collection selected 0 rows for
+each of the three businesses while the account was demonstrably not empty. Shape, against a real
+settled row with KuikAR metadata pasted on locally: right business selected; wrong business, no
+business, the older `plan: 'monthly'` checkout, no bill window, no reference and no metadata all
+refused. A `since` of *now* stopped the walk at the newest row, and with no key, no business, or a
+`fetch` that throws, the module returned a reason instead of an exception. Then the doors, read against
+a local boot of the backend: `POST /api/paystack/collect` answers 401 with no token and 401 with a
+token this Supabase project does not recognise, `/api/subscription/…` still answers 401 unsigned,
+`/api/pricing` still answers 200, and an unsigned webhook is refused 401 again. That last one is the
+reason the boot matters: the splice that added the collector had carried the signing helper away with
+it, and a `ReferenceError` that only happens when a request arrives is invisible to a syntax check.
+
+What this still cannot do: notice a payment inside the five minutes between looks, and find a payment
+made through a *different* Paystack account. Registering the endpoint remains worthwhile if the
+dashboard ever offers a second field, but nothing waits on it. The owner's one remaining step is
+unchanged — pay one real bill end to end.
 
 ## After each deploy
 
