@@ -432,3 +432,17 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `support@kuikar.com` mailbox remains optional. Verified locally on the shop shell (4380): 10 FAQs with
   the new entries, both order steps rendered, card tick present for a verified fake and absent for a
   demo. Cache token is `?v=106`.
+- **2026-12-13 — "Your shop is open" was sometimes a lie.** A shop was created twice from
+  `/start-selling` and neither time reached the database: the signed-in form still carried the
+  off-screen honeypot field (`company_website`), browsers auto-fill such fields, the backend
+  answers a filled honeypot with a pretend `200 {message:'Application received'}` **without
+  inserting anything**, and the page rendered the success card anyway. (`marketApplyAttempts`
+  and the other limiter were not involved; the DB held only the two example shops.)
+  The fix, `48c77d4` at `?v=109`: the signed-in form has no honeypot any more (a signed-in
+  account can't be a drive-by bot; the 5-per-hour per-IP limit still guards it), and both
+  submit paths now refuse an answer that carries no shop slug, showing "That shop did not
+  save" instead of a false card. The guest form keeps its honeypot — that path really is
+  anonymous — and gains the same slug guard, so an auto-filled guest form now says it did
+  not save rather than lying (remaining risk: a human guest whose browser fills the hidden
+  field sees that message; the backend's honeypot reply is unchanged). Verified: live
+  `shop.kuikar.com/market/js/views/apply.js` matches the committed blob byte for byte.
