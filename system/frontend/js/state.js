@@ -1,5 +1,5 @@
 // state.js
-import { invalidate } from './utils/cache.js?v=105';
+import { invalidate } from './utils/cache.js?v=106';
 
 export const state = {
     user: null,

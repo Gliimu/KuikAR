@@ -1,10 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=105';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=105';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=105';
-import { icon } from '../icons.js?v=105';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=106';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=106';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=106';
+import { icon } from '../icons.js?v=106';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -74,7 +74,7 @@ export async function renderListing(page, { id }) {
                         <p class="price-line"${moneyNote(listing.price) ? ` title="${esc(moneyNote(listing.price))}"` : ''}>${esc(priceLabel(listing))}</p>
                         ${alt ? `<p class="price-alt small muted">${icon('banknote', { class: 'mk-ico-sm' })}${esc(alt)}</p>` : ''}
                         ${!demo && listing.price_type === 'fixed' && Number(listing.price) > 0
-                            ? `<p><a class="btn btn-primary" href="/checkout/${esc(listing.id)}">${icon('shopping-bag', { class: 'mk-ico-sm' })}Buy now — pay on delivery or pickup</a></p>`
+                            ? `<p><a class="btn btn-primary" href="/checkout/${esc(listing.id)}">${icon('shopping-bag', { class: 'mk-ico-sm' })}Buy now — pay when you receive it</a></p>`
                             : ''}
                         <h3>${esc(shop.shop_name || 'KuikAR shop')}</h3>
                         <p class="small muted">${shopPill(shop)} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>

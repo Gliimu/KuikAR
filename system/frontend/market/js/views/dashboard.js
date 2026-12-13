@@ -2,12 +2,12 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=105';
-import { go } from '../nav.js?v=105';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=105';
-import { tabs } from './tabs.js?v=105';
-import { emptyBox } from './parts.js?v=105';
-import { icon } from '../icons.js?v=105';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=106';
+import { go } from '../nav.js?v=106';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=106';
+import { tabs } from './tabs.js?v=106';
+import { emptyBox } from './parts.js?v=106';
+import { icon } from '../icons.js?v=106';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -36,8 +36,10 @@ export async function renderDashboard(page, { vendor }) {
                 </div>` : ''}
             <div class="notice notice-trust">
                 ${icon('shield-check', { class: 'mk-ico-sm' })}
-                KuikAR never collects money from a buyer for you. Take payment when you hand the item over —
-                a shop that asks for a deposit first is the one buyers walk away from.
+                KuikAR never holds a buyer's money: they pay you when they collect or receive the item, by
+                transfer with the receipt attached, or through your own Paystack link. Keep every order's
+                payment on that footing — a shop that asks for a deposit before the buyer has seen the item
+                is the one buyers walk away from.
             </div>
             <div class="section-head">
                 <h2>Your listings</h2>

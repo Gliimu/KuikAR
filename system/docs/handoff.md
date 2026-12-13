@@ -371,3 +371,18 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   *person's* face following the one personal sign-in, not a business logo. Verified locally signed out (jobs
   header unchanged, POS login card clean, no console errors); the signed-in branch needs the owner's
   password. Cache token is `?v=95`.
+- **2026-12-13 — the Market is ready to be shown to sellers.** The board has taken orders since
+  `?v=87`, but the seller-facing copy still promised the opposite ("no checkout, no orders"). This pass
+  makes every surface describe the real flow: `/start-selling` gains a "How money and orders work" card
+  (orders exist, KuIKAR never holds money, completing records the sale) in both the account and guest
+  variants; the Support page answers "Can I pay through KuikAR?" with the three real payment modes and
+  adds a "What happens after I place an order?" FAQ; the buying and selling step lists gain the order
+  steps; the shop dashboard trust notice names the payment modes; the home seller card and the landing
+  Market card say "orders and enquiries". A verified shop now wears a small shield beside its name on
+  every board card (`.verified-mark`, accent ink, never on an example shop), and the vendor account
+  menu gains "Shop orders" (`/dashboard/orders`), which the tab bar already had. Categories needed no
+  change: the 14 live departments and their sub-categories are already Nigeria-shaped. Support channel:
+  the board's own `/support` page plus `kuikar.com/contact` → `/api/queries` (no MX needed); the
+  `support@kuikar.com` mailbox remains optional. Verified locally on the shop shell (4380): 10 FAQs with
+  the new entries, both order steps rendered, card tick present for a verified fake and absent for a
+  demo. Cache token is `?v=106`.

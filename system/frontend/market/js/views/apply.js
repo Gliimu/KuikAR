@@ -11,11 +11,11 @@
 // already signed in is simply pointed back at its dashboard. Everyone else
 // gets the original form and mints the shop's own login.
 
-import { applyAsVendor } from '../api.js?v=105';
-import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=105';
-import { go } from '../nav.js?v=105';
-import { esc, NIGERIAN_STATES } from '../format.js?v=105';
-import { icon } from '../icons.js?v=105';
+import { applyAsVendor } from '../api.js?v=106';
+import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=106';
+import { go } from '../nav.js?v=106';
+import { esc, NIGERIAN_STATES } from '../format.js?v=106';
+import { icon } from '../icons.js?v=106';
 
 const STATUS_WORD = {
     pending: 'under review',
@@ -23,6 +23,24 @@ const STATUS_WORD = {
     rejected: 'not approved',
     suspended: 'on hold'
 };
+
+// Both forms are written by the same board, so both right-hand columns say the
+// same true things: the order flow exists, and money never passes through KuIKAR.
+const sellingFacts = () => `
+    <div class="card">
+        <h3>${icon('banknote', { class: 'mk-ico-sm' })}How money and orders work</h3>
+        <ul class="point-list small muted">
+            <li>${icon('package', { class: 'mk-ico-sm' })}<span><strong>Orders are real.</strong> A buyer can place
+                one from any fixed-price listing — pickup or delivery — and it lands in your Orders tab.</span></li>
+            <li>${icon('banknote', { class: 'mk-ico-sm' })}<span><strong>KuIKAR never holds the money.</strong> The
+                buyer pays you when they collect or receive the item, by transfer with the receipt attached, or
+                through your own Paystack link.</span></li>
+            <li>${icon('check', { class: 'mk-ico-sm' })}<span><strong>Completing an order records the sale</strong> —
+                in your POS when the shop runs one, on the order page either way.</span></li>
+            <li>${icon('store', { class: 'mk-ico-sm' })}<span><strong>No rent, no commission</strong> while the
+                board is still filling.</span></li>
+        </ul>
+    </div>`;
 
 export async function renderApply(page, { vendor, account }) {
     if (vendor) {
@@ -154,17 +172,13 @@ async function renderAccountApply(page, account) {
                             <li>Before your first listing, verify your identity — the name on your ID, an identity
                                 number and a selfie. It is one check, and the pictures are deleted after it.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
-                            <li>Buyers send enquiries into your dashboard, and you reply however you like.</li>
+                            <li>Buyers enquire, or place an order for pickup or delivery. Orders and enquiries land
+                                in the dashboard, where you confirm, prepare and complete them.</li>
                         </ol>
                         <p class="small muted">Already buying with this account? The shortlist stays where it is —
                             the same login carries both.</p>
                     </div>
-                    <div class="card">
-                        <h3>${icon('banknote', { class: 'mk-ico-sm' })}What we do not do yet</h3>
-                        <p class="small muted">Money never passes through the market today: no checkout, no fees,
-                            no delivery. Agree prices and collection with the buyer directly. When selling for vendors
-                            and delivering is ready, we will tell you here.</p>
-                    </div>
+                    ${sellingFacts()}
                 </div>
             </div>
         </div>`;
@@ -307,18 +321,14 @@ function renderGuestApply(page) {
                             <li>Before your first listing, verify your identity with the name on your ID, an identity
                                 number and a selfie. Nothing is emailed to you — the dashboard carries the answer.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
-                            <li>Buyers send enquiries into your dashboard, and you reply however you like.</li>
+                            <li>Buyers enquire, or place an order for pickup or delivery. Orders and enquiries land
+                                in the dashboard, where you confirm, prepare and complete them.</li>
                         </ol>
                         <p class="small muted">An account for buying is a separate thing and opens instantly —
                             that one is <a href="/join">here</a>, and it is what carries your own saved list between
                             phones.</p>
                     </div>
-                    <div class="card">
-                        <h3>${icon('banknote', { class: 'mk-ico-sm' })}What we do not do yet</h3>
-                        <p class="small muted">Money never passes through the market today: no checkout, no fees,
-                            no delivery. Agree prices and collection with the buyer directly. When selling for vendors
-                            and delivering is ready, we will tell you here.</p>
-                    </div>
+                    ${sellingFacts()}
                 </div>
             </div>
         </div>`;

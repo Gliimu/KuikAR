@@ -3,13 +3,13 @@
 // header because a buyer who needs it is usually part-way through something — an enquiry
 // they cannot send, a shop they do not trust — and an answer buried in a flyout they have
 // to keep open is not an answer. Every sentence here describes the board as it works today:
-// there are no orders, no refunds and no KuikAR-held payments to explain, because there are
-// none.
+// a buyer can enquire or place an order, KuIKAR never holds the money, and there is no
+// returns desk to explain.
 
-import { esc } from '../format.js?v=105';
-import { icon } from '../icons.js?v=105';
-import { reportButton } from './parts.js?v=105';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=105';
+import { esc } from '../format.js?v=106';
+import { icon } from '../icons.js?v=106';
+import { reportButton } from './parts.js?v=106';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=106';
 
 const FAQS = [
     [
@@ -22,11 +22,15 @@ const FAQS = [
     ],
     [
         'Can I pay through KuikAR?',
-        'No. Today KuikAR is not in the payment path at all: you agree the price with the shop, you see the item, then you pay the shop directly. Anyone who says KuikAR will hold your money, or asks for a deposit to "reserve" a listing, is not using this board the way it works.'
+        'No — KuIKAR never holds your money. You can place an order on a listing and pay the shop when you collect or receive the item, by bank transfer with the receipt attached, or through the shop\'s own Paystack link if it offers one. Anyone who says KuikAR will hold your money, or asks for a deposit before you have seen the item, is not using this board the way it works.'
+    ],
+    [
+        'What happens after I place an order?',
+        'The shop confirms it, prepares it and marks it ready; you collect it or it is delivered, then the order is completed and recorded on the shop\'s side. You can cancel while it is still new, and attach a transfer receipt from your orders page. Delivery is paid to the shop or its rider on arrival, never to KuIKAR.'
     ],
     [
         'How does a buyer contact a shop?',
-        'Open the listing and use its enquiry form. The message arrives in that shop\'s dashboard, and the shop replies on the phone number or email address you left. There is no chat inside KuikAR yet, so keep the details you give reachable.'
+        'Two ways. Use the enquiry form on the listing for a question, or place an order if the price is fixed. Either lands in that shop\'s dashboard, and the shop reaches you on the phone number or email address you left. There is no chat inside KuIKAR yet, so keep the details you give reachable.'
     ],
     [
         'I asked a question and nobody answered. What now?',
@@ -92,7 +96,8 @@ export async function renderSupport(page) {
                     'Narrow it with the filters on the results page: goods or services, the state, a maximum price, and the order the list comes back in.',
                     'Open a listing to see the shop, the location and what the seller wrote. Anyone who posts passed an identity check, so the mark reads Identity verified; a shop that has not posted yet is marked New shop, and one marked Example is ours.',
                     'Use the enquiry form on the listing to ask your question. The shop answers on the phone or email you give, not inside KuikAR.',
-                    'Agree the price, see the item, then pay the shop. KuikAR does not hold money on a listing.'
+                    'Fixed price? Press Buy now: choose pickup or delivery, and pay the shop when you collect or receive the item — cash, transfer with the receipt attached, or the shop\'s own Paystack link.',
+                    'Your orders live on your orders page. Cancel while an order is still new, attach a transfer receipt, and see what the shop has confirmed.'
                 ])}
                 ${helpCard('selling', 'For shops', 'Opening a shop and posting listings', [
                     'Start selling. You give the shop name, who owns it, where it is, what it sells, and how a buyer reaches you.',
@@ -101,6 +106,7 @@ export async function renderSupport(page) {
                     'Before the first listing, verify your identity: the name on your ID, a NIN, a driver\'s licence or an international passport, the document photo and a selfie. Never a bank number. The pictures are deleted as soon as the check is answered.',
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
                     'Buyer enquiries arrive in Enquiries. You can mark one read or archive it, and reply to the buyer directly.',
+                    'Orders arrive in your Orders tab: confirm, mark ready, then complete when the buyer has the item. Completing an order records the sale, and in a POS shop it lands in your takings.',
                     'Everything is free today: no rent for the space and no commission on a sale.'
                 ])}
                 ${helpCard('safety', 'Before you pay', 'Staying safe on a board of strangers', [

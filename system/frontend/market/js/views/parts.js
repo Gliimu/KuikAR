@@ -2,12 +2,12 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=105';
-import { icon } from '../icons.js?v=105';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=105';
-import { isSaved, shortlistCount } from '../shortlist.js?v=105';
-import { businessesOf, accountShopOf } from '../account.js?v=105';
-import { productOrigin } from '/js/utils/env.js?v=105';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=106';
+import { icon } from '../icons.js?v=106';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=106';
+import { isSaved, shortlistCount } from '../shortlist.js?v=106';
+import { businessesOf, accountShopOf } from '../account.js?v=106';
+import { productOrigin } from '/js/utils/env.js?v=106';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -22,6 +22,11 @@ export function listingCard(listing) {
     const flags = [];
     if (listing.kind === 'service') flags.push('<span class="pill pill-service">Service</span>');
     if (isSample(shop)) flags.push(`<span class="pill pill-demo" title="${SAMPLE_TITLE}">${icon('info', { class: 'mk-ico-sm' })}Example</span>`);
+    // The same tick as the shop page, small enough for a card: one shield beside the name, and only
+    // where the check has actually passed. An example shop never wears it.
+    const verified = shop.identity_status === 'verified' && !isSample(shop)
+        ? `<span class="verified-mark" title="Identity verified">${icon('shield-check')}</span>`
+        : '';
     return `
         <div class="listing">
             <a class="listing-hit" href="/l/${esc(listing.id)}">
@@ -35,7 +40,7 @@ export function listingCard(listing) {
                 <div class="listing-body">
                     <p class="listing-price"${note ? ` title="${esc(note)}"` : ''}>${esc(priceLabel(listing))}</p>
                     <p class="listing-title">${esc(listing.title)}</p>
-                    <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'KuikAR shop')}</p>
+                    <p class="listing-meta">${icon('store', { class: 'mk-ico-sm' })}${esc(shop.shop_name || 'KuikAR shop')}${verified}</p>
                     <p class="listing-meta">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</p>
                     <p class="listing-meta">${icon('clock', { class: 'mk-ico-sm' })}${esc(timeAgo(listing.created_at))}</p>
                 </div>
@@ -200,9 +205,9 @@ export function subPanel(slug, name) {
 /* ---------- The bar's own overlays ---------- */
 
 /* Jumia keeps an account row of icon-and-word links whose hover panel is mostly help
-   centre. Only two of its columns are true here: this board takes no orders, so there is
-   no "Track an order" or "Returns" to offer, and a buyer who is told otherwise will look
-   for a button that does not exist. What is offered is the shop's own work — or, for a
+   centre. Only two of its columns are true here: an order lives on the buyer's orders
+   page rather than in a tracking desk, and there is no returns service, so neither is
+   dressed up as one. What is offered is the shop's own work — or, for a
    visitor, the two doors to a shop — and the help column that points at /support. Nothing
    here repeats what the page already gives: the board is searched from the field under the
    banner and kept from the round bookmark tab, so a "browse everything" row and a
@@ -240,6 +245,7 @@ export function accountMenu(vendor, account) {
         ? [
             [`/shop/${vendor.shop_slug}`, 'View your shop', 'external-link'],
             ['/dashboard', 'Shop overview', 'layout-grid'],
+            ['/dashboard/orders', 'Shop orders', 'truck'],
             ['/dashboard/enquiries', 'Buyer enquiries', 'message-square'],
             ['/dashboard/new', 'Post a listing', 'plus'],
             ['/dashboard/shop', 'Shop page and details', 'store']

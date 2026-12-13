@@ -2144,6 +2144,11 @@ button.acct-link {
 
 .listing-meta .mk-ico { width: 12px; height: 12px; vertical-align: -0.14em; margin-right: 3px; }
 
+/* The shop page's tick, miniaturised onto the name line. It carries the assurance colour the same
+   way the pill does, and it never appears on an example shop. */
+.verified-mark { display: inline-flex; vertical-align: -0.12em; margin-left: 4px; color: var(--accent-ink); }
+.verified-mark .mk-ico { width: 12px; height: 12px; }
+
 /* ---------- Pills and labels ---------- */
 
 .pill {
