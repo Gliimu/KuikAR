@@ -4049,8 +4049,17 @@ const SSO_COOKIE = 'kuikar_sso';
 const SSO_TTL = 30 * 24 * 60 * 60 * 1000;
 const ssoAttempts = new Map();
 
+function ssoConfigured() {
+  return Boolean(process.env.SSO_SECRET);
+}
+
+// The seal names its own key and has no stand-in. Deriving it from the
+// service-role key made an unrelated credential a signer and would let a
+// Supabase key rotation silently end every shared sign-in. With no SSO_SECRET
+// the bridge answers "nobody shares a sign-in here", so each product keeps
+// its own local session instead.
 function ssoKey() {
-  return process.env.SSO_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  return process.env.SSO_SECRET || '';
 }
 
 function ssoSign(value) {
@@ -4063,6 +4072,7 @@ function ssoSeal(userId) {
 }
 
 function ssoOpen(raw) {
+  if (!ssoConfigured()) return null;
   const parts = String(raw || '').split('.');
   if (parts.length !== 3 || parts[0] !== 'v1') return null;
   const expected = ssoSign(parts[1]);
@@ -4105,7 +4115,9 @@ function ssoCookieOptions(req) {
 }
 
 function setSsoCookie(req, res, userId) {
+  if (!ssoConfigured()) return false;
   res.cookie(SSO_COOKIE, ssoSeal(userId), ssoCookieOptions(req));
+  return true;
 }
 
 function clearSsoCookie(req, res) {
@@ -4144,6 +4156,12 @@ app.post('/api/session/remember', async (req, res) => {
     return res.status(429).json({ error: 'Too many session requests. Try again shortly.' });
   }
   try {
+    if (!ssoConfigured()) {
+      // A dead local token is still worth telling the page about: that answer
+      // comes from Supabase, not from this server's seal.
+      if (await bearerRefused(req)) return res.json({ shared: false, ended: true });
+      return res.status(503).json({ error: 'Shared sign-in is not switched on here' });
+    }
     const personal = await accountFromRequest(req);
     if (personal) {
       setSsoCookie(req, res, personal.user_id);
@@ -4166,6 +4184,9 @@ app.post('/api/session/remember', async (req, res) => {
 app.post('/api/session/handoff', async (req, res) => {
   if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 60)) {
     return res.status(429).json({ error: 'Too many sign-ins. Try again shortly.' });
+  }
+  if (!ssoConfigured()) {
+    return res.status(503).json({ error: 'Shared sign-in is not switched on here' });
   }
   try {
     const account = await ssoAccount(req);
@@ -4198,7 +4219,7 @@ app.get('/api/session/state', async (req, res) => {
   if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 300)) {
     return res.status(429).json({ error: 'Too many checks. Try again shortly.' });
   }
-  const account = await ssoAccount(req);
+  const account = ssoConfigured() ? await ssoAccount(req) : null;
   let personal = null;
   if (getBearerToken(req)) {
     personal = !!(await accountFromRequest(req));
@@ -4476,8 +4497,12 @@ function normalizeContact(value) {
   return text.includes('@') ? text : text.replace(/[()\s.-]/g, '');
 }
 
+// A saved contact hash has to keep matching across any change to the cookie
+// signer, so it is derived from the service-role key alone. Every hash so far
+// was written while SSO_SECRET was unset, and that is the same key.
 function contactDigest(value) {
-  return crypto.createHmac('sha256', ssoKey()).update(`recovery-contact:${normalizeContact(value)}`).digest('hex');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  return crypto.createHmac('sha256', key).update(`recovery-contact:${normalizeContact(value)}`).digest('hex');
 }
 
 function newSalt() {
@@ -6481,4 +6506,10 @@ process.on('uncaughtException', (error) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  // The shared sign-in seal is signed with its own key and fails closed. A
+  // missing Render variable shows up here instead of quietly borrowing the
+  // Supabase service-role key.
+  if (!ssoConfigured()) {
+    console.warn('SSO_SECRET is not set: cross-product sign-in is switched off');
+  }
 });

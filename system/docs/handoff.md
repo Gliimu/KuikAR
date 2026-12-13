@@ -298,6 +298,23 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   the browser but cannot revoke a copy of it elsewhere - it dies with its 30-day expiry. Closing that needs a
   revocation column on `kuikar_accounts` and a migration, so it stays documented rather than half-built.
 
+- **2026-12-13 — the shared-session seal fails closed (the owner's "secure the POS↔Market connection").**
+  The `kuikar_sso` cookie was HMAC-signed with `SSO_SECRET` **or, silently, the Supabase service-role key**
+  when the variable was absent. The key is now `SSO_SECRET` alone: without it, `GET /api/session/state`
+  answers `signedIn:false`, `POST /api/session/remember` and `/api/session/handoff` answer
+  `503 "Shared sign-in is not switched on here"` (remember still reports a Supabase-refused bearer as
+  `ended:true`, which needs no seal, so a dead token is still dropped), `/api/session/forget` still clears
+  the cookie, and boot logs `SSO_SECRET is not set: cross-product sign-in is switched off`. **Owner step:**
+  add `SSO_SECRET` to the Render service's environment — any long random value, never shared or committed —
+  and the failing-closed 503 becomes the normal 401/200. Old cookies die with the old key; each product just
+  keeps its own local session until people sign in again. Recovery contact hashes were moved off the signer
+  at the same time (`contactDigest()` uses the service-role key alone, the key they were written with while
+  `SSO_SECRET` was unset; if it had been set before, a verified contact shows unverified once and is
+  re-verified from the Security card). No frontend change, so no cache bump. Proof on the day: a local boot
+  without the variable answered remember/handoff `503`, state `200 signedIn:false`, forget `200`, and logged
+  the warning; the same boot with a dummy key answered `200 {shared:false}` / `401 No shared sign-in here`
+  and logged no warning.
+
 - **2026-12-10 — a way back into a forgotten password.** The trust layer agreed for buyer accounts, built
   without a face scan: two private questions the person chose, and a one-time code to a **verified email**.
   Both end in the same place — a credential-free reset — and both are walked signed out at
