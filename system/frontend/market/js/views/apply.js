@@ -11,11 +11,11 @@
 // already signed in is simply pointed back at its dashboard. Everyone else
 // gets the original form and mints the shop's own login.
 
-import { applyAsVendor } from '../api.js?v=108';
-import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=108';
-import { go } from '../nav.js?v=108';
-import { esc, NIGERIAN_STATES } from '../format.js?v=108';
-import { icon } from '../icons.js?v=108';
+import { applyAsVendor } from '../api.js?v=109';
+import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=109';
+import { go } from '../nav.js?v=109';
+import { esc, NIGERIAN_STATES } from '../format.js?v=109';
+import { icon } from '../icons.js?v=109';
 
 const STATUS_WORD = {
     pending: 'under review',
@@ -148,10 +148,6 @@ async function renderAccountApply(page, account) {
                         <textarea class="input box" name="description" maxlength="1000" placeholder="Two lines about what you deal in and how long you have done it."></textarea>
                     </label>
 
-                    <div class="honeypot" aria-hidden="true">
-                        <label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
-                    </div>
-
                     <label class="field field-check">
                         <input type="checkbox" name="agree" required>
                         <span class="small">I will sell only what I am allowed to sell, and I understand KuIKAR checks
@@ -199,8 +195,7 @@ async function renderAccountApply(page, account) {
             state: fields.get('state'),
             city: fields.get('city'),
             category: fields.get('category'),
-            description: fields.get('description'),
-            company_website: fields.get('company_website')
+            description: fields.get('description')
         };
 
         try {
@@ -208,7 +203,13 @@ async function renderAccountApply(page, account) {
             const result = businessId
                 ? await openBusinessShop(businessId, payload)
                 : await openAccountShop(payload);
-            const shop = result.shop || {};
+            // The backend answers a filled honeypot with a pretend success; a
+            // signed-in form has no honeypot any more, and a save always comes
+            // back with a slug, so anything else is not a shop.
+            if (!result.shop || !result.shop.slug) {
+                throw new Error('That shop did not save. Please try again.');
+            }
+            const shop = result.shop;
             page.innerHTML = `
                 <div class="wrap">
                     <div class="card card-narrow">
@@ -357,6 +358,12 @@ function renderGuestApply(page) {
                 password: fields.get('password'),
                 company_website: fields.get('company_website')
             });
+
+            // A honeypot hit is answered with a pretend success that carries no
+            // slug; only a saved shop prints the card.
+            if (!result.shop_slug) {
+                throw new Error('That shop did not save. Please try again.');
+            }
 
             page.innerHTML = `
                 <div class="wrap">

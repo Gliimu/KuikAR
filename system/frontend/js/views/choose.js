@@ -5,11 +5,11 @@
 // personal session with no business to open is not an error to be signed out
 // of — the account page is the place to start one.
 
-import { supabase } from '../config/supabaseClient.js?v=108';
-import { BACKEND_URL } from '../config/backend.js?v=108';
-import { showModal } from '../utils/modal.js?v=108';
-import { esc } from '/market/js/format.js?v=108';
-import { personalProfile, signOutEverywhere } from '../utils/sessionBridge.js?v=108';
+import { supabase } from '../config/supabaseClient.js?v=109';
+import { BACKEND_URL } from '../config/backend.js?v=109';
+import { showModal } from '../utils/modal.js?v=109';
+import { esc } from '/market/js/format.js?v=109';
+import { personalProfile, signOutEverywhere } from '../utils/sessionBridge.js?v=109';
 
 export function renderChoose(container) {
     container.innerHTML = `

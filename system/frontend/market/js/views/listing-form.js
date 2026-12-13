@@ -2,12 +2,12 @@
 // Posting something, or changing it afterwards. Pictures are uploaded into the
 // shop's own folder and kept as a list of URLs on the row.
 
-import { getOwnListing, saveListing } from '../api.js?v=108';
-import { getPlan } from '../plan.js?v=108';
-import { uploadShopImage, uploadListingVideo } from '../upload.js?v=108';
-import { go } from '../nav.js?v=108';
-import { esc, NIGERIAN_STATES } from '../format.js?v=108';
-import { icon } from '../icons.js?v=108';
+import { getOwnListing, saveListing } from '../api.js?v=109';
+import { getPlan } from '../plan.js?v=109';
+import { uploadShopImage, uploadListingVideo } from '../upload.js?v=109';
+import { go } from '../nav.js?v=109';
+import { esc, NIGERIAN_STATES } from '../format.js?v=109';
+import { icon } from '../icons.js?v=109';
 
 // Browsers only know a clip's length once its metadata has arrived, so the
 // form waits for that before it asks the backend for an upload address.
