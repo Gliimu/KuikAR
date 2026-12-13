@@ -2,12 +2,13 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=106';
-import { go } from '../nav.js?v=106';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=106';
-import { tabs } from './tabs.js?v=106';
-import { emptyBox } from './parts.js?v=106';
-import { icon } from '../icons.js?v=106';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=107';
+import { getPlan } from '../plan.js?v=107';
+import { go } from '../nav.js?v=107';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=107';
+import { tabs } from './tabs.js?v=107';
+import { emptyBox } from './parts.js?v=107';
+import { icon } from '../icons.js?v=107';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -17,13 +18,22 @@ const STATUS_PILLS = {
 
 export async function renderDashboard(page, { vendor }) {
     const needsCheck = vendor.identity_status !== 'verified' && vendor.identity_status !== 'unknown';
+    // The plan read is the badge's source, never a gate: a failure here must
+    // not keep a shop out of its own shelf.
+    const plan = await getPlan().catch(() => null);
+    const planLine = plan
+        ? (plan.plan === 'pro'
+            ? `<span class="pill pill-verified">Pro until ${esc(new Date(plan.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</span>`
+            : `<span class="pill">Free — up to ${plan.limits.free_photos} photos a listing</span>`)
+        : '';
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
-                <h1>${esc(vendor.shop_name)}</h1>
+                <h1>${esc(vendor.shop_name)} ${planLine}</h1>
                 <p class="muted">Everything you post appears on the board at once. Buyers cannot see a listing you
                     have marked sold or taken down.</p>
-                <p><a class="btn btn-sm" href="/shop/${esc(vendor.shop_slug)}">${icon('external-link', { class: 'mk-ico-sm' })}View your shop</a></p>
+                <p><a class="btn btn-sm" href="/shop/${esc(vendor.shop_slug)}">${icon('external-link', { class: 'mk-ico-sm' })}View your shop</a>
+                   <a class="btn btn-sm" href="/dashboard/plan">${icon('banknote', { class: 'mk-ico-sm' })}${plan && plan.plan === 'pro' ? 'Your plan' : 'Upgrade to Pro'}</a></p>
             </div>
             ${tabs('listings')}
             ${needsCheck ? `

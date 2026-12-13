@@ -95,7 +95,35 @@ Do the work and report what changed; only ask for the parts that genuinely requi
 secrets, payments, and anything that touches production dashboards. Prefer free tiers and name the quota
 before recommending a paid service. SMS is not to be spent on; email and in-app messaging are enough.
 
-## Open items as of 2026-12-09
+## Open items as of 2026-12-13
+
+- **2026-12-13 — the market starts charging for one thing: Pro shops.** `?v=107`. A shop is free to
+  open and sell on, with **3 photos a listing**; **Pro** raises that to **10** today, priced at
+  **₦900/month** by default and read live from `platform_settings.market_pro_monthly`, which is
+  edited in the console's **Pricing** panel. 1, 3, 6 or 12 months are prepaid through Paystack, there
+  is no auto-renew and **no refund once the plan is active**; renewing early stacks onto the end, and
+  an expired shop quietly reads as Free again while its listings stay on the board. The plan page is
+  `/dashboard/plan` and every spend writes a row to `market_plan_payments` (reference unique, so a
+  refreshed callback cannot credit twice). Video and chat attachments are shown on the page as
+  **arriving in this plan**, at no extra charge when they land. The one gate is in the database:
+  `market_listings_photo_cap` refuses a 4th photo on a Free shop for every writer, including the
+  backend's own publish route, and `market_vendor_plan()` decides from `plan_expires_at > now()` —
+  no scheduler. The console's Market → Shops rows show **Free / Pro / Pro expired** and a **Give 1
+  month Pro** action that writes an admin-sourced receipt. **038 was applied with `tools/db.mjs
+  apply` and proved by self-aborting probes** (free refuses four, Pro accepts, expired refuses).
+  **The Pro page sells only what exists**; the price sits in the console, the rules in
+  `kuikar.com/terms`, and the plan page points between the two.
+
+- **2026-12-13 — a security correction that came out of those probes: column revokes needed the
+  table grant removed first.** `036`, `037` and `038` each wrote `revoke update (<column>) …
+  from authenticated`, but Supabase also grants table-level UPDATE, and a table grant covers every
+  column — so a role-switched probe written from a vendor's own sign-in **succeeded** in writing
+  `plan`, which is how the hole was found. `039_tenant_update_columns.sql` revokes table-level
+  UPDATE on `organizations` and `marketplace_vendors` from `anon, authenticated` and grants UPDATE
+  back on exactly the columns the browser legitimately writes (branding; shop card). Probes now
+  refuse `plan`, `plan_expires_at`, `enabled_features` and `till_locked_at`, and still allow a name
+  change. **Any future sensitive-column protection must follow 039's shape**, not the one-line
+  revoke. The shared-cookie revocation is therefore **040** when it is written.
 
 - **2026-12-09 — the products now trade with each other: shops on the POS front door, and orders
   backed by one stock.** `?v=87`. `pos.kuikar.com` at a signed-out browser is a **shops directory**

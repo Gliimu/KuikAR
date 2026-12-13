@@ -2,15 +2,22 @@
 // Posting something, or changing it afterwards. Pictures are uploaded into the
 // shop's own folder and kept as a list of URLs on the row.
 
-import { getOwnListing, saveListing } from '../api.js?v=106';
-import { uploadShopImage } from '../upload.js?v=106';
-import { go } from '../nav.js?v=106';
-import { esc, NIGERIAN_STATES } from '../format.js?v=106';
-import { icon } from '../icons.js?v=106';
-
-const MAX_PHOTOS = 6;
+import { getOwnListing, saveListing } from '../api.js?v=107';
+import { getPlan } from '../plan.js?v=107';
+import { uploadShopImage } from '../upload.js?v=107';
+import { go } from '../nav.js?v=107';
+import { esc, NIGERIAN_STATES } from '../format.js?v=107';
+import { icon } from '../icons.js?v=107';
 
 export async function renderListingForm(page, { vendor, categories, id }) {
+    // The cap is the database's (038 trigger); this read is how the form says
+    // the same number before a save fails. An unreadable plan falls back to the
+    // free cap, which is the safe side of the line.
+    const plan = await getPlan().catch(() => null);
+    const photoCap = plan
+        ? (plan.plan === 'pro' ? plan.limits.pro_photos : plan.limits.free_photos)
+        : 3;
+
     const editing = id ? await getOwnListing(id, vendor.id) : null;
     if (id && !editing) {
         page.innerHTML = `<div class="wrap"><div class="notice notice-warn">That listing is not one of yours, or it has gone.</div></div>`;
@@ -90,7 +97,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 </label>
 
                 <div>
-                    <p class="field">Photos (up to ${MAX_PHOTOS})</p>
+                    <p class="field">Photos (up to ${photoCap})</p>
                     <div class="thumbs photo-strip" id="photo-strip"></div>
                     <input class="input" type="file" id="photo-file" accept="image/*">
                     <p class="small muted" id="photo-state"></p>
@@ -145,8 +152,10 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     fileInput.addEventListener('change', async () => {
         const file = fileInput.files?.[0];
         if (!file) return;
-        if (photos.length >= MAX_PHOTOS) {
-            document.getElementById('photo-state').textContent = `Six photos is the limit.`;
+        if (photos.length >= photoCap) {
+            document.getElementById('photo-state').innerHTML =
+                `A ${plan?.plan === 'pro' ? 'Pro' : 'Free'} shop can attach ${photoCap} photos to one listing.`
+                + (plan?.plan === 'pro' ? '' : ` <a href="/dashboard/plan">Pro allows ${plan?.limits.pro_photos || 10}.</a>`);
             return;
         }
         const note = document.getElementById('photo-state');
@@ -164,6 +173,12 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button[type="submit"]');
+        if (photos.length > photoCap) {
+            // A listing may have been saved under a Pro plan that has since run
+            // out; saving it again is what the database refuses.
+            state.textContent = `This listing has ${photos.length} photos — a ${plan?.plan === 'pro' ? 'Pro' : 'Free'} shop can keep up to ${photoCap}. Remove the extras first.`;
+            return;
+        }
         button.disabled = true;
         state.textContent = 'Saving...';
 

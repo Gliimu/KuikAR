@@ -6,10 +6,10 @@
 // a buyer can enquire or place an order, KuIKAR never holds the money, and there is no
 // returns desk to explain.
 
-import { esc } from '../format.js?v=106';
-import { icon } from '../icons.js?v=106';
-import { reportButton } from './parts.js?v=106';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=106';
+import { esc } from '../format.js?v=107';
+import { icon } from '../icons.js?v=107';
+import { reportButton } from './parts.js?v=107';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=107';
 
 const FAQS = [
     [
@@ -46,7 +46,11 @@ const FAQS = [
     ],
     [
         'Does KuikAR charge a shop today?',
-        'No rent and no commission while the market is filling. If that changes, the rate goes on the Terms page before any charge appears, and a shop is told on its dashboard.'
+        'Opening a shop, posting and selling are free, with no rent and no commission. There is one optional paid plan: Pro, which raises a listing from three photos to ten today and will include video and chat attachments as they ship. Its price is shown on the shop\'s own plan page, not here.'
+    ],
+    [
+        'What happens when Pro runs out?',
+        'The shop goes back to the free tier when the paid months end. Listings already on the board stay up; the three-photo limit applies the next time a listing is saved. Buying more months stacks them on whatever time is left, so renewing early loses nothing.'
     ],
     [
         'I forgot my shop password.',
@@ -107,7 +111,7 @@ export async function renderSupport(page) {
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
                     'Buyer enquiries arrive in Enquiries. You can mark one read or archive it, and reply to the buyer directly.',
                     'Orders arrive in your Orders tab: confirm, mark ready, then complete when the buyer has the item. Completing an order records the sale, and in a POS shop it lands in your takings.',
-                    'Everything is free today: no rent for the space and no commission on a sale.'
+                    'Opening, posting and selling are free — no rent and no commission. The optional Pro plan is described on your own plan page.'
                 ])}
                 ${helpCard('safety', 'Before you pay', 'Staying safe on a board of strangers', [
                     'Deal with one shop at a time and keep the conversation about the thing you are buying.',

@@ -1,12 +1,12 @@
 // company.js
 // A company's own page: what it says about itself, and the vacancies it has open.
 
-import { getCompany } from '../api.js?v=106';
-import { esc, initials } from '../format.js?v=106';
-import { icon } from '/market/js/icons.js?v=106';
+import { getCompany } from '../api.js?v=107';
+import { esc, initials } from '../format.js?v=107';
+import { icon } from '/market/js/icons.js?v=107';
 import {
     companyPill, emptyBox, errorBox, isSample, loadingRows, postingGrid, readError, reportButton, safetyStrip
-} from './parts.js?v=106';
+} from './parts.js?v=107';
 
 export async function renderCompany(page, { slug }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the company&hellip;</div></div>';

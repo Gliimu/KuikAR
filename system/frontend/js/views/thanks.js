@@ -3,10 +3,10 @@
 // send them back to it. It sends every payer here instead: one card that settles the
 // reference, says so plainly, and offers the one thing the redirect took away — an
 // arrow back to the page they left (router.js records that on every real page).
-import { state } from '../state.js?v=106';
-import { verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=106';
-import { invalidate } from '../utils/cache.js?v=106';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=106';
+import { state } from '../state.js?v=107';
+import { verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=107';
+import { invalidate } from '../utils/cache.js?v=107';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=107';
 
 export const BACK_KEY = 'kuikar:lastPage';
 

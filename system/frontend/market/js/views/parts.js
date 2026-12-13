@@ -2,12 +2,12 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=106';
-import { icon } from '../icons.js?v=106';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=106';
-import { isSaved, shortlistCount } from '../shortlist.js?v=106';
-import { businessesOf, accountShopOf } from '../account.js?v=106';
-import { productOrigin } from '/js/utils/env.js?v=106';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=107';
+import { icon } from '../icons.js?v=107';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=107';
+import { isSaved, shortlistCount } from '../shortlist.js?v=107';
+import { businessesOf, accountShopOf } from '../account.js?v=107';
+import { productOrigin } from '/js/utils/env.js?v=107';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -248,7 +248,8 @@ export function accountMenu(vendor, account) {
             ['/dashboard/orders', 'Shop orders', 'truck'],
             ['/dashboard/enquiries', 'Buyer enquiries', 'message-square'],
             ['/dashboard/new', 'Post a listing', 'plus'],
-            ['/dashboard/shop', 'Shop page and details', 'store']
+            ['/dashboard/shop', 'Shop page and details', 'store'],
+            ['/dashboard/plan', 'Your plan', 'banknote']
         ]
         : account
             ? (ownShop ? [

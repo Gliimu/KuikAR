@@ -344,6 +344,7 @@ async function getPlatformSettings() {
     price_per_addon_member: 500,
     min_monthly: 5000,
     trial_days: 3,
+    market_pro_monthly: 900,
     ...(data || {})
   };
 }
@@ -480,6 +481,15 @@ const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 // Where Paystack hands the payer back. The card lives on the apex, not on the
 // till's origin, because it is the address a payer keeps; an env var overrides it.
 const SUCCESS_URL = process.env.SUCCESS_URL || 'https://kuikar.com/successful';
+// Where a market plan checkout hands the shop back, and where the photos of a
+// plan live in prose. The plan page verifies the reference on return.
+const MARKET_URL = process.env.MARKET_URL || 'https://shop.kuikar.com';
+
+// The photo caps are a product rule, not a price: they live here and in the
+// 038 trigger, which is the copy that actually binds. They are served through
+// /api/pricing so the form and the page explain the same number.
+const MARKET_FREE_PHOTOS = 3;
+const MARKET_PRO_PHOTOS = 10;
 
 app.get('/', (req, res) => {
   res.send('KuikAR Backend is running!');
@@ -1737,6 +1747,13 @@ app.get('/api/pricing', async (req, res) => {
       price_per_addon_member: settings.price_per_addon_member,
       min_monthly: settings.min_monthly,
       trial_days: settings.trial_days,
+      market: {
+        pro_monthly: settings.market_pro_monthly,
+        free_photos: MARKET_FREE_PHOTOS,
+        pro_photos: MARKET_PRO_PHOTOS,
+        months: [1, 3, 6, 12],
+        currency: 'NGN'
+      },
       billing: {
         due_day: BILL_DUE_DAY,
         grace_days: BILL_GRACE_DAYS,
@@ -1781,12 +1798,15 @@ app.post('/api/admin/settings', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const { price_per_feature_member, price_per_addon_member, min_monthly, trial_days } = req.body;
-  const values = { price_per_feature_member, price_per_addon_member, min_monthly, trial_days };
+  const { price_per_feature_member, price_per_addon_member, min_monthly, trial_days, market_pro_monthly } = req.body;
+  const values = { price_per_feature_member, price_per_addon_member, min_monthly, trial_days, market_pro_monthly };
   for (const [key, value] of Object.entries(values)) {
     if (!Number.isInteger(value) || value < 1) {
       return res.status(400).json({ error: `${key} must be a positive whole number` });
     }
+  }
+  if (market_pro_monthly < 100 || market_pro_monthly > 100000) {
+    return res.status(400).json({ error: 'The market Pro price must be between ₦100 and ₦100,000 a month' });
   }
 
   const { data, error } = await supabaseAdmin
@@ -2832,7 +2852,7 @@ async function vendorOfUser(userId) {
 async function readVendorOfUser(userId) {
   const { data } = await supabaseAdmin
     .from('marketplace_vendors')
-    .select('id, user_id, business_id, shop_slug, shop_name, city, state, status, identity_status')
+    .select('id, user_id, business_id, shop_slug, shop_name, city, state, email, status, identity_status, plan, plan_expires_at')
     .eq('user_id', userId)
     .maybeSingle();
   return data || null;
@@ -3478,6 +3498,219 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
   res.json({ message: step.word });
 });
 
+// ---------- Market plans: prepaid months at one console-set price ----------
+// A plan is bought the way a bill is settled: Paystack is asked what actually
+// happened, and a unique reference makes a refreshed callback harmless. There
+// is no webhook and no scheduler — expiry is a comparison, so nothing has to
+// run at midnight for a shop to fall back to Free.
+
+const planCheckouts = new Map();
+const PLAN_MONTHS = [1, 3, 6, 12];
+
+function planIsActive(vendor) {
+  return vendor?.plan === 'pro' && !!vendor.plan_expires_at && new Date(vendor.plan_expires_at) > new Date();
+}
+
+// Calendar months with the day clamped, so 31 January plus one month is the
+// last day of February rather than a leap into March.
+function addPlanMonths(base, months) {
+  const start = new Date(base);
+  const day = start.getDate();
+  start.setDate(1);
+  start.setMonth(start.getMonth() + months);
+  const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  start.setDate(Math.min(day, lastDay));
+  return start;
+}
+
+function planFacts(vendor, settings) {
+  const active = planIsActive(vendor);
+  return {
+    plan: active ? 'pro' : 'free',
+    plan_bought: vendor?.plan || 'free',
+    active,
+    expires_at: vendor?.plan_expires_at || null,
+    price: settings.market_pro_monthly,
+    months: PLAN_MONTHS,
+    limits: { free_photos: MARKET_FREE_PHOTOS, pro_photos: MARKET_PRO_PHOTOS },
+    currency: 'NGN'
+  };
+}
+
+app.get('/api/market/plan', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
+  const vendor = await vendorOfUser(user.id);
+  if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
+
+  const settings = await getPlatformSettings();
+  const { data: payments, error } = await supabaseAdmin
+    .from('market_plan_payments')
+    .select('id, months, amount, source, paid_at, reference')
+    .eq('vendor_id', vendor.id)
+    .order('paid_at', { ascending: false })
+    .limit(8);
+  if (error) return serverError(req, res, error);
+  res.json({ ...planFacts(vendor, settings), payments: payments || [] });
+});
+
+app.post('/api/market/plan/initialize', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
+  const vendor = await vendorOfUser(user.id);
+  if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
+  if (!PAYSTACK_SECRET_KEY) return res.status(503).json({ error: 'Card payment is not switched on here yet' });
+
+  const months = Number(req.body?.months);
+  if (!Number.isInteger(months) || !PLAN_MONTHS.includes(months)) {
+    return res.status(400).json({ error: 'Choose 1, 3, 6 or 12 months' });
+  }
+  if (limited(planCheckouts, vendor.id, 10 * 60 * 1000, 6)) {
+    return res.status(429).json({ error: 'Too many checkout attempts. Try again in a few minutes.' });
+  }
+
+  try {
+    const settings = await getPlatformSettings();
+    const unitPrice = settings.market_pro_monthly;
+    const amount = unitPrice * months;
+    // The shop's own contact address when it looks like one, otherwise the
+    // login handle — Paystack prints whichever it gets on the checkout page.
+    const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(vendor.email || '') ? vendor.email : user.email;
+
+    const paystackResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/initialize`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        email,
+        amount: amount * 100, // Paystack counts kobo
+        callback_url: `${MARKET_URL}/dashboard/plan`,
+        metadata: {
+          kind: 'market_pro',
+          vendor_id: vendor.id,
+          months,
+          unit_price: unitPrice,
+          amount,
+          custom_fields: [
+            { display_name: 'Shop', variable_name: 'shop', value: vendor.shop_name },
+            { display_name: 'Pro months', variable_name: 'months', value: String(months) }
+          ]
+        }
+      })
+    });
+
+    const paystackData = await paystackResponse.json();
+    if (!paystackResponse.ok) throw new Error(paystackData.message || 'Card payment could not start');
+
+    res.json({
+      authorization_url: paystackData.data.authorization_url,
+      reference: paystackData.data.reference,
+      amount,
+      months
+    });
+  } catch (error) {
+    console.error('Market plan initialize error:', error);
+    return serverError(req, res, error);
+  }
+});
+
+app.post('/api/market/plan/verify', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
+  const vendor = await vendorOfUser(user.id);
+  if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
+  if (!PAYSTACK_SECRET_KEY) return res.status(503).json({ error: 'Card payment is not switched on here yet' });
+
+  const reference = String(req.body?.reference || '').trim();
+  if (!reference || reference.length > 120) {
+    return res.status(400).json({ error: 'That payment reference is missing' });
+  }
+
+  try {
+    const verifyResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
+      headers: { 'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`, 'Accept': 'application/json' },
+      signal: AbortSignal.timeout(10000)
+    });
+    const verified = await verifyResponse.json().catch(() => null);
+    if (!verifyResponse.ok) {
+      return res.status(400).json({ error: verified?.message || 'That payment could not be checked' });
+    }
+
+    const tx = verified?.data;
+    if (tx?.status !== 'success') {
+      return res.status(400).json({ error: 'That payment has not gone through', status: tx?.status || 'unknown' });
+    }
+    const metadata = tx.metadata || {};
+    if (metadata.kind !== 'market_pro' || metadata.vendor_id !== vendor.id) {
+      return res.status(400).json({ error: 'That payment is not for this shop' });
+    }
+    const months = Number(metadata.months);
+    const amount = Number(metadata.amount);
+    if (!PLAN_MONTHS.includes(months) || !Number.isInteger(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'That payment does not describe a plan' });
+    }
+    // The price the payer saw is the price that counts; a console change while
+    // the checkout was open must not make their payment look short.
+    if (Number(tx.amount) !== amount * 100) {
+      return res.status(400).json({ error: 'The amount paid does not match the plan' });
+    }
+    if (tx.currency && tx.currency !== 'NGN') {
+      return res.status(400).json({ error: 'That payment was not in naira' });
+    }
+
+    const settings = await getPlatformSettings();
+    const { error: recordError } = await supabaseAdmin
+      .from('market_plan_payments')
+      .insert({
+        vendor_id: vendor.id,
+        months,
+        amount,
+        reference,
+        source: 'paystack',
+        paid_at: tx.paid_at || new Date().toISOString()
+      });
+
+    if (recordError && recordError.code !== '23505') return serverError(req, res, recordError);
+
+    if (!recordError) {
+      // A renewal stacks on whatever is left, never on today, so buying early
+      // loses no days.
+      const base = planIsActive(vendor) ? new Date(vendor.plan_expires_at) : new Date();
+      const expiry = addPlanMonths(base, months);
+      const { error: updateError } = await supabaseAdmin
+        .from('marketplace_vendors')
+        .update({ plan: 'pro', plan_expires_at: expiry.toISOString() })
+        .eq('id', vendor.id);
+      if (updateError) {
+        // The receipt cannot outlive the plan it paid for.
+        await supabaseAdmin.from('market_plan_payments').delete().eq('reference', reference);
+        return serverError(req, res, updateError);
+      }
+      return res.json({
+        message: `Pro is on this shop until ${expiry.toDateString()}.`,
+        ...planFacts({ ...vendor, plan: 'pro', plan_expires_at: expiry.toISOString() }, settings)
+      });
+    }
+
+    // A reference we have already credited: answer with the current truth
+    // rather than extending twice.
+    const { data: fresh } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .select('id, plan, plan_expires_at')
+      .eq('id', vendor.id)
+      .maybeSingle();
+    res.json({
+      message: 'That payment is already on your plan.',
+      ...planFacts(fresh || vendor, settings)
+    });
+  } catch (error) {
+    console.error('Market plan verify error:', error);
+    return serverError(req, res, error);
+  }
+});
+
 // ---------- Marketplace moderation, from the platform console ----------
 
 // Every decision the console makes about the board gets a row, because a shop
@@ -3511,7 +3744,7 @@ app.get('/api/admin/market/vendors', async (req, res) => {
 
   let query = supabaseAdmin
     .from('marketplace_vendors')
-    .select('id, shop_slug, shop_name, username, owner_name, phone, email, city, state, category, description, logo_url, status, is_demo, review_note, created_at');
+    .select('id, shop_slug, shop_name, username, owner_name, phone, email, city, state, category, description, logo_url, status, is_demo, review_note, created_at, plan, plan_expires_at');
   if (status) query = query.eq('status', status);
   const { data: vendors, error } = await query.order('created_at', { ascending: false }).limit(300);
   if (error) return serverError(req, res, error);
@@ -3604,6 +3837,63 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
     + (req.body?.note ? ` — ${String(req.body.note).slice(0, 300)}` : ''));
 
   res.json({ message: `Shop marked ${status}` });
+});
+
+// Give or extend Pro by hand: the console's comp switch, and the way a shop is
+// made whole after a payment that could not be verified. A grant leaves the
+// same kind of receipt a purchase does, so the shop's history tells one story.
+app.post('/api/admin/market/vendors/:id/plan', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const months = Number(req.body?.months);
+  if (!Number.isInteger(months) || months < 1 || months > 12) {
+    return res.status(400).json({ error: 'Give between 1 and 12 months' });
+  }
+
+  const { data: vendor } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, shop_name, shop_slug, plan, plan_expires_at')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!vendor) return res.status(404).json({ error: 'No shop by that id' });
+
+  try {
+    const settings = await getPlatformSettings();
+    const reference = `admin-${vendor.id}-${Date.now()}`;
+    const { error: recordError } = await supabaseAdmin
+      .from('market_plan_payments')
+      .insert({
+        vendor_id: vendor.id,
+        months,
+        amount: months * settings.market_pro_monthly,
+        reference,
+        source: 'admin',
+        granted_by: caller.user.id
+      });
+    if (recordError) return serverError(req, res, recordError);
+
+    const base = planIsActive(vendor) ? new Date(vendor.plan_expires_at) : new Date();
+    const expiry = addPlanMonths(base, months);
+    const { error: updateError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .update({ plan: 'pro', plan_expires_at: expiry.toISOString() })
+      .eq('id', vendor.id);
+    if (updateError) {
+      await supabaseAdmin.from('market_plan_payments').delete().eq('reference', reference);
+      return serverError(req, res, updateError);
+    }
+
+    await logMarketModeration(caller, 'vendor.plan', 'vendor', vendor.id,
+      `${vendor.shop_name}: ${months} month${months === 1 ? '' : 's'} of Pro granted, until ${expiry.toISOString().slice(0, 10)}`);
+
+    res.json({ message: `Pro granted until ${expiry.toDateString()}`, expires_at: expiry.toISOString() });
+  } catch (error) {
+    return serverError(req, res, error);
+  }
 });
 
 app.get('/api/admin/market/listings', async (req, res) => {

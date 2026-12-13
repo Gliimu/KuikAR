@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=106';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=106';
-import { getTopbar } from '../layouts/topbar.js?v=106';
-import { supabase } from '../config/supabaseClient.js?v=106';
-import { showModal, showConfirm } from '../utils/modal.js?v=106';
-import { getFooter } from '../layouts/footer.js?v=106';
-import { invalidate } from '../utils/cache.js?v=106';
-import { avatarDisc } from '../utils/avatar.js?v=106';
+import { state } from '../state.js?v=107';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=107';
+import { getTopbar } from '../layouts/topbar.js?v=107';
+import { supabase } from '../config/supabaseClient.js?v=107';
+import { showModal, showConfirm } from '../utils/modal.js?v=107';
+import { getFooter } from '../layouts/footer.js?v=107';
+import { invalidate } from '../utils/cache.js?v=107';
+import { avatarDisc } from '../utils/avatar.js?v=107';
 
-import { BACKEND_URL } from '../config/backend.js?v=106';
+import { BACKEND_URL } from '../config/backend.js?v=107';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -294,6 +294,9 @@ export async function renderAdmin(container) {
                             </label>
                             <label>Default trial (days)
                                 <input type="number" id="trial-days" min="1" style="width: 120px;">
+                            </label>
+                            <label>Market Pro (₦ per month)
+                                <input type="number" id="market-pro-monthly" min="100" max="100000" style="width: 170px;">
                             </label>
                             <button type="submit" class="btn primary">Save pricing</button>
                         </form>
@@ -1320,6 +1323,7 @@ export async function renderAdmin(container) {
             document.getElementById('price-per-addon').value = settings.price_per_addon_member;
             document.getElementById('min-monthly').value = settings.min_monthly;
             document.getElementById('trial-days').value = settings.trial_days;
+            document.getElementById('market-pro-monthly').value = settings.market_pro_monthly;
         } catch (error) {
             await showModal(error.message);
         }
@@ -1334,7 +1338,8 @@ export async function renderAdmin(container) {
                     price_per_feature_member: Number(document.getElementById('price-per-feature').value),
                     price_per_addon_member: Number(document.getElementById('price-per-addon').value),
                     min_monthly: Number(document.getElementById('min-monthly').value),
-                    trial_days: Number(document.getElementById('trial-days').value)
+                    trial_days: Number(document.getElementById('trial-days').value),
+                    market_pro_monthly: Number(document.getElementById('market-pro-monthly').value)
                 })
             });
             await showModal('Pricing saved');
@@ -1578,7 +1583,14 @@ export async function renderAdmin(container) {
                 const shop = v.shop_slug
                     ? `<a href="${MARKET_ORIGIN}/shop/${encodeURIComponent(v.shop_slug)}" target="_blank" rel="noopener">${esc(v.shop_name)}</a>`
                     : esc(v.shop_name);
+                // Expiry is the truth, not the stored word: a Pro row whose date
+                // has passed reads as expired here, the same as on the plan page.
+                const proActive = v.plan === 'pro' && v.plan_expires_at && new Date(v.plan_expires_at) > new Date();
+                const planBadge = proActive
+                    ? `<span class="badge ok" title="Pro until ${esc(new Date(v.plan_expires_at).toLocaleDateString())}">Pro</span>`
+                    : (v.plan === 'pro' ? '<span class="badge off">Pro expired</span>' : '<span class="badge">Free</span>');
                 const actions = [
+                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}">Give 1 month Pro</button>`,
                     v.identity_status === 'verified'
                         ? `<button class="btn ghost sm mk-unverify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Remove ID mark</button>`
                         : `<button class="btn ghost sm mk-verify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Verify ID</button>`,
@@ -1591,7 +1603,7 @@ export async function renderAdmin(container) {
                 return `
                     <tr>
                         <td>
-                            <div>${shop} ${VENDOR_BADGES[v.status] || ''}${IDENTITY_BADGES[v.identity_status] || ''}${v.is_demo ? ' <span class="badge">example</span>' : ''}</div>
+                            <div>${shop} ${VENDOR_BADGES[v.status] || ''}${IDENTITY_BADGES[v.identity_status] || ''}${planBadge}${v.is_demo ? ' <span class="badge">example</span>' : ''}</div>
                             <div class="muted small">${esc(v.category || 'No category')} · ${esc([v.city, v.state].filter(Boolean).join(', ') || 'Location not given')}</div>
                             ${v.review_note ? `<div class="muted small">Note: ${esc(v.review_note)}</div>` : ''}
                         </td>
@@ -1669,6 +1681,22 @@ export async function renderAdmin(container) {
                         body: JSON.stringify({ is_demo: e.currentTarget.dataset.on === '1' })
                     });
                     await Promise.all([loadMarketVendors(), loadMarketListings()]);
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+            /* A month at a time, by hand: the comp switch for a seller KuikAR
+               invited, and the remedy when a card payment could not be verified. */
+            tbody.querySelectorAll('.mk-plan').forEach(b => b.addEventListener('click', async (e) => {
+                const { id, name } = e.currentTarget.dataset;
+                if (!(await showConfirm(`Give ${name || 'this shop'} one month of Pro, free? It stacks on whatever time is left.`, 'Give Pro'))) return;
+                try {
+                    const result = await api(`/api/admin/market/vendors/${id}/plan`, {
+                        method: 'POST',
+                        body: JSON.stringify({ months: 1 })
+                    });
+                    await showModal(result.message || 'Pro granted');
+                    await loadMarketVendors();
                 } catch (error) {
                     await showModal(error.message);
                 }

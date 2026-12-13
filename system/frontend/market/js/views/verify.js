@@ -8,10 +8,10 @@
 // backend, which hands the selfie to Dojah (or queues it for a person when Dojah
 // is not connected yet).
 
-import { supabase } from '/js/config/supabaseClient.js?v=106';
-import { BACKEND_URL } from '/js/config/backend.js?v=106';
-import { esc } from '../format.js?v=106';
-import { icon } from '../icons.js?v=106';
+import { supabase } from '/js/config/supabaseClient.js?v=107';
+import { BACKEND_URL } from '/js/config/backend.js?v=107';
+import { esc } from '../format.js?v=107';
+import { icon } from '../icons.js?v=107';
 
 const ID_TYPES = [
     ['nin', 'NIN — National Identification Number', '11 digits', '11', 'numeric', 'e.g. 12345678901'],

@@ -1898,6 +1898,26 @@ button.acct-link {
 .help-steps li + li { margin-top: 7px; }
 .help-steps li::marker { color: var(--ink-3); font-weight: 600; }
 
+/* The plan page: what the shop has today beside what Pro adds. One column on a
+   phone, where the price has to stay near the top rather than below a wall of
+   text. The Pro card is outlined in the accent because it is the choice the
+   page exists to offer. */
+.plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.plan-card { padding: 20px; }
+.plan-card h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.plan-price { font-size: clamp(26px, 4.4vw, var(--fs-34)); letter-spacing: -0.02em; }
+.plan-price .small { font-size: var(--fs-14); font-weight: 500; letter-spacing: normal; }
+.plan-list { margin: 12px 0 0; }
+.plan-list li { display: flex; gap: 8px; align-items: flex-start; }
+.plan-list .mk-ico { flex: none; margin-top: 3px; color: var(--accent-ink); }
+.plan-pro-card { border-color: var(--accent-2); }
+.plan-buy { display: grid; gap: 10px; margin-top: 16px; }
+
 /* The three settings a buyer has chosen, read back to them. They live on the device, so this is
    the one place the panel's contents are written out in words. */
 .set-list { display: grid; gap: 0; margin: 14px 0 12px; }
@@ -2162,6 +2182,7 @@ button.acct-link {
     color: var(--ink-2);
     font-size: var(--fs-11);
     font-weight: 600;
+    vertical-align: middle;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     vertical-align: 1px;

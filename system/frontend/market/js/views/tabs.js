@@ -1,7 +1,7 @@
 // tabs.js
-// The four places a vendor can go from their own dashboard.
+// The five places a vendor can go from their own dashboard.
 
-import { icon } from '../icons.js?v=106';
+import { icon } from '../icons.js?v=107';
 
 export function tabs(active) {
     const item = (href, key, label, glyph) =>
@@ -12,5 +12,6 @@ export function tabs(active) {
             ${item('/dashboard/orders', 'orders', 'Orders', 'truck')}
             ${item('/dashboard/enquiries', 'enquiries', 'Buyer enquiries', 'inbox')}
             ${item('/dashboard/shop', 'shop', 'Shop details', 'store')}
+            ${item('/dashboard/plan', 'plan', 'Your plan', 'banknote')}
         </nav>`;
 }
