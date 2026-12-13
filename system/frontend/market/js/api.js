@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=107';
-import { BACKEND_URL } from '/js/config/backend.js?v=107';
+import { supabase } from '/js/config/supabaseClient.js?v=108';
+import { BACKEND_URL } from '/js/config/backend.js?v=108';
 
 export const PAGE_SIZE = 24;
 
@@ -17,7 +17,7 @@ export const PAGE_SIZE = 24;
 // sample seller has to be labelled with the same word as the seller itself.
 const LISTING_SELECT = `
     id, title, description, kind, condition, price_type, price, city, state,
-    images, views, status, created_at, category_id,
+    images, video_url, video_seconds, views, status, created_at, category_id,
     marketplace_categories ( slug, name ),
     marketplace_vendors!inner ( shop_slug, shop_name, city, state, is_demo )
 `;
@@ -207,7 +207,7 @@ export async function loadVendorListings(vendorId) {
 export async function getOwnListing(id, vendorId) {
     const { data, error } = await supabase
         .from('marketplace_listings')
-        .select('id, title, description, kind, condition, price_type, price, city, state, images, status, category_id')
+        .select('id, title, description, kind, condition, price_type, price, city, state, images, video_url, video_seconds, status, category_id')
         .eq('id', id)
         .eq('vendor_id', vendorId)
         .maybeSingle();

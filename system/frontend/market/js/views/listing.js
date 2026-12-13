@@ -1,10 +1,10 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=107';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=107';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=107';
-import { icon } from '../icons.js?v=107';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=108';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=108';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=108';
+import { icon } from '../icons.js?v=108';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -62,6 +62,11 @@ export async function renderListing(page, { id }) {
                             ${images.map((src, i) => `<button class="thumb${i === 0 ? ' is-active' : ''}" type="button" data-src="${esc(src)}" aria-label="Photo ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}
                         </div>` : ''}
                     </div>
+                    ${listing.video_url ? `
+                    <div class="card listing-video">
+                        <video src="${esc(listing.video_url)}" controls preload="metadata" playsinline
+                            ${images.length ? `poster="${esc(images[0])}"` : ''}></video>
+                    </div>` : ''}
                     <div class="card">
                         <h2>${esc(listing.title)}</h2>
                         <ul class="spec-list">${specs.map(s => `<li class="pill">${icon(s.glyph, { class: 'mk-ico-sm' })}${esc(s.text)}</li>`).join('')}</ul>

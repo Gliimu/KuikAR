@@ -2,10 +2,10 @@
 // What candidates left, in one list. Nothing is answered inside the board: the company replies on the
 // phone or email the candidate left, and this inbox is the record that it happened.
 
-import { loadApplications, markApplication } from '../api.js?v=107';
-import { esc, timeAgo } from '../format.js?v=107';
-import { icon } from '/market/js/icons.js?v=107';
-import { dashTabs, emptyBox } from './parts.js?v=107';
+import { loadApplications, markApplication } from '../api.js?v=108';
+import { esc, timeAgo } from '../format.js?v=108';
+import { icon } from '/market/js/icons.js?v=108';
+import { dashTabs, emptyBox } from './parts.js?v=108';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,

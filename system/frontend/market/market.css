@@ -2230,6 +2230,22 @@ button.acct-link {
 .photo-strip { margin: 8px 0 12px; }
 .photo-strip:empty { display: none; }
 
+/* A listing video sits in the same card language as the gallery; the black
+   stage is the video's own, so no surface token is involved. The remove button
+   keeps its thumb styling but sits inside the preview instead of over a thumb. */
+.listing-video { padding: 10px; }
+
+.listing-video video,
+.video-preview video {
+    display: block;
+    width: 100%;
+    border-radius: var(--r-sm);
+    background: #000;
+}
+
+.video-preview { position: relative; margin: 8px 0 12px; }
+.video-preview .thumb-remove { top: 8px; right: 8px; }
+
 .thumb {
     width: 64px;
     height: 64px;

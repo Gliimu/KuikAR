@@ -2,12 +2,33 @@
 // Posting something, or changing it afterwards. Pictures are uploaded into the
 // shop's own folder and kept as a list of URLs on the row.
 
-import { getOwnListing, saveListing } from '../api.js?v=107';
-import { getPlan } from '../plan.js?v=107';
-import { uploadShopImage } from '../upload.js?v=107';
-import { go } from '../nav.js?v=107';
-import { esc, NIGERIAN_STATES } from '../format.js?v=107';
-import { icon } from '../icons.js?v=107';
+import { getOwnListing, saveListing } from '../api.js?v=108';
+import { getPlan } from '../plan.js?v=108';
+import { uploadShopImage, uploadListingVideo } from '../upload.js?v=108';
+import { go } from '../nav.js?v=108';
+import { esc, NIGERIAN_STATES } from '../format.js?v=108';
+import { icon } from '../icons.js?v=108';
+
+// Browsers only know a clip's length once its metadata has arrived, so the
+// form waits for that before it asks the backend for an upload address.
+function readVideoSeconds(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const probe = document.createElement('video');
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = () => {
+            const seconds = probe.duration;
+            URL.revokeObjectURL(url);
+            if (!Number.isFinite(seconds) || seconds <= 0) reject(new Error('The length of that clip could not be read.'));
+            else resolve(seconds);
+        };
+        probe.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('That file could not be read as a video. MP4 plays on every phone.'));
+        };
+        probe.src = url;
+    });
+}
 
 export async function renderListingForm(page, { vendor, categories, id }) {
     // The cap is the database's (038 trigger); this read is how the form says
@@ -17,6 +38,11 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     const photoCap = plan
         ? (plan.plan === 'pro' ? plan.limits.pro_photos : plan.limits.free_photos)
         : 3;
+    const isPro = plan?.plan === 'pro';
+    // Video is two switches: the plan and the storage behind it. Until both
+    // are on, the form says so instead of offering a button that fails.
+    const videoCap = plan?.video || { enabled: false, max_mb: 50, max_seconds: 60 };
+    const videoOn = isPro && !!videoCap.enabled;
 
     const editing = id ? await getOwnListing(id, vendor.id) : null;
     if (id && !editing) {
@@ -27,9 +53,16 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     const row = editing || {
         title: '', description: '', kind: 'goods', condition: 'new',
         price_type: 'fixed', price: '', city: vendor.city || '', state: vendor.state || '',
-        category_id: null, images: []
+        category_id: null, images: [], video_url: null, video_seconds: null
     };
     const photos = [...(Array.isArray(row.images) ? row.images : [])];
+    let video = row.video_url ? { url: row.video_url, seconds: row.video_seconds || null } : null;
+
+    const videoNote = !plan
+        ? 'Video settings could not be read just now; photos still work.'
+        : videoCap.enabled
+            ? `A video on a listing comes with Pro, up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds. <a href="/dashboard/plan">See your plan</a>.`
+            : 'Video is not switched on yet. Photos work as they always have.';
 
     page.innerHTML = `
         <div class="wrap">
@@ -103,6 +136,19 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                     <p class="small muted" id="photo-state"></p>
                 </div>
 
+                <div>
+                    <p class="field">Video${videoOn ? ' (Pro)' : ''}</p>
+                    ${videoOn || video
+                        ? `<div id="video-slot"></div>
+                           ${videoOn
+                               ? `<input class="input" type="file" id="video-file" accept="video/mp4,video/x-m4v,video/webm,video/quicktime">
+                                  <p class="small muted" id="video-state">One clip, up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds.
+                                      MP4 plays on every phone.</p>`
+                               : `<p class="small muted" id="video-state">Video is a Pro feature. This listing keeps its
+                                      video while it is on the board, but saving it again needs the video removed or Pro renewed.</p>`}`
+                        : `<p class="small muted">${videoNote}</p>`}
+                </div>
+
                 <div class="notice notice-warn">
                     ${icon('triangle-alert', { class: 'mk-ico-sm' })}
                     Say what the buyer gets and where they collect it. Photos of the actual item, not a stock image,
@@ -170,6 +216,62 @@ export async function renderListingForm(page, { vendor, categories, id }) {
         fileInput.value = '';
     });
 
+    function drawVideo() {
+        const slot = document.getElementById('video-slot');
+        if (!slot) return;
+        slot.innerHTML = video
+            ? `<div class="video-preview">
+                   <video src="${esc(video.url)}" controls preload="metadata" playsinline></video>
+                   <button type="button" class="thumb-remove" id="video-drop" aria-label="Remove this video">${icon('x')}</button>
+               </div>`
+            : '';
+        document.getElementById('video-drop')?.addEventListener('click', () => {
+            video = null;
+            drawVideo();
+        });
+    }
+    drawVideo();
+
+    const videoInput = document.getElementById('video-file');
+    videoInput?.addEventListener('change', async () => {
+        const file = videoInput.files?.[0];
+        if (!file) return;
+        const note = document.getElementById('video-state');
+        if (!String(file.type || '').startsWith('video/')) {
+            note.textContent = 'That file is not a video.';
+            videoInput.value = '';
+            return;
+        }
+        if (file.size > videoCap.max_mb * 1024 * 1024) {
+            note.textContent = `A video can be up to ${videoCap.max_mb} MB.`;
+            videoInput.value = '';
+            return;
+        }
+        note.textContent = 'Reading the clip…';
+        let seconds;
+        try {
+            seconds = await readVideoSeconds(file);
+        } catch (error) {
+            note.textContent = error.message;
+            videoInput.value = '';
+            return;
+        }
+        if (seconds > videoCap.max_seconds + 1) {
+            note.textContent = `A video can be up to ${videoCap.max_seconds} seconds. This one runs ${Math.round(seconds)}.`;
+            videoInput.value = '';
+            return;
+        }
+        note.textContent = 'Uploading — keep this page open…';
+        try {
+            video = await uploadListingVideo(file, Math.round(seconds));
+            drawVideo();
+            note.textContent = 'The video is on the listing once you save.';
+        } catch (error) {
+            note.textContent = error.message || 'That video did not upload.';
+        }
+        videoInput.value = '';
+    });
+
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button[type="submit"]');
@@ -177,6 +279,12 @@ export async function renderListingForm(page, { vendor, categories, id }) {
             // A listing may have been saved under a Pro plan that has since run
             // out; saving it again is what the database refuses.
             state.textContent = `This listing has ${photos.length} photos — a ${plan?.plan === 'pro' ? 'Pro' : 'Free'} shop can keep up to ${photoCap}. Remove the extras first.`;
+            return;
+        }
+        if (video && plan && plan.plan !== 'pro') {
+            // Same story as the photos: the 040 trigger refuses a video from a
+            // Free shop, so say it before the round trip does.
+            state.textContent = 'Video is a Pro feature. Your Pro time has ended — remove the video, or renew, before saving.';
             return;
         }
         button.disabled = true;
@@ -198,7 +306,9 @@ export async function renderListingForm(page, { vendor, categories, id }) {
             category_id: fields.get('category_id') ? Number(fields.get('category_id')) : null,
             city: String(fields.get('city') || '').trim() || null,
             state: String(fields.get('state') || '').trim() || null,
-            images: photos
+            images: photos,
+            video_url: video ? video.url : null,
+            video_seconds: video ? video.seconds : null
         };
         if (editing) payload.id = editing.id;
 

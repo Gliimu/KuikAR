@@ -123,7 +123,25 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   back on exactly the columns the browser legitimately writes (branding; shop card). Probes now
   refuse `plan`, `plan_expires_at`, `enabled_features` and `till_locked_at`, and still allow a name
   change. **Any future sensitive-column protection must follow 039's shape**, not the one-line
-  revoke. The shared-cookie revocation is therefore **040** when it is written.
+  revoke. The shared-cookie revocation is therefore **041** when it is written (video took 040).
+
+- **2026-12-13 — Pro shops get one listing video; the bytes live in Cloudflare R2 and the feature
+  ships dark.** `?v=108`, migration `040_market_video.sql` applied with `tools/db.mjs apply` and
+  proved by a self-aborting probe (free refuses a video, Pro accepts, expired refuses; nothing left
+  behind). The listing keeps only `video_url` and `video_seconds` (column bound 1..600; product limit
+  **60 seconds / 50 MB**). The gate is the `market_listings_video_cap` trigger, so every writer passes
+  through it, and a listing saved with a video while Pro cannot be saved again while Free until the
+  video is removed — the same shape as the photo cap. The browser asks
+  `POST /api/market/video/sign` (bearer token, active Pro only, size and length re-checked, 6/minute)
+  for one 10-minute PUT signed by hand-rolled SigV4 (region `auto`, `UNSIGNED-PAYLOAD`; the signature
+  was cross-checked byte-for-byte against the `aws4` library), uploads straight to the bucket, then
+  saves the public address. **Until all five Render variables exist** — `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE` — `/api/pricing` and the
+  plan facts report `video.enabled: false`, the sign route answers 503, the form says "not switched on
+  yet" and the plan page keeps its "arriving" bullet. The bucket also needs a CORS rule allowing
+  `PUT` from `https://shop.kuikar.com` (and `http://localhost:4380` while testing) with `content-type`
+  allowed; `R2_PUBLIC_BASE` is the r2.dev or custom-domain address. Replacing a video leaves the old
+  object orphaned in the bucket — no delete path exists yet.
 
 - **2026-12-09 — the products now trade with each other: shops on the POS front door, and orders
   backed by one stock.** `?v=87`. `pos.kuikar.com` at a signed-out browser is a **shops directory**

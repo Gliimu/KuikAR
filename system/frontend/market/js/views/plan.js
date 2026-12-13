@@ -4,10 +4,10 @@
 // Paystack hands the shop back to this same address with a reference, and the
 // backend asks Paystack what happened before the plan moves.
 
-import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=107';
-import { esc, naira } from '../format.js?v=107';
-import { icon } from '../icons.js?v=107';
-import { tabs } from './tabs.js?v=107';
+import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=108';
+import { esc, naira } from '../format.js?v=108';
+import { icon } from '../icons.js?v=108';
+import { tabs } from './tabs.js?v=108';
 
 function dateLabel(iso) {
     if (!iso) return '';
@@ -66,8 +66,9 @@ export async function renderPlan(page, { vendor }) {
         <div class="wrap">
             <div class="page-head">
                 <h1>Your plan</h1>
-                <p class="muted">The board is free to open and free to sell on. Pro adds room for more photos,
-                    and the video and chat features join the same plan as they ship.</p>
+                <p class="muted">${plan.video?.enabled
+                    ? 'The board is free to open and free to sell on. Pro adds room for more photos and a video on each listing; chat joins the same plan as it ships.'
+                    : 'The board is free to open and free to sell on. Pro adds room for more photos, and the video and chat features join the same plan as they ship.'}</p>
             </div>
 
             ${tabs('plan')}
@@ -95,7 +96,9 @@ export async function renderPlan(page, { vendor }) {
                     <h2 class="plan-price">${naira(price)}<span class="small muted"> / month</span></h2>
                     <ul class="point-list plan-list">
                         <li>${icon('image', { class: 'mk-ico-sm' })}Up to ${plan.limits.pro_photos} photos on each listing</li>
-                        <li>${icon('camera', { class: 'mk-ico-sm' })}Video on a listing — arriving in this plan</li>
+                        <li>${icon('camera', { class: 'mk-ico-sm' })}${plan.video?.enabled
+                            ? `A video on each listing, up to ${plan.video.max_seconds} seconds`
+                            : 'Video on a listing — arriving in this plan'}</li>
                         <li>${icon('message-square', { class: 'mk-ico-sm' })}Voice notes and file attachments in shop chat — arriving in this plan</li>
                         <li>${icon('check', { class: 'mk-ico-sm' })}Everything Free has</li>
                     </ul>
@@ -110,8 +113,9 @@ export async function renderPlan(page, { vendor }) {
                             ${icon('banknote', { class: 'mk-ico-sm' })}${isPro ? 'Add' : 'Pay'} <span id="plan-total">${naira(price)}</span> with Paystack
                         </button>
                         <p class="small muted" id="plan-state">Prepaid months, no auto-renew, and no refund once the
-                            plan is active. Card, bank transfer and USSD are handled by Paystack. Video and chat
-                            arrive inside this plan as they ship, at no extra charge.</p>
+                            plan is active. Card, bank transfer and USSD are handled by Paystack. ${plan.video?.enabled
+                                ? 'Chat arrives inside this plan as it ships, at no extra charge.'
+                                : 'Video and chat arrive inside this plan as they ship, at no extra charge.'}</p>
                     </form>
                 </section>
             </div>

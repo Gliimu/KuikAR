@@ -491,6 +491,37 @@ const MARKET_URL = process.env.MARKET_URL || 'https://shop.kuikar.com';
 const MARKET_FREE_PHOTOS = 3;
 const MARKET_PRO_PHOTOS = 10;
 
+// Listing video for Pro shops. The bytes live in Cloudflare R2: the browser
+// asks here for one short-lived PUT, uploads straight to the bucket, and the
+// listing keeps only the public address. Until every R2_* value is present the
+// feature reads as "not switched on" everywhere (plan facts, pricing, form),
+// so the dark launch is honest rather than a button that always fails.
+const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
+const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID;
+const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY;
+const R2_BUCKET = process.env.R2_BUCKET;
+const R2_PUBLIC_BASE = (process.env.R2_PUBLIC_BASE || '').replace(/\/+$/, '');
+const R2_CONFIGURED = !!(R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET && R2_PUBLIC_BASE);
+
+// Product limits, not cost. 50 MB holds a minute of phone video comfortably;
+// the free R2 tier (10 GB) is roughly two hundred of them.
+const MARKET_VIDEO_MAX_MB = 50;
+const MARKET_VIDEO_MAX_SECONDS = 60;
+const MARKET_VIDEO_TYPES = {
+  'video/mp4': 'mp4',
+  'video/x-m4v': 'm4v',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov'
+};
+
+function videoFacts() {
+  return {
+    enabled: R2_CONFIGURED,
+    max_mb: MARKET_VIDEO_MAX_MB,
+    max_seconds: MARKET_VIDEO_MAX_SECONDS
+  };
+}
+
 app.get('/', (req, res) => {
   res.send('KuikAR Backend is running!');
 });
@@ -1751,6 +1782,7 @@ app.get('/api/pricing', async (req, res) => {
         pro_monthly: settings.market_pro_monthly,
         free_photos: MARKET_FREE_PHOTOS,
         pro_photos: MARKET_PRO_PHOTOS,
+        video: videoFacts(),
         months: [1, 3, 6, 12],
         currency: 'NGN'
       },
@@ -3507,6 +3539,59 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
 const planCheckouts = new Map();
 const PLAN_MONTHS = [1, 3, 6, 12];
 
+// ---------- Listing video: one signed PUT per upload ----------
+// Hand-rolled SigV4 because the backend has no AWS SDK and does not need one:
+// a presigned PUT is one canonical request and one HMAC chain. R2 speaks S3
+// with region 'auto', and a presigned URL carries UNSIGNED-PAYLOAD, which is
+// exactly what the browser's PUT sends.
+function r2SignPut(key, expiresSeconds = 600) {
+  const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = `${dateStamp}/auto/s3/aws4_request`;
+  const path = '/' + [R2_BUCKET, ...key.split('/')].map(encodeURIComponent).join('/');
+
+  const query = [
+    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
+    ['X-Amz-Credential', `${R2_ACCESS_KEY_ID}/${scope}`],
+    ['X-Amz-Date', amzDate],
+    ['X-Amz-Expires', String(expiresSeconds)],
+    ['X-Amz-SignedHeaders', 'host']
+  ]
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`)
+    .join('&');
+
+  // The method here must be the method the browser will send, not GET.
+  const canonicalRequest = [
+    'PUT',
+    path,
+    query,
+    `host:${host}\n`,
+    'host',
+    'UNSIGNED-PAYLOAD'
+  ].join('\n');
+
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    scope,
+    crypto.createHash('sha256').update(canonicalRequest).digest('hex')
+  ].join('\n');
+
+  const hmac = (value, secret) => crypto.createHmac('sha256', secret).update(value).digest();
+  const signingKey = hmac('aws4_request', hmac('s3', hmac('auto', hmac(dateStamp, `AWS4${R2_SECRET_ACCESS_KEY}`))));
+  const signature = crypto.createHmac('sha256', signingKey).update(stringToSign).digest('hex');
+
+  return {
+    upload_url: `https://${host}${path}?${query}&X-Amz-Signature=${signature}`,
+    public_url: `${R2_PUBLIC_BASE}/${key}`,
+    expires_in: expiresSeconds
+  };
+}
+
+const videoUploads = new Map();
+
 function planIsActive(vendor) {
   return vendor?.plan === 'pro' && !!vendor.plan_expires_at && new Date(vendor.plan_expires_at) > new Date();
 }
@@ -3533,6 +3618,7 @@ function planFacts(vendor, settings) {
     price: settings.market_pro_monthly,
     months: PLAN_MONTHS,
     limits: { free_photos: MARKET_FREE_PHOTOS, pro_photos: MARKET_PRO_PHOTOS },
+    video: videoFacts(),
     currency: 'NGN'
   };
 }
@@ -3709,6 +3795,41 @@ app.post('/api/market/plan/verify', async (req, res) => {
     console.error('Market plan verify error:', error);
     return serverError(req, res, error);
   }
+});
+
+// One signed PUT per video. The shop never names itself: the vendor is read
+// from the bearer token, and only an active Pro plan gets a signature. The
+// size and length the form promised are re-checked here, so a doctored form
+// cannot ask for a bigger allowance than the product states.
+app.post('/api/market/video/sign', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
+  const vendor = await vendorOfUser(user.id);
+  if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
+  if (!R2_CONFIGURED) return res.status(503).json({ error: 'Listing video is not switched on here yet' });
+  if (!planIsActive(vendor)) {
+    return res.status(403).json({ error: 'Video comes with Pro — your plan page can turn it on.' });
+  }
+
+  const type = String(req.body?.type || '').toLowerCase();
+  const ext = MARKET_VIDEO_TYPES[type];
+  const size = Number(req.body?.size);
+  const seconds = Math.round(Number(req.body?.seconds));
+
+  if (!ext) return res.status(400).json({ error: 'Use an MP4, WebM or MOV video' });
+  if (!Number.isFinite(size) || size <= 0 || size > MARKET_VIDEO_MAX_MB * 1024 * 1024) {
+    return res.status(400).json({ error: `A video can be up to ${MARKET_VIDEO_MAX_MB} MB` });
+  }
+  // One second of slack for what a browser measures from metadata.
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > MARKET_VIDEO_MAX_SECONDS + 1) {
+    return res.status(400).json({ error: `A video can be up to ${MARKET_VIDEO_MAX_SECONDS} seconds` });
+  }
+  if (limited(videoUploads, vendor.id, 60 * 1000, 6)) {
+    return res.status(429).json({ error: 'Too many video uploads in a minute. Try again shortly.' });
+  }
+
+  const key = `market-video/${vendor.id}/${Date.now().toString(36)}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+  res.json({ ...r2SignPut(key), key, seconds, ...videoFacts() });
 });
 
 // ---------- Marketplace moderation, from the platform console ----------
