@@ -2,8 +2,8 @@
 // One Worker serves every KuikAR host from one set of static files: the business app at
 // pos.kuikar.com (and admin.kuikar.com), the company site at kuikar.com — its landing page plus
 // the terms, privacy and contact documents — the marketplace at shop.kuikar.com, the job board
-// at jobs.kuikar.com, and the ads page at ads.kuikar.com. Static files always win; a host's
-// other paths fall back to that host's own entry page.
+// at jobs.kuikar.com, and the ads brochure, shortener and ad doors at ads.kuikar.com. Static files
+// always win; a host's other paths fall back to that host's own entry page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
 const MARKET_HOSTS = new Set(['shop.kuikar.com']);
@@ -80,7 +80,8 @@ function robots(host) {
     // A vendor's own dashboard is not a page worth indexing; the board above it is.
     // Neither is a buyer's account page, which only ever shows one person their own list.
     if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
-    else if (LANDING_HOSTS.has(host) || ADS_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
+    else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
+    else if (ADS_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /s/');
     else lines.push('Allow: /');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
     return text(`${lines.join('\n')}\n`);
@@ -97,7 +98,7 @@ function sitemap(host) {
             : JOBS_HOSTS.has(host)
                 ? ['/', '/search']
                 : ADS_HOSTS.has(host)
-                    ? ['/']
+                    ? ['/', '/shorten']
                     : ['/', '/support'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
     return text(
@@ -170,9 +171,16 @@ export default {
         }
 
         if (ADS_HOSTS.has(url.hostname)) {
-            /* The ads host owns one page and borrows the apex's clay furniture. Its own folder
-               and the shared assets keep their addresses; any other path is that page, because
-               a prospect who mistypes an address should not meet a 404. */
+            /* The ads host has three faces: the brochure, the shortener, and
+               the ad door every /s/<slug> opens. Its own folder and the shared
+               assets keep their addresses; anything else is the brochure,
+               because a prospect who mistypes an address should not meet a 404. */
+            if (url.pathname === '/shorten') {
+                return env.ASSETS.fetch(new Request(new URL('/ads/shorten', url), request));
+            }
+            if (url.pathname === '/s' || url.pathname.startsWith('/s/')) {
+                return env.ASSETS.fetch(new Request(new URL('/ads/s', url), request));
+            }
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/ads/')
                 || url.pathname.startsWith('/landing/');

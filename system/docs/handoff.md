@@ -627,3 +627,49 @@ edge. The bar now wraps (`flex-wrap: wrap`), and two rules thin it on phones: �
 `#products` and the jobs link, ≤480 keeps only `.nav-login` (the Log in link now carries that
 class on both clay pages). Measured after the fix: `scrollWidth === clientWidth` on both pages,
 nav right edge 495/494 inside 519/518.
+
+## 2026-12-14 — short links: one ad, then your page. `?v=117`
+
+**The first working piece of Advertising**, not a brochure: `ads.kuikar.com/shorten` takes any
+http(s) page, `ads.kuikar.com/s/<slug>` shows one house ad, then hands the visitor on. No account,
+no key.
+
+**Database (043, applied and verified 5/5).** `ads_creatives` holds the house ads — three seeded
+rows (`house-market`, `house-pos`, `house-jobs`) pointing at the live products, each with brand,
+headline, body, optional cta+href, and a tone (amber/teal/ink/purple). `ads_links` is one short
+code per target with a click counter; `ads_link_clicks` is the history a partner would be paid
+from. The one behaviour in SQL is `ads_link_click()`: SECURITY DEFINER, increments the counter and
+writes the history row in one statement, returns the target or null. Revoked from public, anon and
+authenticated, granted to service_role only — the browser cannot read a target without the click
+door, so a scraper cannot harvest destination lists. Proved anonymously through PostgREST: both
+tables and the RPC answer `401 / 42501`.
+
+**Backend** (`server.js`, "ADS" section). `POST /api/ads/links` — 20/hour/IP, validates the URL
+(http/https only, no credentials, no localhost/.local/.internal, no bare IPs, must contain a dot,
+not ads.kuikar.com itself, ≤2000 chars), picks a 7-char slug from a 32-letter alphabet without
+lookalike pairs (`0/o/1/l`), retries five times on `23505`. `GET /api/ads/link/:slug` — 600/hour,
+returns the destination **hostname only** (not the path) plus one random active creative.
+`POST /api/ads/link/:slug/click` — calls the RPC, returns `{ url }`; 404 when the slug is unknown,
+503 "Short links are not switched on yet." when 043 has not been applied. All three answer
+`cache-control: no-store`.
+
+**Pages.** `ads/shorten.html` + `shorten.js`: one field, one button, note "Works on any http or
+https page. Free, no account."; result is an `<output>` with Copy and Open. `ads/s.html` +
+`s.js`: `noindex`; loads the resolve answer, writes every creative field with `textContent`, the
+CTA link is only accepted if its parsed href is `https://`, the destination site name is shown,
+then three seconds of countdown (skipped under reduced motion — **the click is never skipped,
+the click is what the ad is paid on**), then "Continue to site" replaces the location.
+
+**Worker + preview.** ADS host now routes `/shorten` → `/ads/shorten`, `/s` and `/s/*` →
+`/ads/s`, with `/assets/`, `/ads/`, `/landing/` passthrough; robots on that host allow `/` and
+disallow `/s/`; sitemap carries `/` and `/shorten`. `tools/serve.mjs --ads <port>` mirrors both.
+The brochure's Short links card now has a "Shorten a link →" door.
+
+**Measured locally** (`--ads` at 518px): `/shorten` fits exactly (form 414px, field 285, button
+117, radius 999, font 16px); `/s/abc2345` with no API answers "This link is not here." / "That
+link could not be opened.", Continue stays hidden, `scrollWidth === clientWidth` (528/528).
+
+**Still owner-only:** attach `ads.kuikar.com` to the kuikar Worker (Domains & Routes → Add custom
+domain) — until then the short URLs name a host that does not answer, though the API side works
+from kuikar.com already.
+

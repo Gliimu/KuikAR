@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=116") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=117") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=116") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=117") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -564,6 +564,106 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
 .ads-status { margin-top: 40px; }
 .ads-status a { color: var(--teal); font-weight: 800; }
+
+/* ---------- Short links: the tool page ---------- */
+
+.tool { max-width: 720px; margin: 0 auto; padding: 40px 24px 96px; }
+.tool h1 { margin: 6px 0 10px; font-size: clamp(38px, 6vw, 60px); letter-spacing: -0.03em; line-height: 1.05; }
+.tool .lede { margin: 0 0 30px; }
+
+.tool-card {
+    padding: 28px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.tool-form { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.tool-field {
+    flex: 1 1 280px;
+    min-width: 0;
+    padding: 16px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: #fffaf3;
+    box-shadow: inset 4px 4px 8px rgba(176, 142, 110, 0.28), inset -4px -4px 8px rgba(255, 255, 255, 0.9);
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+}
+
+.tool-field::placeholder { color: var(--ink-soft); }
+.tool-field:focus { outline: 3px solid rgba(14, 93, 82, 0.35); outline-offset: 2px; }
+
+.tool-note { margin: 14px 0 0; color: var(--ink-soft); font-size: 14.5px; }
+.tool-state { margin: 18px 0 0; min-height: 1.2em; font-weight: 700; color: #a3402a; }
+.tool-state.is-ok { color: var(--teal); }
+
+.tool-result { display: none; margin-top: 20px; }
+.tool-result.is-shown { display: block; }
+.tool-short { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.tool-short output {
+    flex: 1 1 240px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: #fffaf3;
+    box-shadow: inset 3px 3px 7px rgba(176, 142, 110, 0.25), inset -3px -3px 7px rgba(255, 255, 255, 0.9);
+    font-weight: 800;
+    word-break: break-all;
+}
+
+/* ---------- Short links: the ad door ---------- */
+
+.door { display: grid; place-items: center; min-height: 100vh; padding: 32px 20px; }
+
+.door-card {
+    width: min(560px, 100%);
+    padding: 36px 32px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+    text-align: center;
+}
+
+.door-label {
+    margin: 0 0 18px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.door-badge {
+    display: inline-block;
+    margin-bottom: 14px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: #263332;
+}
+
+.door-tone-amber .door-badge { background: linear-gradient(145deg, #ffbf45, #f08a12); color: #4a2a00; }
+.door-tone-teal .door-badge { background: linear-gradient(145deg, #1c7f6f, #0e5d52); }
+.door-tone-purple .door-badge { background: linear-gradient(145deg, #7a45c8, #5a2f9e); }
+.door-tone-ink .door-badge { background: #263332; }
+
+.door-headline { margin: 4px 0 10px; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
+.door-body { margin: 0 0 20px; color: var(--ink-soft); }
+
+.door-dest { margin: 22px 0 0; font-size: 14.5px; color: var(--ink-soft); }
+.door-dest strong { color: var(--ink); }
+.door-go { margin-top: 18px; }
+.door-go:disabled { opacity: 0.6; cursor: progress; }
+.door-msg { margin: 18px 0 0; font-weight: 700; color: #a3402a; }
+.door-msg a { color: var(--teal); }
+
 
 /* ---------- Small screens ---------- */
 

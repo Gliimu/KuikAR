@@ -26,6 +26,11 @@ const APEX_DOCS = {
     '/contact': '/legal/contact.html',
     '/account': '/account/home.html'
 };
+/* The ads host mirrors worker.js: /shorten is the tool, /s/<slug> is the ad
+   door. Both are pages rather than files, so they are answered like routes. */
+const ADS_DOCS = {
+    '/shorten': '/ads/shorten.html'
+};
 const MODE = args.find((arg) => arg in SHELLS) || '';
 const shell = SHELLS[MODE] || '/index.html';
 const PORT = Number(args.find((arg) => !(arg in SHELLS))) || 4173;
@@ -51,7 +56,11 @@ const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 
 createServer((req, res) => {
     const path = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
-    const doc = MODE === '--apex' ? APEX_DOCS[path] : undefined;
+    let doc = MODE === '--apex' ? APEX_DOCS[path] : undefined;
+    if (MODE === '--ads') {
+        if (path === '/s' || path.startsWith('/s/')) doc = '/ads/s.html';
+        else doc = ADS_DOCS[path];
+    }
     const target = resolve(ROOT, '.' + (doc || path));
     // Anything outside the frontend folder is a miss, never a read.
     const inside = target === ROOT || target.startsWith(ROOT + sep);

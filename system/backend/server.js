@@ -6276,6 +6276,159 @@ app.post('/api/admin/identity/:id/decide', async (req, res) => {
 });
 
 // =========================================
+// ADS (ads.kuikar.com)
+// =========================================
+
+// Short links: ads.kuikar.com/s/<slug> shows one ad, then hands the visitor to
+// the real page. The tables (043) are service-role only; every rule below is
+// the API's, because a browser never touches ads_links or ads_creatives.
+
+const ADS_SHORT_ORIGIN = 'https://ads.kuikar.com';
+
+const adsLinkAttempts = new Map();
+const adsResolveAttempts = new Map();
+const adsClickAttempts = new Map();
+
+// Letters and digits without the pairs people misread (0/o, 1/l). Seven of
+// these is 34 billion combinations; collisions are still checked, not assumed.
+const AD_SLUG_ALPHABET = 'abcdefghijkmnopqrstuvwxyz23456789';
+function newAdSlug() {
+  let out = '';
+  for (let i = 0; i < 7; i += 1) {
+    out += AD_SLUG_ALPHABET[crypto.randomInt(0, AD_SLUG_ALPHABET.length)];
+  }
+  return out;
+}
+
+// Why a typed address cannot become a short link — or null when it can.
+function adTargetProblem(raw) {
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return 'That does not look like a web address.';
+  }
+  const host = url.hostname.toLowerCase();
+  if (!/^https?:$/.test(url.protocol)) return 'Short links go to http or https pages.';
+  if (url.username || url.password) return 'Remove the login from the address first.';
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+    return 'That address is not public.';
+  }
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[') || host.includes(':')) {
+    return 'Use the site name, not the numbers behind it.';
+  }
+  if (!host.includes('.')) return 'That address is missing its ending.';
+  if (host === 'ads.kuikar.com') return 'A short link cannot point at itself.';
+  if (url.href.length > 2000) return 'That address is too long.';
+  return null;
+}
+
+app.post('/api/ads/links', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(adsLinkAttempts, ip, 60 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'Twenty links an hour is the limit. Try again later.' });
+  }
+
+  const raw = String(req.body?.url || '').trim();
+  if (!raw) return res.status(400).json({ error: 'Paste a link to shorten.' });
+  const problem = adTargetProblem(raw);
+  if (problem) return res.status(400).json({ error: problem });
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const slug = newAdSlug();
+    const { error } = await supabaseAdmin
+      .from('ads_links')
+      .insert({ slug, target_url: new URL(raw).href });
+    if (!error) {
+      res.set('cache-control', 'no-store');
+      return res.json({ slug, short_url: `${ADS_SHORT_ORIGIN}/s/${slug}` });
+    }
+    // 23505 = a collision (or an old database without the table, which the
+    // next line turns into an honest refusal rather than a retry loop).
+    if (error.code !== '23505') {
+      if (error.code === '42P01' || error.code === 'PGRST205') {
+        return res.status(503).json({ error: 'Short links are not switched on yet.' });
+      }
+      return serverError(req, res, error);
+    }
+  }
+  return res.status(503).json({ error: 'Could not pick a name. Try once more.' });
+});
+
+app.get('/api/ads/link/:slug', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(adsResolveAttempts, ip, 60 * 60 * 1000, 600)) {
+    return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
+  }
+
+  const slug = String(req.params.slug || '');
+  if (!/^[a-z0-9]{5,16}$/i.test(slug)) {
+    return res.status(404).json({ error: 'That link is not here.' });
+  }
+
+  const { data: link, error } = await supabaseAdmin
+    .from('ads_links')
+    .select('slug, target_url, clicks')
+    .eq('slug', slug)
+    .eq('active', true)
+    .maybeSingle();
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') {
+      return res.status(503).json({ error: 'Short links are not switched on yet.' });
+    }
+    return serverError(req, res, error);
+  }
+  if (!link) return res.status(404).json({ error: 'That link is not here.' });
+
+  const { data: ads } = await supabaseAdmin
+    .from('ads_creatives')
+    .select('brand, headline, body, cta, href, tone')
+    .eq('active', true);
+  const creative = ads && ads.length ? ads[crypto.randomInt(0, ads.length)] : null;
+
+  // The destination is shown as its site name, not its path: the visitor is
+  // told where the door leads before the ad is counted, and a scraper cannot
+  // harvest targets without clicking through the same door as a person.
+  res.set('cache-control', 'no-store');
+  res.json({
+    slug: link.slug,
+    destination: new URL(link.target_url).hostname,
+    creative
+  });
+});
+
+app.post('/api/ads/link/:slug/click', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(adsClickAttempts, ip, 60 * 60 * 1000, 600)) {
+    return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
+  }
+
+  const slug = String(req.params.slug || '');
+  if (!/^[a-z0-9]{5,16}$/i.test(slug)) {
+    return res.status(404).json({ error: 'That link is not here.' });
+  }
+
+  // One call writes the row and moves the counter, so the number a partner is
+  // paid from cannot disagree with the history behind it (043).
+  const { data: target, error } = await supabaseAdmin
+    .rpc('ads_link_click', {
+      p_slug: slug,
+      p_ua: String(req.headers['user-agent'] || ''),
+      p_ref: String(req.body?.referrer || req.headers.referer || '')
+    });
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205' || error.code === '42883') {
+      return res.status(503).json({ error: 'Short links are not switched on yet.' });
+    }
+    return serverError(req, res, error);
+  }
+  if (!target) return res.status(404).json({ error: 'That link is not here.' });
+
+  res.set('cache-control', 'no-store');
+  res.json({ url: target });
+});
+
+// =========================================
 // JOB BOARD (jobs.kuikar.com)
 // =========================================
 
