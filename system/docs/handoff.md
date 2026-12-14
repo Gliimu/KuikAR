@@ -673,3 +673,87 @@ link could not be opened.", Continue stays hidden, `scrollWidth === clientWidth`
 domain) — until then the short URLs name a host that does not answer, though the API side works
 from kuikar.com already.
 
+
+## 2026-12-14 — path short links, owned links with a bin, and safe destinations. `?v=118`
+
+**The owner's two asks:** links should read `ads.kuikar.com/<word>` (shorter, no subdomain), and
+KuikAR should know where each link points so it cannot be used to send people to pornography or
+malware. Commit `46090cb`; migration **044 applied and verified 6/6** (ledger 43 applied, 0
+pending).
+
+**Migration 044** (`044_ads_link_accounts.sql`). `ads_links` gains `owner_user_id` (null = guest),
+`custom`, `last_opened_at`, `binned_at`, `blocked_at`, `screened_at`, `screen_result`
+(unchecked/clean/flagged/off); `active` is replaced by `status` (live/binned/blocked) backfilled
+from it. Slug check widened to 3–32 chars, `[A-Za-z0-9-]`, letter/digit at both ends (serves both
+the 7-char random code and a user's own word). New `ads_link_reports` (reason adult/malware/
+phishing/spam/other), RLS on, anon+authenticated revoked. Three SECURITY DEFINER functions,
+revoked from public/anon/authenticated and granted to service_role only:
+`ads_links_sweep()` (guest live link with no create/open/click in 30 days → deleted, code freed;
+owned live link idle 30 days → `binned_at = now()`; binned older than 30 days → deleted),
+`ads_link_open(p_slug)` (sweeps, refuses missing/blocked/binned, re-checks the 30-day rule,
+stamps `last_opened_at`, returns target), `ads_link_click(p_slug, p_ua, p_ref)` (sweeps, only
+status='live' counts, stamps click row). No scheduler: every open, click and API read sweeps
+first. Probe (rolled back) proved guest open/click/expiry, binned refusal, bin purge, blocked
+refusal, widened slug accept, and that the live legacy row `78vyydn` was untouched.
+
+**Backend (`server.js`, ADS section, shortened to one URL form).**
+- `POST /api/ads/links` — guest 20/h/IP, signed-in 60/h/account; optional `word` (lowercased,
+  3–24 chars, start/end alphanumeric, reserved list www/api/admin/shorten/links/bin/restore/
+  report/… refused) needs the shared `kuikar_sso` cookie or answers 403 "Sign in to choose your
+  own word."; account cap 50 live+binned; custom collision → 409 "That word is already taken.";
+  returns `short_url: https://ads.kuikar.com/<slug>` plus `custom`, `signed_in`, `screen`.
+- `GET /api/ads/links` (401 signed out) → `{links, bin, cap}` with `days_left` per binned item.
+- `PATCH /api/ads/links/:slug` (401) — edit destination only; re-screened; blocked → 409, binned →
+  409 "Restore this link from the bin before changing where it goes."
+- `DELETE /api/ads/links/:slug` (401) — live → moved to bin (`binned:true`); binned → deleted for
+  good (`deleted:true`); blocked → 409. `POST /api/ads/links/:slug/restore` (401) — binned → live.
+- `GET /api/ads/link/:slug` and `POST /api/ads/link/:slug/click` now go through the two new RPCs
+  (still hostname-only destination + one random creative; still `no-store`). `POST
+  /api/ads/link/:slug/report` — 30/h/IP, reason whitelist, writes `ads_link_reports`.
+- **Screening (`screenAdTarget`), free mechanisms only:** URL rules as before; public-DNS check
+  (`node:dns/promises` `lookup all`, private/loopback/link-local refused); Cloudflare Families DoH
+  (`family.cloudflare-dns.com`, A record `0.0.0.0`/`::` = blocklisted → refused); optional Google
+  Safe Browsing when `SAFE_BROWSING_KEY` is set on Render; then a page fetch (manual redirects,
+  up to 4 hops re-validated, 5 s timeout, 64 KB) whose title/meta/visible text is scanned for
+  adult markers. Result `clean` or `unchecked` (site unreachable — allowed, shown as "Not fully
+  checked" to the owner and in the creation note); `flagged` is refused with a plain message.
+  Best-effort, not a guarantee — reports and admin block/remove are the backstop.
+- **Admin** (`adminScopeForPath` now also returns `ads` for `/ads…`; same platform-admin gate):
+  `GET /api/admin/ads/links` (up to 300 links, owner username/display name from `kuikar_accounts`,
+  report count/reasons/last), `POST /api/admin/ads/links/:slug/status` (`blocked|live`),
+  `DELETE /api/admin/ads/links/:slug`.
+
+**Pages.** `/shorten` now has an optional "Your own word" field shown only when `/api/session/state`
+says signed in (otherwise a note with a Sign in link), prefix `ads.kuikar.com/`; success message
+adds "saved under My links" and the "could not be opened to check fully" caveat. New `/links`
+(`ads/links.html` + `links.js`): signed-out gate, Links / Bin tabs with counts, each row shows
+short URL, "Points to <target>", word type + screen word, clicks, Edit (inline URL field),
+Delete (to Bin, confirm), Bin rows show "N days left" with Restore and Delete forever, plus the
+cap line "N of 50 links used. Unused links are cleaned up after 30 days." All server strings via
+`textContent`. `ads/s.js` reads the slug from `/s/<slug>` or `/<slug>` and the door now carries a
+"Report this link" disclosure (Adult content / Malware / Scam or phishing / Spam) posting to the
+report endpoint. Nav on both ads pages: Shorten, My links, Market, Jobs, Contact, Log in.
+
+**Worker + preview.** `ADS_LINK_PATH = /^\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/`;
+`/shorten` → `/ads/shorten`, `/links` → `/ads/links`, `/s`, `/s/*` and `ADS_LINK_PATH` →
+`/ads/s`, passthrough `/assets/ /ads/ /landing/`, else `/ads/home`. Robots allow `/` and
+`/shorten`, disallow the rest. `tools/serve.mjs --ads` mirrors it (order matters: `/s` first,
+then `ADS_DOCS`, then the slug regex — otherwise "shorten"/"links" match as slugs).
+
+**Verified live on production after Render finished `46090cb`:** legacy `78vyydn` resolves again
+(`destination: kuikar.com`); `GET /api/ads/links` 401; `DELETE`/`PATCH` 401; `word` signed out
+403; guest `POST` for `https://kuikar.com/terms` → `{slug 7 chars, short_url
+https://ads.kuikar.com/8t4e246, screen: clean}`; that link resolved, clicked (`url:
+https://kuikar.com/terms`) ; `https://www.pornhub.com/video` → 400 "That site is on a blocklist
+for harmful or adult content."; unresolvable host → 400 "That site could not be found."; private
+IP literal → 400; report on `78vyydn` → `{reported:true}`; `/api/admin/ads/links` signed out 401;
+unknown slug 404. Probe rows and the probe report deleted afterwards — the table holds only
+`78vyydn` again. Local `--ads` at 529px: `/shorten` word field hidden signed out with the sign-in
+note visible, `/links` renders the sign-in gate once the new API answers 401, no horizontal
+overflow on either.
+
+**Still owner-only:** attach `ads.kuikar.com` to the kuikar Worker (task #295) — the Worker
+already routes path links, and signed-in flows on the ads host (custom word, My links, bin,
+reporting) use the `.kuikar.com` `kuikar_sso` cookie, so they can only be exercised once that
+hostname answers. Optional later: add `SAFE_BROWSING_KEY` to Render for the Google unsafe-list
+check.
