@@ -4,11 +4,11 @@
 // only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
 // wondering why the first field asked for a name they had not applied with.
 
-import { signInAccount } from '../account.js?v=114';
-import { signIn } from '../session.js?v=114';
-import { go } from '../nav.js?v=114';
-import { esc } from '../format.js?v=114';
-import { icon } from '../icons.js?v=114';
+import { signInAccount } from '../account.js?v=115';
+import { signIn } from '../session.js?v=115';
+import { go } from '../nav.js?v=115';
+import { esc } from '../format.js?v=115';
+import { icon } from '../icons.js?v=115';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '';

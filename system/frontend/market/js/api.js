@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=114';
-import { BACKEND_URL } from '/js/config/backend.js?v=114';
+import { supabase } from '/js/config/supabaseClient.js?v=115';
+import { BACKEND_URL } from '/js/config/backend.js?v=115';
 
 export const PAGE_SIZE = 24;
 
@@ -19,7 +19,7 @@ const LISTING_SELECT = `
     id, title, description, kind, condition, price_type, price, city, state,
     images, video_url, video_seconds, views, status, created_at, category_id,
     marketplace_categories ( slug, name ),
-    marketplace_vendors!inner ( shop_slug, shop_name, city, state, is_demo )
+    marketplace_vendors!inner ( id, shop_slug, shop_name, city, state, is_demo )
 `;
 
 function cleanTerm(term) {
@@ -278,6 +278,116 @@ export async function saveShopDetails(vendorId, patch) {
         delete patch.hide_from_directory;
         ({ error } = await supabase.from('marketplace_vendors').update(patch).eq('id', vendorId));
     }
+    if (error) throw error;
+}
+
+// ---------- Shop chat (migration 042) ----------
+// A thread is opened only by market_chat_open, which decides the Pro rule in
+// the database. Everything after that is PostgREST under the party policies.
+
+const CHAT_SELECT = `
+    id, vendor_id, listing_id, listing_title, buyer_user_id, buyer_name,
+    buyer_seen_at, vendor_seen_at, last_message_at, created_at,
+    marketplace_vendors ( id, shop_slug, shop_name, logo_url, is_demo )
+`;
+
+export async function openChat(vendorId, listingId, listingTitle) {
+    const { data, error } = await supabase.rpc('market_chat_open', {
+        p_vendor: vendorId,
+        p_listing: listingId || null,
+        p_title: listingTitle || null
+    });
+    if (error) {
+        if (/sign in/i.test(error.message)) throw new Error('Sign in to message a shop.');
+        if (/pro feature/i.test(error.message)) {
+            throw new Error('This shop has not switched shop chat on. Leave an enquiry instead — it reaches the same dashboard.');
+        }
+        if (/slow down/i.test(error.message)) throw new Error(error.message);
+        throw new Error('The chat could not be opened. Try again.');
+    }
+    return data;
+}
+
+export async function myChats(userId) {
+    const { data, error } = await supabase
+        .from('marketplace_chats')
+        .select(CHAT_SELECT)
+        .eq('buyer_user_id', userId)
+        .order('last_message_at', { ascending: false })
+        .limit(100);
+    if (error) throw error;
+    return data || [];
+}
+
+export async function vendorChats(vendorId) {
+    const { data, error } = await supabase
+        .from('marketplace_chats')
+        .select(CHAT_SELECT)
+        .eq('vendor_id', vendorId)
+        .order('last_message_at', { ascending: false })
+        .limit(100);
+    if (error) throw error;
+    return data || [];
+}
+
+export async function getChat(chatId) {
+    const { data, error } = await supabase
+        .from('marketplace_chats')
+        .select(CHAT_SELECT)
+        .eq('id', chatId)
+        .maybeSingle();
+    if (error) throw error;
+    return data;
+}
+
+// One read per list, not per row: the newest messages of every thread on
+// screen, from which the inbox keeps the first for each chat.
+export async function latestMessages(chatIds) {
+    if (!chatIds.length) return [];
+    const { data, error } = await supabase
+        .from('marketplace_chat_messages')
+        .select('chat_id, sender, body, created_at')
+        .in('chat_id', chatIds)
+        .order('created_at', { ascending: false })
+        .limit(400);
+    if (error) throw error;
+    return data || [];
+}
+
+export async function chatMessages(chatId) {
+    const { data, error } = await supabase
+        .from('marketplace_chat_messages')
+        .select('id, chat_id, sender, body, created_at')
+        .eq('chat_id', chatId)
+        .order('created_at', { ascending: true })
+        .limit(300);
+    if (error) throw error;
+    return data || [];
+}
+
+export async function sendChatMessage(chatId, sender, body) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sign in first.');
+    const { error } = await supabase
+        .from('marketplace_chat_messages')
+        .insert({
+            chat_id: chatId,
+            sender,
+            sender_user_id: session.user.id,
+            body: String(body || '').trim().slice(0, 2000)
+        });
+    if (error) {
+        if (/slow down/i.test(error.message)) throw new Error(error.message);
+        throw new Error('That message was not sent.');
+    }
+}
+
+// Seen marks are the only write a party may make to the thread row itself.
+export async function markChatSeen(chatId, side) {
+    const patch = side === 'vendor'
+        ? { vendor_seen_at: new Date().toISOString() }
+        : { buyer_seen_at: new Date().toISOString() };
+    const { error } = await supabase.from('marketplace_chats').update(patch).eq('id', chatId);
     if (error) throw error;
 }
 

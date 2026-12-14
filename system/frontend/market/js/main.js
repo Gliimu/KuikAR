@@ -5,35 +5,36 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=114';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=114';
-import { supabase } from '/js/config/supabaseClient.js?v=114';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=114';
-import { esc, initials } from './format.js?v=114';
-import { icon } from './icons.js?v=114';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=114';
-import { renderHome } from './views/home.js?v=114';
-import { renderResults } from './views/results.js?v=114';
-import { renderListing } from './views/listing.js?v=114';
-import { renderShop } from './views/shop.js?v=114';
-import { renderApply } from './views/apply.js?v=114';
-import { renderSignIn } from './views/sign-in.js?v=114';
-import { renderJoin } from './views/join.js?v=114';
-import { renderAccount } from './views/account.js?v=114';
-import { renderDashboard } from './views/dashboard.js?v=114';
-import { renderEnquiries } from './views/enquiries.js?v=114';
-import { renderShopDetails } from './views/shop-details.js?v=114';
-import { renderPlan } from './views/plan.js?v=114';
-import { renderListingForm } from './views/listing-form.js?v=114';
-import { renderVerify } from './views/verify.js?v=114';
-import { renderSupport } from './views/support.js?v=114';
-import { renderShortlist } from './views/shortlist.js?v=114';
-import { renderCheckout } from './views/checkout.js?v=114';
-import { renderOrders } from './views/orders.js?v=114';
-import { renderVendorOrders } from './views/vendor-orders.js?v=114';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=114';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=114';
-import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=114';
+import { currentVendor } from './session.js?v=115';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=115';
+import { supabase } from '/js/config/supabaseClient.js?v=115';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=115';
+import { esc, initials } from './format.js?v=115';
+import { icon } from './icons.js?v=115';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=115';
+import { renderHome } from './views/home.js?v=115';
+import { renderResults } from './views/results.js?v=115';
+import { renderListing } from './views/listing.js?v=115';
+import { renderShop } from './views/shop.js?v=115';
+import { renderApply } from './views/apply.js?v=115';
+import { renderSignIn } from './views/sign-in.js?v=115';
+import { renderJoin } from './views/join.js?v=115';
+import { renderAccount } from './views/account.js?v=115';
+import { renderDashboard } from './views/dashboard.js?v=115';
+import { renderEnquiries } from './views/enquiries.js?v=115';
+import { renderShopDetails } from './views/shop-details.js?v=115';
+import { renderPlan } from './views/plan.js?v=115';
+import { renderListingForm } from './views/listing-form.js?v=115';
+import { renderVerify } from './views/verify.js?v=115';
+import { renderSupport } from './views/support.js?v=115';
+import { renderShortlist } from './views/shortlist.js?v=115';
+import { renderCheckout } from './views/checkout.js?v=115';
+import { renderOrders } from './views/orders.js?v=115';
+import { renderVendorOrders } from './views/vendor-orders.js?v=115';
+import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=115';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=115';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=115';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=115';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -44,6 +45,10 @@ const ROUTES = [
     [/^\/l\/([0-9a-f-]{36})$/, m => ({ view: renderListing, id: m[1] })],
     [/^\/checkout\/([0-9a-f-]{36})$/, m => ({ view: renderCheckout, id: m[1], accountOnly: true })],
     [/^\/orders$/, () => ({ view: renderOrders, accountOnly: true })],
+    [/^\/messages$/, () => ({ view: renderBuyerChats, accountOnly: true })],
+    // A thread is read by whichever party holds the session — the policies decide,
+    // so the route asks for no role of its own.
+    [/^\/chat\/([0-9a-f-]{36})$/, m => ({ view: renderChat, id: m[1] })],
     [/^\/shop\/([a-z0-9-]+)$/, m => ({ view: renderShop, slug: m[1] })],
     [/^\/start-selling$/, () => ({ view: renderApply })],
     [/^\/sign-in$/, () => ({ view: renderSignIn })],
@@ -53,6 +58,7 @@ const ROUTES = [
     [/^\/dashboard$/, () => ({ view: renderDashboard, vendorOnly: true })],
     [/^\/dashboard\/orders$/, () => ({ view: renderVendorOrders, vendorOnly: true })],
     [/^\/dashboard\/enquiries$/, () => ({ view: renderEnquiries, vendorOnly: true })],
+    [/^\/dashboard\/chats$/, () => ({ view: renderVendorChats, vendorOnly: true })],
     [/^\/dashboard\/shop$/, () => ({ view: renderShopDetails, vendorOnly: true })],
     [/^\/dashboard\/plan$/, () => ({ view: renderPlan, vendorOnly: true })],
     [/^\/dashboard\/verify$/, () => ({ view: renderVerify, vendorOnly: true })],
@@ -403,7 +409,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=114" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=115" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

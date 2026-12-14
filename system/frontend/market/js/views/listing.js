@@ -1,15 +1,16 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=114';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=114';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=114';
-import { icon } from '../icons.js?v=114';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=114';
+import { getListing, getRelated, sendEnquiry, countView, openChat } from '../api.js?v=115';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=115';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=115';
+import { icon } from '../icons.js?v=115';
+import { go } from '../nav.js?v=115';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=115';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
-export async function renderListing(page, { id }) {
+export async function renderListing(page, { id, account }) {
     page.innerHTML = '<div class="wrap"><div class="split"><div class="card">Loading the listing&hellip;</div></div></div>';
 
     let listing;
@@ -100,6 +101,8 @@ export async function renderListing(page, { id }) {
                         ${!demo && listing.price_type === 'fixed' && Number(listing.price) > 0
                             ? `<p><a class="btn btn-primary" href="/checkout/${esc(listing.id)}">${icon('shopping-bag', { class: 'mk-ico-sm' })}Buy now — pay when you receive it</a></p>`
                             : ''}
+                        ${!demo ? `<p><button class="btn" type="button" id="chat-open">${icon('message-square', { class: 'mk-ico-sm' })}Message the shop</button></p>
+                        <p class="small muted" id="chat-open-state"></p>` : ''}
                         <h3>${esc(shop.shop_name || 'KuikAR shop')}</h3>
                         <p class="small muted">${shopPill(shop)} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
                         <p class="small muted">Posted ${esc(timeAgo(listing.created_at))}</p>
@@ -206,6 +209,26 @@ export async function renderListing(page, { id }) {
             state.textContent = '';
             button.disabled = false;
             form.insertAdjacentHTML('afterbegin', errorBox(error.message || 'Your message was not sent.'));
+        }
+    });
+
+    // Chat is the Pro shops' door; a free shop's answer is the enquiry form above,
+    // and the database refuses the thread rather than this page guessing the plan.
+    const chatButton = document.getElementById('chat-open');
+    const chatState = document.getElementById('chat-open-state');
+    chatButton?.addEventListener('click', async () => {
+        if (!account) {
+            go(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
+            return;
+        }
+        chatButton.disabled = true;
+        chatState.textContent = 'Opening the chat…';
+        try {
+            const chatId = await openChat(shop.id, listing.id, listing.title);
+            go(`/chat/${chatId}`);
+        } catch (error) {
+            chatButton.disabled = false;
+            chatState.textContent = error.message;
         }
     });
 

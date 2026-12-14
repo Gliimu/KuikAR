@@ -4,10 +4,10 @@
 // Paystack hands the shop back to this same address with a reference, and the
 // backend asks Paystack what happened before the plan moves.
 
-import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=114';
-import { esc, naira } from '../format.js?v=114';
-import { icon } from '../icons.js?v=114';
-import { tabs } from './tabs.js?v=114';
+import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=115';
+import { esc, naira } from '../format.js?v=115';
+import { icon } from '../icons.js?v=115';
+import { tabs } from './tabs.js?v=115';
 
 function dateLabel(iso) {
     if (!iso) return '';
@@ -101,7 +101,7 @@ export async function renderPlan(page, { vendor }) {
                         <li>${icon('camera', { class: 'mk-ico-sm' })}${plan.video?.enabled
                             ? `A video on each listing, up to ${plan.video.max_seconds} seconds`
                             : 'Video on a listing — arriving in this plan'}</li>
-                        <li>${icon('message-square', { class: 'mk-ico-sm' })}Voice notes and file attachments in shop chat — arriving in this plan</li>
+                        <li>${icon('message-square', { class: 'mk-ico-sm' })}Shop chat with buyers — live now; voice notes and file attachments are still being built</li>
                         <li>${icon('check', { class: 'mk-ico-sm' })}Everything Free has</li>
                     </ul>
 
@@ -116,8 +116,8 @@ export async function renderPlan(page, { vendor }) {
                         </button>
                         <p class="small muted" id="plan-state">Prepaid months, no auto-renew, and no refund once the
                             plan is active. Card, bank transfer and USSD are handled by Paystack. ${plan.video?.enabled
-                                ? 'Chat arrives inside this plan as it ships, at no extra charge.'
-                                : 'Video and chat arrive inside this plan as they ship, at no extra charge.'}</p>
+                                ? 'Shop chat is live inside this plan at no extra charge.'
+                                : 'Video and shop chat arrive inside this plan as they ship, at no extra charge.'}</p>
                     </form>
                 </section>
             </div>

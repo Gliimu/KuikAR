@@ -1,12 +1,13 @@
 // shop.js
 // A vendor's own page on the board.
 
-import { getShop } from '../api.js?v=114';
-import { listingGrid, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=114';
-import { esc, initials } from '../format.js?v=114';
-import { icon } from '../icons.js?v=114';
+import { getShop, openChat } from '../api.js?v=115';
+import { listingGrid, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=115';
+import { esc, initials } from '../format.js?v=115';
+import { icon } from '../icons.js?v=115';
+import { go } from '../nav.js?v=115';
 
-export async function renderShop(page, { slug }) {
+export async function renderShop(page, { slug, account }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the shop&hellip;</div></div>';
 
     let shop;
@@ -37,7 +38,7 @@ export async function renderShop(page, { slug }) {
                     <h1>${esc(vendor.shop_name)}</h1>
                     <p class="shop-marks">${shopPill(vendor)}${town ? ` <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(town)}</span>` : ''}${vendor.category ? ` <span class="pill">${icon('tag', { class: 'mk-ico-sm' })}${esc(vendor.category)}</span>` : ''}</p>
                     <p class="muted">${esc(vendor.description || 'This shop has not written a description yet.')}</p>
-                    ${isSample(vendor) ? sampleNote('shop') : ''}
+                    ${isSample(vendor) ? sampleNote('shop') : `<p><button class="btn btn-sm" type="button" id="shop-chat">${icon('message-square', { class: 'mk-ico-sm' })}Message this shop</button> <span class="small muted" id="shop-chat-state"></span></p>`}
                     <p class="report-line">${reportButton({ shopSlug: vendor.shop_slug, shopName: vendor.shop_name })}</p>
                 </div>
             </div>
@@ -52,4 +53,22 @@ export async function renderShop(page, { slug }) {
                 ? listingGrid(listings)
                 : emptyBox('Nothing posted yet', 'This shop is open but has not put anything on the board.', '', 'package')}
         </div>`;
+
+    const chatButton = document.getElementById('shop-chat');
+    const chatState = document.getElementById('shop-chat-state');
+    chatButton?.addEventListener('click', async () => {
+        if (!account) {
+            go(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
+            return;
+        }
+        chatButton.disabled = true;
+        chatState.textContent = 'Opening the chat…';
+        try {
+            const chatId = await openChat(vendor.id, null, '');
+            go(`/chat/${chatId}`);
+        } catch (error) {
+            chatButton.disabled = false;
+            chatState.textContent = error.message;
+        }
+    });
 }

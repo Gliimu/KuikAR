@@ -549,3 +549,41 @@ bearer answers **401**, and `GET /api/market/video/…` now answers the browser 
 hop to `kuikar.com` and the Worker relays — Render is still out of the byte path, and the owner's
 network never talks to the R2 host directly (which is the host that produced the old
 ERR_CONNECTION_RESET storm). Current Cloudflare assets: `?v=114`.
+
+## 2026-12-14 — shop chat, a Pro door that only the database opens. `?v=115`
+
+**Migration 042 is applied** (`node tools/db.mjs apply` → `ok 042_market_chat.sql`; ledger 41/41).
+Two tables: `marketplace_chats` (one buyer, one shop, optionally one listing — the listing is a
+**snapshot** id + title, not an FK, so a deleted listing neither erases the conversation nor bends
+the uniqueness, which a set-null would do; partial unique indexes cover the shop-wide and
+per-listing cases) and `marketplace_chat_messages` (sender `buyer|vendor`, `sender_user_id`,
+1–2000 char body, no update/delete policies). The only door that opens a thread is the
+SECURITY DEFINER `market_chat_open(vendor, listing, title)`: it refuses when `auth.uid()` is null,
+refuses unless `market_vendor_plan(vendor) = 'pro'` (038's holder-only function), dedupes on the
+right null-listing rule and survives a two-tap race. A BEFORE trigger stamps the chat AND caps a
+sender at twelve messages a minute — it runs *before* RLS, so a capped sender sees the cap, not
+42501. Seen marks are the only browser write to the thread (`revoke update; grant update
+(buyer_seen_at, vendor_seen_at)`), the same column-grant trick 038 uses for the plan. An existing
+thread stays readable/writable after a Pro lapse on purpose: only opening new threads is Pro.
+
+**Client.** [api.js] gains `openChat` (maps the two refusals to plain sentences), `myChats`,
+`vendorChats`, `getChat`, `latestMessages` (one read for every inbox preview), `chatMessages`,
+`sendChatMessage` (session user id, not an argument), `markChatSeen`. [views/chats.js] is both
+inboxes and the thread: `/messages` (buyer, accountOnly), `/dashboard/chats` (vendor, sixth tab),
+`/chat/:id` (no role of its own — RLS decides; the page names which side you are). Unread is
+"the last message came from the other side after my seen mark". The thread polls every 8 s and
+**stops itself** when navigation removes its log from the document; Enter sends, Shift+Enter breaks.
+Doors: "Message the shop" on a listing's seller card and on a shop page (both hidden on example
+shops), and Messages/Shop chat rows in the account panel. Plan copy now says chat is live and only
+voice notes/files are still being built.
+
+**Proofs, all credential-free.** SQL probes (self-aborting): anonymous refused, free shop refused,
+direct thread insert refused, dedupe and per-listing split true, a fake vendor cannot write, the
+13th message in a minute refused, a stranger sees zero. Live PostgREST as anon: both client selects
+answer `200 []` (the row shapes are valid), and `POST /rpc/market_chat_open` answers `401 42501
+permission denied for function` — the door is shut to browsers. Signed-out UI: `/messages` and
+`/dashboard/chats` show their gates, `/chat/<id>` offers sign-in with `next`, and the listing door
+sends a signed-out reader to `/sign-in?next=/l/<id>`. Inbox/thread markup exercised headlessly with
+a stubbed REST layer: unread pill + preview, own bubbles right (`is-mine`), other left. A live
+signed-in buyer run still needs one of the owner's accounts — the only remaining owner action is
+still paying one real bill (#261).
