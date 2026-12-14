@@ -9,4 +9,6 @@ const SUPABASE_URL = 'https://ertymkcoktyxgixgecjk.supabase.co'; // <--- REPLACE
 const SUPABASE_ANON_KEY = 'sb_publishable_YEpZkT2hixXb4e4kIIKP-g_MpCsxHtm'; // <--- REPLACE WITH REAL ANON KEY
 // =====================================================================
 
+export { SUPABASE_URL, SUPABASE_ANON_KEY };
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

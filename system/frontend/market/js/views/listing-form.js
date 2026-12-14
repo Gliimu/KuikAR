@@ -2,12 +2,13 @@
 // Posting something, or changing it afterwards. Pictures are uploaded into the
 // shop's own folder and kept as a list of URLs on the row.
 
-import { getOwnListing, saveListing } from '../api.js?v=110';
-import { getPlan } from '../plan.js?v=110';
-import { uploadShopImage, uploadListingVideo } from '../upload.js?v=110';
-import { go } from '../nav.js?v=110';
-import { esc, NIGERIAN_STATES } from '../format.js?v=110';
-import { icon } from '../icons.js?v=110';
+import { getOwnListing, saveListing } from '../api.js?v=111';
+import { getPlan } from '../plan.js?v=111';
+import { uploadShopImage, uploadListingVideo } from '../upload.js?v=111';
+import { go } from '../nav.js?v=111';
+import { esc, NIGERIAN_STATES } from '../format.js?v=111';
+import { icon } from '../icons.js?v=111';
+import { videoPlayerMarkup, initVideoPlayers } from '../player.js?v=111';
 
 // Browsers only know a clip's length once its metadata has arrived, so the
 // form waits for that before it asks the backend for an upload address.
@@ -132,7 +133,8 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 <div>
                     <p class="field">Photos (up to ${photoCap})</p>
                     <div class="thumbs photo-strip" id="photo-strip"></div>
-                    <input class="input" type="file" id="photo-file" accept="image/*">
+                    <input class="input" type="file" id="photo-file" accept="image/*" multiple>
+                    <div class="upload-meter" id="photo-meter" hidden><span></span></div>
                     <p class="small muted" id="photo-state"></p>
                 </div>
 
@@ -142,6 +144,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                         ? `<div id="video-slot"></div>
                            ${videoOn
                                ? `<input class="input" type="file" id="video-file" accept="video/mp4,video/x-m4v,video/webm,video/quicktime">
+                                  <div class="upload-meter" id="video-meter" hidden><span></span></div>
                                   <p class="small muted" id="video-state">One clip, up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds.
                                       MP4 plays on every phone.</p>`
                                : `<p class="small muted" id="video-state">Video is a Pro feature. This listing keeps its
@@ -194,25 +197,40 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     form.elements.price_type.addEventListener('change', syncFields);
     syncFields();
 
+    const meterFill = meter => meter.querySelector('span');
+
     const fileInput = document.getElementById('photo-file');
+    const photoMeter = document.getElementById('photo-meter');
     fileInput.addEventListener('change', async () => {
-        const file = fileInput.files?.[0];
-        if (!file) return;
-        if (photos.length >= photoCap) {
-            document.getElementById('photo-state').innerHTML =
-                `A ${plan?.plan === 'pro' ? 'Pro' : 'Free'} shop can attach ${photoCap} photos to one listing.`
-                + (plan?.plan === 'pro' ? '' : ` <a href="/dashboard/plan">Pro allows ${plan?.limits.pro_photos || 10}.</a>`);
-            return;
-        }
+        const files = [...(fileInput.files || [])];
+        if (!files.length) return;
         const note = document.getElementById('photo-state');
-        note.textContent = 'Uploading...';
-        try {
-            photos.push(await uploadShopImage(vendor.id, file));
-            drawPhotos();
-            note.textContent = '';
-        } catch (error) {
-            note.textContent = error.message || 'That picture did not upload.';
+        const room = Math.max(0, photoCap - photos.length);
+        for (const [index, file] of files.slice(0, room).entries()) {
+            const label = files.length > 1
+                ? `photo ${index + 1} of ${Math.min(files.length, room)}`
+                : 'your photo';
+            note.textContent = `Uploading ${label}…`;
+            try {
+                photos.push(await uploadShopImage(vendor.id, file, percent => {
+                    // The meter is the bar; the words carry the number so the
+                    // count survives even where the bar is too thin to read.
+                    note.textContent = `Uploading ${label} — ${percent}%`;
+                    photoMeter.hidden = false;
+                    meterFill(photoMeter).style.width = `${percent}%`;
+                }));
+                drawPhotos();
+                note.textContent = '';
+            } catch (error) {
+                note.textContent = error.message || 'That picture did not upload.';
+            }
         }
+        if (files.length > room) {
+            note.innerHTML = `A ${plan?.plan === 'pro' ? 'Pro' : 'Free'} shop can attach ${photoCap} photos to one listing.`
+                + (plan?.plan === 'pro' ? '' : ` <a href="/dashboard/plan">Pro allows ${plan?.limits.pro_photos || 10}.</a>`);
+        }
+        photoMeter.hidden = true;
+        meterFill(photoMeter).style.width = '0%';
         fileInput.value = '';
     });
 
@@ -221,10 +239,11 @@ export async function renderListingForm(page, { vendor, categories, id }) {
         if (!slot) return;
         slot.innerHTML = video
             ? `<div class="video-preview">
-                   <video src="${esc(video.url)}" controls preload="metadata" playsinline></video>
+                   ${videoPlayerMarkup({ src: video.url, label: 'your video' })}
                    <button type="button" class="thumb-remove" id="video-drop" aria-label="Remove this video">${icon('x')}</button>
                </div>`
             : '';
+        initVideoPlayers(slot);
         document.getElementById('video-drop')?.addEventListener('click', () => {
             video = null;
             drawVideo();
@@ -233,6 +252,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     drawVideo();
 
     const videoInput = document.getElementById('video-file');
+    const videoMeter = document.getElementById('video-meter');
     videoInput?.addEventListener('change', async () => {
         const file = videoInput.files?.[0];
         if (!file) return;
@@ -263,11 +283,21 @@ export async function renderListingForm(page, { vendor, categories, id }) {
         }
         note.textContent = 'Uploading — keep this page open…';
         try {
-            video = await uploadListingVideo(file, Math.round(seconds));
+            video = await uploadListingVideo(file, Math.round(seconds), percent => {
+                note.textContent = `Uploading — ${percent}% (keep this page open…)`;
+                if (videoMeter) {
+                    videoMeter.hidden = false;
+                    meterFill(videoMeter).style.width = `${percent}%`;
+                }
+            });
             drawVideo();
             note.textContent = 'The video is on the listing once you save.';
         } catch (error) {
             note.textContent = error.message || 'That video did not upload.';
+        }
+        if (videoMeter) {
+            videoMeter.hidden = true;
+            meterFill(videoMeter).style.width = '0%';
         }
         videoInput.value = '';
     });

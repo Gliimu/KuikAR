@@ -1,16 +1,16 @@
 // posting.js
 // One vacancy, the company behind it, and the application that reaches them.
 
-import { countView, getPosting, getSimilar, sendApplication } from '../api.js?v=110';
+import { countView, getPosting, getSimilar, sendApplication } from '../api.js?v=111';
 import {
     closesLabel, employmentLabel, esc, expLabel, modeLabel, openingsLabel,
     plainSalary, place, salaryLabel, salaryNote, timeAgo
-} from '../format.js?v=110';
-import { icon } from '/market/js/icons.js?v=110';
+} from '../format.js?v=111';
+import { icon } from '/market/js/icons.js?v=111';
 import {
     companyPill, emptyBox, errorBox, isSample, keepRow, loadingRows, postingGrid, readError,
     reportButton, safetyStrip
-} from './parts.js?v=110';
+} from './parts.js?v=111';
 
 export async function renderPosting(page, { id }) {
     page.innerHTML = '<div class="wrap"><div class="split"><div class="card">Loading the vacancy&hellip;</div></div></div>';

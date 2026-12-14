@@ -1,10 +1,11 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=110';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=110';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=110';
-import { icon } from '../icons.js?v=110';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=111';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=111';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=111';
+import { icon } from '../icons.js?v=111';
+import { videoPlayerMarkup, initVideoPlayers } from '../player.js?v=111';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -64,8 +65,11 @@ export async function renderListing(page, { id }) {
                     </div>
                     ${listing.video_url ? `
                     <div class="card listing-video">
-                        <video src="${esc(listing.video_url)}" controls preload="metadata" playsinline
-                            ${images.length ? `poster="${esc(images[0])}"` : ''}></video>
+                        ${videoPlayerMarkup({
+                            src: listing.video_url,
+                            poster: images.length ? images[0] : '',
+                            label: listing.title
+                        })}
                     </div>` : ''}
                     <div class="card">
                         <h2>${esc(listing.title)}</h2>
@@ -149,6 +153,8 @@ export async function renderListing(page, { id }) {
             document.querySelectorAll('.thumb').forEach(other => other.classList.toggle('is-active', other === button));
         });
     });
+
+    initVideoPlayers(page);
 
     const form = document.getElementById('enquiry-form');
     const state = document.getElementById('enquiry-state');
