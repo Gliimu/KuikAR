@@ -767,3 +767,64 @@ resolve + click, `word` signed out 403 and `GET /api/ads/links` 401. Both test l
 afterwards — only `78vyydn` remains. Signed-in ads flows (custom word, My links, bin) still need
 one of the owner's accounts. Optional later: `SAFE_BROWSING_KEY` on Render for the Google
 unsafe-list check.
+
+## 2026-12-14 — short links move to `s.` / `l.` / `sl.kuikar.com`, case-sensitive codes with repetition. `?v=119`
+
+**The owner's ask, verbatim:** "s.kuikar.com/Dt2D3d, l.kuikar.com/m11oD and sl.kuikar.com/uuDDi
+are how i want the links to appear now (Case-Sensitive, Repetition Allowed). randomly generated
+s.kuikar.com/....., l.kuikar.com/..... or sl.kuikar.com/..... All custom domains have been set up
+in cloudflare. No important link have been generated yet so feel free to delete any generated
+link and build." Commit `7b84af3`. **No migration** — the schema already held 3–32 mixed-case
+slugs with a case-sensitive unique index; only the printed address and the lookups changed.
+
+**Codes.** `newAdSlug()` returns 6 characters drawn independently (so repetition is allowed) from
+`ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789` — 56 symbols, with the lookalikes
+`0 O o 1 l I` left out so a typed code is never ambiguous. Example shapes from the owner's brief:
+`Dt2D3d`, `m11oD`, `uuDDi` would all be valid.
+
+**Which host a link prints on.** `adShortHost(slug)` = `sha256(slug)[0] % 3` over
+`['s.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com']`: stable for a given code (the same link always
+reads the same address), uniform across codes (30 000 simulated random codes: s 9962, l 9854,
+sl 10184), and needs no column. `adShortUrl(slug)` is the single function every response goes
+through — create random, create with a word, view/list, restore, admin listing — so the printed
+host cannot disagree between screens. The old `ADS_SHORT_ORIGIN` constant was removed.
+
+**Case-sensitive everywhere.** Every slug read in the ADS section is now
+`String(req.params.slug || '')` with no `.toLowerCase()`: resolve, click, report, admin status and
+admin delete; `adOwnLink` likewise. `Z2eRiF` opens its link and `z2erif` answers 404 "That link is
+not here." A custom word keeps the case the owner typed; only the reserved-word test stays
+case-insensitive ("Admin" is still refused). The database needed nothing: `=` and PostgREST `.eq`
+compare case-sensitively and the unique index already treats cases as distinct.
+
+**Self-point refusal widened** to cover all four ads hosts: a link cannot be created pointing at
+`ads.`/`s.`/`l.`/`sl.kuikar.com`.
+
+**Worker (`worker.js`).** `ADS_HOSTS` now holds all four names — any of them serves any code, and
+the hostname only decides how a link reads. `ADS_LINK_PATH` already admitted mixed case;
+`/shorten`, `/links`, `/s/<word>` and `/<word>` answer on `s.`, `l.` and `sl.` exactly as on
+`ads.`; robots on all four allows `/` and `/shorten` only; the sitemap lists `/` and `/shorten`;
+`/api/*` proxies through the Worker from any of them. (A short host's own `/` shows the brochure,
+as before.)
+
+**Pages.** On `/shorten` the word help line is now "3–24 letters, numbers or hyphens. It appears
+on s., l. or sl.kuikar.com." (the `ads.kuikar.com/` prefix span was removed); the door's comment
+names the new address; everything else in `shorten.js` / `links.js` / `s.js` renders
+`short_url` as returned, so the new hosts appear with no page logic.
+
+**Old links deleted.** Per the owner's clearance ("No important link have been generated yet"),
+every row was deleted — the legacy `78vyydn` included — and the table (with its click and report
+tables, by cascade) now holds 0 rows.
+
+**Verified live after Worker + Render finished `7b84af3`:** all three hosts serve brochure,
+`/shorten` and `/links` consistently (3 probes each once the Worker rollout settled — before that
+some edges still answered the generic app shell); first create returned
+`{"slug":"Z2eRiF","short_url":"https://sl.kuikar.com/Z2eRiF",...}`; `sl.kuikar.com/Z2eRiF` and
+`s.kuikar.com/Z2eRiF` both resolve 200 while `z2erif` is 404; click returned
+`https://kuikar.com/terms`; six more creates landed on `sl`, `sl`, `s`, `sl`, `s`, `s`; in a real
+browser the door at `sl.kuikar.com/Z2eRiF` showed "Heading to kuikar.com" with Continue and the
+report disclosure, and the form on `s.kuikar.com/shorten` created `https://sl.kuikar.com/xLqXNM`
+with "Your link is ready." (word field hidden signed out). `/s/<word>` still serves the door page
+on every host (the API inside answers 404 for a deleted code). All eight verification rows then
+deleted; the tables read 0/0/0. Signed-in ads flows (own word, My links, bin) still need one of
+the owner's accounts. Optional later: `SAFE_BROWSING_KEY` on Render for the Google unsafe-list
+check.
