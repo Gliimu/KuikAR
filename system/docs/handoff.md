@@ -840,3 +840,65 @@ changed, so no `?v=` bump. Live after Render deployed `63e9940`: guest `POST /ap
 `{"slug":"Cc7ZB","short_url":"https://sl.kuikar.com/Cc7ZB","screen":"clean"}`; resolves 200 on
 `sl.` and `s.`; `cc7zb` → 404 "That link is not here."; click → `https://kuikar.com/terms`;
 test row deleted (tables 0/0/0).
+
+## ?v=120 — short-link hosts become their own namespaces (2026-12-14)
+
+**The owner's redesign, shipped as `67bd8d7`** (code) — token **120**, migration **045 applied**
+(ledger 44 applied / 0 pending). The one place a short link is made is now
+**shorten.kuikar.com**; ads.kuikar.com is ad management only; a new **earn.kuikar.com** page
+introduces earnings and opens the member's links; s./l./sl.kuikar.com are the short hosts.
+
+- **Per-host namespaces (migration 045).** `ads_links` gains `host text not null` with a check
+  in (`s.kuikar.com`, `l.kuikar.com`, `sl.kuikar.com`); the old `slug` unique constraint is
+  dropped and `unique (host, slug)` indexes the key. Existing rows (none at the time — table was
+  emptied in the 119 pass) would have defaulted to `s.kuikar.com`. `ads_link_open(p_host,
+  p_slug)` and `ads_link_click(p_host, p_slug, p_ua, p_ref)` replace the old 1- and 3-argument
+  functions (dropped first, service_role only). The self-aborting probe proved: same word on
+  `s.` and `l.` → separate targets, `sl.` empty, clicks isolated per host, bad host refused by
+  the check constraint, anon refused. `POST /api/ads/links` picks a random host per link
+  (`newAdShortHost()`, 1 of 3, not derived from the code), stores it and returns
+  `short_url: https://<host>/<slug>`; every link endpoint (`GET/PATCH/DELETE /api/ads/links`,
+  restore, resolve, click, report, admin block/unblock/delete) takes a `host` query/body
+  parameter and scopes by `(host, slug)`. The door (`ads/s.js`) sends `?host=<location.hostname>`;
+  the admin console shows `host/slug` and passes the host on its actions. A destination on
+  ads./shorten./earn.kuikar.com or any short host is refused ("A short link cannot point at
+  itself.").
+- **Code generation.** Five characters, two pools in `server.js`: `AD_SLUG_ALPHABET` (56 clean
+  symbols, no `0 O o 1 l I`) for signed-in members; `AD_SLUG_CONFUSING` (`0Oo1lI`, 6 symbols)
+  for guests. `newAdGuestSlug()` draws weighted over tiers with 0, 1 or 2 clean characters
+  (1:5:10 · 56^n · 6^(5−n)), i.e. **at least 3 of 5 are lookalikes**, pool per host 7,144,416
+  (across three hosts 21,433,248; full clean space 56^5 = 550,731,776 per host). The create loop
+  still tries 5 times for a member; a guest's first 5 attempts stay inside the lookalike pool,
+  attempts 6–10 fall back to the clean generator. Codes repeat characters, are case-sensitive.
+- **Worker + local serve.** `SHORTEN_HOSTS` (shorten.kuikar.com) serves `/ads/shorten` and
+  `/ads/links`; `SHORT_HOSTS` (s./l./sl.) redirect `/`, `/shorten`, `/links` to
+  `https://shorten.kuikar.com…` and serve the door (`/ads/s`) for any other path; `ADS_HOSTS`
+  redirect `/shorten` and `/links` to shorten.kuikar.com; `EARN_HOSTS` serves `/earn/home`
+  (robots allow/sitemap `/`; short hosts robots disallow all and empty sitemap). `tools/serve.mjs`
+  gained `--shorten`, `--short`, `--earn` and the ads→shorten redirects.
+- **Frontend.** New platform marks generated from the Ads page's short-link card glyph and the
+  landing `.icon-earn`: `assets/platform-link*.svg/png` (gradient #7a45c8→#5a2f9e) and
+  `assets/platform-earn*` (#f27ba6→#c22f6b), each with 64px favicon, 180px touch and glyph SVG.
+  `ads/shorten.html` and `ads/links.html` rewritten for shorten.kuikar.com (platform-link
+  favicon, "KuIKAR Short Links" brand, nav My links / Earn / Ads / Contact / Log in);
+  `ads/s.html` uses the platform-link favicon; `ads/home.html` nav gained Shorten; new
+  `earn/home.html` (clay page, two cards: your short links → `/links`, earning modes → contact,
+  note pointing shortening at shorten.kuikar.com and ad management at ads.kuikar.com);
+  `shorten.js` comment updated. `s.js`, `links.js`, `admin.js` send the host as above.
+- **Verified live after Render + Worker deployed `67bd8d7`:** `POST /api/ads/links` guest →
+  `{"slug":"cIZOO","host":"sl.kuikar.com","short_url":"https://sl.kuikar.com/cIZOO",...}`;
+  resolve `?host=sl.` 200 with creative, `?host=s.` 404, no host 404; click `sl.` 200
+  `{"url":"https://kuikar.com/"}`, wrong host 404; report wrong host 404; self-point to
+  earn.kuikar.com 400; `sl.kuikar.com/cIZOO` serves the door with the v=120 link favicon and
+  `s./l.kuikar.com/` answer 301 to `https://shorten.kuikar.com/`; `ads.kuikar.com/shorten` and
+  `/links` 301 to shorten.kuikar.com; `ads.kuikar.com/` still serves the brochure;
+  `earn.kuikar.com/` returns the new page (title "Earn — KuikAR") with its icons 200 and robots
+  `Allow: /`; short host robots `Disallow: /`. Probe row deleted; ads_links and ads_link_clicks
+  both read 0.
+- **Owner-only step still open:** `shorten.kuikar.com` has **no DNS record** (ENOTFOUND), so
+  the shorten pages and the s./l./sl. root redirects cannot load yet. Attach it to the kuikar
+  Cloudflare Worker exactly as ads.kuikar.com was attached (proxied DNS record + Worker
+  hostname/route); nothing further is needed in code. `earn.kuikar.com` already resolves and
+  routes. Signed-in ads flows (own word, My links, Bin, admin block/unblock) still await one of
+  the owner's accounts. Local backend runs with `node --env-file=system/backend/.env
+  system/backend/server.js` (it logs a harmless SSO_SECRET warning because local .env lacks it).
