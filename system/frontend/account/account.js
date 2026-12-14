@@ -10,10 +10,10 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=122';
-import { BACKEND_URL } from '/js/config/backend.js?v=122';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=122';
-import { sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=122';
+import { supabase } from '/js/config/supabaseClient.js?v=123';
+import { BACKEND_URL } from '/js/config/backend.js?v=123';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=123';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=123';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -126,6 +126,9 @@ async function signInPersonal(username, password) {
         await supabase.auth.signOut();
         throw new Error('That login is not a personal KuIKAR account. Sign in with the username alone, not a business handle.');
     }
+    // Settle the shared cookie before the page paints its product doors: a
+    // person who clicks one straight away must not beat the cookie there.
+    await rememberSession();
     await readPrefs().catch(() => null);
     security = await readSecurity().catch(() => null);
     return next;

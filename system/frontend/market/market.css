@@ -3206,7 +3206,7 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 }
 
 /* ==========================================================================
-   Claymorphism layer (v=122)
+   Claymorphism layer (v=122, softened at v=123)
 
    The board wears the landing page's clay now: one warm cream paper, soft raised
    surfaces lit from the top-left, big friendly radii and the rounded Nunito
@@ -3219,17 +3219,17 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 body {
     background-color: var(--paper);
     background-image:
-        radial-gradient(520px 520px at 4% -6%, rgba(255, 215, 154, 0.62), transparent 70%),
-        radial-gradient(460px 460px at 104% 32%, rgba(205, 233, 223, 0.55), transparent 70%),
-        radial-gradient(520px 520px at 38% 108%, rgba(247, 201, 181, 0.5), transparent 70%);
+        radial-gradient(440px 440px at 4% -6%, rgba(255, 215, 154, 0.42), transparent 70%),
+        radial-gradient(380px 380px at 104% 32%, rgba(205, 233, 223, 0.38), transparent 70%),
+        radial-gradient(440px 440px at 38% 108%, rgba(247, 201, 181, 0.32), transparent 70%);
     background-attachment: fixed;
 }
 
 :root[data-theme="dark"] body {
     background-image:
-        radial-gradient(520px 520px at 4% -6%, rgba(245, 158, 27, 0.1), transparent 70%),
-        radial-gradient(460px 460px at 104% 32%, rgba(14, 93, 82, 0.22), transparent 70%),
-        radial-gradient(520px 520px at 38% 108%, rgba(226, 115, 90, 0.1), transparent 70%);
+        radial-gradient(440px 440px at 4% -6%, rgba(245, 158, 27, 0.07), transparent 70%),
+        radial-gradient(380px 380px at 104% 32%, rgba(14, 93, 82, 0.15), transparent 70%),
+        radial-gradient(440px 440px at 38% 108%, rgba(226, 115, 90, 0.07), transparent 70%);
 }
 
 /* Subtle grain so flat colour reads as clay rather than paper. Held over the page,
@@ -3240,7 +3240,7 @@ body::after {
     inset: 0;
     z-index: 9999;
     pointer-events: none;
-    opacity: 0.05;
+    opacity: 0.025;
     mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -3249,7 +3249,7 @@ body::after {
 
 h1, h2, h3, .listing-price, .plan-price, .brand { font-weight: 800; letter-spacing: -0.02em; }
 
-.topbar { box-shadow: 0 8px 22px rgba(60, 40, 20, 0.14); }
+.topbar { box-shadow: 0 6px 16px rgba(60, 40, 20, 0.1); }
 
 /* Raised clay surfaces: a light top-left face and a deeper bottom-right shade. */
 .card,
@@ -3261,12 +3261,12 @@ h1, h2, h3, .listing-price, .plan-price, .brand { font-weight: 800; letter-spaci
 .sheet,
 .now-filters,
 .empty {
-    border: 1px solid rgba(176, 142, 110, 0.24);
-    background: linear-gradient(145deg, #fffaf3 0%, #f5e8da 100%);
+    border: 1px solid rgba(120, 92, 64, 0.18);
+    background: linear-gradient(150deg, #fffcf8 0%, #f7efe5 100%);
     box-shadow:
-        10px 10px 24px rgba(176, 142, 110, 0.28),
-        -8px -8px 20px rgba(255, 255, 255, 0.85),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.85);
+        3px 4px 12px rgba(120, 92, 64, 0.16),
+        -3px -3px 10px rgba(255, 255, 255, 0.7),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.8);
 }
 
 :root[data-theme="dark"] .card,
@@ -3278,42 +3278,42 @@ h1, h2, h3, .listing-price, .plan-price, .brand { font-weight: 800; letter-spaci
 :root[data-theme="dark"] .sheet,
 :root[data-theme="dark"] .now-filters,
 :root[data-theme="dark"] .empty {
-    border-color: rgba(255, 255, 255, 0.07);
-    background: linear-gradient(145deg, #2a2f2c 0%, #1f2421 100%);
+    border-color: rgba(255, 255, 255, 0.08);
+    background: linear-gradient(150deg, #262b28 0%, #1c201e 100%);
     box-shadow:
-        10px 10px 24px rgba(0, 0, 0, 0.42),
-        -6px -6px 16px rgba(255, 255, 255, 0.035),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.06);
+        3px 4px 12px rgba(0, 0, 0, 0.36),
+        -2px -2px 8px rgba(255, 255, 255, 0.03),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.05);
 }
 
-.find-modal, .acct { box-shadow: 12px 14px 34px rgba(60, 40, 20, 0.26), -8px -8px 20px rgba(255, 255, 255, 0.7), inset 1px 1px 2px rgba(255, 255, 255, 0.85); }
+.find-modal, .acct { box-shadow: 6px 10px 26px rgba(60, 40, 20, 0.2), -4px -4px 16px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.8); }
 :root[data-theme="dark"] .find-modal,
-:root[data-theme="dark"] .acct { box-shadow: 12px 14px 34px rgba(0, 0, 0, 0.55), -6px -6px 16px rgba(255, 255, 255, 0.035), inset 1px 1px 2px rgba(255, 255, 255, 0.06); }
+:root[data-theme="dark"] .acct { box-shadow: 6px 10px 26px rgba(0, 0, 0, 0.48), -3px -3px 12px rgba(255, 255, 255, 0.03), inset 1px 1px 2px rgba(255, 255, 255, 0.05); }
 
 /* Pill buttons with the clay press: lift on hover, sink on press. */
 .btn {
     border-radius: 999px;
-    border-color: rgba(176, 142, 110, 0.28);
-    background: linear-gradient(145deg, #fffaf3 0%, #f3e4d3 100%);
+    border-color: rgba(120, 92, 64, 0.22);
+    background: linear-gradient(145deg, #fffcf8 0%, #f4e8da 100%);
     box-shadow:
-        6px 6px 14px rgba(176, 142, 110, 0.32),
-        -4px -4px 10px rgba(255, 255, 255, 0.85),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.85);
+        2px 3px 9px rgba(120, 92, 64, 0.17),
+        -2px -2px 7px rgba(255, 255, 255, 0.75),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.8);
     font-weight: 700;
     transition: transform var(--t), box-shadow var(--t), border-color var(--t), background var(--t), color var(--t);
 }
 
 .btn:hover { transform: translateY(-1px); color: var(--accent-ink); border-color: var(--accent-ink); }
-.btn:active { transform: translateY(1px); box-shadow: inset 3px 3px 7px rgba(176, 142, 110, 0.32), inset -2px -2px 5px rgba(255, 255, 255, 0.7); }
+.btn:active { transform: translateY(1px); box-shadow: inset 2px 2px 5px rgba(120, 92, 64, 0.2), inset -1px -1px 4px rgba(255, 255, 255, 0.65); }
 
 .btn-primary {
     border-color: transparent;
     background: linear-gradient(145deg, #ffc65c 0%, #f08a12 100%);
     color: var(--on-accent);
     box-shadow:
-        6px 6px 14px rgba(240, 138, 18, 0.35),
-        -4px -4px 10px rgba(255, 255, 255, 0.75),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.55);
+        3px 4px 11px rgba(200, 112, 8, 0.28),
+        -2px -2px 8px rgba(255, 255, 255, 0.7),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.5);
 }
 
 .btn-primary:hover {
@@ -3328,18 +3328,18 @@ h1, h2, h3, .listing-price, .plan-price, .brand { font-weight: 800; letter-spaci
 .btn-ghost:hover, .btn-ghost:active { background: none; box-shadow: none; transform: none; }
 
 :root[data-theme="dark"] .btn {
-    border-color: rgba(255, 255, 255, 0.09);
-    background: linear-gradient(145deg, #2e3330 0%, #222725 100%);
+    border-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(145deg, #2b302d 0%, #202522 100%);
     box-shadow:
-        6px 6px 14px rgba(0, 0, 0, 0.45),
-        -4px -4px 10px rgba(255, 255, 255, 0.04),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.07);
+        2px 3px 9px rgba(0, 0, 0, 0.38),
+        -2px -2px 7px rgba(255, 255, 255, 0.035),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.06);
 }
-:root[data-theme="dark"] .btn:active { box-shadow: inset 3px 3px 7px rgba(0, 0, 0, 0.5), inset -2px -2px 5px rgba(255, 255, 255, 0.04); }
+:root[data-theme="dark"] .btn:active { box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.45), inset -1px -1px 4px rgba(255, 255, 255, 0.04); }
 :root[data-theme="dark"] .btn-primary {
     border-color: transparent;
     background: linear-gradient(145deg, #ffc65c 0%, #f08a12 100%);
-    box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.05), inset 1px 1px 2px rgba(255, 255, 255, 0.55);
+    box-shadow: 3px 4px 11px rgba(0, 0, 0, 0.36), -2px -2px 8px rgba(255, 255, 255, 0.05), inset 1px 1px 2px rgba(255, 255, 255, 0.5);
 }
 :root[data-theme="dark"] .btn-primary:hover { background: linear-gradient(145deg, #ffb845 0%, #e07b0c 100%); }
 :root[data-theme="dark"] .btn-accent,
@@ -3352,12 +3352,12 @@ h1, h2, h3, .listing-price, .plan-price, .brand { font-weight: 800; letter-spaci
 select.input,
 textarea.input {
     border-radius: var(--r);
-    border-color: rgba(176, 142, 110, 0.3);
-    background-color: #fdf6ee;
-    box-shadow: inset 3px 3px 6px rgba(176, 142, 110, 0.2), inset -2px -2px 4px rgba(255, 255, 255, 0.8);
+    border-color: rgba(120, 92, 64, 0.24);
+    background-color: #fffdf9;
+    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.12), inset -1px -1px 3px rgba(255, 255, 255, 0.75);
 }
 
-.input:focus { border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-3), inset 3px 3px 6px rgba(176, 142, 110, 0.16); }
+.input:focus { border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-3), inset 2px 2px 4px rgba(120, 92, 64, 0.1); }
 .input::placeholder { color: var(--ink-3); }
 
 :root[data-theme="dark"] .input,
@@ -3366,40 +3366,40 @@ textarea.input {
 :root[data-theme="dark"] textarea.input {
     border-color: rgba(255, 255, 255, 0.1);
     background-color: #181c1a;
-    box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.4), inset -2px -2px 4px rgba(255, 255, 255, 0.035);
+    box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.35), inset -1px -1px 3px rgba(255, 255, 255, 0.03);
 }
 
 /* The department strip floats as glass over the clay. */
-.chips { background: rgba(251, 243, 234, 0.88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom-color: rgba(176, 142, 110, 0.22); }
+.chips { background: rgba(250, 244, 236, 0.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom-color: rgba(120, 92, 64, 0.16); }
 :root[data-theme="dark"] .chips { background: rgba(29, 33, 31, 0.88); border-bottom-color: rgba(255, 255, 255, 0.08); }
 .chip { border-radius: 999px; border-bottom: 0; margin: 4px 4px 4px 0; padding: 7px 14px; font-weight: 700; }
 .chip + .chip { border-left: 0; }
-.chip.is-active { background: var(--accent-3); color: var(--accent-ink); box-shadow: inset 2px 2px 4px rgba(176, 142, 110, 0.2); }
+.chip.is-active { background: var(--accent-3); color: var(--accent-ink); box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.14); }
 
 /* Each listing is a little raised tile of clay. */
 .listing {
     padding: 10px 10px 14px;
-    border-radius: 22px;
-    border: 1px solid rgba(176, 142, 110, 0.2);
-    background: linear-gradient(145deg, #fffaf3 0%, #f5e8da 100%);
+    border-radius: 18px;
+    border: 1px solid rgba(120, 92, 64, 0.16);
+    background: linear-gradient(150deg, #fffcf8 0%, #f7efe5 100%);
     box-shadow:
-        8px 8px 18px rgba(176, 142, 110, 0.24),
-        -6px -6px 16px rgba(255, 255, 255, 0.8),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.8);
+        3px 4px 11px rgba(120, 92, 64, 0.14),
+        -2px -2px 9px rgba(255, 255, 255, 0.65),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.75);
     transition: transform var(--t), box-shadow var(--t);
 }
 
-.listing:hover { transform: translateY(-2px); box-shadow: 10px 12px 24px rgba(176, 142, 110, 0.3), -6px -6px 16px rgba(255, 255, 255, 0.8), inset 1px 1px 2px rgba(255, 255, 255, 0.8); }
+.listing:hover { transform: translateY(-2px); box-shadow: 5px 7px 18px rgba(120, 92, 64, 0.2), -3px -3px 10px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.75); }
 
 :root[data-theme="dark"] .listing {
     border-color: rgba(255, 255, 255, 0.07);
     background: linear-gradient(145deg, #2a2f2c 0%, #1f2421 100%);
-    box-shadow: 8px 8px 18px rgba(0, 0, 0, 0.4), -5px -5px 12px rgba(255, 255, 255, 0.03), inset 1px 1px 2px rgba(255, 255, 255, 0.06);
+    box-shadow: 3px 4px 11px rgba(0, 0, 0, 0.34), -2px -2px 8px rgba(255, 255, 255, 0.03), inset 1px 1px 2px rgba(255, 255, 255, 0.05);
 }
 
-.listing-photo { border-radius: 16px; border-color: rgba(176, 142, 110, 0.22); }
+.listing-photo { border-radius: 14px; border-color: rgba(120, 92, 64, 0.16); }
 .listing-flags { top: 16px; left: 16px; }
-.save-btn { top: 16px; right: 16px; box-shadow: 3px 3px 8px rgba(60, 40, 20, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.7); }
+.save-btn { top: 16px; right: 16px; box-shadow: 2px 2px 6px rgba(60, 40, 20, 0.14), -1px -1px 5px rgba(255, 255, 255, 0.6); }
 .listing-body { padding: 10px 4px 0; }
 .listing-price { font-size: var(--fs-17); font-weight: 800; }
 .listing-title { font-weight: 600; }
@@ -3407,22 +3407,22 @@ textarea.input {
 /* Small round pills, not cut corners. */
 .pill { border-radius: 999px; padding: 3px 9px; font-weight: 700; }
 
-.now-chip, .theme-opt, .hot-chip { box-shadow: 3px 3px 8px rgba(176, 142, 110, 0.22), -2px -2px 6px rgba(255, 255, 255, 0.75), inset 1px 1px 2px rgba(255, 255, 255, 0.8); }
+.now-chip, .theme-opt, .hot-chip { box-shadow: 2px 2px 6px rgba(120, 92, 64, 0.15), -1px -1px 5px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.75); }
 :root[data-theme="dark"] .now-chip,
 :root[data-theme="dark"] .theme-opt,
-:root[data-theme="dark"] .hot-chip { background: linear-gradient(145deg, #2c312e, #222725); box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.35), inset 1px 1px 2px rgba(255, 255, 255, 0.06); }
+:root[data-theme="dark"] .hot-chip { background: linear-gradient(145deg, #2c312e, #222725); box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3), inset 1px 1px 2px rgba(255, 255, 255, 0.05); }
 
 .cart-fab {
     background: linear-gradient(145deg, #ffc65c 0%, #f08a12 100%);
     border-color: transparent;
-    box-shadow: 8px 8px 18px rgba(240, 138, 18, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.7), inset 1px 1px 2px rgba(255, 255, 255, 0.55);
+    box-shadow: 3px 4px 12px rgba(200, 112, 8, 0.3), -2px -2px 8px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.5);
 }
 .cart-fab:hover { background: linear-gradient(145deg, #ffb845 0%, #e07b0c 100%); border-color: transparent; }
 
-.notice { border-radius: 18px; border-left-width: 4px; box-shadow: 4px 4px 12px rgba(176, 142, 110, 0.16), -2px -2px 8px rgba(255, 255, 255, 0.7); }
-:root[data-theme="dark"] .notice { box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.28); }
+.notice { border-radius: 14px; border-left-width: 4px; box-shadow: 2px 3px 8px rgba(120, 92, 64, 0.12), -1px -1px 6px rgba(255, 255, 255, 0.6); }
+:root[data-theme="dark"] .notice { box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.24); }
 
-.footer { border-top-color: rgba(176, 142, 110, 0.24); }
+.footer { border-top-color: rgba(120, 92, 64, 0.18); }
 
 :focus-visible { outline: 3px solid var(--teal, #0e5d52); outline-offset: 2px; }
 :root[data-theme="dark"] :focus-visible { outline-color: #7cc4b8; }

@@ -19,7 +19,7 @@
 
 .acc-intro h1 {
     margin: 6px 0 10px;
-    font-size: clamp(38px, 7vw, 62px);
+    font-size: clamp(30px, 5vw, 44px);
     font-weight: 900;
     letter-spacing: -0.03em;
     line-height: 1.05;
@@ -28,27 +28,27 @@
 .acc-intro .lede { max-width: 640px; margin: 0; }
 
 .acc-card {
-    margin-top: 22px;
-    padding: 26px;
-    border-radius: 28px;
+    margin-top: 16px;
+    padding: 22px;
+    border-radius: 20px;
     background: var(--surface);
     box-shadow: var(--shadow-out), var(--shadow-in);
 }
 
-.acc-auth { max-width: 540px; margin-top: 26px; }
+.acc-auth { max-width: 540px; margin-top: 18px; }
 
-.acc-h2 { margin: 0 0 6px; font-size: 24px; font-weight: 900; letter-spacing: -0.02em; }
+.acc-h2 { margin: 0 0 6px; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; }
 
 /* ---------- Tabs ---------- */
 
 .acc-tabs {
     display: inline-flex;
     gap: 4px;
-    margin-bottom: 22px;
-    padding: 6px;
+    margin-bottom: 16px;
+    padding: 5px;
     border-radius: 999px;
-    background: rgba(176, 142, 110, 0.16);
-    box-shadow: inset 2px 2px 4px rgba(176, 142, 110, 0.26);
+    background: rgba(120, 92, 64, 0.1);
+    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.18);
 }
 
 .acc-tab {
@@ -66,7 +66,7 @@
 .acc-tab[aria-selected="true"] {
     background: var(--surface);
     color: var(--ink);
-    box-shadow: 4px 4px 10px rgba(176, 142, 110, 0.3), -3px -3px 8px rgba(255, 255, 255, 0.95);
+    box-shadow: 2px 3px 8px rgba(120, 92, 64, 0.16), -2px -2px 6px rgba(255, 255, 255, 0.72);
 }
 
 .acc-tab:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
@@ -92,7 +92,7 @@
     color: var(--ink);
     font: inherit;
     font-weight: 600;
-    box-shadow: inset 3px 3px 7px rgba(176, 142, 110, 0.28), inset -3px -3px 7px rgba(255, 255, 255, 0.95);
+    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.16), inset -1px -1px 3px rgba(255, 255, 255, 0.8);
 }
 
 .acc-field input::placeholder { color: #6b5a4c; }
@@ -223,13 +223,13 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 22px;
-    border-radius: 24px;
+    padding: 18px;
+    border-radius: 18px;
     background: var(--surface);
     box-shadow: var(--shadow-out), var(--shadow-in);
 }
 
-.tool-card h3 { margin: 0; font-size: 20px; font-weight: 900; }
+.tool-card h3 { margin: 0; font-size: 18px; font-weight: 900; }
 .tool-card p { margin: 0 0 8px; color: var(--ink-soft); font-size: 15px; }
 .tool-card .clay-btn { align-self: flex-start; }
 
@@ -237,9 +237,9 @@
 
 .biz-card {
     display: grid;
-    gap: 18px;
-    padding: 22px;
-    border-radius: 24px;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 18px;
     background: var(--surface);
     box-shadow: var(--shadow-out), var(--shadow-in);
 }
@@ -253,7 +253,7 @@
 }
 
 .biz-copy { min-width: 0; }
-.biz-card h3 { margin: 0 0 4px; font-size: 21px; font-weight: 900; letter-spacing: -0.01em; }
+.biz-card h3 { margin: 0 0 4px; font-size: 19px; font-weight: 900; letter-spacing: -0.01em; }
 
 .biz-meta {
     margin: 0;
@@ -285,9 +285,9 @@
     gap: 10px;
     flex-wrap: wrap;
     padding: 14px 16px;
-    border-radius: 18px;
-    background: #fffaf3;
-    box-shadow: inset 2px 2px 4px rgba(176, 142, 110, 0.18), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
+    border-radius: 14px;
+    background: #fffdf9;
+    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
     font-size: 14.5px;
     font-weight: 700;
 }
@@ -325,11 +325,11 @@
 
 .acc-empty {
     margin: 0;
-    padding: 18px 22px;
-    border-radius: 20px;
-    background: #fffaf3;
+    padding: 14px 18px;
+    border-radius: 14px;
+    background: #fffdf9;
     color: var(--ink-soft);
-    box-shadow: inset 2px 2px 4px rgba(176, 142, 110, 0.16), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
+    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.1), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
     font-weight: 600;
 }
 

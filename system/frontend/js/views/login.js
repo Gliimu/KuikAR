@@ -1,13 +1,13 @@
 // login.js
-import { setUser, setAccountIdentity } from '../state.js?v=122';
-import { showModal } from '../utils/modal.js?v=122';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=122';
-import { supabase } from '../config/supabaseClient.js?v=122';
-import { isAdminHost } from '../utils/env.js?v=122';
-import { loadSignInProfile } from '../utils/profile.js?v=122';
-import { signOutEverywhere, accountIdentity } from '../utils/sessionBridge.js?v=122';
+import { setUser, setAccountIdentity } from '../state.js?v=123';
+import { showModal } from '../utils/modal.js?v=123';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=123';
+import { supabase } from '../config/supabaseClient.js?v=123';
+import { isAdminHost } from '../utils/env.js?v=123';
+import { loadSignInProfile } from '../utils/profile.js?v=123';
+import { signOutEverywhere, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=123';
 
-import { BACKEND_URL } from '../config/backend.js?v=122';
+import { BACKEND_URL } from '../config/backend.js?v=123';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -115,6 +115,11 @@ export function renderLogin(container) {
 
             if (error) throw error;
 
+            // Share this sign-in before anything moves the page: the watcher
+            // fires on its own schedule, and a business login that navigates
+            // away first would leave the next product asking for a password.
+            await rememberSession();
+
             const profile = await loadSignInProfile(data.user.id);
 
             setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password, profile.avatar_url);
@@ -165,6 +170,10 @@ async function enterAsAccount(container, username, password) {
         await supabase.auth.signOut();
         throw new Error(body.error || 'That login is not a personal KuikAR account.');
     }
+
+    // The shared cookie lands before the business picker or a redirect can
+    // take the page away, so every other product opens without a password.
+    await rememberSession();
 
     const businesses = body.businesses || [];
     if (!businesses.length) {

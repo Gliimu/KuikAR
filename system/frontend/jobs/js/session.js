@@ -5,9 +5,9 @@
 // and the three kinds of account cannot collide on a username. The address is a handle, not a
 // mailbox: nothing is ever sent to it.
 
-import { supabase } from '/js/config/supabaseClient.js?v=122';
-import { resolveCompany } from './api.js?v=122';
-import { forgetSharedSession } from '/js/utils/sessionBridge.js?v=122';
+import { supabase } from '/js/config/supabaseClient.js?v=123';
+import { resolveCompany } from './api.js?v=123';
+import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=123';
 
 const EMPLOYER_EMAIL_DOMAIN = '@jobs.kuikar.com';
 
@@ -58,6 +58,7 @@ export async function signIn(company, username, password) {
         await supabase.auth.signOut();
         throw new Error('No company on the job board is linked to that login yet');
     }
+    await rememberSession();
     return employer;
 }
 

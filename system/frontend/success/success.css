@@ -7,7 +7,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=122") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=123") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -18,19 +18,19 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=122") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=123") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 :root {
-    --clay: #fbf3ea;
-    --text: #263332;
-    --text-muted: #4d5c5a;
+    --clay: #faf4ec;
+    --text: #1c2928;
+    --text-muted: #3f4d4b;
     --primary: #0e5d52;
     --button-bg: #0e5d52;
-    --shadow-lg: 14px 16px 36px rgba(176, 142, 110, 0.34), -10px -10px 26px rgba(255, 255, 255, 0.9);
+    --shadow-lg: 6px 10px 26px rgba(120, 92, 64, 0.2), -4px -4px 16px rgba(255, 255, 255, 0.72);
 }
 
 * { box-sizing: border-box; }
@@ -42,9 +42,9 @@ body {
     color: var(--text);
     background-color: var(--clay);
     background-image:
-        radial-gradient(520px 520px at 4% -6%, rgba(255, 215, 154, 0.66), transparent 70%),
-        radial-gradient(460px 460px at 104% 32%, rgba(205, 233, 223, 0.6), transparent 70%),
-        radial-gradient(520px 520px at 38% 108%, rgba(247, 201, 181, 0.55), transparent 70%);
+        radial-gradient(440px 440px at 4% -6%, rgba(255, 215, 154, 0.44), transparent 70%),
+        radial-gradient(380px 380px at 104% 32%, rgba(205, 233, 223, 0.4), transparent 70%),
+        radial-gradient(440px 440px at 38% 108%, rgba(247, 201, 181, 0.32), transparent 70%);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
 }
@@ -54,7 +54,7 @@ body::before {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    opacity: 0.06;
+    opacity: 0.03;
     mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -71,24 +71,24 @@ body::before {
 
 .login-card {
     position: relative;
-    background: linear-gradient(145deg, #fffaf3 0%, #f5e8da 100%);
-    padding: 44px 38px;
-    border-radius: 32px;
-    box-shadow: var(--shadow-lg), inset 2px 2px 3px rgba(255, 255, 255, 0.9), inset -3px -3px 6px rgba(176, 142, 110, 0.16);
+    background: linear-gradient(150deg, #fffcf8 0%, #f7efe5 100%);
+    padding: 30px 26px;
+    border-radius: 22px;
+    box-shadow: var(--shadow-lg), inset 1px 1px 2px rgba(255, 255, 255, 0.85), inset -2px -2px 4px rgba(150, 120, 92, 0.1);
     width: 100%;
     max-width: 430px;
-    border: 1px solid rgba(176, 142, 110, 0.24);
+    border: 1px solid rgba(120, 92, 64, 0.2);
     margin: auto;
 }
 
-.login-header { text-align: center; margin-bottom: 30px; }
+.login-header { text-align: center; margin-bottom: 20px; }
 
 .login-header img {
     display: block;
-    height: 54px;
-    margin: 0 auto 14px;
-    border-radius: 14px;
-    box-shadow: 6px 6px 14px rgba(240, 138, 18, 0.3), -4px -4px 10px rgba(255, 255, 255, 0.9);
+    height: 44px;
+    margin: 0 auto 12px;
+    border-radius: 12px;
+    box-shadow: 3px 3px 9px rgba(240, 138, 18, 0.22), -2px -2px 7px rgba(255, 255, 255, 0.8);
 }
 
 .login-header h1 {
@@ -121,7 +121,7 @@ body::before {
     font-weight: 700;
     color: #fff;
     background: linear-gradient(145deg, #1a7a6b 0%, #0a4f46 100%);
-    box-shadow: 6px 6px 14px rgba(14, 93, 82, 0.34), -4px -4px 10px rgba(255, 255, 255, 0.7), inset 1px 1px 2px rgba(255, 255, 255, 0.22);
+    box-shadow: 3px 4px 11px rgba(14, 93, 82, 0.26), -2px -2px 8px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.2);
     text-decoration: none;
     transition: background 0.18s ease, transform 0.15s ease;
 }
@@ -130,6 +130,6 @@ body::before {
 .back:active { transform: translateY(1px); }
 
 @media (max-width: 480px) {
-    .login-card { padding: 32px 22px; border-radius: 28px; }
+    .login-card { padding: 24px 18px; border-radius: 20px; }
     .login-header h1 { font-size: 23px; }
 }

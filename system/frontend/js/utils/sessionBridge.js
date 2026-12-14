@@ -20,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=122';
-import { BACKEND_URL } from '../config/backend.js?v=122';
+import { supabase } from '../config/supabaseClient.js?v=123';
+import { BACKEND_URL } from '../config/backend.js?v=123';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.
@@ -109,6 +109,7 @@ async function settleSession() {
         const handed = await call(`/api/session/handoff?audience=${audience()}`, { method: 'POST' });
         if (!handed.ok || !handed.body.token_hash) return false;
         const { error } = await supabase.auth.verifyOtp({ token_hash: handed.body.token_hash, type: 'magiclink' });
+        if (!error) settled = true;
         return !error;
     }
 

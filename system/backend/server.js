@@ -4520,12 +4520,13 @@ async function ownerAccountFromRequest(req) {
 // ONE SIGN-IN ACROSS THE PRODUCTS
 // =========================================
 // Every host keeps its own Supabase session, so signing in on the market left
-// the terminal a stranger. This bridge shares only the *personal* KuIKAR
-// account: a personal login sets the cookie, a business login that belongs to
-// an account leaves it alone, and a staff login clears it (a shared till must
-// not hand the last manager's identity to the next person). A product with no
-// local session exchanges the cookie for a one-time magic link minted for the
-// same person; each host still ends up with its own refreshable session.
+// the terminal a stranger. This bridge shares one person's KuIKAR account: a
+// personal login sets the cookie, a business login that belongs to an account
+// signs that owner in too (the person just typed the business password), and a
+// staff login clears it (a shared till must not hand the last manager's
+// identity to the next person). A product with no local session exchanges the
+// cookie for a one-time magic link minted for the same person; each host still
+// ends up with its own refreshable session.
 
 const SSO_COOKIE = 'kuikar_sso';
 const SSO_TTL = 30 * 24 * 60 * 60 * 1000;
@@ -4631,10 +4632,11 @@ async function bearerRefused(req) {
 }
 
 // A product calls this after any sign-in. A personal login owns the cookie; a
-// business login with an owner leaves the person's own cookie where it is; a
-// staff login has nobody to share and clears it.
+// business login whose owner has a KuIKAR account shares that owner's sign-in,
+// so the same person is not asked for a password on the next product; a staff
+// login has nobody to share and clears it.
 app.post('/api/session/remember', async (req, res) => {
-  if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 120)) {
+  if (limited(ssoAttempts, `r:${clientIp(req)}`, 10 * 60 * 1000, 600)) {
     return res.status(429).json({ error: 'Too many session requests. Try again shortly.' });
   }
   try {
@@ -4650,7 +4652,10 @@ app.post('/api/session/remember', async (req, res) => {
       return res.json({ shared: true });
     }
     const owner = await ownerAccountFromRequest(req);
-    if (owner) return res.json({ shared: false, kept: true });
+    if (owner) {
+      setSsoCookie(req, res, owner.user_id);
+      return res.json({ shared: true });
+    }
     if (await bearerRefused(req)) return res.json({ shared: false, ended: true });
     clearSsoCookie(req, res);
     res.json({ shared: false });
@@ -4663,10 +4668,8 @@ app.post('/api/session/remember', async (req, res) => {
 // Handoff is what a product with no local session asks for. The cookie is
 // checked against the live database, so a deleted account or a revoked cookie
 // simply answers 401. `audience=admin` additionally requires a platform admin.
+// The budget is per account, not per address: many members share one carrier IP.
 app.post('/api/session/handoff', async (req, res) => {
-  if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 60)) {
-    return res.status(429).json({ error: 'Too many sign-ins. Try again shortly.' });
-  }
   if (!ssoConfigured()) {
     return res.status(503).json({ error: 'Shared sign-in is not switched on here' });
   }
@@ -4675,6 +4678,9 @@ app.post('/api/session/handoff', async (req, res) => {
     if (!account) {
       clearSsoCookie(req, res);
       return res.status(401).json({ error: 'No shared sign-in here' });
+    }
+    if (limited(ssoAttempts, `h:${account.id}`, 10 * 60 * 1000, 120)) {
+      return res.status(429).json({ error: 'Too many sign-ins. Try again shortly.' });
     }
     if (req.query.audience === 'admin' && !(await getPlatformAdmin(account.user_id))) {
       return res.status(403).json({ error: 'Not a platform admin' });
@@ -4711,12 +4717,18 @@ async function accountAvatarUrl(accountId) {
 }
 
 app.get('/api/session/state', async (req, res) => {
-  if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 300)) {
+  const account = ssoConfigured() ? await ssoAccount(req) : null;
+  // Read-only, and the seal already gates the database work. Count per signed
+  // account rather than per address: carrier NAT puts thousands of phones on
+  // one IP, and an IP budget here silently signed real members out.
+  if (account && limited(ssoAttempts, `s:${account.id}`, 10 * 60 * 1000, 3000)) {
     return res.status(429).json({ error: 'Too many checks. Try again shortly.' });
   }
-  const account = ssoConfigured() ? await ssoAccount(req) : null;
   let personal = null;
   if (getBearerToken(req)) {
+    if (limited(ssoAttempts, `b:${clientIp(req)}`, 10 * 60 * 1000, 1200)) {
+      return res.status(429).json({ error: 'Too many checks. Try again shortly.' });
+    }
     personal = !!(await accountFromRequest(req));
   }
   // The owner of the shared sign-in, so a product holding an older personal
