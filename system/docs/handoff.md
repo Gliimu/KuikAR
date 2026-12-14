@@ -512,3 +512,40 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   task #282 closes. `PUBLIC_API_BASE` (default `https://kuikar.com/api`) can point the proxy
   elsewhere; no new secrets, the proxy reuses the R2 keys. One video per listing is still the rule
   the 040 trigger enforces.
+
+
+## 2026-12-14 — a clip is a fact on the card, oracles leave the shelf, and the seller sees his own numbers. `?v=114`
+
+**The board now says when a listing carries a video.** [parts.js] `listingCard()` adds a quiet
+`pill-video` flag (filled 10 px play glyph, `--ink-2`, same ground as a Service flag) when
+`video_url` is set or `images` holds a video URL; [market.css] gives it one rule. Verified live on
+the shop's "shoe" card — the pill reads "Video" and only that card wears it.
+
+**A clip nobody owns any more is removed from R2.** The backend gained `DELETE
+/api/market/video/:vendorId/:file` ([server.js]): bearer token → `vendorOfUser()`, the path must
+match the vendor's own folder, 6 deletes a minute, presigned DELETE, and R2's 404 counts as
+success. The client side is `videoKeyOf()` + `discardListingVideo()` in
+[upload.js] — fire-and-forget, because the listing row is what matters and a lost file is
+invisible. [listing-form.js] captures the clips present when the form opened and discards each one
+a successful save no longer keeps; [dashboard.js] does the same for a deleted listing (clips read
+from `images` + `video_url` before the row goes). `loadVendorListings()` now selects `video_url`
+so the dashboard can see a legacy split clip.
+
+**The seller's shelf answers his three questions.** `#dash-stats` under the page head shows live
+count, summed views, and new enquiries (as a link to `/dashboard/enquiries?status=new`); each
+listing row now reads `{n} photos + video · place · age · {views} views · {n} enquiries (m new)`.
+The enquiry read decorates the rows only — it is `.catch(() => [])` so a failure never costs the
+shop its controls.
+
+**Buyer contact is a button, not a string.** Buyer enquiries rows carry Call + WhatsApp (wa.me wants
+the country code and no plus — a leading 0 becomes 234) or Email; order cards' phone line links
+`tel:` and WhatsApp too. Orders gained `?status=all|open|done` chips with an `N orders in total,
+M still open` summary, and an empty filter says so without pretending the shop has no orders.
+
+**Deploy facts.** Render picked up the backend commit within the same evening: `DELETE` without a
+bearer answers **401**, and `GET /api/market/video/…` now answers the browser with R2 bytes at
+**200**, Range → **206** with a correct `Content-Range`. Note *how*: the Worker's server-side
+`fetch()` (default `redirect: 'follow'`) follows Render's 302 to R2 itself, so the browser sees one
+hop to `kuikar.com` and the Worker relays — Render is still out of the byte path, and the owner's
+network never talks to the R2 host directly (which is the host that produced the old
+ERR_CONNECTION_RESET storm). Current Cloudflare assets: `?v=114`.

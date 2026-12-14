@@ -2800,6 +2800,15 @@ button.acct-link {
 
 /* ---------- Vendor dashboard ---------- */
 
+/* The shop's own three figures, above the tabs: what is live, what the shelf
+   has cost in views, and whether anybody is waiting on an answer. */
+.dash-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
 .tabs {
     display: flex;
     gap: 18px;

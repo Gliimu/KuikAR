@@ -3,17 +3,39 @@
 // the shop replies on the phone or email the buyer left, and this inbox is the
 // record that it happened.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=113';
-import { esc, timeAgo } from '../format.js?v=113';
-import { tabs } from './tabs.js?v=113';
-import { emptyBox } from './parts.js?v=113';
-import { icon } from '../icons.js?v=113';
+import { loadEnquiries, markEnquiry } from '../api.js?v=114';
+import { esc, timeAgo } from '../format.js?v=114';
+import { tabs } from './tabs.js?v=114';
+import { emptyBox } from './parts.js?v=114';
+import { icon } from '../icons.js?v=114';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
     read: `<span class="pill pill-live">${icon('clock', { class: 'mk-ico-sm' })}Waiting on you</span>`,
     closed: `<span class="pill">${icon('check', { class: 'mk-ico-sm' })}Closed</span>`
 };
+
+/* A number typed as 0803… or +234803… both open WhatsApp on the right person:
+   wa.me wants the country code and no plus. */
+function waNumber(contact) {
+    const digits = String(contact || '').replace(/[^0-9]/g, '');
+    return digits.startsWith('0') ? `234${digits.slice(1)}` : digits;
+}
+
+/* Reaching the buyer is the whole point of the inbox, so the door is a button,
+   not a string to copy out. Email gets a mail draft; a phone gets a call and a
+   WhatsApp chat, both on the number the buyer left. */
+function contactActions(contact) {
+    const raw = String(contact || '').trim();
+    if (!raw) return '';
+    if (raw.includes('@')) {
+        return `<a class="btn btn-sm btn-accent" href="mailto:${esc(raw)}">${icon('mail', { class: 'mk-ico-sm' })}Email</a>`;
+    }
+    const digits = raw.replace(/[^0-9+]/g, '');
+    return `
+        <a class="btn btn-sm btn-accent" href="tel:${esc(digits)}">${icon('phone', { class: 'mk-ico-sm' })}Call</a>
+        <a class="btn btn-sm" href="https://wa.me/${esc(waNumber(raw))}" target="_blank" rel="noopener">${icon('message-square', { class: 'mk-ico-sm' })}WhatsApp</a>`;
+}
 
 export async function renderEnquiries(page, { vendor, query }) {
     const filter = query.get('status') || 'all';
@@ -68,6 +90,7 @@ export async function renderEnquiries(page, { vendor, query }) {
                         </div>
                         <div>${STATUS_PILLS[item.status] || ''}</div>
                         <div class="row-actions">
+                            ${contactActions(item.buyer_contact)}
                             ${item.status === 'new' ? `<button class="btn btn-sm" type="button" data-act="read">${icon('check', { class: 'mk-ico-sm' })}Mark read</button>` : ''}
                             ${item.status !== 'closed'
                                 ? `<button class="btn btn-sm btn-ghost" type="button" data-act="close">${icon('x', { class: 'mk-ico-sm' })}Close</button>`

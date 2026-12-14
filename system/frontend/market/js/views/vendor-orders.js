@@ -2,11 +2,11 @@
 // What the shop does with an order: confirm it, say it is ready, hand it over,
 // or cancel it (which returns counted stock to the inventory).
 
-import { vendorOrders, vendorOrderAction } from '../orders.js?v=113';
-import { esc, timeAgo, naira } from '../format.js?v=113';
-import { tabs } from './tabs.js?v=113';
-import { errorBox } from './parts.js?v=113';
-import { icon } from '../icons.js?v=113';
+import { vendorOrders, vendorOrderAction } from '../orders.js?v=114';
+import { esc, timeAgo, naira } from '../format.js?v=114';
+import { tabs } from './tabs.js?v=114';
+import { errorBox } from './parts.js?v=114';
+import { icon } from '../icons.js?v=114';
 
 const STATUS = {
     placed: 'New — not confirmed yet',
@@ -19,27 +19,55 @@ const STATUS = {
 const PAY = { on_delivery: 'Cash on delivery/pickup', transfer: 'Bank transfer', paystack: 'Card through Paystack' };
 const PAY_STATE = { unpaid: 'Not paid', receipt_sent: 'Receipt sent', paid: 'Paid', refunded: 'Refunded' };
 
-export async function renderVendorOrders(page, { vendor }) {
+const FILTERS = {
+    all: () => true,
+    open: order => !['completed', 'cancelled'].includes(order.status),
+    done: order => ['completed', 'cancelled'].includes(order.status)
+};
+
+function waNumber(phone) {
+    const digits = String(phone || '').replace(/[^0-9]/g, '');
+    return digits.startsWith('0') ? `234${digits.slice(1)}` : digits;
+}
+
+export async function renderVendorOrders(page, { vendor, query }) {
+    const filter = FILTERS[query.get('status')] ? query.get('status') : 'all';
+
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
                 <h1>${esc(vendor.shop_name)}</h1>
-                <p class="muted">Orders buyers placed on the board. Completing one writes it into the business's POS
-                    sales, so the terminal's analytics count it too.</p>
+                <p class="muted" id="order-summary">Orders buyers placed on the board. Completing one writes it into the
+                    business's POS sales, so the terminal's analytics count it too.</p>
             </div>
             ${tabs('orders')}
+            <nav class="chips" id="order-filter">
+                ${['all', 'open', 'done'].map(key => `<a class="chip${key === filter ? ' is-active' : ''}"
+                    href="/dashboard/orders${key === 'all' ? '' : `?status=${key}`}">${key === 'all' ? 'Everything' : key === 'open' ? 'Still open' : 'Finished'}</a>`).join('')}
+            </nav>
             <div id="order-list"><p class="muted">Loading orders&hellip;</p></div>
         </div>`;
 
     const target = document.getElementById('order-list');
+    const summary = document.getElementById('order-summary');
 
     async function refresh() {
         try {
             const data = await vendorOrders();
-            const orders = data.orders || [];
+            const all = data.orders || [];
+            const orders = all.filter(FILTERS[filter]);
+            const open = all.filter(FILTERS.open).length;
+
+            if (all.length) {
+                summary.textContent = `${all.length} order${all.length === 1 ? '' : 's'} in total, `
+                    + `${open} still open${open ? '.' : ' — all finished.'}`;
+            }
             if (!orders.length) {
-                target.innerHTML = `<div class="empty">${icon('inbox')}<p>No orders yet.</p>
-                    <p class="small muted">When a buyer orders something from your shop it appears here.</p></div>`;
+                target.innerHTML = all.length
+                    ? `<div class="empty">${icon('inbox')}<p>Nothing in this filter.</p>
+                        <p class="small muted">Use the chips above to see the rest.</p></div>`
+                    : `<div class="empty">${icon('inbox')}<p>No orders yet.</p>
+                        <p class="small muted">When a buyer orders something from your shop it appears here.</p></div>`;
                 return;
             }
             target.innerHTML = `<div class="rows">${orders.map(card).join('')}</div>`;
@@ -83,7 +111,8 @@ function card(order) {
                 <ul class="order-lines">
                     ${(order.items || []).map(item => `<li>${esc(item.quantity)} × ${esc(item.title)} — ${esc(naira(Number(item.price) * item.quantity))}</li>`).join('')}
                 </ul>
-                <p class="small muted">${icon('phone', { class: 'mk-ico-sm' })}${esc(order.buyer_phone)}</p>
+                <p class="small muted">${icon('phone', { class: 'mk-ico-sm' })}<a href="tel:${esc(String(order.buyer_phone || '').replace(/[^0-9+]/g, ''))}">${esc(order.buyer_phone)}</a>
+                    &middot; <a href="https://wa.me/${esc(waNumber(order.buyer_phone))}" target="_blank" rel="noopener">WhatsApp</a></p>
                 ${order.fulfilment === 'delivery' && order.address
                     ? `<p class="small muted">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(order.address)}${order.city ? `, ${esc(order.city)}` : ''}${order.state ? `, ${esc(order.state)}` : ''}</p>` : ''}
                 ${order.delivery_note ? `<p class="small muted">${icon('message-square', { class: 'mk-ico-sm' })}${esc(order.delivery_note)}</p>` : ''}

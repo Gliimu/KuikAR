@@ -1,7 +1,7 @@
 // tabs.js
 // The five places a vendor can go from their own dashboard.
 
-import { icon } from '../icons.js?v=113';
+import { icon } from '../icons.js?v=114';
 
 export function tabs(active) {
     const item = (href, key, label, glyph) =>
