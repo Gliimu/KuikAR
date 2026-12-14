@@ -1,7 +1,7 @@
 // sidebar.js
-import { state } from '../state.js?v=112';
-import { brandingOf } from '../utils/theme.js?v=112';
-import { canOpen } from '../utils/access.js?v=112';
+import { state } from '../state.js?v=113';
+import { brandingOf } from '../utils/theme.js?v=113';
+import { canOpen } from '../utils/access.js?v=113';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -25,7 +25,7 @@ const ICONS = {
 export function getConsoleSidebar(activeKey, sections) {
     return `
         <div class="sidebar-brand">
-            <img class="brand-logo" src="/assets/logo.png?v=112" alt="KuikAR">
+            <img class="brand-logo" src="/assets/logo.png?v=113" alt="KuikAR">
             <span class="brand-name">KuikAR</span>
         </div>
         <div class="nav-console-label">Platform console</div>

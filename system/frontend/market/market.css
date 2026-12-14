@@ -2203,6 +2203,9 @@ button.acct-link {
 .pill-new { color: var(--ink-2); border-color: var(--rule-2); background: var(--paper); }
 .pill-warn { color: var(--warn); border-color: var(--warn); }
 
+/* A clip on the card is a fact about the media, not an assurance: quiet ink like a service flag. */
+.pill-video .mk-ico { width: 10px; height: 10px; fill: currentColor; }
+
 /* ---------- Listing detail ---------- */
 
 .gallery { display: grid; gap: 10px; }

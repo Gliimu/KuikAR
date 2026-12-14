@@ -2,13 +2,25 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=112';
-import { getPlan } from '../plan.js?v=112';
-import { go } from '../nav.js?v=112';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=112';
-import { tabs } from './tabs.js?v=112';
-import { emptyBox } from './parts.js?v=112';
-import { icon } from '../icons.js?v=112';
+import { loadVendorListings, setListingStatus, removeListing } from '../api.js?v=113';
+import { getPlan } from '../plan.js?v=113';
+import { go } from '../nav.js?v=113';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=113';
+import { tabs } from './tabs.js?v=113';
+import { emptyBox } from './parts.js?v=113';
+import { icon } from '../icons.js?v=113';
+import { discardListingVideo } from '../upload.js?v=113';
+import { isVideoUrl } from '../player.js?v=113';
+
+// A row says how much a listing carries, because "3 photos + video" is what
+// tells a shop at a glance whether the media it meant to attach is there.
+function mediaLine(item) {
+    const images = Array.isArray(item.images) ? item.images : [];
+    const photos = images.filter(url => !isVideoUrl(url)).length;
+    const clip = !!item.video_url || images.some(isVideoUrl);
+    const photoWord = `${photos} photo${photos === 1 ? '' : 's'}`;
+    return clip ? `${photoWord} + video` : photoWord;
+}
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
@@ -63,6 +75,7 @@ export async function renderDashboard(page, { vendor }) {
     async function refresh() {
         try {
             const listings = await loadVendorListings(vendor.id);
+            const byId = new Map(listings.map(item => [item.id, item]));
             if (!listings.length) {
                 target.innerHTML = emptyBox('Nothing posted yet',
                     'Post your first good or service and it appears on the market immediately.',
@@ -74,7 +87,7 @@ export async function renderDashboard(page, { vendor }) {
                 <div class="row" data-id="${esc(item.id)}">
                     <div class="row-main">
                         <p class="row-title">${esc(item.title)}</p>
-                        <p class="row-sub">${esc(priceLabel(item))} &middot; ${esc(place(item))} &middot; ${esc(timeAgo(item.created_at))} &middot; ${item.views || 0} views</p>
+                        <p class="row-sub">${esc(priceLabel(item))} &middot; ${esc(mediaLine(item))} &middot; ${esc(place(item))} &middot; ${esc(timeAgo(item.created_at))} &middot; ${item.views || 0} views</p>
                     </div>
                     <div>${STATUS_PILLS[item.status] || ''}</div>
                     <div class="row-actions">
@@ -101,6 +114,15 @@ export async function renderDashboard(page, { vendor }) {
                                     return;
                                 }
                                 await removeListing(id, vendor.id);
+                                // The row is gone from the board, so any clip it
+                                // carried is nobody's; storage cleanup is best-effort.
+                                const gone = byId.get(id);
+                                if (gone) {
+                                    const clips = new Set(
+                                        (Array.isArray(gone.images) ? gone.images : []).filter(isVideoUrl));
+                                    if (gone.video_url) clips.add(gone.video_url);
+                                    clips.forEach(url => discardListingVideo(url));
+                                }
                             } else {
                                 await setListingStatus(id, vendor.id, act);
                             }

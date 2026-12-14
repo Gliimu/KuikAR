@@ -3870,6 +3870,37 @@ app.get('/api/market/video/:vendorId/:file', (req, res) => {
   res.redirect(302, r2SignedUrl('GET', key, 6 * 3600));
 });
 
+// A replaced or withdrawn clip should not sit in the bucket for ever. The shop
+// may only delete inside its own folder: the vendor comes from the bearer
+// token, never from the address.
+app.delete('/api/market/video/:vendorId/:file', async (req, res) => {
+  const user = await tokenUser(req);
+  if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
+  const vendor = await vendorOfUser(user.id);
+  if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
+  if (!R2_CONFIGURED) return res.status(503).json({ error: 'Listing video is not switched on here yet' });
+  if (String(vendor.id) !== String(req.params.vendorId)
+      || !VIDEO_ROUTE_OWNER.test(req.params.vendorId) || !VIDEO_ROUTE_FILE.test(req.params.file)) {
+    return res.status(404).json({ error: 'No such video' });
+  }
+  if (limited(videoUploads, vendor.id, 60 * 1000, 6)) {
+    return res.status(429).json({ error: 'Too many video changes in a minute. Try again shortly.' });
+  }
+  const key = `market-video/${req.params.vendorId}/${req.params.file}`;
+  try {
+    const answer = await fetch(r2SignedUrl('DELETE', key, 120), { method: 'DELETE' });
+    // Already gone is the outcome a caller wants as well.
+    if (answer.status >= 400 && answer.status !== 404) {
+      console.error('Market video delete refused:', answer.status);
+      return res.status(502).json({ error: 'The video could not be removed' });
+    }
+    res.json({ removed: true });
+  } catch (error) {
+    console.error('Market video delete error:', error);
+    res.status(502).json({ error: 'The video could not be removed' });
+  }
+});
+
 // ---------- Marketplace moderation, from the platform console ----------
 
 // Every decision the console makes about the board gets a row, because a shop

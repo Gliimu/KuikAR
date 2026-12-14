@@ -5,9 +5,9 @@
 // is offered their own page, the settings they are allowed to change, and
 // nothing else. Click handling lives in app.js so every view gets it without
 // extra wiring.
-import { state } from '../state.js?v=112';
-import { isBackOffice } from '../utils/access.js?v=112';
-import { isAdminHost, adminOrigin, productOrigin } from '../utils/env.js?v=112';
+import { state } from '../state.js?v=113';
+import { isBackOffice } from '../utils/access.js?v=113';
+import { isAdminHost, adminOrigin, productOrigin } from '../utils/env.js?v=113';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

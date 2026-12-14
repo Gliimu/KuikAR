@@ -3,13 +3,13 @@
 // ordered list on the row: the seller picks files in any order, each file's
 // kind is read from the file itself, and the gallery keeps that order.
 
-import { getOwnListing, saveListing } from '../api.js?v=112';
-import { getPlan } from '../plan.js?v=112';
-import { uploadShopImage, uploadListingVideo, mediaKind, PHOTO_MAX_MB } from '../upload.js?v=112';
-import { go } from '../nav.js?v=112';
-import { esc, NIGERIAN_STATES } from '../format.js?v=112';
-import { icon } from '../icons.js?v=112';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=112';
+import { getOwnListing, saveListing } from '../api.js?v=113';
+import { getPlan } from '../plan.js?v=113';
+import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=113';
+import { go } from '../nav.js?v=113';
+import { esc, NIGERIAN_STATES } from '../format.js?v=113';
+import { icon } from '../icons.js?v=113';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=113';
 
 // Browsers only know a clip's length once its metadata has arrived, so the
 // form waits for that before it asks the backend for an upload address.
@@ -69,6 +69,12 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     if (row.video_url && !media.some(item => item.kind === 'video')) {
         media.push({ kind: 'video', url: row.video_url, seconds: row.video_seconds || null });
     }
+    // What the row carried when the form opened: a clip that is no longer in
+    // the list after a successful save is removed from storage.
+    const originalVideos = [
+        ...media.filter(item => item.kind === 'video').map(item => item.url),
+        ...(Array.isArray(row.images) ? row.images : []).filter(isVideoUrl)
+    ];
 
     const videoTeaser = !plan
         ? 'Video settings could not be read just now, so a video cannot be added here.'
@@ -373,6 +379,10 @@ export async function renderListingForm(page, { vendor, categories, id }) {
 
         try {
             await saveListing(payload);
+            // The save has landed, so a clip the shop replaced or withdrew is
+            // nobody's any more. Storage cleanup never blocks leaving the page.
+            const keptVideos = new Set(media.filter(item => item.kind === 'video').map(item => item.url));
+            originalVideos.filter(url => !keptVideos.has(url)).forEach(url => discardListingVideo(url));
             go('/dashboard');
         } catch (error) {
             button.disabled = false;

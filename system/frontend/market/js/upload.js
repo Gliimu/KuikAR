@@ -7,8 +7,8 @@
 // a PUT the backend signs for this shop alone, and only the public address
 // comes back. Nothing about the video passes through the API.
 
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '/js/config/supabaseClient.js?v=112';
-import { BACKEND_URL } from '/js/config/backend.js?v=112';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '/js/config/supabaseClient.js?v=113';
+import { BACKEND_URL } from '/js/config/backend.js?v=113';
 
 const BUCKET = 'item_images';
 
@@ -152,4 +152,31 @@ export async function uploadListingVideo(file, seconds, onProgress) {
     if (!put.ok) throw new Error('The video upload did not finish. Try again.');
 
     return { url: signed.public_url, seconds };
+}
+
+// A row may carry either address a clip ever had: the API's own door, or the
+// S3 host saved before that door existed. Both name the same bucket key.
+const VIDEO_ADDRESS = /(?:^|\/market\/video\/|\/market-video\/)([0-9a-f-]{36})\/([a-z0-9]+-[a-f0-9]+\.(?:mp4|m4v|webm|mov))(?:[?#]|$)/i;
+
+export function videoKeyOf(url) {
+    const match = String(url || '').match(VIDEO_ADDRESS);
+    return match ? { vendorId: match[1], file: match[2] } : null;
+}
+
+// Called once a save has landed: the clip a shop replaced or withdrew is
+// removed from storage. A failure only costs bucket space, so it is not
+// allowed to disturb the page.
+export async function discardListingVideo(url) {
+    const key = videoKeyOf(url);
+    if (!key) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return;
+    try {
+        await fetch(`${BACKEND_URL}/api/market/video/${key.vendorId}/${key.file}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${session.access_token}` }
+        });
+    } catch {
+        // The listing is what matters; an unremoved file is invisible.
+    }
 }

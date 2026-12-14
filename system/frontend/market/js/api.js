@@ -6,8 +6,8 @@
 // enquiry, an application) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=112';
-import { BACKEND_URL } from '/js/config/backend.js?v=112';
+import { supabase } from '/js/config/supabaseClient.js?v=113';
+import { BACKEND_URL } from '/js/config/backend.js?v=113';
 
 export const PAGE_SIZE = 24;
 
@@ -197,7 +197,7 @@ export function countView(id) {
 export async function loadVendorListings(vendorId) {
     const { data, error } = await supabase
         .from('marketplace_listings')
-        .select('id, title, kind, condition, price_type, price, city, state, images, status, views, created_at, category_id')
+        .select('id, title, kind, condition, price_type, price, city, state, images, video_url, status, views, created_at, category_id')
         .eq('vendor_id', vendorId)
         .order('created_at', { ascending: false });
     if (error) throw error;

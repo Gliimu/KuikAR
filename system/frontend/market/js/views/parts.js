@@ -2,13 +2,13 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=112';
-import { icon } from '../icons.js?v=112';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=112';
-import { isSaved, shortlistCount } from '../shortlist.js?v=112';
-import { businessesOf, accountShopOf } from '../account.js?v=112';
-import { productOrigin } from '/js/utils/env.js?v=112';
-import { isVideoUrl } from '../player.js?v=112';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=113';
+import { icon } from '../icons.js?v=113';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=113';
+import { isSaved, shortlistCount } from '../shortlist.js?v=113';
+import { businessesOf, accountShopOf } from '../account.js?v=113';
+import { productOrigin } from '/js/utils/env.js?v=113';
+import { isVideoUrl } from '../player.js?v=113';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -17,11 +17,13 @@ export function listingCard(listing) {
     const photo = firstImage(listing);
     const shop = listing.marketplace_vendors || {};
     const note = moneyNote(listing.price);
-    // Two flags can sit on a photo, and only these two: what the thing is, and whether anybody is
-    // selling it. A sample listing wears its label on the picture rather than in a line of text below
-    // it because a buyer scans the pictures and reads the words afterwards.
+    // Up to three flags can sit on a photo: what the thing is, whether it carries a clip, and whether
+    // anybody is selling it. A sample listing wears its label on the picture rather than in a line of
+    // text below it because a buyer scans the pictures and reads the words afterwards.
     const flags = [];
     if (listing.kind === 'service') flags.push('<span class="pill pill-service">Service</span>');
+    const hasVideo = !!listing.video_url || (Array.isArray(listing.images) && listing.images.some(isVideoUrl));
+    if (hasVideo) flags.push(`<span class="pill pill-video">${icon('play', { class: 'mk-ico-sm' })}Video</span>`);
     if (isSample(shop)) flags.push(`<span class="pill pill-demo" title="${SAMPLE_TITLE}">${icon('info', { class: 'mk-ico-sm' })}Example</span>`);
     // The same tick as the shop page, small enough for a card: one shield beside the name, and only
     // where the check has actually passed. An example shop never wears it.
