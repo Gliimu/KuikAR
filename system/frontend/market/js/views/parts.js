@@ -2,13 +2,13 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=123';
-import { icon } from '../icons.js?v=123';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=123';
-import { isSaved, shortlistCount } from '../shortlist.js?v=123';
-import { businessesOf, accountShopOf } from '../account.js?v=123';
-import { productOrigin } from '/js/utils/env.js?v=123';
-import { isVideoUrl } from '../player.js?v=123';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=124';
+import { icon } from '../icons.js?v=124';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=124';
+import { isSaved, shortlistCount } from '../shortlist.js?v=124';
+import { businessesOf, accountShopOf } from '../account.js?v=124';
+import { productOrigin } from '/js/utils/env.js?v=124';
+import { isVideoUrl } from '../player.js?v=124';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -210,20 +210,11 @@ export function subPanel(slug, name) {
 /* ---------- The bar's own overlays ---------- */
 
 /* Jumia keeps an account row of icon-and-word links whose hover panel is mostly help
-   centre. Only two of its columns are true here: an order lives on the buyer's orders
-   page rather than in a tracking desk, and there is no returns service, so neither is
-   dressed up as one. What is offered is the shop's own work — or, for a
-   visitor, the two doors to a shop — and the help column that points at /support. Nothing
-   here repeats what the page already gives: the board is searched from the field under the
-   banner and kept from the round bookmark tab, so a "browse everything" row and a
-   "your shortlist" row were extra ways to reach two places already one tap away. */
-const HELP_ROWS = [
-    ['/support', 'Support centre', 'circle-help'],
-    ['/support#buying', 'How to buy on the board', 'shopping-bag'],
-    ['/support#selling', 'How to sell and post listings', 'store'],
-    ['/support#safety', 'Staying safe: paying and meeting', 'shield-check'],
-    ['/support#report', 'Report a shop or a listing', 'triangle-alert']
-];
+   centre. This panel offers only the shop's own work — or, for a visitor, the doors to a
+   shop. Support is not repeated here: the footer already carries it. Nothing here repeats
+   what the page already gives: the board is searched from the field under the banner and
+   kept from the round bookmark tab, so a "browse everything" row and a "your shortlist"
+   row were extra ways to reach two places already one tap away. */
 
 export function accountMenu(vendor, account) {
     const theme = document.documentElement.dataset.theme;
@@ -302,15 +293,11 @@ export function accountMenu(vendor, account) {
     // happens on the Filter button under the banner, so this only says what the board is showing you.
     const chosen = getRegion() || 'Nigeria';
     return `
-        <div class="acct" id="market-account" aria-label="Account and help">
+        <div class="acct" id="market-account" aria-label="Account">
             <div class="acct-col">
                 ${who}
                 <p class="acct-title">${title}</p>
                 ${shop.map(row).join('')}
-            </div>
-            <div class="acct-col">
-                <p class="acct-title">Help centre</p>
-                ${HELP_ROWS.map(row).join('')}
             </div>
             <div class="theme-set">
                 <p class="theme-set-label">Lights</p>

@@ -4,13 +4,13 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=123';
-import { icon } from '/market/js/icons.js?v=123';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=123';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=123';
-import { productOrigin } from '/js/utils/env.js?v=123';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=123';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=123';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=124';
+import { icon } from '/market/js/icons.js?v=124';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=124';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=124';
+import { productOrigin } from '/js/utils/env.js?v=124';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=124';
+import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=124';
 
 export { errorBox, readError, emptyBox };
 
@@ -170,14 +170,6 @@ export function subPanel(slug, name) {
 
 /* ---------- The bar's own overlays ---------- */
 
-const HELP_ROWS = [
-    ['/support', 'Support centre', 'circle-help'],
-    ['/support#finding', 'How to find and apply for work', 'search'],
-    ['/support#hiring', 'How to post a vacancy', 'building-2'],
-    ['/support#safety', 'Staying safe: never pay to get a job', 'shield-check'],
-    ['/support#report', 'Report a company or a vacancy', 'triangle-alert']
-];
-
 export function accountMenu(employer, person) {
     const theme = document.documentElement.dataset.theme;
     const light = `<button class="theme-opt" type="button" data-theme-set="light"
@@ -224,15 +216,11 @@ export function accountMenu(employer, person) {
 
     const chosen = getRegion() || 'Nigeria';
     return `
-        <div class="acct" id="jobs-account" aria-label="Account and help">
+        <div class="acct" id="jobs-account" aria-label="Account">
             <div class="acct-col">
                 ${who}
                 <p class="acct-title">${employer ? 'Your company' : person ? 'Your account' : 'Your visit'}</p>
                 ${doors.map(row).join('')}
-            </div>
-            <div class="acct-col">
-                <p class="acct-title">Help centre</p>
-                ${HELP_ROWS.map(row).join('')}
             </div>
             <div class="theme-set">
                 <p class="theme-set-label">Lights</p>

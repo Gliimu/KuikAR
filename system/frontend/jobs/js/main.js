@@ -4,28 +4,28 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=123';
-import { supabase } from '/js/config/supabaseClient.js?v=123';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=123';
-import { esc, initials } from './format.js?v=123';
-import { icon } from '/market/js/icons.js?v=123';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=123';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=123';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=123';
-import { renderHome } from './views/home.js?v=123';
-import { renderResults } from './views/results.js?v=123';
-import { renderPosting } from './views/posting.js?v=123';
-import { renderCompany } from './views/company.js?v=123';
-import { renderRegister } from './views/register.js?v=123';
-import { renderSignIn } from './views/sign-in.js?v=123';
-import { renderDashboard } from './views/dashboard.js?v=123';
-import { renderApplicants } from './views/applicants.js?v=123';
-import { renderCompanyDetails } from './views/company-details.js?v=123';
-import { renderPostingForm } from './views/posting-form.js?v=123';
-import { renderVerify } from '/market/js/views/verify.js?v=123';
-import { renderSupport } from './views/support.js?v=123';
-import { renderSaved } from './views/saved.js?v=123';
-import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=123';
+import { currentEmployer, signOut } from './session.js?v=124';
+import { supabase } from '/js/config/supabaseClient.js?v=124';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=124';
+import { esc, initials } from './format.js?v=124';
+import { icon } from '/market/js/icons.js?v=124';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=124';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=124';
+import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=124';
+import { renderHome } from './views/home.js?v=124';
+import { renderResults } from './views/results.js?v=124';
+import { renderPosting } from './views/posting.js?v=124';
+import { renderCompany } from './views/company.js?v=124';
+import { renderRegister } from './views/register.js?v=124';
+import { renderSignIn } from './views/sign-in.js?v=124';
+import { renderDashboard } from './views/dashboard.js?v=124';
+import { renderApplicants } from './views/applicants.js?v=124';
+import { renderCompanyDetails } from './views/company-details.js?v=124';
+import { renderPostingForm } from './views/posting-form.js?v=124';
+import { renderVerify } from '/market/js/views/verify.js?v=124';
+import { renderSupport } from './views/support.js?v=124';
+import { renderSaved } from './views/saved.js?v=124';
+import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=124';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -318,7 +318,7 @@ function header(employer, person) {
        person chose at kuikar.com/account when a personal account is signed in, the person's
        initials before a picture exists, or the person mark before either exists. The full name
        goes to the label and the tooltip. */
-    const who = employer ? esc(employer.company_name) : person ? esc(person.name) : 'Account and help';
+    const who = employer ? esc(employer.company_name) : person ? esc(person.name) : 'Account';
     const face = employer ? esc(initials(employer.company_name))
         : person?.avatar_url ? `<img src="${esc(person.avatar_url)}" alt="">`
         : person ? esc(initials(person.name)) : icon('user');
@@ -334,7 +334,7 @@ function header(employer, person) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=123" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=124" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

@@ -165,9 +165,10 @@ Several looks live in this folder, deliberately:
   `show-region` — and the search dialog (`show-search`) is a fourth. Opening any one puts the others
   away, and Escape answers the smallest thing open — a department's sub-list, then search, then the
   account panel, then the sheet, then the drawer — handing focus back to the switch that opened it:
-  - **`show-account`** paints `accountMenu()`, a two-column panel whose left column is the shop's own
-    work — or, for a visitor, the two doors to a shop — beside a Help centre column, and whose foot is
-    one quiet line reading `region · English · ₦`: a summary of where you are, not a door. It is the last
+  - **`show-account`** paints `accountMenu()`, a single-column panel holding the shop's own
+    work — or, for a visitor, the two doors to a shop — and whose foot is
+    one quiet line reading `region · English · ₦`: a summary of where you are, not a door. Support is
+    not listed here; the footer already carries it. It is the last
     child of `.head-row`, right after the button that opens it, so a keyboard reaches it in order, but
     positioned by the bar and opened below it, on `--paper` rather than glass because it holds sentences.
     Only things this board really does are listed: there is no order to track and nothing to refund.

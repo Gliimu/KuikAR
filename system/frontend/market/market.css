@@ -1405,11 +1405,11 @@ select.input {
     right: clamp(var(--gut), 4vw, 54px);
     z-index: 5;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px 0;
     /* Percentage of the bar, not 100vw: a desktop window's scrollbar is counted in vw but not
        in the bar, and the panel would then hang past its own left edge. */
-    width: min(438px, calc(100% - 26px));
+    width: min(320px, calc(100% - 26px));
     max-height: min(72vh, 430px);
     overflow-y: auto;
     padding: 13px 15px;
@@ -1428,12 +1428,6 @@ select.input {
     visibility: visible;
     transform: none;
     transition: opacity var(--t), transform var(--t), visibility 0s;
-}
-
-.acct-col + .acct-col {
-    margin-left: 16px;
-    padding-left: 16px;
-    border-left: 1px solid var(--rule);
 }
 
 /* A signed-in person's own face, name and handle at the head of the panel — the
@@ -1473,8 +1467,8 @@ select.input {
     text-transform: uppercase;
 }
 
-/* No rule between rows here: six short links in two columns read as a menu, and a hairline
-   under each one would turn it back into a list to be scrolled. */
+/* No rule between rows here: the short links read as a menu, and a hairline under each one
+   would turn it back into a list to be scrolled. */
 .acct-link {
     display: flex;
     align-items: center;
@@ -1504,7 +1498,7 @@ button.acct-link {
 .acct-link:hover .mk-ico { color: inherit; }
 
 /* The foot answers "where am I?": the area, the language and the money in one line. Support is not
-   repeated here — the Help column above already leads to it, and a panel does not need two doors. */
+   repeated here — the footer already leads to it, and a panel does not need a second door. */
 .acct-foot {
     grid-column: 1 / -1;
     display: flex;
@@ -3119,17 +3113,6 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
     /* A panel wider than this on a 360px phone leaves no board to close it onto. */
     .drawer { width: min(300px, 86vw); }
     .sheet { width: min(360px, 94vw); }
-    /* Two columns of help links at this width turn every entry into two wrapped lines, so the
-       panel reads as one column with the divider turned sideways. */
-    .acct { grid-template-columns: minmax(0, 1fr); }
-    .acct-col + .acct-col {
-        margin-left: 0;
-        padding-left: 0;
-        border-left: 0;
-        margin-top: 8px;
-        padding-top: 8px;
-        border-top: 1px solid var(--rule);
-    }
     /* The round button has no word to lose, so only its diameter gives. */
     .cart-fab { width: 48px; height: 48px; }
     .cart-fab .mk-ico { width: 20px; height: 20px; }
