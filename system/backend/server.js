@@ -1,5 +1,6 @@
 // server.js
 import crypto from 'node:crypto';
+import { lookup as dnsLookup } from 'node:dns/promises';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -120,6 +121,7 @@ function adminScopeForPath(path) {
   if (path.startsWith('/admins')) return 'admins';
   if (path.startsWith('/market')) return 'market';
   if (path.startsWith('/jobs')) return 'jobs';
+  if (path.startsWith('/ads')) return 'ads';
   // The hand-decision button lives on the shop/company row, so whoever moderates
   // that board may use it without being given the whole Identity tab.
   if (path.startsWith('/identity/subjects')) return ['identity', 'market', 'jobs'];
@@ -6279,15 +6281,42 @@ app.post('/api/admin/identity/:id/decide', async (req, res) => {
 // ADS (ads.kuikar.com)
 // =========================================
 
-// Short links: ads.kuikar.com/s/<slug> shows one ad, then hands the visitor to
-// the real page. The tables (043) are service-role only; every rule below is
-// the API's, because a browser never touches ads_links or ads_creatives.
+// Short links: ads.kuikar.com/<word> shows one ad, then hands the visitor to
+// the real page. The tables (043, 044) are service-role only; every rule below
+// is the API's, because a browser never touches ads_links or ads_creatives.
+//
+// A signed-in KuIKAR account is read from the shared sign-in cookie — the same
+// seal every product uses — so a member owns their links with no second login.
+// Signed-out visitors can still shorten, but only with a random code.
 
 const ADS_SHORT_ORIGIN = 'https://ads.kuikar.com';
+const AD_SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]$/;
+const AD_WORD_RE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
+const AD_LINK_CAP = 50;
+const AD_REPORT_REASONS = ['adult', 'malware', 'phishing', 'spam', 'other'];
+
+// Words the platform itself answers for, so no short link can imitate a door.
+const AD_WORDS_RESERVED = new Set([
+  'www', 'api', 'admin', 'pos', 'shop', 'market', 'jobs', 'ads', 'mail',
+  'shorten', 'links', 's', 'support', 'account', 'login', 'signin', 'signup',
+  'auth', 'status', 'help', 'docs', 'legal', 'terms', 'privacy', 'contact',
+  'bin', 'restore', 'report', 'about', 'home', 'assets', 'landing', 'static',
+  'cdn', 'blog', 'pay', 'team', 'earn', 'ship', 'app', 'dashboard', 'my',
+  'new', 'edit', 'delete', 'settings', 'kuikar', 'official', 'security', 'abuse'
+]);
 
 const adsLinkAttempts = new Map();
 const adsResolveAttempts = new Map();
 const adsClickAttempts = new Map();
+const adsReportAttempts = new Map();
+const adsEditAttempts = new Map();
+
+// The signed-in account behind a request, or null. Ads has no login of its
+// own: a member is whoever holds the sealed shared cookie.
+function adSignedIn(req) {
+  const raw = cookieValue(req, SSO_COOKIE);
+  return raw ? ssoOpen(raw) : null;
+}
 
 // Letters and digits without the pairs people misread (0/o, 1/l). Seven of
 // these is 34 billion combinations; collisions are still checked, not assumed.
@@ -6298,6 +6327,20 @@ function newAdSlug() {
     out += AD_SLUG_ALPHABET[crypto.randomInt(0, AD_SLUG_ALPHABET.length)];
   }
   return out;
+}
+
+function adSlugValid(slug) {
+  return AD_SLUG_RE.test(String(slug || ''));
+}
+
+// A custom word is normalised to lower case so one word is one link.
+function adWordProblem(raw) {
+  const word = String(raw || '').trim().toLowerCase();
+  if (!AD_WORD_RE.test(word)) {
+    return 'Words are 3–24 characters: letters, numbers or hyphens, and start and end with a letter or number.';
+  }
+  if (AD_WORDS_RESERVED.has(word)) return 'That word is kept for KuikAR. Try another.';
+  return null;
 }
 
 // Why a typed address cannot become a short link — or null when it can.
@@ -6323,25 +6366,379 @@ function adTargetProblem(raw) {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Destination screening
+//
+// Every new or edited destination is checked before the link is saved:
+//   1. the name must resolve to a public address (no localhost / private ranges)
+//   2. Cloudflare's 1.1.1.3 family resolver must not return its block page
+//      (malware + adult blocklists; free, no key)
+//   3. Google Safe Browsing when SAFE_BROWSING_KEY is set (optional, free)
+//   4. the page itself is opened and its title/meta/text scanned for adult
+//      words; redirects are followed a few hops and re-checked each hop
+// Clean/unchecked is saved; flagged refuses the link with the reason. This is
+// a best-effort gate, not a guarantee — visitors can also report a link and a
+// platform admin can block it from the console.
+// ---------------------------------------------------------------------------
+
+const AD_PAGE_LIMIT = 65536;
+const AD_SCREEN_UA = 'KuikAR-LinkCheck/1.0 (+https://kuikar.com)';
+
+// Adult words screened on the destination page. Deliberately no bare "sex" or
+// "adult": those are ordinary news and health words.
+const AD_ADULT_RE = /\b(porn\w*|porno\w*|xxx+|x-rated|nudes?|nudity|naked|erotic\w*|hentai|rule34|onlyfans|camgirls?|camwhores?|blowjobs?|handjobs?|milfs?|bdsm|fetish\w*|prostitut\w*|escorts?|hookups?|nsfw|puss(?:y|ies)|dildos?|orgasm\w*|masturbat\w*|sexcam\w*|sexting|strippers?|stripclub\w*|brothel\w*|incest|bestiality|sexvideos?|sexmovies?|sextoys?|adultvideos?|adultmovies?|pornography|hardcoreporn|softcore|brazzers|pornhub|xvideos|xhamster|redtube|xnxx|chaturbate|stripchat)\b/i;
+
+function adPrivateAddress(address) {
+  const a = String(address || '').toLowerCase();
+  if (a.includes(':')) {
+    if (a === '::' || a === '::1') return true;
+    if (a.startsWith('fe80') || a.startsWith('fc') || a.startsWith('fd') || a.startsWith('ff')) return true;
+    const mapped = a.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return adPrivateAddress(mapped[1]);
+    return false;
+  }
+  const parts = a.split('.').map(Number);
+  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [p1, p2] = parts;
+  if (p1 === 0 || p1 === 10 || p1 === 127) return true;
+  if (p1 === 169 && p2 === 254) return true;
+  if (p1 === 172 && p2 >= 16 && p2 <= 31) return true;
+  if (p1 === 192 && p2 === 168) return true;
+  if (p1 === 100 && p2 >= 64 && p2 <= 127) return true;
+  if (p1 === 198 && (p2 === 18 || p2 === 19)) return true;
+  if (p1 >= 224) return true;
+  return false;
+}
+
+// True only when the name resolves AND every answer is a public address.
+async function adHostResolvesPublic(host) {
+  if (!host || host.startsWith('[')) return false;
+  let addresses;
+  try {
+    addresses = await dnsLookup(host, { all: true });
+  } catch {
+    return false;
+  }
+  if (!addresses || !addresses.length) return false;
+  return !addresses.some(a => adPrivateAddress(a.address));
+}
+
+// Cloudflare's family resolver (1.1.1.3) answers 0.0.0.0 for names on its
+// malware or adult blocklists. A failed lookup fails open: DNS above already
+// proved the name resolves, and a resolver outage is not the link's fault.
+async function adFamilyFiltered(host) {
+  try {
+    const response = await fetch(
+      `https://family.cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=A`,
+      { headers: { accept: 'application/dns-json' }, signal: AbortSignal.timeout(5000) }
+    );
+    if (!response.ok) return false;
+    const data = await response.json();
+    const answers = Array.isArray(data?.Answer) ? data.Answer : [];
+    return answers.some(a => a && a.type === 1 && (a.data === '0.0.0.0' || a.data === '::'));
+  } catch {
+    return false;
+  }
+}
+
+async function adSafeBrowsingHit(href) {
+  const key = process.env.SAFE_BROWSING_KEY;
+  if (!key) return false;
+  try {
+    const response = await fetch(
+      `https://safebrowsing.googleapis.com/v4/threatMatches:find?key=${encodeURIComponent(key)}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({
+          client: { clientId: 'kuikar-ads', clientVersion: '1.0' },
+          threatInfo: {
+            threatTypes: ['MALWARE', 'SOCIAL_ENGINEERING', 'UNWANTED_SOFTWARE', 'POTENTIALLY_HARMFUL_APPLICATION'],
+            platformTypes: ['ANY_PLATFORM'],
+            threatEntryTypes: ['URL'],
+            threatEntries: [{ url: href }]
+          }
+        })
+      }
+    );
+    if (!response.ok) return false;
+    const data = await response.json();
+    return Array.isArray(data?.matches) && data.matches.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+// Opens the destination (following redirects by hand, re-checking each hop)
+// and reads the first 64 KB for adult words. Returns { adult } | { stopped }
+// (a hop led somewhere private) | { clean } | { unreachable }.
+async function adPageLooksAdult(startHref) {
+  let current = startHref;
+  for (let hop = 0; hop < 4; hop += 1) {
+    if (adTargetProblem(current)) return { stopped: true };
+    const host = new URL(current).hostname.toLowerCase();
+    if (!(await adHostResolvesPublic(host))) return { stopped: true };
+
+    let response;
+    try {
+      response = await fetch(current, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(5000),
+        headers: {
+          'user-agent': AD_SCREEN_UA,
+          accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5'
+        }
+      });
+    } catch {
+      return { unreachable: true };
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      try { if (response.body) await response.body.cancel(); } catch { /* nothing to free */ }
+      if (!location) return { unreachable: true };
+      try {
+        current = new URL(location, current).href;
+      } catch {
+        return { unreachable: true };
+      }
+      continue;
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+      try { if (response.body) await response.body.cancel(); } catch { /* nothing to free */ }
+      return { unreachable: true };
+    }
+
+    const type = String(response.headers.get('content-type') || '').toLowerCase();
+    if (type && !type.includes('html') && !type.includes('text/plain')) {
+      try { if (response.body) await response.body.cancel(); } catch { /* nothing to free */ }
+      return { clean: true };
+    }
+
+    let html = '';
+    try {
+      const reader = response.body?.getReader();
+      if (!reader) {
+        html = (await response.text()).slice(0, AD_PAGE_LIMIT);
+      } else {
+        const chunks = [];
+        let total = 0;
+        while (total < AD_PAGE_LIMIT) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(Buffer.from(value));
+          total += value.length;
+        }
+        try { await reader.cancel(); } catch { /* already done */ }
+        html = Buffer.concat(chunks).toString('utf8').slice(0, AD_PAGE_LIMIT);
+      }
+    } catch {
+      return { unreachable: true };
+    }
+
+    const title = (html.match(/<title[^>]*>([\s\S]{0,300}?)<\/title>/i) || [])[1] || '';
+    const metas = [...html.matchAll(/<meta[^>]+content\s*=\s*["']([^"']{0,400})["']/gi)]
+      .map(m => m[1])
+      .join(' ');
+    const text = html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&[a-z#0-9]+;/gi, ' ');
+    if (AD_ADULT_RE.test(`${title} ${metas} ${text}`)) return { adult: true };
+    return { clean: true };
+  }
+  return { unreachable: true };
+}
+
+// { result: 'clean' | 'unchecked' | 'flagged', message? }
+async function screenAdTarget(href) {
+  let url;
+  try {
+    url = new URL(href);
+  } catch {
+    return { result: 'flagged', message: 'That does not look like a web address.' };
+  }
+  const host = url.hostname.toLowerCase();
+
+  let addresses;
+  try {
+    addresses = await dnsLookup(host, { all: true });
+  } catch {
+    return { result: 'flagged', message: 'That site could not be found. Check the address.' };
+  }
+  if (!addresses || !addresses.length) {
+    return { result: 'flagged', message: 'That site could not be found. Check the address.' };
+  }
+  if (addresses.some(a => adPrivateAddress(a.address))) {
+    return { result: 'flagged', message: 'That address is not public.' };
+  }
+  if (await adFamilyFiltered(host)) {
+    return { result: 'flagged', message: 'That site is on a blocklist for harmful or adult content.' };
+  }
+  if (await adSafeBrowsingHit(href)) {
+    return { result: 'flagged', message: 'That site is on a known unsafe list.' };
+  }
+
+  const page = await adPageLooksAdult(href);
+  if (page.adult) {
+    return { result: 'flagged', message: 'That page looks like adult content. KuikAR links only open safe pages.' };
+  }
+  if (page.stopped) {
+    return { result: 'flagged', message: 'That page redirects to a private address.' };
+  }
+  if (page.unreachable) return { result: 'unchecked' };
+  return { result: 'clean' };
+}
+
+// The shape sent to the owner's /links page.
+function adLinkView(row) {
+  let host = '';
+  try { host = new URL(row.target_url).hostname; } catch { /* keep '' */ }
+  const view = {
+    slug: row.slug,
+    short_url: `${ADS_SHORT_ORIGIN}/${row.slug}`,
+    target: row.target_url,
+    host,
+    clicks: row.clicks || 0,
+    custom: Boolean(row.custom),
+    screen: row.screen_result || 'unchecked',
+    created_at: row.created_at,
+    last_opened_at: row.last_opened_at,
+    last_click_at: row.last_click_at
+  };
+  if (row.status === 'binned') {
+    view.binned_at = row.binned_at;
+    const ends = new Date(row.binned_at).getTime() + 30 * 24 * 60 * 60 * 1000;
+    view.days_left = Math.max(0, Math.ceil((ends - Date.now()) / (24 * 60 * 60 * 1000)));
+  }
+  return view;
+}
+
+// One of the caller's own links, swept first. Sends the response and returns
+// null when the link is missing, not theirs, or the tables are not ready.
+async function adOwnLink(req, res, userId, rawSlug) {
+  const slug = String(rawSlug || '').toLowerCase();
+  if (!adSlugValid(slug)) {
+    res.status(404).json({ error: 'That link is not here.' });
+    return null;
+  }
+  await supabaseAdmin.rpc('ads_links_sweep');
+  const { data, error } = await supabaseAdmin
+    .from('ads_links')
+    .select('id, slug, target_url, status, owner_user_id, custom, clicks, binned_at')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') {
+      res.status(503).json({ error: 'Short links are not switched on yet.' });
+      return null;
+    }
+    serverError(req, res, error);
+    return null;
+  }
+  if (!data || data.owner_user_id !== userId) {
+    res.status(404).json({ error: 'That link is not here.' });
+    return null;
+  }
+  return data;
+}
+
 app.post('/api/ads/links', async (req, res) => {
   const ip = clientIp(req);
-  if (limited(adsLinkAttempts, ip, 60 * 60 * 1000, 20)) {
-    return res.status(429).json({ error: 'Twenty links an hour is the limit. Try again later.' });
+  const userId = adSignedIn(req);
+
+  const rawWord = String(req.body?.word || '').trim();
+  if (rawWord && !userId) {
+    return res.status(403).json({ error: 'Sign in to choose your own word.' });
+  }
+
+  if (userId) {
+    if (limited(adsLinkAttempts, `u:${userId}`, 60 * 60 * 1000, 60)) {
+      return res.status(429).json({ error: 'Sixty links an hour is the limit. Try again later.' });
+    }
+  } else if (limited(adsLinkAttempts, ip, 60 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'Twenty links an hour is the limit. Sign in for more.' });
   }
 
   const raw = String(req.body?.url || '').trim();
   if (!raw) return res.status(400).json({ error: 'Paste a link to shorten.' });
   const problem = adTargetProblem(raw);
   if (problem) return res.status(400).json({ error: problem });
+  const href = new URL(raw).href;
+
+  let word = null;
+  if (rawWord) {
+    const wordProblem = adWordProblem(rawWord);
+    if (wordProblem) return res.status(400).json({ error: wordProblem });
+    word = rawWord.toLowerCase();
+  }
+
+  if (userId) {
+    const { count, error: countError } = await supabaseAdmin
+      .from('ads_links')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_user_id', userId)
+      .in('status', ['live', 'binned']);
+    if (countError) {
+      if (countError.code === '42P01' || countError.code === 'PGRST205') {
+        return res.status(503).json({ error: 'Short links are not switched on yet.' });
+      }
+      return serverError(req, res, countError);
+    }
+    if ((count || 0) >= AD_LINK_CAP) {
+      return res.status(400).json({ error: "Fifty links is one account's limit. Delete one first." });
+    }
+  }
+
+  const screen = await screenAdTarget(href);
+  if (screen.result === 'flagged') return res.status(400).json({ error: screen.message });
+
+  const screenedAt = new Date().toISOString();
+  const insertLink = (slug) => supabaseAdmin
+    .from('ads_links')
+    .insert({
+      slug,
+      target_url: href,
+      owner_user_id: userId,
+      custom: Boolean(word),
+      screen_result: screen.result,
+      screened_at: screenedAt
+    });
+
+  if (word) {
+    const { error } = await insertLink(word);
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'That word is already taken. Try another.' });
+      if (error.code === '42P01' || error.code === 'PGRST205') {
+        return res.status(503).json({ error: 'Short links are not switched on yet.' });
+      }
+      return serverError(req, res, error);
+    }
+    res.set('cache-control', 'no-store');
+    return res.json({
+      slug: word,
+      short_url: `${ADS_SHORT_ORIGIN}/${word}`,
+      custom: true,
+      signed_in: true,
+      screen: screen.result
+    });
+  }
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const slug = newAdSlug();
-    const { error } = await supabaseAdmin
-      .from('ads_links')
-      .insert({ slug, target_url: new URL(raw).href });
+    const { error } = await insertLink(slug);
     if (!error) {
       res.set('cache-control', 'no-store');
-      return res.json({ slug, short_url: `${ADS_SHORT_ORIGIN}/s/${slug}` });
+      return res.json({
+        slug,
+        short_url: `${ADS_SHORT_ORIGIN}/${slug}`,
+        custom: false,
+        signed_in: Boolean(userId),
+        screen: screen.result
+      });
     }
     // 23505 = a collision (or an old database without the table, which the
     // next line turns into an honest refusal rather than a retry loop).
@@ -6355,30 +6752,152 @@ app.post('/api/ads/links', async (req, res) => {
   return res.status(503).json({ error: 'Could not pick a name. Try once more.' });
 });
 
-app.get('/api/ads/link/:slug', async (req, res) => {
-  const ip = clientIp(req);
-  if (limited(adsResolveAttempts, ip, 60 * 60 * 1000, 600)) {
-    return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
+app.get('/api/ads/links', async (req, res) => {
+  const userId = adSignedIn(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in to see your links.' });
+
+  const { error: sweepError } = await supabaseAdmin.rpc('ads_links_sweep');
+  if (sweepError && ['42P01', 'PGRST205', '42883'].includes(sweepError.code)) {
+    return res.status(503).json({ error: 'Short links are not switched on yet.' });
   }
 
-  const slug = String(req.params.slug || '');
-  if (!/^[a-z0-9]{5,16}$/i.test(slug)) {
-    return res.status(404).json({ error: 'That link is not here.' });
-  }
-
-  const { data: link, error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from('ads_links')
-    .select('slug, target_url, clicks')
-    .eq('slug', slug)
-    .eq('active', true)
-    .maybeSingle();
+    .select('slug, target_url, clicks, status, custom, screen_result, created_at, last_opened_at, last_click_at, binned_at')
+    .eq('owner_user_id', userId)
+    .in('status', ['live', 'binned'])
+    .order('created_at', { ascending: false });
   if (error) {
     if (error.code === '42P01' || error.code === 'PGRST205') {
       return res.status(503).json({ error: 'Short links are not switched on yet.' });
     }
     return serverError(req, res, error);
   }
-  if (!link) return res.status(404).json({ error: 'That link is not here.' });
+  const rows = data || [];
+  res.set('cache-control', 'no-store');
+  res.json({
+    links: rows.filter(r => r.status === 'live').map(adLinkView),
+    bin: rows.filter(r => r.status === 'binned').map(adLinkView),
+    cap: AD_LINK_CAP
+  });
+});
+
+app.patch('/api/ads/links/:slug', async (req, res) => {
+  const userId = adSignedIn(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in to change your links.' });
+  if (limited(adsEditAttempts, `u:${userId}`, 60 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'Too many changes in an hour. Try again later.' });
+  }
+
+  const row = await adOwnLink(req, res, userId, req.params.slug);
+  if (!row) return;
+  if (row.status === 'blocked') {
+    return res.status(409).json({ error: 'KuikAR has taken this link down. It cannot be changed.' });
+  }
+  if (row.status !== 'live') {
+    return res.status(409).json({ error: 'Restore this link from the bin before changing where it goes.' });
+  }
+
+  const raw = String(req.body?.url || '').trim();
+  if (!raw) return res.status(400).json({ error: 'Paste the new address.' });
+  const problem = adTargetProblem(raw);
+  if (problem) return res.status(400).json({ error: problem });
+  const href = new URL(raw).href;
+
+  if (href === row.target_url) {
+    res.set('cache-control', 'no-store');
+    return res.json(adLinkView(row));
+  }
+
+  const screen = await screenAdTarget(href);
+  if (screen.result === 'flagged') return res.status(400).json({ error: screen.message });
+
+  const now = new Date().toISOString();
+  const { data: updated, error } = await supabaseAdmin
+    .from('ads_links')
+    .update({ target_url: href, screen_result: screen.result, screened_at: now, last_opened_at: now })
+    .eq('id', row.id)
+    .eq('status', 'live')
+    .select('slug, target_url, clicks, status, custom, screen_result, created_at, last_opened_at, last_click_at, binned_at')
+    .maybeSingle();
+  if (error) return serverError(req, res, error);
+  if (!updated) return res.status(409).json({ error: 'That link changed meanwhile. Reload and try again.' });
+  res.set('cache-control', 'no-store');
+  res.json(adLinkView(updated));
+});
+
+app.delete('/api/ads/links/:slug', async (req, res) => {
+  const userId = adSignedIn(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in to remove your links.' });
+
+  const row = await adOwnLink(req, res, userId, req.params.slug);
+  if (!row) return;
+  if (row.status === 'blocked') {
+    return res.status(409).json({ error: 'KuikAR has taken this link down. It cannot be restored.' });
+  }
+
+  if (row.status === 'live') {
+    const { error } = await supabaseAdmin
+      .from('ads_links')
+      .update({ status: 'binned', binned_at: new Date().toISOString() })
+      .eq('id', row.id)
+      .eq('status', 'live');
+    if (error) return serverError(req, res, error);
+    res.set('cache-control', 'no-store');
+    return res.json({ slug: row.slug, binned: true });
+  }
+
+  // Already in the bin: deleting again removes it for good.
+  const { error } = await supabaseAdmin.from('ads_links').delete().eq('id', row.id);
+  if (error) return serverError(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ slug: row.slug, deleted: true });
+});
+
+app.post('/api/ads/links/:slug/restore', async (req, res) => {
+  const userId = adSignedIn(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in to restore your links.' });
+
+  const row = await adOwnLink(req, res, userId, req.params.slug);
+  if (!row) return;
+  if (row.status === 'blocked') {
+    return res.status(409).json({ error: 'KuikAR has taken this link down. It cannot be restored.' });
+  }
+  if (row.status !== 'binned') {
+    return res.status(409).json({ error: 'That link is already live.' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('ads_links')
+    .update({ status: 'live', binned_at: null, last_opened_at: new Date().toISOString() })
+    .eq('id', row.id)
+    .eq('status', 'binned');
+  if (error) return serverError(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ slug: row.slug, restored: true, short_url: `${ADS_SHORT_ORIGIN}/${row.slug}` });
+});
+
+app.get('/api/ads/link/:slug', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(adsResolveAttempts, ip, 60 * 60 * 1000, 600)) {
+    return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
+  }
+
+  const slug = String(req.params.slug || '').toLowerCase();
+  if (!adSlugValid(slug)) {
+    return res.status(404).json({ error: 'That link is not here.' });
+  }
+
+  // One call sweeps the clock, refuses blocked/binned/expired links and stamps
+  // the opening, so a link's life is decided in exactly one place (044).
+  const { data: target, error } = await supabaseAdmin.rpc('ads_link_open', { p_slug: slug });
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205' || error.code === '42883') {
+      return res.status(503).json({ error: 'Short links are not switched on yet.' });
+    }
+    return serverError(req, res, error);
+  }
+  if (!target) return res.status(404).json({ error: 'That link is not here.' });
 
   const { data: ads } = await supabaseAdmin
     .from('ads_creatives')
@@ -6391,8 +6910,8 @@ app.get('/api/ads/link/:slug', async (req, res) => {
   // harvest targets without clicking through the same door as a person.
   res.set('cache-control', 'no-store');
   res.json({
-    slug: link.slug,
-    destination: new URL(link.target_url).hostname,
+    slug,
+    destination: new URL(target).hostname,
     creative
   });
 });
@@ -6403,8 +6922,8 @@ app.post('/api/ads/link/:slug/click', async (req, res) => {
     return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
   }
 
-  const slug = String(req.params.slug || '');
-  if (!/^[a-z0-9]{5,16}$/i.test(slug)) {
+  const slug = String(req.params.slug || '').toLowerCase();
+  if (!adSlugValid(slug)) {
     return res.status(404).json({ error: 'That link is not here.' });
   }
 
@@ -6426,6 +6945,166 @@ app.post('/api/ads/link/:slug/click', async (req, res) => {
 
   res.set('cache-control', 'no-store');
   res.json({ url: target });
+});
+
+app.post('/api/ads/link/:slug/report', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(adsReportAttempts, ip, 60 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'Too many reports. Try again later.' });
+  }
+
+  const slug = String(req.params.slug || '').toLowerCase();
+  if (!adSlugValid(slug)) {
+    return res.status(404).json({ error: 'That link is not here.' });
+  }
+  const reason = AD_REPORT_REASONS.includes(String(req.body?.reason || ''))
+    ? String(req.body.reason)
+    : 'other';
+
+  const { data: link, error } = await supabaseAdmin
+    .from('ads_links')
+    .select('id')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') {
+      return res.status(503).json({ error: 'Short links are not switched on yet.' });
+    }
+    return serverError(req, res, error);
+  }
+  if (!link) return res.status(404).json({ error: 'That link is not here.' });
+
+  const { error: insertError } = await supabaseAdmin
+    .from('ads_link_reports')
+    .insert({ link_id: link.id, reason });
+  if (insertError) {
+    if (insertError.code === '42P01' || insertError.code === 'PGRST205') {
+      return res.status(503).json({ error: 'Short links are not switched on yet.' });
+    }
+    return serverError(req, res, insertError);
+  }
+
+  res.set('cache-control', 'no-store');
+  res.json({ reported: true });
+});
+
+// Admin console: every link with where it points, who owns it, its screening
+// result and any visitor reports — so a bad destination is visible, not hidden.
+app.get('/api/admin/ads/links', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  await supabaseAdmin.rpc('ads_links_sweep');
+
+  const { data: rows, error } = await supabaseAdmin
+    .from('ads_links')
+    .select('id, slug, target_url, clicks, status, custom, screen_result, screened_at, created_at, last_opened_at, last_click_at, binned_at, blocked_at, owner_user_id')
+    .order('created_at', { ascending: false })
+    .limit(300);
+  if (error) {
+    if (error.code === '42P01' || error.code === 'PGRST205') {
+      return res.status(503).json({ error: 'Short links are not switched on yet.' });
+    }
+    return serverError(req, res, error);
+  }
+  const links = rows || [];
+
+  const { data: reportRows } = await supabaseAdmin
+    .from('ads_link_reports')
+    .select('link_id, reason, created_at')
+    .order('created_at', { ascending: false })
+    .limit(2000);
+  const reports = {};
+  for (const r of reportRows || []) {
+    if (!reports[r.link_id]) reports[r.link_id] = { count: 0, reasons: {}, last_at: r.created_at };
+    reports[r.link_id].count += 1;
+    reports[r.link_id].reasons[r.reason] = (reports[r.link_id].reasons[r.reason] || 0) + 1;
+  }
+
+  const ownerIds = [...new Set(links.map(l => l.owner_user_id).filter(Boolean))];
+  const owners = {};
+  if (ownerIds.length) {
+    const { data: accounts } = await supabaseAdmin
+      .from('kuikar_accounts')
+      .select('user_id, username, display_name')
+      .in('user_id', ownerIds);
+    for (const a of accounts || []) {
+      owners[a.user_id] = a.display_name || a.username || 'Member';
+    }
+  }
+
+  res.set('cache-control', 'no-store');
+  res.json({
+    links: links.map(l => ({
+      id: l.id,
+      slug: l.slug,
+      short_url: `${ADS_SHORT_ORIGIN}/${l.slug}`,
+      target: l.target_url,
+      clicks: l.clicks || 0,
+      status: l.status,
+      custom: Boolean(l.custom),
+      screen: l.screen_result,
+      screened_at: l.screened_at,
+      created_at: l.created_at,
+      last_opened_at: l.last_opened_at,
+      last_click_at: l.last_click_at,
+      binned_at: l.binned_at,
+      blocked_at: l.blocked_at,
+      owner: l.owner_user_id ? (owners[l.owner_user_id] || 'Member') : null,
+      reports: reports[l.id] || { count: 0, reasons: {} }
+    }))
+  });
+});
+
+app.post('/api/admin/ads/links/:slug/status', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const slug = String(req.params.slug || '').toLowerCase();
+  const want = String(req.body?.status || '');
+  if (!['blocked', 'live'].includes(want)) {
+    return res.status(400).json({ error: 'status must be blocked or live' });
+  }
+  const patch = want === 'blocked'
+    ? { status: 'blocked', blocked_at: new Date().toISOString(), binned_at: null }
+    : { status: 'live', blocked_at: null, binned_at: null, last_opened_at: new Date().toISOString() };
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_links')
+    .update(patch)
+    .eq('slug', slug)
+    .select('slug, status')
+    .maybeSingle();
+  if (error) return serverError(req, res, error);
+  if (!data) return res.status(404).json({ error: 'Link not found' });
+  res.set('cache-control', 'no-store');
+  res.json({ slug: data.slug, status: data.status });
+});
+
+app.delete('/api/admin/ads/links/:slug', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const slug = String(req.params.slug || '').toLowerCase();
+  const { data, error } = await supabaseAdmin
+    .from('ads_links')
+    .delete()
+    .eq('slug', slug)
+    .select('slug')
+    .maybeSingle();
+  if (error) return serverError(req, res, error);
+  if (!data) return res.status(404).json({ error: 'Link not found' });
+  res.set('cache-control', 'no-store');
+  res.json({ slug: data.slug, deleted: true });
 });
 
 // =========================================

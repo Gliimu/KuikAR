@@ -6,7 +6,13 @@
 // is only accepted if it parsed as https.
 
 const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
-const slug = (location.pathname.match(/^\/s\/([A-Za-z0-9]{5,16})/) || [])[1];
+// ads.kuikar.com/<word> is the address people share; the /s/<word> form from
+// the first release still opens the same door.
+const slug = (
+    location.pathname.match(/^\/s\/([A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9])\/?$/) ||
+    location.pathname.match(/^\/([A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9])\/?$/) ||
+    []
+)[1];
 
 const card = document.getElementById('door');
 const badge = document.getElementById('door-badge');
@@ -17,6 +23,10 @@ const dest = document.getElementById('door-dest');
 const host = document.getElementById('door-host');
 const go = document.getElementById('door-go');
 const msg = document.getElementById('door-msg');
+const report = document.getElementById('door-report');
+const reportOpen = document.getElementById('report-open');
+const reportReasons = document.getElementById('report-reasons');
+const reportMsg = document.getElementById('report-msg');
 
 function stop(message) {
     msg.textContent = message;
@@ -26,6 +36,37 @@ function stop(message) {
     body.textContent = '';
     cta.hidden = true;
     go.hidden = true;
+    report.hidden = true;
+}
+
+// A visitor who sees a bad destination can flag it without leaving the door;
+// the report lands in the admin console beside the link.
+function wireReport() {
+    report.hidden = false;
+    reportOpen.addEventListener('click', () => {
+        reportReasons.hidden = !reportReasons.hidden;
+        reportOpen.hidden = true;
+    });
+    reportReasons.querySelectorAll('.door-reason').forEach((button) => {
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                const response = await fetch(`${API}/api/ads/link/${encodeURIComponent(slug)}/report`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ reason: button.dataset.reason || 'other' })
+                });
+                if (!response.ok) throw new Error('report failed');
+                reportReasons.hidden = true;
+                reportMsg.textContent = 'Reported. Thank you.';
+                reportMsg.hidden = false;
+            } catch {
+                reportMsg.textContent = 'The report did not go through. Try again.';
+                reportMsg.hidden = false;
+                button.disabled = false;
+            }
+        });
+    });
 }
 
 async function start() {
@@ -66,6 +107,7 @@ async function start() {
 
     host.textContent = data.destination;
     dest.hidden = false;
+    wireReport();
 
     // Three seconds is long enough for the ad to be read and short enough that
     // the visitor does not feel held. A reduced-motion preference skips the

@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>One ad, then your page — KuikAR Ads</title>
     <meta name="robots" content="noindex">
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ads-favicon.png?v=117">
-    <link rel="icon" type="image/svg+xml" href="/assets/platform-ads.svg?v=117">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ads-favicon.png?v=118">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-ads.svg?v=118">
     <meta name="theme-color" content="#fbf3ea">
-    <link rel="stylesheet" href="/landing/landing.css?v=117">
+    <link rel="stylesheet" href="/landing/landing.css?v=118">
 </head>
 <body>
     <div class="clay-blobs" aria-hidden="true">
@@ -29,9 +29,19 @@
             </div>
             <p class="door-dest" id="door-dest" hidden>Heading to <strong id="door-host"></strong></p>
             <button class="clay-btn clay-btn-primary door-go" id="door-go" type="button" hidden>Continue</button>
+            <div class="door-report" id="door-report" hidden>
+                <button class="door-report-btn" id="report-open" type="button">Report this link</button>
+                <div class="door-reasons" id="report-reasons" hidden>
+                    <button class="door-reason" type="button" data-reason="adult">Adult content</button>
+                    <button class="door-reason" type="button" data-reason="malware">Malware</button>
+                    <button class="door-reason" type="button" data-reason="phishing">Scam or phishing</button>
+                    <button class="door-reason" type="button" data-reason="spam">Spam</button>
+                </div>
+                <p class="door-msg" id="report-msg" hidden></p>
+            </div>
         </section>
     </main>
 
-    <script type="module" src="/ads/s.js?v=117"></script>
+    <script type="module" src="/ads/s.js?v=118"></script>
 </body>
 </html>

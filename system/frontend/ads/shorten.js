@@ -7,6 +7,9 @@ const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com'
 
 const form = document.getElementById('link-form');
 const field = document.getElementById('link-url');
+const wordWrap = document.getElementById('word-wrap');
+const wordField = document.getElementById('link-word');
+const signinNote = document.getElementById('signin-note');
 const go = document.getElementById('link-go');
 const state = document.getElementById('link-state');
 const result = document.getElementById('link-result');
@@ -14,10 +17,28 @@ const out = document.getElementById('link-out');
 const copy = document.getElementById('link-copy');
 const open = document.getElementById('link-open');
 
+let signedIn = false;
+
 function say(message, ok = false) {
     state.textContent = message || '';
     state.classList.toggle('is-ok', ok);
 }
+
+// The shared sign-in cookie says whether this visitor is a KuIKAR member; a
+// guest keeps the random code and the sign-in hint.
+async function loadSession() {
+    try {
+        const response = await fetch(`${API}/api/session/state`, { credentials: 'include', cache: 'no-store' });
+        const data = await response.json().catch(() => ({}));
+        signedIn = Boolean(data && data.signedIn);
+    } catch {
+        signedIn = false;
+    }
+    wordWrap.hidden = !signedIn;
+    signinNote.hidden = signedIn;
+}
+
+loadSession();
 
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -28,16 +49,21 @@ form.addEventListener('submit', async (event) => {
         return;
     }
 
+    const body = { url };
+    const word = wordField.value.trim();
+    if (signedIn && word) body.word = word;
+
     go.disabled = true;
-    go.textContent = 'Shortening…';
+    go.textContent = 'Checking…';
     say('');
     result.classList.remove('is-shown');
 
     try {
         const response = await fetch(`${API}/api/ads/links`, {
             method: 'POST',
+            credentials: 'include',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ url })
+            body: JSON.stringify(body)
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -47,7 +73,9 @@ form.addEventListener('submit', async (event) => {
         out.textContent = data.short_url;
         open.href = data.short_url;
         result.classList.add('is-shown');
-        say('Your link is ready.', true);
+        let note = data.signed_in ? 'Your link is ready and saved under My links.' : 'Your link is ready.';
+        if (data.screen === 'unchecked') note += ' The site could not be opened to check fully.';
+        say(note, true);
     } catch {
         say('The network did not answer. Try again.');
     } finally {

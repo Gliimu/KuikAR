@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=117';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=117';
-import { getTopbar } from '../layouts/topbar.js?v=117';
-import { supabase } from '../config/supabaseClient.js?v=117';
-import { showModal, showConfirm } from '../utils/modal.js?v=117';
-import { getFooter } from '../layouts/footer.js?v=117';
-import { invalidate } from '../utils/cache.js?v=117';
-import { avatarDisc } from '../utils/avatar.js?v=117';
+import { state } from '../state.js?v=118';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=118';
+import { getTopbar } from '../layouts/topbar.js?v=118';
+import { supabase } from '../config/supabaseClient.js?v=118';
+import { showModal, showConfirm } from '../utils/modal.js?v=118';
+import { getFooter } from '../layouts/footer.js?v=118';
+import { invalidate } from '../utils/cache.js?v=118';
+import { avatarDisc } from '../utils/avatar.js?v=118';
 
-import { BACKEND_URL } from '../config/backend.js?v=117';
+import { BACKEND_URL } from '../config/backend.js?v=118';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -83,6 +83,7 @@ const SCOPE_WORDS = {
     pricing: 'Pricing',
     market: 'Market moderation',
     jobs: 'Job board moderation',
+    ads: 'Short link moderation',
     identity: 'Identity checks',
     pages: 'Pages and footer',
     admins: 'Other platform admins'
@@ -96,6 +97,7 @@ const TABS = [
     { key: 'pricing', label: 'Pricing' },
     { key: 'market', label: 'Market' },
     { key: 'jobs', label: 'Jobs' },
+    { key: 'ads', label: 'Ads' },
     { key: 'identity', label: 'Identity' },
     { key: 'pages', label: 'Pages & Footer' }
 ];
@@ -693,6 +695,35 @@ export async function renderAdmin(container) {
                     </div>
                 </section>
 
+                <section class="admin-panel hidden" data-panel="ads">
+                    <div class="card" id="ads-links-card">
+                        <div class="card-head">
+                            <h3>Short links</h3>
+                            <button class="btn ghost sm" id="refresh-ads-links">Refresh</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Link</th>
+                                        <th>Points to</th>
+                                        <th>Owner</th>
+                                        <th>Clicks</th>
+                                        <th>State</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ads-links-table"></tbody>
+                            </table>
+                        </div>
+                        <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                            Every short link on ads.kuikar.com and where it really points. New destinations are
+                            screened before they are saved; a blocked link stops opening at once and its owner
+                            cannot restore it. Reports come from the ad door's "Report this link" button.
+                        </p>
+                    </div>
+                </section>
+
                 <section class="admin-panel hidden" data-panel="identity">
                     <div class="seg-tabs" id="identity-subtabs">
                         <button class="seg-btn active" data-istatus="pending">Waiting</button>
@@ -749,6 +780,7 @@ export async function renderAdmin(container) {
         }
         if (btn.dataset.tab === 'market') loadMarket();
         if (btn.dataset.tab === 'jobs') loadJobs();
+        if (btn.dataset.tab === 'ads') loadAds();
         if (btn.dataset.tab === 'identity') openIdentity();
     });
 
@@ -2458,6 +2490,88 @@ export async function renderAdmin(container) {
     document.getElementById('refresh-jobs-reports').addEventListener('click', loadJobReports);
     document.getElementById('refresh-jobs-log').addEventListener('click', loadJobLog);
     document.getElementById('refresh-jobs-categories').addEventListener('click', loadJobCategories);
+
+    async function loadAds() {
+        const tbody = document.getElementById('ads-links-table');
+        tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        try {
+            const { links } = await api('/api/admin/ads/links');
+            if (!links || !links.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">No short links yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = links.map(l => {
+                const tone = l.status === 'live' ? ' ok' : (l.status === 'blocked' ? ' off' : '');
+                const screen = l.screen === 'clean' ? 'checked' : (l.screen === 'unchecked' ? 'not fully checked' : esc(l.screen || 'unchecked'));
+                const reports = l.reports && l.reports.count
+                    ? `<div class="muted small">${l.reports.count} report${l.reports.count === 1 ? '' : 's'}${Object.keys(l.reports.reasons || {}).length ? `: ${esc(Object.entries(l.reports.reasons).map(([k, v]) => `${k} ${v}`).join(', '))}` : ''}</div>`
+                    : '';
+                return `
+                <tr>
+                    <td>
+                        <div>/${esc(l.slug)}${l.custom ? ' <span class="badge">own word</span>' : ''}</div>
+                        <div class="muted small">${new Date(l.created_at).toLocaleString()}</div>
+                    </td>
+                    <td class="small" style="word-break: break-all; max-width: 300px;">${esc(l.target)}</td>
+                    <td class="small">${l.owner ? esc(l.owner) : '<span class="muted">Guest</span>'}</td>
+                    <td>${l.clicks}</td>
+                    <td>
+                        <span class="badge${tone}">${esc(l.status)}</span>
+                        <div class="muted small">${screen}</div>
+                        ${reports}
+                    </td>
+                    <td>
+                        <div class="row-actions" style="justify-content: flex-end;">
+                            ${l.status === 'blocked'
+                                ? `<button class="btn ghost sm ads-unblock" data-slug="${esc(l.slug)}">Unblock</button>`
+                                : `<button class="btn danger sm ads-block" data-slug="${esc(l.slug)}">Block</button>`}
+                            <button class="btn ghost sm ads-remove" data-slug="${esc(l.slug)}">Remove</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            tbody.querySelectorAll('.ads-block').forEach(b => b.addEventListener('click', async (e) => {
+                const slug = e.currentTarget.dataset.slug;
+                try {
+                    await api(`/api/admin/ads/links/${encodeURIComponent(slug)}/status`, {
+                        method: 'POST',
+                        body: JSON.stringify({ status: 'blocked' })
+                    });
+                    await loadAds();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+            tbody.querySelectorAll('.ads-unblock').forEach(b => b.addEventListener('click', async (e) => {
+                const slug = e.currentTarget.dataset.slug;
+                if (!(await showConfirm(`Let /${slug} open again?`, 'Unblock link'))) return;
+                try {
+                    await api(`/api/admin/ads/links/${encodeURIComponent(slug)}/status`, {
+                        method: 'POST',
+                        body: JSON.stringify({ status: 'live' })
+                    });
+                    await loadAds();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+            tbody.querySelectorAll('.ads-remove').forEach(b => b.addEventListener('click', async (e) => {
+                const slug = e.currentTarget.dataset.slug;
+                if (!(await showConfirm(`Delete /${slug} forever? Its word becomes free for anyone to take.`, 'Remove link'))) return;
+                try {
+                    await api(`/api/admin/ads/links/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+                    await loadAds();
+                } catch (error) {
+                    await showModal(error.message);
+                }
+            }));
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+    }
+
+    document.getElementById('refresh-ads-links').addEventListener('click', loadAds);
 
     document.getElementById('jobs-category-form').addEventListener('submit', async (e) => {
         e.preventDefault();

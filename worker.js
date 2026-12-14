@@ -22,6 +22,10 @@ const LANDING_PAGE = '/landing/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
 const ADS_PAGE = '/ads/home';
+// ads.kuikar.com/<word> is a short link's public address: one path segment made
+// of letters, digits and hyphens. /s/<word> is the same door from the first
+// release and keeps opening it.
+const ADS_LINK_PATH = /^\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
 
 /* The rules are written once, at the apex, so nine products can share one set instead of each
    carrying its own copy. Three paths mean documents rather than the brochure — without this map,
@@ -81,7 +85,7 @@ function robots(host) {
     // Neither is a buyer's account page, which only ever shows one person their own list.
     if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
     else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
-    else if (ADS_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /s/');
+    else if (ADS_HOSTS.has(host)) lines.push('Allow: /$', 'Allow: /shorten', 'Disallow: /');
     else lines.push('Allow: /');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
     return text(`${lines.join('\n')}\n`);
@@ -171,14 +175,19 @@ export default {
         }
 
         if (ADS_HOSTS.has(url.hostname)) {
-            /* The ads host has three faces: the brochure, the shortener, and
-               the ad door every /s/<slug> opens. Its own folder and the shared
-               assets keep their addresses; anything else is the brochure,
-               because a prospect who mistypes an address should not meet a 404. */
+            /* The ads host has four faces: the brochure, the shortener, the
+               member's own links page, and the ad door every short link opens
+               (/<word>, with /s/<word> kept for old links). Its own folder and
+               the shared assets keep their addresses; anything else is the
+               brochure, because a prospect who mistypes an address should not
+               meet a 404. */
             if (url.pathname === '/shorten') {
                 return env.ASSETS.fetch(new Request(new URL('/ads/shorten', url), request));
             }
-            if (url.pathname === '/s' || url.pathname.startsWith('/s/')) {
+            if (url.pathname === '/links') {
+                return env.ASSETS.fetch(new Request(new URL('/ads/links', url), request));
+            }
+            if (url.pathname === '/s' || url.pathname.startsWith('/s/') || ADS_LINK_PATH.test(url.pathname)) {
                 return env.ASSETS.fetch(new Request(new URL('/ads/s', url), request));
             }
             const passthrough = url.pathname.startsWith('/assets/')

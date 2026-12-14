@@ -6,9 +6,9 @@
     <title>Shorten a link — KuikAR Ads</title>
     <meta name="description" content="Shorten any link. The visitor sees one KuikAR ad, then lands on your page.">
     <link rel="canonical" href="https://ads.kuikar.com/shorten">
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ads-favicon.png?v=117">
-    <link rel="icon" type="image/svg+xml" href="/assets/platform-ads.svg?v=117">
-    <link rel="apple-touch-icon" href="/assets/platform-ads-touch.png?v=117">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ads-favicon.png?v=118">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-ads.svg?v=118">
+    <link rel="apple-touch-icon" href="/assets/platform-ads-touch.png?v=118">
     <meta name="theme-color" content="#fbf3ea">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="KuikAR Ads">
@@ -17,7 +17,7 @@
     <meta property="og:url" content="https://ads.kuikar.com/shorten">
     <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="/landing/landing.css?v=117">
+    <link rel="stylesheet" href="/landing/landing.css?v=118">
 </head>
 <body>
     <div class="clay-blobs" aria-hidden="true">
@@ -28,10 +28,11 @@
 
     <header class="nav">
         <a class="brand" href="/">
-            <img src="/assets/platform-ads-favicon.png?v=117" alt="" width="44" height="44">
+            <img src="/assets/platform-ads-favicon.png?v=118" alt="" width="44" height="44">
             <span>KuikAR Ads</span>
         </a>
         <nav class="nav-links">
+            <a href="/links">My links</a>
             <a href="https://shop.kuikar.com">Market</a>
             <a href="https://jobs.kuikar.com">Jobs</a>
             <a href="https://kuikar.com/contact">Contact</a>
@@ -45,13 +46,24 @@
         <p class="lede">One KuikAR ad shows first, then your page opens.</p>
 
         <div class="tool-card">
-            <form class="tool-form" id="link-form" novalidate>
+            <form class="tool-form" id="link-form" novalidate autocomplete="off">
                 <input class="tool-field" id="link-url" name="url" type="url" inputmode="url"
                     placeholder="https://your-site.com/page" aria-label="The link to shorten"
                     autocomplete="off" required>
+                <div class="tool-word" id="word-wrap" hidden>
+                    <label class="tool-word-label" for="link-word">Your own word <span>(optional)</span></label>
+                    <div class="tool-word-row">
+                        <span class="tool-word-prefix">ads.kuikar.com/</span>
+                        <input class="tool-field tool-word-field" id="link-word" name="word" type="text"
+                            placeholder="my-word" maxlength="24" autocomplete="off"
+                            spellcheck="false" autocapitalize="none" aria-label="Your own word for the link">
+                    </div>
+                    <p class="tool-note">3–24 letters, numbers or hyphens.</p>
+                </div>
                 <button class="clay-btn clay-btn-primary" id="link-go" type="submit">Shorten</button>
             </form>
-            <p class="tool-note">Works on any http or https page. Free, no account.</p>
+            <p class="tool-note">Works on any http or https page. Free. Destinations are checked for harmful content.</p>
+            <p class="tool-note" id="signin-note" hidden>Want your own word, edits and a 30-day bin? <a href="https://kuikar.com/account">Sign in</a>.</p>
             <p class="tool-state" id="link-state" role="status" aria-live="polite"></p>
 
             <div class="tool-result" id="link-result">
@@ -66,7 +78,7 @@
 
     <footer class="footer">
         <div class="brand footer-brand">
-            <img src="/assets/platform-ads-favicon.png?v=117" alt="" width="32" height="32">
+            <img src="/assets/platform-ads-favicon.png?v=118" alt="" width="32" height="32">
             <span>KuikAR Ads</span>
         </div>
         <nav class="footer-links">
@@ -79,6 +91,6 @@
         <p>&copy; 2026 KuikAR. All rights reserved.</p>
     </footer>
 
-    <script type="module" src="/ads/shorten.js?v=117"></script>
+    <script type="module" src="/ads/shorten.js?v=118"></script>
 </body>
 </html>

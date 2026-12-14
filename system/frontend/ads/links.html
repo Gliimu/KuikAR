@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your links — KuikAR Ads</title>
+    <meta name="description" content="The short links you made on KuikAR Ads, and the Bin.">
+    <link rel="canonical" href="https://ads.kuikar.com/links">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ads-favicon.png?v=118">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-ads.svg?v=118">
+    <link rel="apple-touch-icon" href="/assets/platform-ads-touch.png?v=118">
+    <meta name="theme-color" content="#fbf3ea">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Ads">
+    <meta property="og:title" content="Your links — KuikAR Ads">
+    <meta property="og:description" content="Your short links, and the Bin.">
+    <meta property="og:url" content="https://ads.kuikar.com/links">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/landing/landing.css?v=118">
+</head>
+<body>
+    <div class="clay-blobs" aria-hidden="true">
+        <span class="blob blob-a"></span>
+        <span class="blob blob-b"></span>
+        <span class="blob blob-c"></span>
+    </div>
+
+    <header class="nav">
+        <a class="brand" href="/">
+            <img src="/assets/platform-ads-favicon.png?v=118" alt="" width="44" height="44">
+            <span>KuikAR Ads</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/shorten">Shorten</a>
+            <a href="https://shop.kuikar.com">Market</a>
+            <a href="https://jobs.kuikar.com">Jobs</a>
+            <a href="https://kuikar.com/contact">Contact</a>
+            <a class="nav-login" href="https://kuikar.com/account">Log in</a>
+        </nav>
+    </header>
+
+    <main class="tool">
+        <p class="eyebrow">KuikAR Short Links</p>
+        <h1>Your links.</h1>
+        <p class="lede">Everything you shortened, and the Bin.</p>
+
+        <div class="tool-card">
+            <p class="tool-state" id="links-state" role="status" aria-live="polite"></p>
+
+            <div id="links-gate" hidden>
+                <p class="tool-note">Sign in with your KuikAR account to see and manage your links.</p>
+                <p class="tool-gate-go"><a class="clay-btn clay-btn-primary" href="https://kuikar.com/account">Sign in</a></p>
+            </div>
+
+            <div id="links-body" hidden>
+                <div class="tool-tabs" role="tablist">
+                    <button class="tool-tab is-active" id="tab-links" type="button" role="tab" aria-selected="true">Links <span id="count-links">0</span></button>
+                    <button class="tool-tab" id="tab-bin" type="button" role="tab" aria-selected="false">Bin <span id="count-bin">0</span></button>
+                </div>
+                <div class="link-list" id="pane-links"></div>
+                <div class="link-list" id="pane-bin" hidden></div>
+                <p class="tool-note" id="links-cap"></p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="brand footer-brand">
+            <img src="/assets/platform-ads-favicon.png?v=118" alt="" width="32" height="32">
+            <span>KuikAR Ads</span>
+        </div>
+        <nav class="footer-links">
+            <a href="/">Ads home</a>
+            <a href="https://kuikar.com/">KuikAR</a>
+            <a href="https://kuikar.com/terms">Terms</a>
+            <a href="https://kuikar.com/privacy">Privacy</a>
+            <a href="https://kuikar.com/contact">Contact</a>
+        </nav>
+        <p>&copy; 2026 KuikAR. All rights reserved.</p>
+    </footer>
+
+    <script type="module" src="/ads/links.js?v=118"></script>
+</body>
+</html>

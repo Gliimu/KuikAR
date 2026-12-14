@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=117") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=118") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=117") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=118") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -614,6 +614,56 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     word-break: break-all;
 }
 
+.tool-note a { color: var(--teal); font-weight: 800; }
+
+.tool-word { flex: 1 1 100%; margin-top: 4px; }
+.tool-word-label { display: block; margin-bottom: 8px; font-weight: 800; font-size: 14.5px; }
+.tool-word-label span { color: var(--ink-soft); font-weight: 600; }
+.tool-word-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tool-word-prefix { font-weight: 800; color: var(--ink-soft); }
+.tool-word-field { flex: 1 1 170px; }
+
+.tool-gate-go { margin: 18px 0 0; }
+
+.tool-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.tool-tab {
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #fffaf3;
+    box-shadow: inset 2px 2px 5px rgba(176, 142, 110, 0.22), inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+    font: inherit;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--ink-soft);
+    cursor: pointer;
+}
+.tool-tab span { margin-left: 4px; opacity: 0.75; }
+.tool-tab.is-active { background: var(--teal); color: #fff; box-shadow: 4px 4px 10px rgba(14, 93, 82, 0.28); }
+
+.link-list { display: flex; flex-direction: column; gap: 14px; }
+.link-list[hidden] { display: none; }
+
+.link-item {
+    padding: 18px 20px;
+    border-radius: 20px;
+    background: #fffaf3;
+    box-shadow: inset 3px 3px 7px rgba(176, 142, 110, 0.22), inset -3px -3px 7px rgba(255, 255, 255, 0.9);
+}
+.link-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.link-short { font-weight: 800; color: var(--teal); text-decoration: none; word-break: break-all; }
+.link-short:hover { text-decoration: underline; }
+.link-meta { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.link-target { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); word-break: break-all; }
+.link-flags { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.link-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.link-actions .clay-btn-sm { padding: 9px 16px; font-size: 14px; }
+.link-edit { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.link-edit[hidden] { display: none; }
+.link-edit .clay-btn-sm { padding: 10px 16px; font-size: 14px; }
+.link-note { margin: 4px 0; color: var(--ink-soft); font-size: 15px; }
+.link-note a { color: var(--teal); font-weight: 800; }
+
 /* ---------- Short links: the ad door ---------- */
 
 .door { display: grid; place-items: center; min-height: 100vh; padding: 32px 20px; }
@@ -663,6 +713,35 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .door-go:disabled { opacity: 0.6; cursor: progress; }
 .door-msg { margin: 18px 0 0; font-weight: 700; color: #a3402a; }
 .door-msg a { color: var(--teal); }
+
+.door-report { margin: 22px 0 0; }
+.door-report-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.door-report-btn:hover { color: var(--teal); }
+.door-reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.door-reasons[hidden] { display: none; }
+.door-reason {
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #fffaf3;
+    box-shadow: inset 2px 2px 5px rgba(176, 142, 110, 0.22), inset -2px -2px 5px rgba(255, 255, 255, 0.85);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+}
+.door-reason:hover { color: var(--teal); }
 
 
 /* ---------- Small screens ---------- */
