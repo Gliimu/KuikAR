@@ -115,7 +115,7 @@ function renderLive(item) {
         try {
             const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}`, {
                 method: 'PATCH',
-                body: JSON.stringify({ url: editField.value.trim() })
+                body: JSON.stringify({ url: editField.value.trim(), host: item.short_host })
             });
             if (!response.ok) {
                 say(data.error || 'That could not be saved.');
@@ -136,7 +136,7 @@ function renderLive(item) {
         delBtn.disabled = true;
         say('');
         try {
-            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}`, { method: 'DELETE' });
+            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}?host=${encodeURIComponent(item.short_host || '')}`, { method: 'DELETE' });
             if (!response.ok) {
                 say(data.error || 'That could not be removed.');
                 return;
@@ -173,7 +173,7 @@ function renderBinned(item) {
         restoreBtn.disabled = true;
         say('');
         try {
-            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}/restore`, { method: 'POST', body: '{}' });
+            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}/restore`, { method: 'POST', body: JSON.stringify({ host: item.short_host }) });
             if (!response.ok) {
                 say(data.error || 'That could not be restored.');
                 return;
@@ -192,7 +192,7 @@ function renderBinned(item) {
         purgeBtn.disabled = true;
         say('');
         try {
-            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}`, { method: 'DELETE' });
+            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}?host=${encodeURIComponent(item.short_host || '')}`, { method: 'DELETE' });
             if (!response.ok) {
                 say(data.error || 'That could not be deleted.');
                 return;
@@ -220,7 +220,7 @@ function render(data) {
         const empty = el('p', 'link-note');
         empty.append('No links yet. ');
         const a = el('a', '', 'Shorten one');
-        a.href = '/shorten';
+        a.href = '/';
         empty.append(a, '.');
         paneLinks.append(empty);
     } else {

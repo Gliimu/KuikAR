@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex] [port]  →  http://127.0.0.1:4173
+/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn] [port]  →  http://127.0.0.1:4173
    Dev only. Mirrors worker.js closely enough to catch the two things that are
    invisible when opening files in a browser: a wrong Content-Type on a module,
    and a path that the Worker would have sent to a shell instead of a file. */
@@ -15,7 +15,10 @@ const SHELLS = {
     '--jobs': '/jobs/home.html',
     '--landing': '/landing/home.html',
     '--apex': '/landing/home.html',
-    '--ads': '/ads/home.html'
+    '--ads': '/ads/home.html',
+    '--shorten': '/ads/shorten.html',
+    '--short': '/ads/s.html',
+    '--earn': '/earn/home.html'
 };
 /* kuikar.com owns three extensionless documents of its own, plus the account
    page. Without this map the preview answers the landing page for /terms or
@@ -26,14 +29,10 @@ const APEX_DOCS = {
     '/contact': '/legal/contact.html',
     '/account': '/account/home.html'
 };
-/* The ads host mirrors worker.js: /shorten is the tool, /links is the member's
-   own list, /<word> (and the older /s/<word>) is the ad door. All are pages
-   rather than files, so they are answered like routes. */
-const ADS_DOCS = {
-    '/shorten': '/ads/shorten.html',
-    '/links': '/ads/links.html'
-};
-const ADS_LINK_PATH = /^\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
+/* The ads product mirrors worker.js: --ads is the brochure (its old /shorten and
+   /links move to shorten.kuikar.com), --shorten is the one shortener page plus
+   /links, --short is a door host (every non-file path shows the ad door), and
+   --earn is the earnings page. */
 const MODE = args.find((arg) => arg in SHELLS) || '';
 const shell = SHELLS[MODE] || '/index.html';
 const PORT = Number(args.find((arg) => !(arg in SHELLS))) || 4173;
@@ -60,11 +59,13 @@ const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 createServer((req, res) => {
     const path = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
     let doc = MODE === '--apex' ? APEX_DOCS[path] : undefined;
-    if (MODE === '--ads') {
-        if (path === '/s' || path.startsWith('/s/')) doc = '/ads/s.html';
-        else if (ADS_DOCS[path]) doc = ADS_DOCS[path];
-        else if (ADS_LINK_PATH.test(path)) doc = '/ads/s.html';
+    if (MODE === '--ads' && (path === '/shorten' || path === '/links')) {
+        const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        res.writeHead(301, { Location: `https://shorten.kuikar.com${path}${query}` });
+        res.end();
+        return;
     }
+    if (MODE === '--shorten' && path === '/links') doc = '/ads/links.html';
     const target = resolve(ROOT, '.' + (doc || path));
     // Anything outside the frontend folder is a miss, never a read.
     const inside = target === ROOT || target.startsWith(ROOT + sep);

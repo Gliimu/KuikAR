@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=119';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=119';
-import { getTopbar } from '../layouts/topbar.js?v=119';
-import { supabase } from '../config/supabaseClient.js?v=119';
-import { showModal, showConfirm } from '../utils/modal.js?v=119';
-import { getFooter } from '../layouts/footer.js?v=119';
-import { invalidate } from '../utils/cache.js?v=119';
-import { avatarDisc } from '../utils/avatar.js?v=119';
+import { state } from '../state.js?v=120';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=120';
+import { getTopbar } from '../layouts/topbar.js?v=120';
+import { supabase } from '../config/supabaseClient.js?v=120';
+import { showModal, showConfirm } from '../utils/modal.js?v=120';
+import { getFooter } from '../layouts/footer.js?v=120';
+import { invalidate } from '../utils/cache.js?v=120';
+import { avatarDisc } from '../utils/avatar.js?v=120';
 
-import { BACKEND_URL } from '../config/backend.js?v=119';
+import { BACKEND_URL } from '../config/backend.js?v=120';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -717,7 +717,7 @@ export async function renderAdmin(container) {
                             </table>
                         </div>
                         <p class="muted" style="font-size: 12px; margin-top: 12px;">
-                            Every short link on ads.kuikar.com and where it really points. New destinations are
+                            Every short link on s., l. and sl.kuikar.com and where it really points. New destinations are
                             screened before they are saved; a blocked link stops opening at once and its owner
                             cannot restore it. Reports come from the ad door's "Report this link" button.
                         </p>
@@ -2509,7 +2509,7 @@ export async function renderAdmin(container) {
                 return `
                 <tr>
                     <td>
-                        <div>/${esc(l.slug)}${l.custom ? ' <span class="badge">own word</span>' : ''}</div>
+                        <div>${esc(String(l.short_url || '').replace(/^https?:\/\//, '') || l.slug)}${l.custom ? ' <span class="badge">own word</span>' : ''}</div>
                         <div class="muted small">${new Date(l.created_at).toLocaleString()}</div>
                     </td>
                     <td class="small" style="word-break: break-all; max-width: 300px;">${esc(l.target)}</td>
@@ -2523,9 +2523,9 @@ export async function renderAdmin(container) {
                     <td>
                         <div class="row-actions" style="justify-content: flex-end;">
                             ${l.status === 'blocked'
-                                ? `<button class="btn ghost sm ads-unblock" data-slug="${esc(l.slug)}">Unblock</button>`
-                                : `<button class="btn danger sm ads-block" data-slug="${esc(l.slug)}">Block</button>`}
-                            <button class="btn ghost sm ads-remove" data-slug="${esc(l.slug)}">Remove</button>
+                                ? `<button class="btn ghost sm ads-unblock" data-slug="${esc(l.slug)}" data-host="${esc(l.short_host || l.host || '')}">Unblock</button>`
+                                : `<button class="btn danger sm ads-block" data-slug="${esc(l.slug)}" data-host="${esc(l.short_host || l.host || '')}">Block</button>`}
+                            <button class="btn ghost sm ads-remove" data-slug="${esc(l.slug)}" data-host="${esc(l.short_host || l.host || '')}">Remove</button>
                         </div>
                     </td>
                 </tr>`;
@@ -2533,10 +2533,11 @@ export async function renderAdmin(container) {
 
             tbody.querySelectorAll('.ads-block').forEach(b => b.addEventListener('click', async (e) => {
                 const slug = e.currentTarget.dataset.slug;
+                const host = e.currentTarget.dataset.host;
                 try {
                     await api(`/api/admin/ads/links/${encodeURIComponent(slug)}/status`, {
                         method: 'POST',
-                        body: JSON.stringify({ status: 'blocked' })
+                        body: JSON.stringify({ status: 'blocked', host })
                     });
                     await loadAds();
                 } catch (error) {
@@ -2545,11 +2546,12 @@ export async function renderAdmin(container) {
             }));
             tbody.querySelectorAll('.ads-unblock').forEach(b => b.addEventListener('click', async (e) => {
                 const slug = e.currentTarget.dataset.slug;
-                if (!(await showConfirm(`Let /${slug} open again?`, 'Unblock link'))) return;
+                const host = e.currentTarget.dataset.host;
+                if (!(await showConfirm(`Let ${host || 'the host'}/${slug} open again?`, 'Unblock link'))) return;
                 try {
                     await api(`/api/admin/ads/links/${encodeURIComponent(slug)}/status`, {
                         method: 'POST',
-                        body: JSON.stringify({ status: 'live' })
+                        body: JSON.stringify({ status: 'live', host })
                     });
                     await loadAds();
                 } catch (error) {
@@ -2558,9 +2560,10 @@ export async function renderAdmin(container) {
             }));
             tbody.querySelectorAll('.ads-remove').forEach(b => b.addEventListener('click', async (e) => {
                 const slug = e.currentTarget.dataset.slug;
-                if (!(await showConfirm(`Delete /${slug} forever? Its word becomes free for anyone to take.`, 'Remove link'))) return;
+                const host = e.currentTarget.dataset.host;
+                if (!(await showConfirm(`Delete ${host || 'the host'}/${slug} forever? Its word becomes free for anyone to take.`, 'Remove link'))) return;
                 try {
-                    await api(`/api/admin/ads/links/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+                    await api(`/api/admin/ads/links/${encodeURIComponent(slug)}?host=${encodeURIComponent(host || '')}`, { method: 'DELETE' });
                     await loadAds();
                 } catch (error) {
                     await showModal(error.message);

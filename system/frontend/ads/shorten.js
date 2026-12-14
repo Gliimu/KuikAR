@@ -1,4 +1,6 @@
-// shorten.js — the short-link form on ads.kuikar.com/shorten.
+// shorten.js — the ONE short-link form, at shorten.kuikar.com. Each link is
+// made on a random short host (s., l. or sl.kuikar.com) and that host is its
+// own namespace; the API picks and stores it.
 //
 // In production the page and the API share a host (the Worker proxies /api/*
 // to Render). A local preview has no API, so it asks production instead; the

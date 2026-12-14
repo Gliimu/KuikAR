@@ -7,7 +7,10 @@
 
 const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
 // s.kuikar.com/<word> (or l./sl.) is the address people share; the /s/<word>
-// form from the first release still opens the same door.
+// form from the first release still opens the same door. Each host is its own
+// namespace, so every API call names the host it was opened on.
+const doorHost = location.hostname;
+const hostQuery = `?host=${encodeURIComponent(doorHost)}`;
 const slug = (
     location.pathname.match(/^\/s\/([A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9])\/?$/) ||
     location.pathname.match(/^\/([A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9])\/?$/) ||
@@ -51,7 +54,7 @@ function wireReport() {
         button.addEventListener('click', async () => {
             button.disabled = true;
             try {
-                const response = await fetch(`${API}/api/ads/link/${encodeURIComponent(slug)}/report`, {
+                const response = await fetch(`${API}/api/ads/link/${encodeURIComponent(slug)}/report${hostQuery}`, {
                     method: 'POST',
                     headers: { 'content-type': 'application/json' },
                     body: JSON.stringify({ reason: button.dataset.reason || 'other' })
@@ -77,7 +80,7 @@ async function start() {
 
     let data;
     try {
-        const response = await fetch(`${API}/api/ads/link/${slug}`, { cache: 'no-store' });
+        const response = await fetch(`${API}/api/ads/link/${encodeURIComponent(slug)}${hostQuery}`, { cache: 'no-store' });
         data = await response.json().catch(() => ({}));
         if (!response.ok) {
             stop(data.error || 'That link could not be opened.');
@@ -135,7 +138,7 @@ async function start() {
         go.disabled = true;
         go.textContent = 'Opening…';
         try {
-            const response = await fetch(`${API}/api/ads/link/${slug}/click`, {
+            const response = await fetch(`${API}/api/ads/link/${encodeURIComponent(slug)}/click${hostQuery}`, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({ referrer: document.referrer || '' })

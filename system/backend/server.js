@@ -6281,18 +6281,19 @@ app.post('/api/admin/identity/:id/decide', async (req, res) => {
 // ADS (ads.kuikar.com)
 // =========================================
 
-// Short links: s.kuikar.com/<word> (or l./sl.) shows one ad, then hands the
-// visitor to the real page. The tables (043, 044) are service-role only; every
-// rule below is the API's, because a browser never touches ads_links or
-// ads_creatives.
+// Short links: shorten.kuikar.com is the one page that makes them. Each link
+// then lives on one of three short hosts (s./l./sl.kuikar.com/<word>), which
+// are separate namespaces — the same word on two hosts is two different links —
+// and each host shows one ad before handing the visitor to the real page. The
+// tables (043, 044, 045) are service-role only; every rule below is the API's,
+// because a browser never touches ads_links or ads_creatives.
 //
 // A signed-in KuIKAR account is read from the shared sign-in cookie — the same
 // seal every product uses — so a member owns their links with no second login.
 // Signed-out visitors can still shorten, but only with a random code.
 
-// The three hosts a short link can live on. Every host serves every code, so
-// resolution never depends on the hostname; the pick below only decides which
-// address is printed and shared.
+// The three hosts a short link can live on; each is its own namespace and the
+// host is chosen at random when the link is made, then stored on its row.
 const AD_SHORT_HOSTS = ['s.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com'];
 const AD_SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]$/;
 const AD_WORD_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,22}[A-Za-z0-9]$/;
@@ -6327,6 +6328,17 @@ function adSignedIn(req) {
 // allowed on purpose (a code may repeat a letter), and collisions are still
 // checked, not assumed. Codes are case-sensitive: Dt2D3 is not dt2d3.
 const AD_SLUG_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+// The characters people misread, which a signed-out visitor's code leans on.
+const AD_SLUG_CONFUSING = '0Oo1lI';
+// A guest code is five characters with at most two clean ones. Picking a tier
+// by its size makes one draw uniform over the whole 7,144,416-code pool:
+// 0 clean = 6^5 = 7,776 · 1 clean = 5·56·6^4 = 362,880 · 2 clean = 10·56^2·6^3 = 6,773,760.
+const AD_GUEST_TIERS = [0, 1, 2].map((clean) => ({
+  clean,
+  size: [1, 5, 10][clean] * AD_SLUG_ALPHABET.length ** clean * AD_SLUG_CONFUSING.length ** (5 - clean)
+}));
+const AD_GUEST_POOL = AD_GUEST_TIERS.reduce((n, tier) => n + tier.size, 0);
+
 function newAdSlug() {
   let out = '';
   for (let i = 0; i < 5; i += 1) {
@@ -6335,16 +6347,41 @@ function newAdSlug() {
   return out;
 }
 
-// Which of the three short hosts a code calls home. Derived from the code, so
-// it is stable for the life of the link and needs no column; a hash keeps the
-// spread even instead of favouring one host.
-function adShortHost(slug) {
-  const digest = crypto.createHash('sha256').update(String(slug || '')).digest();
-  return AD_SHORT_HOSTS[digest[0] % AD_SHORT_HOSTS.length];
+function newAdGuestSlug() {
+  let roll = crypto.randomInt(0, AD_GUEST_POOL);
+  let clean = 2;
+  for (const tier of AD_GUEST_TIERS) {
+    if (roll < tier.size) { clean = tier.clean; break; }
+    roll -= tier.size;
+  }
+  const spots = [0, 1, 2, 3, 4];
+  for (let i = spots.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(0, i + 1);
+    [spots[i], spots[j]] = [spots[j], spots[i]];
+  }
+  const used = new Set(spots.slice(0, clean));
+  let out = '';
+  for (let i = 0; i < 5; i += 1) {
+    const pool = used.has(i) ? AD_SLUG_ALPHABET : AD_SLUG_CONFUSING;
+    out += pool[crypto.randomInt(0, pool.length)];
+  }
+  return out;
 }
 
-function adShortUrl(slug) {
-  return `https://${adShortHost(slug)}/${slug}`;
+// The host is part of the link: l., s. and sl. are three namespaces, so the
+// host is chosen at random per link and stored on the row (045).
+function newAdShortHost() {
+  return AD_SHORT_HOSTS[crypto.randomInt(0, AD_SHORT_HOSTS.length)];
+}
+
+function adShortUrl(host, slug) {
+  return `https://${host}/${slug}`;
+}
+
+// The short host a request names, or null when it is missing or not ours.
+function adHostParam(req) {
+  const host = String(req.query?.host || req.body?.host || '').trim().toLowerCase();
+  return AD_SHORT_HOSTS.includes(host) ? host : null;
 }
 
 function adSlugValid(slug) {
@@ -6379,7 +6416,9 @@ function adTargetProblem(raw) {
     return 'Use the site name, not the numbers behind it.';
   }
   if (!host.includes('.')) return 'That address is missing its ending.';
-  if (host === 'ads.kuikar.com' || AD_SHORT_HOSTS.includes(host)) return 'A short link cannot point at itself.';
+  if (host === 'ads.kuikar.com' || host === 'shorten.kuikar.com' || host === 'earn.kuikar.com' || AD_SHORT_HOSTS.includes(host)) {
+    return 'A short link cannot point at itself.';
+  }
   if (url.href.length > 2000) return 'That address is too long.';
   return null;
 }
@@ -6615,9 +6654,11 @@ async function screenAdTarget(href) {
 function adLinkView(row) {
   let host = '';
   try { host = new URL(row.target_url).hostname; } catch { /* keep '' */ }
+  const shortHost = AD_SHORT_HOSTS.includes(row.host) ? row.host : AD_SHORT_HOSTS[0];
   const view = {
     slug: row.slug,
-    short_url: adShortUrl(row.slug),
+    short_host: shortHost,
+    short_url: adShortUrl(shortHost, row.slug),
     target: row.target_url,
     host,
     clicks: row.clicks || 0,
@@ -6639,14 +6680,16 @@ function adLinkView(row) {
 // null when the link is missing, not theirs, or the tables are not ready.
 async function adOwnLink(req, res, userId, rawSlug) {
   const slug = String(rawSlug || '');
-  if (!adSlugValid(slug)) {
+  const host = adHostParam(req);
+  if (!adSlugValid(slug) || !host) {
     res.status(404).json({ error: 'That link is not here.' });
     return null;
   }
   await supabaseAdmin.rpc('ads_links_sweep');
   const { data, error } = await supabaseAdmin
     .from('ads_links')
-    .select('id, slug, target_url, status, owner_user_id, custom, clicks, binned_at')
+    .select('id, host, slug, target_url, status, owner_user_id, custom, clicks, binned_at')
+    .eq('host', host)
     .eq('slug', slug)
     .maybeSingle();
   if (error) {
@@ -6715,9 +6758,11 @@ app.post('/api/ads/links', async (req, res) => {
   if (screen.result === 'flagged') return res.status(400).json({ error: screen.message });
 
   const screenedAt = new Date().toISOString();
+  const host = newAdShortHost();
   const insertLink = (slug) => supabaseAdmin
     .from('ads_links')
     .insert({
+      host,
       slug,
       target_url: href,
       owner_user_id: userId,
@@ -6738,21 +6783,26 @@ app.post('/api/ads/links', async (req, res) => {
     res.set('cache-control', 'no-store');
     return res.json({
       slug: word,
-      short_url: adShortUrl(word),
+      host,
+      short_url: adShortUrl(host, word),
       custom: true,
       signed_in: true,
       screen: screen.result
     });
   }
 
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const slug = newAdSlug();
+  // A signed-out visitor gets five tries from the lookalike-heavy pool, then
+  // five from the clean one; a signed-in member always gets the clean pool.
+  const tries = userId ? 5 : 10;
+  for (let attempt = 0; attempt < tries; attempt += 1) {
+    const slug = !userId && attempt < 5 ? newAdGuestSlug() : newAdSlug();
     const { error } = await insertLink(slug);
     if (!error) {
       res.set('cache-control', 'no-store');
       return res.json({
         slug,
-        short_url: adShortUrl(slug),
+        host,
+        short_url: adShortUrl(host, slug),
         custom: false,
         signed_in: Boolean(userId),
         screen: screen.result
@@ -6781,7 +6831,7 @@ app.get('/api/ads/links', async (req, res) => {
 
   const { data, error } = await supabaseAdmin
     .from('ads_links')
-    .select('slug, target_url, clicks, status, custom, screen_result, created_at, last_opened_at, last_click_at, binned_at')
+    .select('host, slug, target_url, clicks, status, custom, screen_result, created_at, last_opened_at, last_click_at, binned_at')
     .eq('owner_user_id', userId)
     .in('status', ['live', 'binned'])
     .order('created_at', { ascending: false });
@@ -6836,7 +6886,7 @@ app.patch('/api/ads/links/:slug', async (req, res) => {
     .update({ target_url: href, screen_result: screen.result, screened_at: now, last_opened_at: now })
     .eq('id', row.id)
     .eq('status', 'live')
-    .select('slug, target_url, clicks, status, custom, screen_result, created_at, last_opened_at, last_click_at, binned_at')
+    .select('host, slug, target_url, clicks, status, custom, screen_result, created_at, last_opened_at, last_click_at, binned_at')
     .maybeSingle();
   if (error) return serverError(req, res, error);
   if (!updated) return res.status(409).json({ error: 'That link changed meanwhile. Reload and try again.' });
@@ -6892,7 +6942,7 @@ app.post('/api/ads/links/:slug/restore', async (req, res) => {
     .eq('status', 'binned');
   if (error) return serverError(req, res, error);
   res.set('cache-control', 'no-store');
-  res.json({ slug: row.slug, restored: true, short_url: adShortUrl(row.slug) });
+  res.json({ slug: row.slug, host: row.host, restored: true, short_url: adShortUrl(row.host, row.slug) });
 });
 
 app.get('/api/ads/link/:slug', async (req, res) => {
@@ -6902,13 +6952,14 @@ app.get('/api/ads/link/:slug', async (req, res) => {
   }
 
   const slug = String(req.params.slug || '');
-  if (!adSlugValid(slug)) {
+  const host = adHostParam(req);
+  if (!adSlugValid(slug) || !host) {
     return res.status(404).json({ error: 'That link is not here.' });
   }
 
   // One call sweeps the clock, refuses blocked/binned/expired links and stamps
-  // the opening, so a link's life is decided in exactly one place (044).
-  const { data: target, error } = await supabaseAdmin.rpc('ads_link_open', { p_slug: slug });
+  // the opening, so a link's life is decided in exactly one place (044/045).
+  const { data: target, error } = await supabaseAdmin.rpc('ads_link_open', { p_host: host, p_slug: slug });
   if (error) {
     if (error.code === '42P01' || error.code === 'PGRST205' || error.code === '42883') {
       return res.status(503).json({ error: 'Short links are not switched on yet.' });
@@ -6941,7 +6992,8 @@ app.post('/api/ads/link/:slug/click', async (req, res) => {
   }
 
   const slug = String(req.params.slug || '');
-  if (!adSlugValid(slug)) {
+  const host = adHostParam(req);
+  if (!adSlugValid(slug) || !host) {
     return res.status(404).json({ error: 'That link is not here.' });
   }
 
@@ -6949,6 +7001,7 @@ app.post('/api/ads/link/:slug/click', async (req, res) => {
   // paid from cannot disagree with the history behind it (043).
   const { data: target, error } = await supabaseAdmin
     .rpc('ads_link_click', {
+      p_host: host,
       p_slug: slug,
       p_ua: String(req.headers['user-agent'] || ''),
       p_ref: String(req.body?.referrer || req.headers.referer || '')
@@ -6972,7 +7025,8 @@ app.post('/api/ads/link/:slug/report', async (req, res) => {
   }
 
   const slug = String(req.params.slug || '');
-  if (!adSlugValid(slug)) {
+  const host = adHostParam(req);
+  if (!adSlugValid(slug) || !host) {
     return res.status(404).json({ error: 'That link is not here.' });
   }
   const reason = AD_REPORT_REASONS.includes(String(req.body?.reason || ''))
@@ -6982,6 +7036,7 @@ app.post('/api/ads/link/:slug/report', async (req, res) => {
   const { data: link, error } = await supabaseAdmin
     .from('ads_links')
     .select('id')
+    .eq('host', host)
     .eq('slug', slug)
     .maybeSingle();
   if (error) {
@@ -7019,7 +7074,7 @@ app.get('/api/admin/ads/links', async (req, res) => {
 
   const { data: rows, error } = await supabaseAdmin
     .from('ads_links')
-    .select('id, slug, target_url, clicks, status, custom, screen_result, screened_at, created_at, last_opened_at, last_click_at, binned_at, blocked_at, owner_user_id')
+    .select('id, host, slug, target_url, clicks, status, custom, screen_result, screened_at, created_at, last_opened_at, last_click_at, binned_at, blocked_at, owner_user_id')
     .order('created_at', { ascending: false })
     .limit(300);
   if (error) {
@@ -7058,8 +7113,10 @@ app.get('/api/admin/ads/links', async (req, res) => {
   res.json({
     links: links.map(l => ({
       id: l.id,
+      host: l.host,
       slug: l.slug,
-      short_url: adShortUrl(l.slug),
+      short_host: l.host,
+      short_url: adShortUrl(l.host, l.slug),
       target: l.target_url,
       clicks: l.clicks || 0,
       status: l.status,
@@ -7085,6 +7142,8 @@ app.post('/api/admin/ads/links/:slug/status', async (req, res) => {
   }
 
   const slug = String(req.params.slug || '');
+  const host = adHostParam(req);
+  if (!host) return res.status(400).json({ error: 'host is required' });
   const want = String(req.body?.status || '');
   if (!['blocked', 'live'].includes(want)) {
     return res.status(400).json({ error: 'status must be blocked or live' });
@@ -7096,13 +7155,14 @@ app.post('/api/admin/ads/links/:slug/status', async (req, res) => {
   const { data, error } = await supabaseAdmin
     .from('ads_links')
     .update(patch)
+    .eq('host', host)
     .eq('slug', slug)
-    .select('slug, status')
+    .select('host, slug, status')
     .maybeSingle();
   if (error) return serverError(req, res, error);
   if (!data) return res.status(404).json({ error: 'Link not found' });
   res.set('cache-control', 'no-store');
-  res.json({ slug: data.slug, status: data.status });
+  res.json({ host: data.host, slug: data.slug, status: data.status });
 });
 
 app.delete('/api/admin/ads/links/:slug', async (req, res) => {
@@ -7113,16 +7173,19 @@ app.delete('/api/admin/ads/links/:slug', async (req, res) => {
   }
 
   const slug = String(req.params.slug || '');
+  const host = adHostParam(req);
+  if (!host) return res.status(400).json({ error: 'host is required' });
   const { data, error } = await supabaseAdmin
     .from('ads_links')
     .delete()
+    .eq('host', host)
     .eq('slug', slug)
-    .select('slug')
+    .select('host, slug')
     .maybeSingle();
   if (error) return serverError(req, res, error);
   if (!data) return res.status(404).json({ error: 'Link not found' });
   res.set('cache-control', 'no-store');
-  res.json({ slug: data.slug, deleted: true });
+  res.json({ host: data.host, slug: data.slug, deleted: true });
 });
 
 // =========================================

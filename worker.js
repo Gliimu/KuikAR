@@ -2,15 +2,22 @@
 // One Worker serves every KuikAR host from one set of static files: the business app at
 // pos.kuikar.com (and admin.kuikar.com), the company site at kuikar.com — its landing page plus
 // the terms, privacy and contact documents — the marketplace at shop.kuikar.com, the job board
-// at jobs.kuikar.com, and the ads brochure, shortener and ad doors at ads.kuikar.com. Static files
-// always win; a host's other paths fall back to that host's own entry page.
+// at jobs.kuikar.com, the ads brochure and management at ads.kuikar.com, the one shortener page
+// at shorten.kuikar.com, earnings at earn.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
+// Static files always win; a host's other paths fall back to that host's own entry page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
 const MARKET_HOSTS = new Set(['shop.kuikar.com']);
-// The ads product owns four hostnames: the brochure and tools at ads.kuikar.com,
-// and the three addresses short links are printed on. Any of the four serves any
-// code — the hostname only decides how the link reads.
-const ADS_HOSTS = new Set(['ads.kuikar.com', 's.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com']);
+// The ads product's hosts, each with one job:
+//   ads.kuikar.com      the brochure and company ad management — never the shortener
+//   shorten.kuikar.com  the ONE page where short links are made, plus My links
+//   earn.kuikar.com     earnings tracking and the modes people sell under
+//   s./l./sl.kuikar.com the short-link doors; each is its own namespace (045)
+const ADS_HOSTS = new Set(['ads.kuikar.com']);
+const SHORT_HOSTS = new Set(['s.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com']);
+const SHORTEN_HOSTS = new Set(['shorten.kuikar.com']);
+const EARN_HOSTS = new Set(['earn.kuikar.com']);
+const SHORTEN_ORIGIN = 'https://shorten.kuikar.com';
 // Reserved before the page exists and before the hostname is attached in Cloudflare:
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
@@ -23,9 +30,10 @@ const LANDING_PAGE = '/landing/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
 const ADS_PAGE = '/ads/home';
+const EARN_PAGE = '/earn/home';
 // s.kuikar.com/<word> (or l./sl.) is a short link's public address: one path
 // segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
-// door from the first release and keeps opening it.
+// door from the first release and keeps opening it on the short hosts.
 const ADS_LINK_PATH = /^\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
 
 /* The rules are written once, at the apex, so nine products can share one set instead of each
@@ -86,8 +94,9 @@ function robots(host) {
     // Neither is a buyer's account page, which only ever shows one person their own list.
     if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
     else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
-    else if (ADS_HOSTS.has(host)) lines.push('Allow: /$', 'Allow: /shorten', 'Disallow: /');
+    else if (SHORTEN_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /links');
     else lines.push('Allow: /');
+    if (SHORT_HOSTS.has(host)) return text('User-agent: *\nDisallow: /\n');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
     return text(`${lines.join('\n')}\n`);
 }
@@ -102,9 +111,9 @@ function sitemap(host) {
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
                 ? ['/', '/search']
-                : ADS_HOSTS.has(host)
-                    ? ['/', '/shorten']
-                    : ['/', '/support'];
+                : SHORT_HOSTS.has(host)
+                    ? []
+                    : ['/'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
     return text(
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
@@ -176,26 +185,54 @@ export default {
         }
 
         if (ADS_HOSTS.has(url.hostname)) {
-            /* The ads host has four faces: the brochure, the shortener, the
-               member's own links page, and the ad door every short link opens
-               (/<word>, with /s/<word> kept for old links). Its own folder and
-               the shared assets keep their addresses; anything else is the
-               brochure, because a prospect who mistypes an address should not
-               meet a 404. */
-            if (url.pathname === '/shorten') {
-                return env.ASSETS.fetch(new Request(new URL('/ads/shorten', url), request));
-            }
-            if (url.pathname === '/links') {
-                return env.ASSETS.fetch(new Request(new URL('/ads/links', url), request));
-            }
-            if (url.pathname === '/s' || url.pathname.startsWith('/s/') || ADS_LINK_PATH.test(url.pathname)) {
-                return env.ASSETS.fetch(new Request(new URL('/ads/s', url), request));
+            /* ads.kuikar.com is the brochure and company ad management only —
+               links are not shortened here any more, so the old door paths move
+               to shorten.kuikar.com. Its own folder and the shared assets keep
+               their addresses; anything else is the brochure. */
+            if (url.pathname === '/shorten' || url.pathname === '/links') {
+                return Response.redirect(SHORTEN_ORIGIN + url.pathname + url.search, 301);
             }
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/ads/')
                 || url.pathname.startsWith('/landing/');
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(ADS_PAGE, url), request));
+        }
+
+        if (SHORT_HOSTS.has(url.hostname)) {
+            /* The three short hosts are doors only: /<word> (and the older
+               /s/<word>) shows the ad and continues. Nothing is shortened here,
+               so the root and the old tool paths move to shorten.kuikar.com. */
+            if (url.pathname === '/' || url.pathname === '/shorten' || url.pathname === '/links') {
+                return Response.redirect(SHORTEN_ORIGIN + url.pathname + url.search, 301);
+            }
+            const passthrough = url.pathname.startsWith('/assets/')
+                || url.pathname.startsWith('/ads/')
+                || url.pathname.startsWith('/landing/');
+            if (passthrough) return env.ASSETS.fetch(request);
+            return env.ASSETS.fetch(new Request(new URL('/ads/s', url), request));
+        }
+
+        if (SHORTEN_HOSTS.has(url.hostname)) {
+            /* shorten.kuikar.com is the one page where links are made, and My
+               links lives beside it. Its own folder and the shared assets keep
+               their addresses; anything else is the shortener. */
+            if (url.pathname === '/links') {
+                return env.ASSETS.fetch(new Request(new URL('/ads/links', url), request));
+            }
+            const passthrough = url.pathname.startsWith('/assets/')
+                || url.pathname.startsWith('/ads/')
+                || url.pathname.startsWith('/landing/');
+            if (passthrough) return env.ASSETS.fetch(request);
+            return env.ASSETS.fetch(new Request(new URL('/ads/shorten', url), request));
+        }
+
+        if (EARN_HOSTS.has(url.hostname)) {
+            const passthrough = url.pathname.startsWith('/assets/')
+                || url.pathname.startsWith('/earn/')
+                || url.pathname.startsWith('/landing/');
+            if (passthrough) return env.ASSETS.fetch(request);
+            return env.ASSETS.fetch(new Request(new URL(EARN_PAGE, url), request));
         }
 
         if (MARKET_HOSTS.has(url.hostname) || JOBS_HOSTS.has(url.hostname)) {
