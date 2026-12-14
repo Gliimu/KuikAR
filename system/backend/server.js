@@ -6323,13 +6323,13 @@ function adSignedIn(req) {
 }
 
 // Letters and digits in both cases, without the characters people misread
-// (0/O/o, 1/l/I). Six of these is 30 billion combinations; repetition is
+// (0/O/o, 1/l/I). Five of these is 550 million combinations; repetition is
 // allowed on purpose (a code may repeat a letter), and collisions are still
-// checked, not assumed. Codes are case-sensitive: Dt2D3d is not dt2d3d.
+// checked, not assumed. Codes are case-sensitive: Dt2D3 is not dt2d3.
 const AD_SLUG_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 function newAdSlug() {
   let out = '';
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     out += AD_SLUG_ALPHABET[crypto.randomInt(0, AD_SLUG_ALPHABET.length)];
   }
   return out;
