@@ -752,8 +752,18 @@ unknown slug 404. Probe rows and the probe report deleted afterwards — the tab
 note visible, `/links` renders the sign-in gate once the new API answers 401, no horizontal
 overflow on either.
 
-**Still owner-only:** attach `ads.kuikar.com` to the kuikar Worker (task #295) — the Worker
-already routes path links, and signed-in flows on the ads host (custom word, My links, bin,
-reporting) use the `.kuikar.com` `kuikar_sso` cookie, so they can only be exercised once that
-hostname answers. Optional later: add `SAFE_BROWSING_KEY` to Render for the Google unsafe-list
-check.
+**Host attached and verified.** The owner attached `ads.kuikar.com` to the kuikar Worker on
+2026-12-14. Live: `/` brochure, `/shorten`, `/links`, `/<word>` and `/s/<word>` all 200 and
+**byte-identical to the committed `ads/*.html`**, as are `/ads/shorten.js`, `/ads/links.js`,
+`/ads/s.js` and `/landing/landing.css` at `?v=118`; robots on that host allows `/` and `/shorten`
+only; `/api/*` proxies through the Worker (resolve of `78vyydn` works, `/api/session/state`
+`signedIn:false`). In a real browser: `/shorten` signed out hides the word field and shows the
+sign-in note; creating `https://kuikar.com/privacy` from the form returned
+`https://ads.kuikar.com/qrn7fzb` with "Your link is ready."; the door showed "Heading to
+kuikar.com", Continue to site and the Report disclosure, and reporting as spam answered
+"Reported. Thank you."; `/links` shows the sign-in gate, no horizontal overflow (518/518 at the
+in-app width). Curl chain on the host also proved guest create (`n2a4tps`, screen clean),
+resolve + click, `word` signed out 403 and `GET /api/ads/links` 401. Both test links deleted
+afterwards — only `78vyydn` remains. Signed-in ads flows (custom word, My links, bin) still need
+one of the owner's accounts. Optional later: `SAFE_BROWSING_KEY` on Render for the Google
+unsafe-list check.
