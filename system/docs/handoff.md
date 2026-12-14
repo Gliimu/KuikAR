@@ -828,3 +828,15 @@ on every host (the API inside answers 404 for a deleted code). All eight verific
 deleted; the tables read 0/0/0. Signed-in ads flows (own word, My links, bin) still need one of
 the owner's accounts. Optional later: `SAFE_BROWSING_KEY` on Render for the Google unsafe-list
 check.
+
+**Follow-up (`63e9940`, same `?v=119`): codes are 5 characters, not 6.** The owner asked for five.
+`newAdSlug()` now loops five times — same 56-symbol alphabet (no 0/O/o/1/l/I), repetition
+allowed, case-sensitive, same sha-256 host choice. 56^5 = 550,731,776 combinations: the birthday
+midpoint (some clash somewhere) is ≈ 27,600 codes created in total; one attempt clashes with a
+live link with probability ≈ live/551M (10k → 1 in 55,000; 1M → 0.18%), and a clash is still
+retried up to 5 times by the create endpoint. No other code changed: Worker `ADS_LINK_PATH`, the
+door's regexes, `AD_SLUG_RE` and the database all accept 3–32 characters; no frontend file
+changed, so no `?v=` bump. Live after Render deployed `63e9940`: guest `POST /api/ads/links` →
+`{"slug":"Cc7ZB","short_url":"https://sl.kuikar.com/Cc7ZB","screen":"clean"}`; resolves 200 on
+`sl.` and `s.`; `cc7zb` → 404 "That link is not here."; click → `https://kuikar.com/terms`;
+test row deleted (tables 0/0/0).
