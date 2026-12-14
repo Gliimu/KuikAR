@@ -1053,3 +1053,30 @@ pages, sign-in that stays put across products, and claymorphism that no longer s
   `/landing/landing.css`, `/landing/nav-menu.js`, `ads.`, `shorten.`, `earn.`,
   `shop.kuikar.com/`, `/market/market.css`, `jobs.`, `pos.`, `/css/global.css`,
   `/css/components.css`, `/account`, `/account/account.css` — all at `?v=123`.
+
+## ?v=124 — header account panel drops its Help centre column (2026-12-14)
+
+Commit `62fa6db`. Owner ask: Support is already in the footer, so remove it — and the whole
+support / Help centre column — from the header avatar drop. Only Market and Jobs had one
+(POS topbar drop and the clay pages never carried Support in the header).
+
+- `market/js/views/parts.js`, `jobs/js/views/parts.js`: `HELP_ROWS` deleted and the second
+  `.acct-col` (title `Help centre` + Support rows) removed. The panel keeps the first
+  column only — the shop's own work, or a visitor's two doors to a shop; Jobs keeps its
+  employer/person/visitor doors. Comments above `accountMenu()` rewritten to say so.
+- `market/js/main.js`, `jobs/js/main.js`: avatar button fallback `aria-label` is `Account`
+  (was `Account and help`).
+- `market/market.css`: `.acct` is single column — `grid-template-columns: minmax(0, 1fr)`,
+  `width: min(320px, calc(100% - 26px))` (was two columns at `min(438px, …)`); the
+  `.acct-col + .acct-col` divider rule and its `@media (max-width: 620px)` overrides are
+  gone; `.acct-foot` comment notes the footer already leads to Support.
+- `system/docs/deploy.md`: `show-account` bullet now describes the single-column panel.
+- Footer Support links untouched (`market/js/main.js`, `jobs/js/main.js`).
+- **Verified locally:** Market (4173) and Jobs (4186) probes show one `.acct-col`, width
+  320px (247px tall, grid track 278.67px), panel label `Account`, no `Help centre` text and
+  no `/support` link inside the panel, footer Support still present, zero horizontal
+  overflow. `node tools/bump.mjs 124` (109 files), check-links, check-order (7199 decls)
+  and check-tokens (729 var() uses, 52 tokens) pass. Pushed `62fa6db`; live sha256 matches
+  committed blobs for `shop.kuikar.com/`, `/market/market.css`, `/market/js/main.js`,
+  `/market/js/views/parts.js`, `jobs.kuikar.com/`, `/jobs/js/main.js`,
+  `/jobs/js/views/parts.js`, `pos.kuikar.com/`, `kuikar.com/` — all at `?v=124`.
