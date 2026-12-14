@@ -1,6 +1,5 @@
 // server.js
 import crypto from 'node:crypto';
-import { Readable, pipeline } from 'node:stream';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -3852,39 +3851,23 @@ app.post('/api/market/video/sign', async (req, res) => {
 
 // A listing video a buyer can actually play. Rows saved while R2_PUBLIC_BASE
 // pointed at the bucket's S3 host carry an address that refuses an unsigned
-// read, so playback also has this door: it signs a GET, forwards the browser's
-// Range header so seeking works, and streams the bytes back. A key is never
-// reused, so the answer is cacheable.
+// read, so playback also has this door. It answers with a short-lived signed
+// redirect rather than streaming the bytes itself: the clip then comes
+// straight from Cloudflare's storage edge, with Range and seeking handled
+// there, and this backend is never in the path of a 30 MB download. The key is
+// never reused, so each answer can be cached briefly.
 const VIDEO_ROUTE_OWNER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VIDEO_ROUTE_FILE = /^[a-z0-9]+-[a-f0-9]+\.(mp4|m4v|webm|mov)$/i;
 
-app.get('/api/market/video/:vendorId/:file', async (req, res) => {
+app.get('/api/market/video/:vendorId/:file', (req, res) => {
   if (!R2_CONFIGURED) return res.status(503).json({ error: 'Listing video is not switched on here yet' });
   if (!VIDEO_ROUTE_OWNER.test(req.params.vendorId) || !VIDEO_ROUTE_FILE.test(req.params.file)) {
     return res.status(404).json({ error: 'No such video' });
   }
   const key = `market-video/${req.params.vendorId}/${req.params.file}`;
-  try {
-    const upstream = await fetch(r2SignedUrl('GET', key, 3600), {
-      headers: req.headers.range ? { range: req.headers.range } : {}
-    });
-    if (upstream.status >= 400) {
-      res.setHeader('cache-control', 'no-store');
-      return res.status(upstream.status === 404 ? 404 : 502)
-        .json({ error: upstream.status === 404 ? 'No such video' : 'The video could not be fetched' });
-    }
-    res.status(upstream.status);
-    for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
-      const value = upstream.headers.get(name);
-      if (value) res.setHeader(name, value);
-    }
-    res.setHeader('cache-control', 'public, max-age=86400');
-    pipeline(Readable.fromWeb(upstream.body), res, () => {});
-  } catch (error) {
-    console.error('Market video stream error:', error);
-    if (!res.headersSent) res.status(502).json({ error: 'The video could not be fetched' });
-    else res.end();
-  }
+  // Six hours outlasts a 60-second clip many times over, even paused.
+  res.setHeader('cache-control', 'public, max-age=300');
+  res.redirect(302, r2SignedUrl('GET', key, 6 * 3600));
 });
 
 // ---------- Marketplace moderation, from the platform console ----------
