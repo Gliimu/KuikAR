@@ -900,3 +900,50 @@ introduces earnings and opens the member's links; s./l./sl.kuikar.com are the sh
   already had it): `/` 200 "Shorten a link — KuIKAR Short Links", `/links` 200 "Your links —
   KuIKAR Short Links", `/robots.txt` Allow / Disallow /links, link favicon, SVG and
   `/ads/shorten.js` all 200. No code change or redeploy was involved.
+
+## ?v=121 — one identity everywhere, contrast, compact landing cards (2026-12-14)
+
+**The owner's three-in-one pass, shipped as `8cc7411`** — token **121**, no migration.
+1. **Account details sync across every platform.** The personal account (`kuikar_accounts`:
+   `display_name`, `avatar_url`) is the one source. Backend: `GET /api/session/state` now
+   also answers `profile: { username, name, avatar_url }`; new `GET /api/account/identity`
+   (owner account or business owner resolves to the personal account; staff get
+   `{account:null}`) and `POST /api/account/profile` (rate-limited 30/10 min, display_name
+   trimmed/sliced 60, avatar_url https ≤600 or null; updates `kuikar_accounts` and mirrors
+   `full_name`/`avatar_url` onto `profiles` rows of the person's owned businesses). Frontend:
+   `sessionBridge.js` gained `accountIdentity()` and `saveAccountIdentity()` (clears the
+   profile cache); `state.js` gained `setAccountIdentity()` overlaying name/avatarUrl/username;
+   POS boot (router), login and device sign-in overlay it; POS settings/profile show the
+   shared name, picture and @username and save through the new endpoint; the hub
+   `account.js` details form, Market account update and Jobs account panel all read/write the
+   same source; Market and Jobs `accountMenu` (parts.js) show an `.acct-who` block (face or
+   initial, name, @username); clay pages (landing, ads, shorten, links, earn) load new
+   `landing/nav-account.js` which upgrades `.nav-login` to a signed-in chip from
+   `/api/session/state`. The worker already passes `/landing/` on every host.
+2. **Contrast on Market and Jobs.** Only `market/market.css` tokens changed (Jobs loads the
+   same sheet; `jobs.css` adds no colours): light `--ink-3: #5f6765` (5.81 on #fff, 5.37 on
+   #f7f6f2, 4.84 on #edeae4), light `--accent-ink: #a94e07` (5.56 / 5.14 / 4.63 / 5.05 on
+   #fdf3e2), dark `--ink-3: #9aa29d` (6.70 / 6.22 / 5.43). All other audited pairs already
+   passed ≥4.5:1.
+3. **Landing cards.** "Open today" is now four whole-card anchors (`a.clay-card.card-ready`,
+   no pill, no inner link): Market → shop, POS / Terminal → pos, new Shorten → shorten (new
+   `.icon-shorten` purple tile matching `/assets/platform-link.svg`), Job board → jobs. Grid
+   `cards-4` is 4 columns, 2 at ≤960px, 1-up compact row (icon left) at ≤560px. Advertising
+   moved to "More tools" (`card-doored`, Live now pill + "Open ads" link) beside five planned
+   cards; hero badge "4 of 10", h2 "Ten tools, one company", meta/og/twitter copy, JSON-LD
+   sameAs, nav and footer all gained Shorten.
+- **Verified locally** (serve.mjs ports 4390 landing / 4173 market / 4391 jobs): landing at
+  529px shows compact row cards 471×86, each `<a>` with 0 nested anchors, purple shorten
+  tile, 10 cards total (4 ready, 1 live ad, 5 planned), media rules 960/560 present;
+  shortener page loads nav-account.js 200 and fetches session/state 200 leaving Log in;
+  market + jobs computed tokens match the values above in both themes, `.acct-who` rule
+  present in both.
+- **Verified live after Worker + Render deployed `8cc7411`:** served bytes match committed
+  blobs (sha256) for `kuikar.com/`, `/landing/landing.css`, `/landing/nav-account.js`,
+  `/account/account.js`, `shop.kuikar.com/`, `/market/market.css`,
+  `/market/js/views/parts.js`, `/market/js/account.js`, `/js/utils/sessionBridge.js`,
+  `jobs.kuikar.com/`, `/jobs/js/views/parts.js`, `pos.kuikar.com/`,
+  `/js/utils/sessionBridge.js`, `/js/views/settings.js`, and the shorten/earn/ads/links
+  roots at `?v=121`; `GET /api/account/identity` → `{"account":null}` 200,
+  `/api/session/state` → `{"signedIn":false,...,"profile":null}` 200,
+  `POST /api/account/profile` without/with a bogus bearer → 401.
