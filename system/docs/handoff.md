@@ -446,3 +446,17 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   not save rather than lying (remaining risk: a human guest whose browser fills the hidden
   field sees that message; the backend's honeypot reply is unchanged). Verified: live
   `shop.kuikar.com/market/js/views/apply.js` matches the committed blob byte for byte.
+- **2026-12-14 — photo uploads were capped at 50 KB, video had no CORS.** The market's
+  `item_images` bucket carried `file_size_limit = 51200` (bytes — a 50 KB cap, almost
+  certainly meant as MB), so normal phone photos were refused with 400, one console
+  line each; only two sub-24 KB pictures on the owner's first listing got through.
+  The limit is now **3 MB (3145728)** — changed directly in `storage.buckets` (bucket
+  configuration, not schema, so no migration file), confirmed by reading the row back.
+  `d076982` at `?v=110` also shrinks in the browser: [upload.js] redraws any
+  `image/jpeg|png|webp|bmp` above 1 MB to at most 1600 px on the long side, JPEG 0.82,
+  and only uses the result when it is smaller (HEIC and unreadable files go up as-is;
+  uploads that still exceed 3 MB will 400). Live `market/js/upload.js` matched the
+  committed blob byte for byte. Listing videos remain blocked: R2 answers
+  `OPTIONS` with `403 'CORS not configured for this bucket'`, so the browser's
+  preflight fails before the signed PUT leaves the page. The bucket needs an
+  owner-applied CORS rule (PUT/GET/HEAD from `https://shop.kuikar.com`, headers `*`).
