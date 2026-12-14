@@ -460,3 +460,24 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `OPTIONS` with `403 'CORS not configured for this bucket'`, so the browser's
   preflight fails before the signed PUT leaves the page. The bucket needs an
   owner-applied CORS rule (PUT/GET/HEAD from `https://shop.kuikar.com`, headers `*`).
+- **2026-12-14 — uploads say how far they have gone, and a listing video has a KuikAR player.**
+  `d382c20` at `?v=111`. The photo picker now takes several files at once and uploads them one at
+  a time (a phone connection does not get faster by racing one upload against another), and both
+  the photo and video paths report a number: "Uploading photo 2 of 5 — 43%" beside a thin amber
+  meter back on `--paper-3`, because `fetch` cannot report body progress — [upload.js] now sends
+  both uploads through one XHR helper (`sendWithProgress`) and reads `xhr.upload.onprogress`.
+  The Supabase storage POST keeps the same headers as before (`apikey`, `Authorization: Bearer
+  <session>`, `x-upsert: false`), and the R2 PUT carries `Content-Type` — only `host` is signed,
+  and the bucket's CORS allows that header. New [player.js] draws the controlled bar: a 16/9 stage
+  (`max-height: 62vh`, `object-fit: contain`, so a portrait clip is framed rather than cropped), a
+  56 px glass play disc that disappears once playing, and a gradient bar with play/pause, a
+  tabular `0:00 / 0:00`, an amber seek track (pointer drag plus Arrow/Home/End), mute and full
+  screen. The bar's ink is a literal light ink, not a surface token, because it always sits over
+  black in both themes. Used on the listing page inside `.listing-video` and in the composer's
+  preview; six lucide glyphs (`play`, `pause`, `volume-2`, `volume-x`, `maximize`, `minimize`)
+  were vendored into `tools/icons/` and [icons.js] rebuilt (86). Verified locally at `--shop`
+  (4173) with a canvas-recorded WebM: play switches the glyph and hides the disc, the time and
+  fill advance, mute flips its label, End seeks to 100%, pause returns. Live
+  `market/js/player.js`, `upload.js`, `views/listing.js`, `views/listing-form.js` and
+  `market.css` all matched their committed blobs about a minute after the push. Still open:
+  one real video upload end to end once the owner attaches a clip.
