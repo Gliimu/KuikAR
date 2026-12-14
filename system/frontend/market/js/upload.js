@@ -7,18 +7,49 @@
 // a PUT the backend signs for this shop alone, and only the public address
 // comes back. Nothing about the video passes through the API.
 
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '/js/config/supabaseClient.js?v=111';
-import { BACKEND_URL } from '/js/config/backend.js?v=111';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '/js/config/supabaseClient.js?v=112';
+import { BACKEND_URL } from '/js/config/backend.js?v=112';
 
 const BUCKET = 'item_images';
+
+// The bucket's own cap for a stored photo. The form states it, and an upload
+// that would still exceed it is refused here with the real measured size rather
+// than by a storage error nobody can act on.
+export const PHOTO_MAX_MB = 3;
+const PHOTO_MAX_BYTES = PHOTO_MAX_MB * 1024 * 1024;
+
+const EXTENSION_TYPES = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    gif: 'image/gif', bmp: 'image/bmp', heic: 'image/heic', heif: 'image/heif',
+    avif: 'image/avif',
+    mp4: 'video/mp4', m4v: 'video/x-m4v', webm: 'video/webm', mov: 'video/quicktime'
+};
+
+// A phone sometimes hands over a file with no type, so the extension is the
+// fallback. What comes back is the one answer the rest of the form trusts.
+export function fileType(file) {
+    const declared = String(file?.type || '').toLowerCase();
+    if (declared) return declared;
+    const ext = String(file?.name || '').split('.').pop().toLowerCase();
+    return EXTENSION_TYPES[ext] || '';
+}
+
+export function mediaKind(file) {
+    const type = fileType(file);
+    if (type.startsWith('image/')) return 'image';
+    if (type.startsWith('video/')) return 'video';
+    return '';
+}
+
+const megabytes = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
 // A phone camera makes 3–8 MB pictures; a listing photo does not need them,
 // the bucket caps files at 3 MB, and a smaller JPEG also keeps a slow
 // connection inside its patience. Anything above 1 MB is redrawn at most
 // 1600 px on the long side. HEIC and anything else the canvas cannot read
 // goes up untouched, and the original wins whenever shrinking makes it bigger.
-async function shrinkPhoto(file) {
-    if (!/^image\/(jpeg|png|webp|bmp)$/i.test(file.type)) return null;
+async function shrinkPhoto(file, type) {
+    if (!/^image\/(jpeg|png|webp|bmp)$/i.test(type)) return null;
     if (file.size <= 1024 * 1024) return null;
     try {
         const bitmap = await createImageBitmap(file);
@@ -53,8 +84,15 @@ function sendWithProgress(method, url, body, headers, onProgress) {
 }
 
 export async function uploadShopImage(vendorId, file, onProgress) {
-    const shrunk = await shrinkPhoto(file);
+    const type = fileType(file);
+    if (type && !type.startsWith('image/')) throw new Error('That file is not a picture.');
+    const shrunk = await shrinkPhoto(file, type);
     const body = shrunk || file;
+    if (body.size > PHOTO_MAX_BYTES) {
+        throw new Error(shrunk
+            ? `That picture is still ${megabytes(body.size)} after resizing — the board takes pictures up to ${PHOTO_MAX_MB} MB.`
+            : `That picture is ${megabytes(body.size)} and this browser could not shrink it — the board takes pictures up to ${PHOTO_MAX_MB} MB. A JPEG works.`);
+    }
     const ext = shrunk
         ? 'jpg'
         : String(file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
@@ -71,7 +109,7 @@ export async function uploadShopImage(vendorId, file, onProgress) {
         {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': body.type || 'application/octet-stream',
+            'Content-Type': body.type || type || 'application/octet-stream',
             'x-upsert': 'false'
         },
         onProgress
@@ -84,6 +122,10 @@ export async function uploadShopImage(vendorId, file, onProgress) {
 // of what the backend agrees to: a clip longer than the plan states is refused
 // there as well as in the form.
 export async function uploadListingVideo(file, seconds, onProgress) {
+    const type = fileType(file);
+    if (!/^video\/(mp4|x-m4v|webm|quicktime)$/i.test(type)) {
+        throw new Error('Use an MP4, WebM or MOV video.');
+    }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw new Error('Sign in first');
 
@@ -93,7 +135,7 @@ export async function uploadListingVideo(file, seconds, onProgress) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({ type: file.type, size: file.size, seconds })
+        body: JSON.stringify({ type, size: file.size, seconds })
     });
     const signed = await signResponse.json().catch(() => ({}));
     if (!signResponse.ok) throw new Error(signed.error || 'The video upload could not start.');
@@ -103,7 +145,7 @@ export async function uploadListingVideo(file, seconds, onProgress) {
     let put;
     try {
         put = await sendWithProgress('PUT', signed.upload_url, file,
-            { 'Content-Type': file.type || 'application/octet-stream' }, onProgress);
+            { 'Content-Type': type }, onProgress);
     } catch {
         throw new Error('The video could not reach storage. Check the connection and try again.');
     }

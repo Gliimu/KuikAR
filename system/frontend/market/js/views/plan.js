@@ -4,10 +4,10 @@
 // Paystack hands the shop back to this same address with a reference, and the
 // backend asks Paystack what happened before the plan moves.
 
-import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=111';
-import { esc, naira } from '../format.js?v=111';
-import { icon } from '../icons.js?v=111';
-import { tabs } from './tabs.js?v=111';
+import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=112';
+import { esc, naira } from '../format.js?v=112';
+import { icon } from '../icons.js?v=112';
+import { tabs } from './tabs.js?v=112';
 
 function dateLabel(iso) {
     if (!iso) return '';
@@ -95,7 +95,9 @@ export async function renderPlan(page, { vendor }) {
                     <p class="help-kicker">Pro</p>
                     <h2 class="plan-price">${naira(price)}<span class="small muted"> / month</span></h2>
                     <ul class="point-list plan-list">
-                        <li>${icon('image', { class: 'mk-ico-sm' })}Up to ${plan.limits.pro_photos} photos on each listing</li>
+                        <li>${icon('image', { class: 'mk-ico-sm' })}${plan.video?.enabled
+                            ? `Up to ${plan.limits.pro_photos} items on each listing — photos and a video together`
+                            : `Up to ${plan.limits.pro_photos} photos on each listing`}</li>
                         <li>${icon('camera', { class: 'mk-ico-sm' })}${plan.video?.enabled
                             ? `A video on each listing, up to ${plan.video.max_seconds} seconds`
                             : 'Video on a listing — arriving in this plan'}</li>

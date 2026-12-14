@@ -1,14 +1,15 @@
 // listing-form.js
-// Posting something, or changing it afterwards. Pictures are uploaded into the
-// shop's own folder and kept as a list of URLs on the row.
+// Posting something, or changing it afterwards. Photos and the video are one
+// ordered list on the row: the seller picks files in any order, each file's
+// kind is read from the file itself, and the gallery keeps that order.
 
-import { getOwnListing, saveListing } from '../api.js?v=111';
-import { getPlan } from '../plan.js?v=111';
-import { uploadShopImage, uploadListingVideo } from '../upload.js?v=111';
-import { go } from '../nav.js?v=111';
-import { esc, NIGERIAN_STATES } from '../format.js?v=111';
-import { icon } from '../icons.js?v=111';
-import { videoPlayerMarkup, initVideoPlayers } from '../player.js?v=111';
+import { getOwnListing, saveListing } from '../api.js?v=112';
+import { getPlan } from '../plan.js?v=112';
+import { uploadShopImage, uploadListingVideo, mediaKind, PHOTO_MAX_MB } from '../upload.js?v=112';
+import { go } from '../nav.js?v=112';
+import { esc, NIGERIAN_STATES } from '../format.js?v=112';
+import { icon } from '../icons.js?v=112';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=112';
 
 // Browsers only know a clip's length once its metadata has arrived, so the
 // form waits for that before it asks the backend for an upload address.
@@ -34,9 +35,10 @@ function readVideoSeconds(file) {
 export async function renderListingForm(page, { vendor, categories, id }) {
     // The cap is the database's (038 trigger); this read is how the form says
     // the same number before a save fails. An unreadable plan falls back to the
-    // free cap, which is the safe side of the line.
+    // free cap, which is the safe side of the line. The cap counts the whole
+    // list, so a video takes one of the ten or three places.
     const plan = await getPlan().catch(() => null);
-    const photoCap = plan
+    const mediaCap = plan
         ? (plan.plan === 'pro' ? plan.limits.pro_photos : plan.limits.free_photos)
         : 3;
     const isPro = plan?.plan === 'pro';
@@ -56,14 +58,34 @@ export async function renderListingForm(page, { vendor, categories, id }) {
         price_type: 'fixed', price: '', city: vendor.city || '', state: vendor.state || '',
         category_id: null, images: [], video_url: null, video_seconds: null
     };
-    const photos = [...(Array.isArray(row.images) ? row.images : [])];
-    let video = row.video_url ? { url: row.video_url, seconds: row.video_seconds || null } : null;
+    // One ordered list for the whole gallery. Rows saved before the video sat
+    // in the same list have it in its own column; it joins the end here, and a
+    // save folds it into the list for good.
+    const media = (Array.isArray(row.images) ? row.images : []).map(url => ({
+        kind: isVideoUrl(url) ? 'video' : 'image',
+        url,
+        seconds: isVideoUrl(url) ? row.video_seconds || null : null
+    }));
+    if (row.video_url && !media.some(item => item.kind === 'video')) {
+        media.push({ kind: 'video', url: row.video_url, seconds: row.video_seconds || null });
+    }
 
-    const videoNote = !plan
-        ? 'Video settings could not be read just now; photos still work.'
+    const videoTeaser = !plan
+        ? 'Video settings could not be read just now, so a video cannot be added here.'
         : videoCap.enabled
-            ? `A video on a listing comes with Pro, up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds. <a href="/dashboard/plan">See your plan</a>.`
+            ? `Video comes with Pro, up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds. <a href="/dashboard/plan">See your plan</a>.`
             : 'Video is not switched on yet. Photos work as they always have.';
+    // The same refusal in a line that is escaped with the file's name, so it
+    // carries no markup.
+    const videoRefusal = !plan
+        ? 'video settings could not be read just now'
+        : (videoCap.enabled ? 'video comes with Pro' : 'video is not switched on yet');
+
+    // The numbers are the same ones the checks enforce, written where the
+    // seller picks the file rather than after an upload has failed.
+    const mediaNote = videoOn
+        ? `Up to ${mediaCap} items in the order you pick them — photos and one video. Photos are shrunk to ${PHOTO_MAX_MB} MB or less each; the video can be up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds.`
+        : `Up to ${mediaCap} photos, each at most ${PHOTO_MAX_MB} MB once stored (large camera files are shrunk first). ${videoTeaser}`;
 
     page.innerHTML = `
         <div class="wrap">
@@ -131,25 +153,13 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 </label>
 
                 <div>
-                    <p class="field">Photos (up to ${photoCap})</p>
-                    <div class="thumbs photo-strip" id="photo-strip"></div>
-                    <input class="input" type="file" id="photo-file" accept="image/*" multiple>
-                    <div class="upload-meter" id="photo-meter" hidden><span></span></div>
-                    <p class="small muted" id="photo-state"></p>
-                </div>
-
-                <div>
-                    <p class="field">Video${videoOn ? ' (Pro)' : ''}</p>
-                    ${videoOn || video
-                        ? `<div id="video-slot"></div>
-                           ${videoOn
-                               ? `<input class="input" type="file" id="video-file" accept="video/mp4,video/x-m4v,video/webm,video/quicktime">
-                                  <div class="upload-meter" id="video-meter" hidden><span></span></div>
-                                  <p class="small muted" id="video-state">One clip, up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds.
-                                      MP4 plays on every phone.</p>`
-                               : `<p class="small muted" id="video-state">Video is a Pro feature. This listing keeps its
-                                      video while it is on the board, but saving it again needs the video removed or Pro renewed.</p>`}`
-                        : `<p class="small muted">${videoNote}</p>`}
+                    <p class="field">Photos and video</p>
+                    <div class="thumbs photo-strip" id="media-strip"></div>
+                    <div id="video-slot"></div>
+                    <input class="input" type="file" id="media-file" accept="image/*,video/*" multiple>
+                    <div class="upload-meter" id="media-meter" hidden><span></span></div>
+                    <p class="small muted" id="media-note">${mediaNote}</p>
+                    <p class="small media-alert" id="media-state"></p>
                 </div>
 
                 <div class="notice notice-warn">
@@ -167,24 +177,54 @@ export async function renderListingForm(page, { vendor, categories, id }) {
         </div>`;
 
     const form = document.getElementById('listing-form');
-    const strip = document.getElementById('photo-strip');
+    const strip = document.getElementById('media-strip');
     const state = document.getElementById('listing-state');
+    const mediaInput = document.getElementById('media-file');
+    const mediaMeter = document.getElementById('media-meter');
+    const mediaState = document.getElementById('media-state');
+    const meterFill = meter => meter.querySelector('span');
+    const storeLabel = isPro ? 'Pro' : 'Free';
+    const megabytes = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
-    function drawPhotos() {
-        strip.innerHTML = photos.map((src, index) => `
+    function mediaPoster() {
+        const still = media.find(item => item.kind === 'image');
+        return still ? still.url : '';
+    }
+
+    // The strip is the seller's own order: whatever was picked first sits
+    // first, whether it is a photo or the video.
+    function drawMedia() {
+        strip.innerHTML = media.map((item, index) => `
             <span class="thumb-wrap">
-                <span class="thumb is-active"><img src="${esc(src)}" alt=""></span>
+                <span class="thumb${item.kind === 'video' ? ' is-video' : ''}">
+                    ${item.kind === 'video'
+                        ? `${mediaPoster() ? `<img src="${esc(mediaPoster())}" alt="">` : ''}
+                           <span class="thumb-play">${icon('play', { fill: 'currentColor' })}</span>`
+                        : `<img src="${esc(item.url)}" alt="">`}
+                </span>
                 <button type="button" class="thumb-remove" data-drop="${index}"
-                    aria-label="Remove this photo">${icon('x')}</button>
+                    aria-label="Remove this ${item.kind === 'video' ? 'video' : 'photo'}">${icon('x')}</button>
             </span>`).join('');
         strip.querySelectorAll('[data-drop]').forEach(button => {
             button.addEventListener('click', () => {
-                photos.splice(Number(button.dataset.drop), 1);
-                drawPhotos();
+                media.splice(Number(button.dataset.drop), 1);
+                drawMedia();
             });
         });
+        drawVideoPreview();
     }
-    drawPhotos();
+
+    // A clip is worth seeing play back before the listing is saved, and the
+    // same player the board uses is the honest way to check it.
+    function drawVideoPreview() {
+        const slot = document.getElementById('video-slot');
+        const clip = media.find(item => item.kind === 'video');
+        slot.innerHTML = clip
+            ? `<div class="video-preview">${videoPlayerMarkup({ src: videoSrc(clip.url), label: 'your video' })}</div>`
+            : '';
+        if (clip) initVideoPlayers(slot);
+    }
+    drawMedia();
 
     // A service has no condition and no fixed amount, so hide what does not apply.
     function syncFields() {
@@ -197,122 +237,111 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     form.elements.price_type.addEventListener('change', syncFields);
     syncFields();
 
-    const meterFill = meter => meter.querySelector('span');
-
-    const fileInput = document.getElementById('photo-file');
-    const photoMeter = document.getElementById('photo-meter');
-    fileInput.addEventListener('change', async () => {
-        const files = [...(fileInput.files || [])];
+    // One picker for both kinds. Each file is classified on its own, in the
+    // order it was picked, and a file that breaks a rule never starts uploading.
+    mediaInput.addEventListener('change', async () => {
+        const files = [...(mediaInput.files || [])];
+        mediaInput.value = '';
         if (!files.length) return;
-        const note = document.getElementById('photo-state');
-        const room = Math.max(0, photoCap - photos.length);
-        for (const [index, file] of files.slice(0, room).entries()) {
-            const label = files.length > 1
-                ? `photo ${index + 1} of ${Math.min(files.length, room)}`
-                : 'your photo';
-            note.textContent = `Uploading ${label}…`;
+
+        const problems = [];
+        let added = 0;
+        const meter = percent => {
+            mediaMeter.hidden = false;
+            meterFill(mediaMeter).style.width = `${percent}%`;
+        };
+        const describe = (index, kind) => files.length > 1
+            ? `item ${index + 1} of ${files.length}`
+            : (kind === 'video' ? 'your video' : 'your photo');
+
+        for (const [index, file] of files.entries()) {
+            const name = file.name || 'That file';
+            const kind = mediaKind(file);
+            if (!kind) {
+                problems.push(`${name} is not a photo or a video`);
+                continue;
+            }
+            if (media.length >= mediaCap) {
+                problems.push(`A ${storeLabel} shop can keep up to ${mediaCap} items on one listing — the rest were not added`);
+                break;
+            }
+
+            if (kind === 'video') {
+                if (media.some(item => item.kind === 'video')) {
+                    problems.push(`A listing holds one video — ${name} was not added`);
+                    continue;
+                }
+                if (!videoOn) {
+                    problems.push(`${name} was not added: ${videoRefusal}`);
+                    continue;
+                }
+                if (file.size > videoCap.max_mb * 1024 * 1024) {
+                    problems.push(`${name} is ${megabytes(file.size)} — a video can be up to ${videoCap.max_mb} MB`);
+                    continue;
+                }
+                mediaState.textContent = `Reading ${name}…`;
+                let seconds;
+                try {
+                    seconds = await readVideoSeconds(file);
+                } catch (error) {
+                    problems.push(`${name}: ${error.message}`);
+                    continue;
+                }
+                if (seconds > videoCap.max_seconds + 1) {
+                    problems.push(`${name} runs ${Math.round(seconds)} seconds — a video can be up to ${videoCap.max_seconds} seconds`);
+                    continue;
+                }
+                try {
+                    mediaState.textContent = `Uploading ${describe(index, kind)} — 0%`;
+                    const saved = await uploadListingVideo(file, Math.round(seconds), percent => {
+                        mediaState.textContent = `Uploading ${describe(index, kind)} — ${percent}% (keep this page open…)`;
+                        meter(percent);
+                    });
+                    media.push({ kind: 'video', url: saved.url, seconds: saved.seconds });
+                    drawMedia();
+                    added++;
+                } catch (error) {
+                    problems.push(`${name}: ${error.message || 'that video did not upload.'}`);
+                }
+                continue;
+            }
+
+            const label = describe(index, kind);
             try {
-                photos.push(await uploadShopImage(vendor.id, file, percent => {
+                mediaState.textContent = `Uploading ${label} — 0%`;
+                const url = await uploadShopImage(vendor.id, file, percent => {
                     // The meter is the bar; the words carry the number so the
                     // count survives even where the bar is too thin to read.
-                    note.textContent = `Uploading ${label} — ${percent}%`;
-                    photoMeter.hidden = false;
-                    meterFill(photoMeter).style.width = `${percent}%`;
-                }));
-                drawPhotos();
-                note.textContent = '';
+                    mediaState.textContent = `Uploading ${label} — ${percent}%`;
+                    meter(percent);
+                });
+                media.push({ kind: 'image', url });
+                drawMedia();
+                added++;
             } catch (error) {
-                note.textContent = error.message || 'That picture did not upload.';
+                problems.push(`${name}: ${error.message || 'that picture did not upload.'}`);
             }
         }
-        if (files.length > room) {
-            note.innerHTML = `A ${plan?.plan === 'pro' ? 'Pro' : 'Free'} shop can attach ${photoCap} photos to one listing.`
-                + (plan?.plan === 'pro' ? '' : ` <a href="/dashboard/plan">Pro allows ${plan?.limits.pro_photos || 10}.</a>`);
-        }
-        photoMeter.hidden = true;
-        meterFill(photoMeter).style.width = '0%';
-        fileInput.value = '';
-    });
 
-    function drawVideo() {
-        const slot = document.getElementById('video-slot');
-        if (!slot) return;
-        slot.innerHTML = video
-            ? `<div class="video-preview">
-                   ${videoPlayerMarkup({ src: video.url, label: 'your video' })}
-                   <button type="button" class="thumb-remove" id="video-drop" aria-label="Remove this video">${icon('x')}</button>
-               </div>`
-            : '';
-        initVideoPlayers(slot);
-        document.getElementById('video-drop')?.addEventListener('click', () => {
-            video = null;
-            drawVideo();
-        });
-    }
-    drawVideo();
-
-    const videoInput = document.getElementById('video-file');
-    const videoMeter = document.getElementById('video-meter');
-    videoInput?.addEventListener('change', async () => {
-        const file = videoInput.files?.[0];
-        if (!file) return;
-        const note = document.getElementById('video-state');
-        if (!String(file.type || '').startsWith('video/')) {
-            note.textContent = 'That file is not a video.';
-            videoInput.value = '';
-            return;
-        }
-        if (file.size > videoCap.max_mb * 1024 * 1024) {
-            note.textContent = `A video can be up to ${videoCap.max_mb} MB.`;
-            videoInput.value = '';
-            return;
-        }
-        note.textContent = 'Reading the clip…';
-        let seconds;
-        try {
-            seconds = await readVideoSeconds(file);
-        } catch (error) {
-            note.textContent = error.message;
-            videoInput.value = '';
-            return;
-        }
-        if (seconds > videoCap.max_seconds + 1) {
-            note.textContent = `A video can be up to ${videoCap.max_seconds} seconds. This one runs ${Math.round(seconds)}.`;
-            videoInput.value = '';
-            return;
-        }
-        note.textContent = 'Uploading — keep this page open…';
-        try {
-            video = await uploadListingVideo(file, Math.round(seconds), percent => {
-                note.textContent = `Uploading — ${percent}% (keep this page open…)`;
-                if (videoMeter) {
-                    videoMeter.hidden = false;
-                    meterFill(videoMeter).style.width = `${percent}%`;
-                }
-            });
-            drawVideo();
-            note.textContent = 'The video is on the listing once you save.';
-        } catch (error) {
-            note.textContent = error.message || 'That video did not upload.';
-        }
-        if (videoMeter) {
-            videoMeter.hidden = true;
-            meterFill(videoMeter).style.width = '0%';
-        }
-        videoInput.value = '';
+        mediaMeter.hidden = true;
+        meterFill(mediaMeter).style.width = '0%';
+        mediaState.innerHTML = problems.length
+            ? problems.map(text => esc(text)).join('<br>')
+            : (added ? 'Added to this listing — press the save button to put it on the board.' : '');
     });
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button[type="submit"]');
-        if (photos.length > photoCap) {
+        const clip = media.find(item => item.kind === 'video') || null;
+        if (media.length > mediaCap) {
             // A listing may have been saved under a Pro plan that has since run
             // out; saving it again is what the database refuses.
-            state.textContent = `This listing has ${photos.length} photos — a ${plan?.plan === 'pro' ? 'Pro' : 'Free'} shop can keep up to ${photoCap}. Remove the extras first.`;
+            state.textContent = `This listing has ${media.length} items — a ${storeLabel} shop can keep up to ${mediaCap}. Remove the extras first.`;
             return;
         }
-        if (video && plan && plan.plan !== 'pro') {
-            // Same story as the photos: the 040 trigger refuses a video from a
+        if (clip && plan && plan.plan !== 'pro') {
+            // Same story as the cap: the 040 trigger refuses a video from a
             // Free shop, so say it before the round trip does.
             state.textContent = 'Video is a Pro feature. Your Pro time has ended — remove the video, or renew, before saving.';
             return;
@@ -336,9 +365,9 @@ export async function renderListingForm(page, { vendor, categories, id }) {
             category_id: fields.get('category_id') ? Number(fields.get('category_id')) : null,
             city: String(fields.get('city') || '').trim() || null,
             state: String(fields.get('state') || '').trim() || null,
-            images: photos,
-            video_url: video ? video.url : null,
-            video_seconds: video ? video.seconds : null
+            images: media.map(item => item.url),
+            video_url: clip ? clip.url : null,
+            video_seconds: clip ? (clip.seconds || null) : null
         };
         if (editing) payload.id = editing.id;
 

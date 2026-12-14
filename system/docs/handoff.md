@@ -481,3 +481,34 @@ before recommending a paid service. SMS is not to be spent on; email and in-app 
   `market/js/player.js`, `upload.js`, `views/listing.js`, `views/listing-form.js` and
   `market.css` all matched their committed blobs about a minute after the push. Still open:
   one real video upload end to end once the owner attaches a clip.
+- **2026-12-14 — a listing is one mixed gallery, the picker is one door, and video plays at last.**
+  `?v=112`. Three things met in the same pass. **Why the video never played:** `R2_PUBLIC_BASE` on
+  Render is the bucket's *private S3 host* (`<acct>.r2.cloudflarestorage.com/kuikar-storage`), and
+  an address saved from it answers an anonymous GET with `400` XML — the file was uploaded fine
+  and simply could not be fetched. The backend now streams it itself: `GET
+  /api/market/video/:vendorId/:file` (both parts regex-checked) asks R2 for a fresh presigned GET
+  (same hand-rolled SigV4, 1 hour) and pipes it through with Range passed on, so phone seeking
+  works; [player.js] `videoSrc()` rewrites any saved `*.r2.cloudflarestorage.com/<bucket>/…`
+  address to that path, which fixes rows already on the board without editing them, and the sign
+  response now hands out the proxy address whenever `R2_PUBLIC_OK` is false. **The picker is one
+  `accept="image/*,video/*" multiple` field**; [upload.js] gained `fileType` (declared MIME, then
+  extension — a phone sometimes hands over a file with no type) and `mediaKind`, and
+  [listing-form.js] classifies each file in pick order, so a video may be first or anywhere between
+  photos. **Sizes are stated before and measured after:** the note under the field carries the
+  exact numbers (photos shrink to ≤3 MB each, a video ≤50 MB / 60 s), and an oversized file is
+  refused with its own measured size (`12.4 MB — a video can be up to 50 MB`) *before* an upload
+  starts. The database did not change: `images jsonb` is the one ordered list (a video URL inside
+  it), `video_url`/`video_seconds` stay as the 040 gate columns filled from the first video, and
+  rows saved the old way have their `video_url` folded into the list on open and on the next save.
+  **The listing gallery is a stage with real next/previous:** one `.gallery-slide` per item, arrows
+  plus thumbs plus a `n / N` counter, wrapping in both directions and pausing a video left behind;
+  `firstImage` in [parts.js] skips video addresses so cards never put an `.mp4` inside an `<img>`.
+  A portrait clip initially blew the stage apart (the `<video>`'s own ratio stretched the grid
+  item, pushing the bar out of the clipped frame) — `.gallery-slide` is now `position: absolute;
+  inset: 0` inside a `position: relative` stage. Verified locally against the owner's real 3:4
+  "shoe" listing (4 slides, video last, rewritten proxy src, wrap around, bar inside the frame);
+  the streaming route itself deploys with Render, and `GET
+  https://kuikar.com/api/market/video/56514e5a-…/mxmrlv8p-….mp4` must answer 200/206 before
+  task #282 closes. `PUBLIC_API_BASE` (default `https://kuikar.com/api`) can point the proxy
+  elsewhere; no new secrets, the proxy reuses the R2 keys. One video per listing is still the rule
+  the 040 trigger enforces.

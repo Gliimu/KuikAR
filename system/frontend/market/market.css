@@ -2208,6 +2208,7 @@ button.acct-link {
 .gallery { display: grid; gap: 10px; }
 
 .gallery-main {
+    position: relative;
     aspect-ratio: 4 / 3;
     display: grid;
     place-items: center;
@@ -2218,6 +2219,75 @@ button.acct-link {
 }
 
 .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Photos and the video share the one frame, so moving to the next item is the
+   same gesture whichever kind it is. Slides are pinned to the frame: a portrait
+   clip would otherwise stretch the frame to its own height and push the player
+   bar out of sight. */
+.gallery-stage { position: relative; }
+
+.gallery-slide {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+}
+
+.gallery-slide[hidden] { display: none; }
+
+/* The player takes the frame it is given rather than its own 16:9 box: the
+   stage keeps one height across photos and video. */
+.gallery-slide .mk-player {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    max-height: none;
+    border-radius: 0;
+}
+
+.gallery-nav {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin-top: -20px;
+    border: 1px solid var(--rule-2);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    opacity: .88;
+    transition: opacity var(--t), border-color var(--t), color var(--t);
+}
+
+.gallery-nav.prev { left: 8px; }
+.gallery-nav.next { right: 8px; }
+
+.gallery-nav:hover,
+.gallery-nav:focus-visible {
+    border-color: var(--accent-ink);
+    color: var(--accent-ink);
+    opacity: 1;
+}
+
+.gallery-nav .mk-ico { width: 18px; height: 18px; }
+
+.gallery-count {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(14, 17, 16, .62);
+    color: #f4f2ec;
+    font-size: var(--fs-12);
+    font-variant-numeric: tabular-nums;
+}
 
 /* The same statement as on a card, at the size of the bigger frame. */
 .gallery-main .placeholder { font-size: var(--fs-34); }
@@ -2251,11 +2321,13 @@ button.acct-link {
     transition: width .2s linear;
 }
 
+/* What the picker refused, next to the numbers that refused it. */
+.media-alert { color: var(--warn); }
+.media-alert:empty { margin: 0; }
+
 /* A listing video sits in the same card language as the gallery. One stage, one
    row of glyphs. The bar is always over black, so its ink is the light head ink
    in both themes rather than a surface token. */
-.listing-video { padding: 10px; }
-
 .mk-player {
     position: relative;
     overflow: hidden;
@@ -2386,6 +2458,7 @@ button.acct-link {
 .video-preview .thumb-remove { top: 8px; right: 8px; }
 
 .thumb {
+    position: relative;
     width: 64px;
     height: 64px;
     padding: 0;
@@ -2400,6 +2473,25 @@ button.acct-link {
 .thumb:hover { border-color: var(--accent-ink); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb.is-active { border-color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
+
+/* A video's thumb wears a still of the listing under a play disc, so the one
+   thumb row reads as media rather than as photos with a mystery square. */
+.thumb.is-video { display: grid; place-items: center; background: #0e1110; }
+
+.thumb.is-video img { position: absolute; inset: 0; opacity: .55; }
+
+.thumb-play {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(14, 17, 16, .62);
+    color: #f4f2ec;
+}
+
+.thumb-play .mk-ico { width: 12px; height: 12px; margin-left: 1px; }
 
 /* In the composer a thumbnail also carries its own remove button, so it needs a
    frame the × can be pinned to. */

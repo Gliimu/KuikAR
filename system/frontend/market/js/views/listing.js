@@ -1,11 +1,11 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=111';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=111';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=111';
-import { icon } from '../icons.js?v=111';
-import { videoPlayerMarkup, initVideoPlayers } from '../player.js?v=111';
+import { getListing, getRelated, sendEnquiry, countView } from '../api.js?v=112';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=112';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=112';
+import { icon } from '../icons.js?v=112';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=112';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -28,7 +28,14 @@ export async function renderListing(page, { id }) {
     }
 
     const shop = listing.marketplace_vendors || {};
-    const images = parseImages(listing.images);
+    // Photos and the video live in one ordered list, so a video can sit first
+    // or between photos rather than always at the end. Rows saved while the
+    // video had a column of its own join the gallery here.
+    const media = parseImages(listing.images);
+    if (listing.video_url && !media.some(url => videoSrc(url) === videoSrc(listing.video_url))) {
+        media.push(listing.video_url);
+    }
+    const poster = media.find(url => !isVideoUrl(url)) || '';
     const specs = [
         { glyph: listing.kind === 'service' ? 'wrench' : 'package', text: listing.kind === 'service' ? 'Service' : 'Goods' },
         listing.kind === 'goods' && listing.condition
@@ -53,24 +60,32 @@ export async function renderListing(page, { id }) {
             <div class="split">
                 <div>
                     <div class="gallery">
-                        <div class="gallery-main" id="gallery-main">
-                            ${images.length
-                                ? `<img src="${esc(images[0])}" alt="">`
-                                : `<span class="placeholder">${esc(initials(shop.shop_name || listing.title))}</span>
-                                   <span class="no-photo">${icon('camera', { class: 'mk-ico-sm' })}The shop did not add a photo</span>`}
+                        <div class="gallery-stage">
+                            <div class="gallery-main" id="gallery-main">
+                                ${media.length
+                                    ? media.map((url, i) => `
+                                        <div class="gallery-slide" data-slide="${i}"${i ? ' hidden' : ''}>
+                                            ${isVideoUrl(url)
+                                                ? videoPlayerMarkup({ src: videoSrc(url), poster, label: listing.title })
+                                                : `<img src="${esc(url)}" alt="">`}
+                                        </div>`).join('')
+                                    : `<span class="placeholder">${esc(initials(shop.shop_name || listing.title))}</span>
+                                       <span class="no-photo">${icon('camera', { class: 'mk-ico-sm' })}The shop did not add a photo</span>`}
+                            </div>
+                            ${media.length > 1 ? `
+                                <button class="gallery-nav prev" type="button" data-step="-1" aria-label="Previous photo or video">${icon('arrow-left')}</button>
+                                <button class="gallery-nav next" type="button" data-step="1" aria-label="Next photo or video">${icon('arrow-right')}</button>
+                                <span class="gallery-count" id="gallery-count">1 / ${media.length}</span>` : ''}
                         </div>
-                        ${images.length > 1 ? `<div class="thumbs">
-                            ${images.map((src, i) => `<button class="thumb${i === 0 ? ' is-active' : ''}" type="button" data-src="${esc(src)}" aria-label="Photo ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}
+                        ${media.length > 1 ? `<div class="thumbs">
+                            ${media.map((url, i) => isVideoUrl(url)
+                                ? `<button class="thumb is-video${i === 0 ? ' is-active' : ''}" type="button" data-index="${i}" aria-label="Video">
+                                       ${poster ? `<img src="${esc(poster)}" alt="">` : ''}
+                                       <span class="thumb-play">${icon('play', { fill: 'currentColor' })}</span>
+                                   </button>`
+                                : `<button class="thumb${i === 0 ? ' is-active' : ''}" type="button" data-index="${i}" aria-label="Photo ${i + 1}"><img src="${esc(url)}" alt=""></button>`).join('')}
                         </div>` : ''}
                     </div>
-                    ${listing.video_url ? `
-                    <div class="card listing-video">
-                        ${videoPlayerMarkup({
-                            src: listing.video_url,
-                            poster: images.length ? images[0] : '',
-                            label: listing.title
-                        })}
-                    </div>` : ''}
                     <div class="card">
                         <h2>${esc(listing.title)}</h2>
                         <ul class="spec-list">${specs.map(s => `<li class="pill">${icon(s.glyph, { class: 'mk-ico-sm' })}${esc(s.text)}</li>`).join('')}</ul>
@@ -147,11 +162,24 @@ export async function renderListing(page, { id }) {
         ? written.split(/\n{2,}/).map(par => `<p class="muted">${esc(par)}</p>`).join('')
         : '<p class="muted">The shop did not write anything more.</p>';
 
-    document.querySelectorAll('.thumb').forEach(button => {
-        button.addEventListener('click', () => {
-            document.getElementById('gallery-main').innerHTML = `<img src="${esc(button.dataset.src)}" alt="">`;
-            document.querySelectorAll('.thumb').forEach(other => other.classList.toggle('is-active', other === button));
+    // One gallery for every kind of media: the arrows and the thumbs move
+    // through the seller's own order, and leaving a video pauses it.
+    const slides = [...document.querySelectorAll('[data-slide]')];
+    const thumbs = [...document.querySelectorAll('.thumb[data-index]')];
+    const counter = document.getElementById('gallery-count');
+    let shown = 0;
+    function showSlide(index) {
+        shown = (index + slides.length) % slides.length;
+        slides.forEach((slide, i) => {
+            slide.hidden = i !== shown;
+            if (i !== shown) slide.querySelector('video')?.pause();
         });
+        thumbs.forEach((thumb, i) => thumb.classList.toggle('is-active', i === shown));
+        if (counter) counter.textContent = `${shown + 1} / ${slides.length}`;
+    }
+    thumbs.forEach(thumb => thumb.addEventListener('click', () => showSlide(Number(thumb.dataset.index))));
+    document.querySelectorAll('[data-step]').forEach(button => {
+        button.addEventListener('click', () => showSlide(shown + Number(button.dataset.step)));
     });
 
     initVideoPlayers(page);

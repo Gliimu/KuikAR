@@ -3,8 +3,26 @@
 // it is replaced by a row of KuikAR glyphs over a gradient; the <video> element
 // still does the decoding and playing.
 
-import { esc } from './format.js?v=111';
-import { icon } from './icons.js?v=111';
+import { esc } from './format.js?v=112';
+import { icon } from './icons.js?v=112';
+import { BACKEND_URL } from '/js/config/backend.js?v=112';
+
+// A listing keeps one ordered list of addresses, photos and video together, so
+// which is which is read from the address itself.
+export function isVideoUrl(url) {
+    return /\.(mp4|m4v|webm|mov)(\?|#|$)/i.test(String(url || ''));
+}
+
+// Rows saved while the bucket's public base was the S3 host carry an address
+// that refuses an unsigned read. The API has a signed streaming door, so those
+// addresses are rewritten here rather than by touching saved rows.
+const BUCKET_ADDRESS = /^https?:\/\/[a-z0-9]+\.r2\.cloudflarestorage\.com\/[^/]+\/(.+)$/i;
+
+export function videoSrc(url) {
+    const match = String(url || '').match(BUCKET_ADDRESS);
+    if (!match) return url || '';
+    return `${BACKEND_URL}/api/market/video/${match[1].replace(/^market-video\//, '')}`;
+}
 
 export function videoPlayerMarkup({ src, poster = '', label = 'the video' }) {
     return `

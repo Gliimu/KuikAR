@@ -2,12 +2,13 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=111';
-import { icon } from '../icons.js?v=111';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=111';
-import { isSaved, shortlistCount } from '../shortlist.js?v=111';
-import { businessesOf, accountShopOf } from '../account.js?v=111';
-import { productOrigin } from '/js/utils/env.js?v=111';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=112';
+import { icon } from '../icons.js?v=112';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=112';
+import { isSaved, shortlistCount } from '../shortlist.js?v=112';
+import { businessesOf, accountShopOf } from '../account.js?v=112';
+import { productOrigin } from '/js/utils/env.js?v=112';
+import { isVideoUrl } from '../player.js?v=112';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -69,9 +70,11 @@ export function keepRow(listing) {
         </button>`;
 }
 
+// A card is a still picture, so a listing whose only media is a video shows
+// its placeholder rather than handing an <img> a .mp4.
 export function firstImage(listing) {
     const images = Array.isArray(listing?.images) ? listing.images : parseImages(listing?.images);
-    return images[0] || '';
+    return images.find(url => url && !isVideoUrl(url)) || '';
 }
 
 export function parseImages(value) {

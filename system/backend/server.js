@@ -1,5 +1,6 @@
 // server.js
 import crypto from 'node:crypto';
+import { Readable, pipeline } from 'node:stream';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -492,16 +493,23 @@ const MARKET_FREE_PHOTOS = 3;
 const MARKET_PRO_PHOTOS = 10;
 
 // Listing video for Pro shops. The bytes live in Cloudflare R2: the browser
-// asks here for one short-lived PUT, uploads straight to the bucket, and the
-// listing keeps only the public address. Until every R2_* value is present the
-// feature reads as "not switched on" everywhere (plan facts, pricing, form),
-// so the dark launch is honest rather than a button that always fails.
+// asks here for one short-lived PUT and uploads straight to the bucket. Until
+// every R2_* value is present the feature reads as "not switched on" everywhere
+// (plan facts, pricing, form), so the dark launch is honest rather than a
+// button that always fails.
 const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
 const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID;
 const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY;
 const R2_BUCKET = process.env.R2_BUCKET;
 const R2_PUBLIC_BASE = (process.env.R2_PUBLIC_BASE || '').replace(/\/+$/, '');
-const R2_CONFIGURED = !!(R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET && R2_PUBLIC_BASE);
+const R2_CONFIGURED = !!(R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET);
+
+// A bucket address only plays if it is a public one. The S3 host that answers
+// on <account>.r2.cloudflarestorage.com wants a signature on every read, so a
+// listing pointing there shows a black stage; those play through the API's own
+// streaming door instead (GET /api/market/video/…), which signs each read.
+const R2_PUBLIC_OK = !!R2_PUBLIC_BASE && !/\.r2\.cloudflarestorage\.com(\/|$)/i.test(R2_PUBLIC_BASE);
+const PUBLIC_API_BASE = (process.env.PUBLIC_API_BASE || 'https://kuikar.com/api').replace(/\/+$/, '');
 
 // Product limits, not cost. 50 MB holds a minute of phone video comfortably;
 // the free R2 tier (10 GB) is roughly two hundred of them.
@@ -3539,12 +3547,11 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
 const planCheckouts = new Map();
 const PLAN_MONTHS = [1, 3, 6, 12];
 
-// ---------- Listing video: one signed PUT per upload ----------
+// ---------- Listing video: one signed request per read or write ----------
 // Hand-rolled SigV4 because the backend has no AWS SDK and does not need one:
-// a presigned PUT is one canonical request and one HMAC chain. R2 speaks S3
-// with region 'auto', and a presigned URL carries UNSIGNED-PAYLOAD, which is
-// exactly what the browser's PUT sends.
-function r2SignPut(key, expiresSeconds = 600) {
+// a presigned URL is one canonical request and one HMAC chain. R2 speaks S3
+// with region 'auto', and a presigned URL carries UNSIGNED-PAYLOAD.
+function r2SignedUrl(method, key, expiresSeconds) {
   const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
   const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
@@ -3562,9 +3569,9 @@ function r2SignPut(key, expiresSeconds = 600) {
     .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`)
     .join('&');
 
-  // The method here must be the method the browser will send, not GET.
+  // The method here must be the method the browser or the proxy will send.
   const canonicalRequest = [
-    'PUT',
+    method,
     path,
     query,
     `host:${host}\n`,
@@ -3583,9 +3590,20 @@ function r2SignPut(key, expiresSeconds = 600) {
   const signingKey = hmac('aws4_request', hmac('s3', hmac('auto', hmac(dateStamp, `AWS4${R2_SECRET_ACCESS_KEY}`))));
   const signature = crypto.createHmac('sha256', signingKey).update(stringToSign).digest('hex');
 
+  return `https://${host}${path}?${query}&X-Amz-Signature=${signature}`;
+}
+
+// What a listing stores as its video address. Keys always begin with
+// market-video/<vendor>, and that prefix is the route, not repeated in it.
+function videoPublicUrl(key) {
+  if (R2_PUBLIC_OK) return `${R2_PUBLIC_BASE}/${key}`;
+  return `${PUBLIC_API_BASE}/market/video/${key.replace(/^market-video\//, '')}`;
+}
+
+function r2SignPut(key, expiresSeconds = 600) {
   return {
-    upload_url: `https://${host}${path}?${query}&X-Amz-Signature=${signature}`,
-    public_url: `${R2_PUBLIC_BASE}/${key}`,
+    upload_url: r2SignedUrl('PUT', key, expiresSeconds),
+    public_url: videoPublicUrl(key),
     expires_in: expiresSeconds
   };
 }
@@ -3830,6 +3848,43 @@ app.post('/api/market/video/sign', async (req, res) => {
 
   const key = `market-video/${vendor.id}/${Date.now().toString(36)}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
   res.json({ ...r2SignPut(key), key, seconds, ...videoFacts() });
+});
+
+// A listing video a buyer can actually play. Rows saved while R2_PUBLIC_BASE
+// pointed at the bucket's S3 host carry an address that refuses an unsigned
+// read, so playback also has this door: it signs a GET, forwards the browser's
+// Range header so seeking works, and streams the bytes back. A key is never
+// reused, so the answer is cacheable.
+const VIDEO_ROUTE_OWNER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VIDEO_ROUTE_FILE = /^[a-z0-9]+-[a-f0-9]+\.(mp4|m4v|webm|mov)$/i;
+
+app.get('/api/market/video/:vendorId/:file', async (req, res) => {
+  if (!R2_CONFIGURED) return res.status(503).json({ error: 'Listing video is not switched on here yet' });
+  if (!VIDEO_ROUTE_OWNER.test(req.params.vendorId) || !VIDEO_ROUTE_FILE.test(req.params.file)) {
+    return res.status(404).json({ error: 'No such video' });
+  }
+  const key = `market-video/${req.params.vendorId}/${req.params.file}`;
+  try {
+    const upstream = await fetch(r2SignedUrl('GET', key, 3600), {
+      headers: req.headers.range ? { range: req.headers.range } : {}
+    });
+    if (upstream.status >= 400) {
+      res.setHeader('cache-control', 'no-store');
+      return res.status(upstream.status === 404 ? 404 : 502)
+        .json({ error: upstream.status === 404 ? 'No such video' : 'The video could not be fetched' });
+    }
+    res.status(upstream.status);
+    for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified']) {
+      const value = upstream.headers.get(name);
+      if (value) res.setHeader(name, value);
+    }
+    res.setHeader('cache-control', 'public, max-age=86400');
+    pipeline(Readable.fromWeb(upstream.body), res, () => {});
+  } catch (error) {
+    console.error('Market video stream error:', error);
+    if (!res.headersSent) res.status(502).json({ error: 'The video could not be fetched' });
+    else res.end();
+  }
 });
 
 // ---------- Marketplace moderation, from the platform console ----------
