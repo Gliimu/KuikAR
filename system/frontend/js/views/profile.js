@@ -2,13 +2,13 @@
 // The signed-in user's own page: who they are and the training lessons that
 // teach them how to use the platform. Signing a phone in moved to the Port
 // add-on page.
-import { state } from '../state.js?v=120';
-import { getSidebar } from '../layouts/sidebar.js?v=120';
-import { getTopbar } from '../layouts/topbar.js?v=120';
-import { supabase } from '../config/supabaseClient.js?v=120';
-import { getFooter } from '../layouts/footer.js?v=120';
-import { cached } from '../utils/cache.js?v=120';
-import { TRAINING_LESSONS } from '../utils/training.js?v=120';
+import { state } from '../state.js?v=121';
+import { getSidebar } from '../layouts/sidebar.js?v=121';
+import { getTopbar } from '../layouts/topbar.js?v=121';
+import { supabase } from '../config/supabaseClient.js?v=121';
+import { getFooter } from '../layouts/footer.js?v=121';
+import { cached } from '../utils/cache.js?v=121';
+import { TRAINING_LESSONS } from '../utils/training.js?v=121';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -56,7 +56,12 @@ export async function renderProfile(container) {
         if (data) profile = { ...profile, ...data };
     }
 
-    const username = profile.email ? profile.email.split('@')[0].split('.').pop() : profile.full_name;
+    // The owner's name, picture and personal handle come from the shared
+    // account overlay so this page agrees with every other product.
+    if (user.username) {
+        profile = { ...profile, full_name: user.name || profile.full_name, avatar_url: user.avatarUrl || null };
+    }
+    const username = user.username || (profile.email ? profile.email.split('@')[0].split('.').pop() : profile.full_name);
     const roleLabel = ROLE_LABELS[profile.role] || profile.role || 'Member';
     const blog = await cached('kuikar:page:blog', 5 * 60 * 1000, async () => {
         const { data } = await supabase

@@ -1,34 +1,34 @@
 // router.js
-import { renderLogin } from './views/login.js?v=120';
-import { renderDashboard } from './views/dashboard.js?v=120';
-import { renderPos } from './views/pos.js?v=120';
-import { renderInventory } from './views/inventory.js?v=120';
-import { renderTeam } from './views/team.js?v=120';
-import { renderSettings } from './views/settings.js?v=120';
-import { renderPayments } from './views/payments.js?v=120';
-import { renderInfoPage } from './views/pages.js?v=120';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=120';
-import { renderSignup } from './views/signup.js?v=120';
-import { renderAdmin } from './views/admin.js?v=120';
-import { renderProfile } from './views/profile.js?v=120';
-import { renderPort } from './views/port.js?v=120';
-import { renderDeviceLogin } from './views/device.js?v=120';
-import { renderSetPassword } from './views/set-password.js?v=120';
-import { renderThanks } from './views/thanks.js?v=120';
-import { renderStores } from './views/stores.js?v=120';
-import { renderChoose } from './views/choose.js?v=120';
-import { BACK_KEY } from './views/thanks.js?v=120';
-import { state, setUser, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=120';
-import { getProductLinks } from './api.js?v=120';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=120';
-import { loadSignInProfile } from './utils/profile.js?v=120';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=120';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=120';
-import { supabase } from './config/supabaseClient.js?v=120';
-import { showModal } from './utils/modal.js?v=120';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=120';
-import { sessionReady } from './utils/sessionBridge.js?v=120';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=120';
+import { renderLogin } from './views/login.js?v=121';
+import { renderDashboard } from './views/dashboard.js?v=121';
+import { renderPos } from './views/pos.js?v=121';
+import { renderInventory } from './views/inventory.js?v=121';
+import { renderTeam } from './views/team.js?v=121';
+import { renderSettings } from './views/settings.js?v=121';
+import { renderPayments } from './views/payments.js?v=121';
+import { renderInfoPage } from './views/pages.js?v=121';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=121';
+import { renderSignup } from './views/signup.js?v=121';
+import { renderAdmin } from './views/admin.js?v=121';
+import { renderProfile } from './views/profile.js?v=121';
+import { renderPort } from './views/port.js?v=121';
+import { renderDeviceLogin } from './views/device.js?v=121';
+import { renderSetPassword } from './views/set-password.js?v=121';
+import { renderThanks } from './views/thanks.js?v=121';
+import { renderStores } from './views/stores.js?v=121';
+import { renderChoose } from './views/choose.js?v=121';
+import { BACK_KEY } from './views/thanks.js?v=121';
+import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=121';
+import { getProductLinks } from './api.js?v=121';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=121';
+import { loadSignInProfile } from './utils/profile.js?v=121';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=121';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=121';
+import { supabase } from './config/supabaseClient.js?v=121';
+import { showModal } from './utils/modal.js?v=121';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=121';
+import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=121';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=121';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -281,6 +281,9 @@ async function router() {
             const profile = await loadSignInProfile(userId).catch(() => null);
             if (profile) {
                 setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password, profile.avatar_url);
+                // The owner's name and picture live on the personal account;
+                // overlay them so the till bar agrees with every product.
+                setAccountIdentity(await accountIdentity().catch(() => null));
             }
         })());
 

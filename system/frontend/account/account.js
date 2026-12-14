@@ -10,10 +10,10 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=120';
-import { BACKEND_URL } from '/js/config/backend.js?v=120';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=120';
-import { sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=120';
+import { supabase } from '/js/config/supabaseClient.js?v=121';
+import { BACKEND_URL } from '/js/config/backend.js?v=121';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=121';
+import { sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=121';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -1159,21 +1159,13 @@ function paintSignedIn() {
             if (picture) avatarUrl = await uploadAvatar(picture);
             else if (detailsForm.dataset.removeAvatar === '1') avatarUrl = null;
 
-            const patch = { display_name: displayName || null };
-            let { error } = await supabase
-                .from('kuikar_accounts')
-                .update({ ...patch, avatar_url: avatarUrl })
-                .eq('id', overview.account.id);
-            // The picture column arrives with migration 027; before it, the rest of
-            // the form must still save rather than fail with the whole row.
-            if (error && /avatar_url/.test(error.message || '')) {
-                avatarUrl = overview.account.avatar_url || null;
-                ({ error } = await supabase
-                    .from('kuikar_accounts')
-                    .update(patch)
-                    .eq('id', overview.account.id));
-            }
-            if (error) throw new Error('That could not be saved');
+            // Saved through the API so the same name and picture are mirrored
+            // onto every till the person owns; a direct table write would not
+            // reach the POS profile rows.
+            await hubCall('/api/account/profile', {
+                display_name: displayName || null,
+                avatar_url: avatarUrl
+            });
             overview = await readOverview();
             notice = picture ? 'Picture saved with your account.'
                 : detailsForm.dataset.removeAvatar === '1' ? 'Picture removed.'

@@ -1,13 +1,13 @@
 // login.js
-import { setUser } from '../state.js?v=120';
-import { showModal } from '../utils/modal.js?v=120';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=120';
-import { supabase } from '../config/supabaseClient.js?v=120';
-import { isAdminHost } from '../utils/env.js?v=120';
-import { loadSignInProfile } from '../utils/profile.js?v=120';
-import { signOutEverywhere } from '../utils/sessionBridge.js?v=120';
+import { setUser, setAccountIdentity } from '../state.js?v=121';
+import { showModal } from '../utils/modal.js?v=121';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=121';
+import { supabase } from '../config/supabaseClient.js?v=121';
+import { isAdminHost } from '../utils/env.js?v=121';
+import { loadSignInProfile } from '../utils/profile.js?v=121';
+import { signOutEverywhere, accountIdentity } from '../utils/sessionBridge.js?v=121';
 
-import { BACKEND_URL } from '../config/backend.js?v=120';
+import { BACKEND_URL } from '../config/backend.js?v=121';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -118,6 +118,7 @@ export function renderLogin(container) {
             const profile = await loadSignInProfile(data.user.id);
 
             setUser(profile.full_name, profile.role, profile.category, profile.organization_id, profile.must_change_password, profile.avatar_url);
+            setAccountIdentity(await accountIdentity().catch(() => null));
 
             // A password the manager handed out only works until it is replaced.
             if (profile.must_change_password) {

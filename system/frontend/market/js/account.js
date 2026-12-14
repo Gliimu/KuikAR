@@ -14,10 +14,10 @@
 // password is opened by the proofs set on the KuIKAR account page — two private questions, or a code
 // to a verified email — never by mail sent to the handle.
 
-import { supabase } from '/js/config/supabaseClient.js?v=120';
-import { BACKEND_URL } from '/js/config/backend.js?v=120';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=120';
-import { forgetSharedSession } from '/js/utils/sessionBridge.js?v=120';
+import { supabase } from '/js/config/supabaseClient.js?v=121';
+import { BACKEND_URL } from '/js/config/backend.js?v=121';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=121';
+import { forgetSharedSession } from '/js/utils/sessionBridge.js?v=121';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -190,18 +190,30 @@ export async function signOutAccount() {
 }
 
 // The row's own owner may edit it — migration 023's update policy is what allows this,
-// and nothing here can reach another person's account.
+// and nothing here can reach another person's account. The display name goes
+// through the API so the change is mirrored onto the person's till profiles.
 export async function updateAccount(patch) {
     if (!account) throw new Error('You are not signed in.');
-    const row = {};
-    if ('display_name' in patch) row.display_name = String(patch.display_name || '').trim().slice(0, 60) || null;
-    if ('recovery_contact' in patch) {
-        row.recovery_contact = String(patch.recovery_contact || '').trim().slice(0, 160) || null;
+    if ('display_name' in patch) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('Sign in first.');
+        const response = await fetch(`${BACKEND_URL}/api/account/profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ display_name: patch.display_name })
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok || !body.account) throw new Error(body.error || 'That could not be saved.');
+        account.display_name = body.account.display_name;
+        account.avatar_url = body.account.avatar_url || null;
+        account.username = body.account.username || account.username;
     }
-    if (!Object.keys(row).length) return account;
-    const { error } = await supabase.from('kuikar_accounts').update(row).eq('id', account.id);
-    if (error) throw new Error('That could not be saved.');
-    Object.assign(account, row);
+    if ('recovery_contact' in patch) {
+        const row = { recovery_contact: String(patch.recovery_contact || '').trim().slice(0, 160) || null };
+        const { error } = await supabase.from('kuikar_accounts').update(row).eq('id', account.id);
+        if (error) throw new Error('That could not be saved.');
+        Object.assign(account, row);
+    }
     return account;
 }
 

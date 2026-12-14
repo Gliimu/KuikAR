@@ -4697,6 +4697,19 @@ app.post('/api/session/handoff', async (req, res) => {
 // The boot check: does a shared personal sign-in exist, and is the local
 // session (if any) one that should follow it? A network failure never signs
 // anybody out; the client only acts on a definite answer.
+// A profile picture lives on the personal account (column added by migration
+// 027). Read it on its own so a database that predates the column still answers.
+async function accountAvatarUrl(accountId) {
+  if (!accountId) return null;
+  const { data, error } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('avatar_url')
+    .eq('id', accountId)
+    .maybeSingle();
+  if (error) return null;
+  return data?.avatar_url || null;
+}
+
 app.get('/api/session/state', async (req, res) => {
   if (limited(ssoAttempts, clientIp(req), 10 * 60 * 1000, 300)) {
     return res.status(429).json({ error: 'Too many checks. Try again shortly.' });
@@ -4708,7 +4721,15 @@ app.get('/api/session/state', async (req, res) => {
   }
   // The owner of the shared sign-in, so a product holding an older personal
   // session can tell whether it is the same person before it follows or drops it.
-  res.json({ signedIn: !!account, personal, userId: account ? account.user_id : null });
+  // profile is the one name and face every product paints on its bar.
+  const profile = account
+    ? {
+        username: account.username,
+        name: account.display_name || account.username,
+        avatar_url: await accountAvatarUrl(account.id)
+      }
+    : null;
+  res.json({ signedIn: !!account, personal, userId: account ? account.user_id : null, profile });
 });
 
 // A person signing out ends the shared session everywhere; each product then
@@ -4921,6 +4942,118 @@ app.put('/api/account/prefs', async (req, res) => {
   res.json({ preferences });
 });
 
+
+// ---------- Account identity (one name and face, every product) ----------
+// The personal account owns one display name and one profile picture. Every
+// product reads them from here and writes them here, so a change made on the
+// hub, the shop, the job board or the till lands everywhere. The till signs in
+// as the business's own login, so the same name and picture are mirrored onto
+// each owned business's profile row; staff logins have no personal account and
+// keep their own profile row untouched.
+
+const accountProfileAttempts = new Map();
+
+async function accountIdentity(account) {
+  return {
+    username: account.username,
+    display_name: account.display_name || null,
+    name: account.display_name || account.username,
+    avatar_url: await accountAvatarUrl(account.id)
+  };
+}
+
+app.get('/api/account/identity', async (req, res) => {
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.json({ account: null });
+  res.json({ account: await accountIdentity(account) });
+});
+
+app.post('/api/account/profile', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountProfileAttempts, ip, 10 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuIKAR account' });
+
+  const body = req.body || {};
+  const patch = {};
+  if (Object.prototype.hasOwnProperty.call(body, 'display_name')) {
+    const raw = typeof body.display_name === 'string' ? body.display_name.trim() : '';
+    patch.display_name = raw ? raw.slice(0, 60) : null;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'avatar_url')) {
+    const raw = body.avatar_url;
+    if (raw === null || raw === '') {
+      patch.avatar_url = null;
+    } else if (typeof raw === 'string' && raw.length <= 600 && /^https:[/][/][^ "'<>]+$/i.test(raw.trim())) {
+      patch.avatar_url = raw.trim();
+    } else {
+      return res.status(400).json({ error: 'That profile picture link is not valid.' });
+    }
+  }
+  if (!Object.keys(patch).length) {
+    return res.json({ account: await accountIdentity(account) });
+  }
+
+  let { data: saved, error } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .update(patch)
+    .eq('id', account.id)
+    .select('username, display_name')
+    .maybeSingle();
+  if (error && Object.prototype.hasOwnProperty.call(patch, 'avatar_url')) {
+    // Until migration 027 adds the avatar column the name still saves.
+    const { avatar_url, ...rest } = patch;
+    if (Object.keys(rest).length) {
+      const retry = await supabaseAdmin
+        .from('kuikar_accounts')
+        .update(rest)
+        .eq('id', account.id)
+        .select('username, display_name')
+        .maybeSingle();
+      saved = retry.data;
+      error = retry.error;
+    } else {
+      error = null;
+      saved = { username: account.username, display_name: account.display_name || null };
+    }
+  }
+  if (error) {
+    console.error('Account profile error:', error);
+    return res.status(500).json({ error: 'Could not save your details' });
+  }
+
+  const identity = await accountIdentity({
+    id: account.id,
+    username: saved?.username || account.username,
+    display_name: saved?.display_name || null
+  });
+
+  const { data: businesses } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('auth_user_id')
+    .eq('owner_account_id', account.id);
+  const mirrors = (businesses || []).map(b => b.auth_user_id).filter(Boolean);
+  if (mirrors.length) {
+    const mirrorPatch = {};
+    if (Object.prototype.hasOwnProperty.call(patch, 'display_name')) {
+      mirrorPatch.full_name = identity.name;
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'avatar_url')) {
+      mirrorPatch.avatar_url = identity.avatar_url;
+    }
+    if (Object.keys(mirrorPatch).length) {
+      const { error: mirrorError } = await supabaseAdmin
+        .from('profiles')
+        .update(mirrorPatch)
+        .in('id', mirrors);
+      if (mirrorError) console.warn('Account profile mirror skipped:', mirrorError.message);
+    }
+  }
+
+  res.json({ account: identity });
+});
 
 // ---------- Recovery (a way back into a personal account) ----------
 // Two paths out of a forgotten password, one table (030). The questions work

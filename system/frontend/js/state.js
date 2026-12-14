@@ -1,5 +1,5 @@
 // state.js
-import { invalidate } from './utils/cache.js?v=120';
+import { invalidate } from './utils/cache.js?v=121';
 
 export const state = {
     user: null,
@@ -18,6 +18,17 @@ export const state = {
 export function setUser(name, role, category, organizationId, mustChangePassword, avatarUrl) {
     state.user = { name, role, category, mustChangePassword: !!mustChangePassword, avatarUrl: avatarUrl || null };
     state.organizationId = organizationId || null;
+}
+
+// The personal account's one name and picture, read from the account itself.
+// The till signs in as a business login, so its own profile row is only a
+// mirror; this overlay makes the bar agree with every other product. Staff
+// have no personal account and get null, keeping their profile row.
+export function setAccountIdentity(identity) {
+    if (!state.user || !identity) return;
+    if (identity.name) state.user.name = identity.name;
+    state.user.avatarUrl = identity.avatar_url || null;
+    state.user.username = identity.username || null;
 }
 
 export function setProductLinks(links) {

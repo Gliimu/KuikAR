@@ -20,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=120';
-import { BACKEND_URL } from '../config/backend.js?v=120';
+import { supabase } from '../config/supabaseClient.js?v=121';
+import { BACKEND_URL } from '../config/backend.js?v=121';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.
@@ -176,6 +176,50 @@ export async function personalProfile() {
         }
     };
     return profileCache.value;
+}
+
+// The signed-in person's one name and face, read from the account rather than
+// from this product's own copy. A till session is the business's login, so the
+// backend resolves it to the person who owns the business; staff get null and
+// keep their own profile row.
+export async function accountIdentity() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+    const res = await call('/api/account/identity', { session });
+    return res.ok ? res.body.account || null : null;
+}
+
+// Change the shared name or picture. The backend saves it on the personal
+// account and mirrors it onto every owned business's till profile, so one save
+// here shows on every product.
+export async function saveAccountIdentity(patch) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return { ok: false, account: null, error: 'Sign in with your KuIKAR account' };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SLOW);
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/account/profile`, {
+            method: 'POST',
+            credentials: 'include',
+            cache: 'no-store',
+            signal: controller.signal,
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify(patch)
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok || !body.account) {
+            return { ok: false, account: null, error: body.error || 'Could not save your details' };
+        }
+        profileCache = { userId: null, value: null };
+        return { ok: true, account: body.account, error: '' };
+    } catch {
+        return { ok: false, account: null, error: 'Could not reach the server. Try again.' };
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 export async function signOutEverywhere() {

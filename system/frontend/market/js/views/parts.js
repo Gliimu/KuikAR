@@ -2,13 +2,13 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=120';
-import { icon } from '../icons.js?v=120';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=120';
-import { isSaved, shortlistCount } from '../shortlist.js?v=120';
-import { businessesOf, accountShopOf } from '../account.js?v=120';
-import { productOrigin } from '/js/utils/env.js?v=120';
-import { isVideoUrl } from '../player.js?v=120';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=121';
+import { icon } from '../icons.js?v=121';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=121';
+import { isSaved, shortlistCount } from '../shortlist.js?v=121';
+import { businessesOf, accountShopOf } from '../account.js?v=121';
+import { productOrigin } from '/js/utils/env.js?v=121';
+import { isVideoUrl } from '../player.js?v=121';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -285,12 +285,26 @@ export function accountMenu(vendor, account) {
             ? `<button class="acct-link" type="button" data-open-shop="${esc(businessId)}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></button>`
             : `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
+    // A signed-in person sees their own face, name and handle at the top of the panel, the
+    // same identity every KuIKAR product shows.
+    const who = account ? `
+        <div class="acct-who">
+            ${account.avatar_url
+                ? `<span class="acct-face"><img src="${esc(account.avatar_url)}" alt=""></span>`
+                : `<span class="acct-face" aria-hidden="true">${esc(String(account.display_name || account.username || '?').trim().charAt(0).toUpperCase())}</span>`}
+            <span class="acct-who-text">
+                <strong>${esc(account.display_name || account.username)}</strong>
+                <span>@${esc(account.username)}</span>
+            </span>
+        </div>` : '';
+
     // The saved region is readable here as one line, and it is all the foot holds: narrowing the board
     // happens on the Filter button under the banner, so this only says what the board is showing you.
     const chosen = getRegion() || 'Nigeria';
     return `
         <div class="acct" id="market-account" aria-label="Account and help">
             <div class="acct-col">
+                ${who}
                 <p class="acct-title">${title}</p>
                 ${shop.map(row).join('')}
             </div>

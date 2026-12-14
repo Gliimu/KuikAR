@@ -1,13 +1,14 @@
 // settings.js
-import { state, setOrganization } from '../state.js?v=120';
-import { getSidebar } from '../layouts/sidebar.js?v=120';
-import { getTopbar } from '../layouts/topbar.js?v=120';
-import { supabase } from '../config/supabaseClient.js?v=120';
-import { showModal } from '../utils/modal.js?v=120';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=120';
-import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=120';
-import { pushAccountPrefs } from '../utils/accountPrefs.js?v=120';
-import { getFooter } from '../layouts/footer.js?v=120';
+import { state, setOrganization, setAccountIdentity } from '../state.js?v=121';
+import { getSidebar } from '../layouts/sidebar.js?v=121';
+import { getTopbar } from '../layouts/topbar.js?v=121';
+import { supabase } from '../config/supabaseClient.js?v=121';
+import { showModal } from '../utils/modal.js?v=121';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=121';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=121';
+import { pushAccountPrefs } from '../utils/accountPrefs.js?v=121';
+import { saveAccountIdentity } from '../utils/sessionBridge.js?v=121';
+import { getFooter } from '../layouts/footer.js?v=121';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -26,6 +27,13 @@ export async function renderSettings(container) {
         .eq('id', authUser?.id)
         .maybeSingle();
 
+    // The owner's name and picture live on the personal account and are synced
+    // to every product; a staff login keeps its own profile row. When the
+    // overlay is present, it is the truth this form shows.
+    const hasAccount = !!user.username;
+    const faceUrl = hasAccount ? (user.avatarUrl || '') : (ownProfile?.avatar_url || '');
+    const faceName = hasAccount ? (user.name || '') : (ownProfile?.full_name || user.name);
+
     const isDarkMode = localStorage.getItem('darkMode') === 'true';
 
 
@@ -41,13 +49,13 @@ export async function renderSettings(container) {
                     <div class="card" style="grid-column: 1 / -1;">
                         <h3 style="margin-bottom: 20px;">Personal details</h3>
                         <form id="profile-form" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
-                            <img id="avatar-preview" src="${esc(ownProfile?.avatar_url || '/assets/logo.png')}" alt="avatar" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--bg); border: 1px solid var(--border);">
+                            <img id="avatar-preview" src="${esc(faceUrl || '/assets/logo.png')}" alt="avatar" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--bg); border: 1px solid var(--border);">
                             <div style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 220px;">
-                                <input type="text" id="profile-name" placeholder="Your full name" value="${esc(ownProfile?.full_name || user.name)}">
+                                <input type="text" id="profile-name" placeholder="Your full name" value="${esc(faceName)}">
                                 <input type="file" id="profile-avatar" accept="image/*">
                                 <div style="display: flex; gap: 10px;">
                                     <button type="submit">Save profile</button>
-                                    ${ownProfile?.avatar_url ? '<button type="button" id="remove-avatar" style="background: var(--danger);">Remove picture</button>' : ''}
+                                    ${faceUrl ? '<button type="button" id="remove-avatar" style="background: var(--danger);">Remove picture</button>' : ''}
                                 </div>
                             </div>
                         </form>
@@ -173,10 +181,21 @@ export async function renderSettings(container) {
                 const { data: urlData } = supabase.storage.from('item_images').getPublicUrl(path);
                 updates.avatar_url = urlData.publicUrl;
             }
-            const { error } = await supabase.from('profiles').update(updates).eq('id', authUser.id);
-            if (error) throw error;
-            user.name = updates.full_name;
-            state.user = user;
+            if (hasAccount) {
+                // Save on the personal account; the backend mirrors it onto
+                // every owned business's till profile.
+                const patch = { display_name: updates.full_name };
+                if ('avatar_url' in updates) patch.avatar_url = updates.avatar_url;
+                const saved = await saveAccountIdentity(patch);
+                if (!saved.ok) throw new Error(saved.error);
+                setAccountIdentity(saved.account);
+            } else {
+                const { error } = await supabase.from('profiles').update(updates).eq('id', authUser.id);
+                if (error) throw error;
+                user.name = updates.full_name;
+                if ('avatar_url' in updates) user.avatarUrl = updates.avatar_url;
+                state.user = user;
+            }
             await showModal('Profile saved!');
             renderSettings(container);
         } catch (error) {
@@ -189,8 +208,16 @@ export async function renderSettings(container) {
     const removeAvatarBtn = document.getElementById('remove-avatar');
     if (removeAvatarBtn) {
         removeAvatarBtn.addEventListener('click', async () => {
-            const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', authUser.id);
-            if (error) return showModal('Could not remove picture: ' + error.message);
+            if (hasAccount) {
+                const saved = await saveAccountIdentity({ avatar_url: null });
+                if (!saved.ok) return showModal('Could not remove picture: ' + saved.error);
+                setAccountIdentity(saved.account);
+            } else {
+                const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', authUser.id);
+                if (error) return showModal('Could not remove picture: ' + error.message);
+                user.avatarUrl = null;
+                state.user = user;
+            }
             renderSettings(container);
         });
     }

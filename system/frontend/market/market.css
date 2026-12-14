@@ -22,10 +22,12 @@
     --paper-2: #f7f6f2;
     --paper-3: #edeae4;
 
-    /* ---- Ink: three steps, and that is the whole palette of text ---- */
+    /* ---- Ink: three steps, and that is the whole palette of text. The quietest step
+       must still clear 4.5:1 on the darkest paper tint (#edeae4), which is why it is
+       #5f6765 rather than a lighter grey: 5.81 on white, 5.37 on --paper-2, 4.84 on --paper-3. ---- */
     --ink: #191d1c;
     --ink-2: #4b5351;
-    --ink-3: #7c8482;
+    --ink-3: #5f6765;
 
     /* ---- Rules: everything that separates, frames or underlines ---- */
     --rule: #e2e0d9;
@@ -36,11 +38,12 @@
        is 2.03:1 and the amber laid as 13px type on white paper is the same 2.03:1, so the accent
        can be a background or a stroke but never both. --accent is therefore the marigold used to
        fill a button, a dot, a chosen money chip; --accent-ink is the same hue taken down to
-       #b45309, which is 5.0:1 on paper and can be the colour of a word. -- */
+       #a94e07, which is 5.56:1 on paper and never below 4.6:1 on any tinted paper, so a
+       coloured word passes AA wherever it sits. -- */
     --accent: #f5a623;
     --accent-2: #e0931b;
     --accent-3: #fdf3e2;
-    --accent-ink: #b45309;
+    --accent-ink: #a94e07;
     --accent-ink-2: #8c3f06;
 
     /* ---- Warning: the only other hue, and only on a problem. Pulled redder than the brick it
@@ -135,9 +138,11 @@
     --paper-2: #1d2120;
     --paper-3: #272c2a;
 
+    /* Night's quietest ink is lifted so it clears 4.5:1 on --paper-3 too:
+       6.70 on the board, 6.22 on --paper-2, 5.43 on --paper-3. */
     --ink: #eceee9;
     --ink-2: #b4bbb6;
-    --ink-3: #868e89;
+    --ink-3: #9aa29d;
 
     --rule: #2f3532;
     --rule-2: #434a46;
@@ -1430,6 +1435,34 @@ select.input {
     padding-left: 16px;
     border-left: 1px solid var(--rule);
 }
+
+/* A signed-in person's own face, name and handle at the head of the panel — the
+   same identity every KuIKAR product shows. */
+.acct-who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+}
+.acct-face {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--accent-3);
+    color: var(--accent-ink-2);
+    font-size: var(--fs-15);
+    font-weight: 700;
+}
+.acct-face img { width: 100%; height: 100%; object-fit: cover; }
+.acct-who-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.acct-who-text strong { color: var(--ink); font-size: var(--fs-14); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-who-text span { color: var(--ink-3); font-size: var(--fs-12); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .acct-title {
     margin: 0 0 6px;

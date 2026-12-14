@@ -4,13 +4,13 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=120';
-import { icon } from '/market/js/icons.js?v=120';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=120';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=120';
-import { productOrigin } from '/js/utils/env.js?v=120';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=120';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=120';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=121';
+import { icon } from '/market/js/icons.js?v=121';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=121';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=121';
+import { productOrigin } from '/js/utils/env.js?v=121';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=121';
+import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=121';
 
 export { errorBox, readError, emptyBox };
 
@@ -209,10 +209,24 @@ export function accountMenu(employer, person) {
     const row = ([href, label, glyph]) =>
         `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
+    // A signed-in person sees their own face, name and handle at the top of the panel, the
+    // same identity every KuIKAR product shows.
+    const who = person ? `
+        <div class="acct-who">
+            ${person.avatar_url
+                ? `<span class="acct-face"><img src="${esc(person.avatar_url)}" alt=""></span>`
+                : `<span class="acct-face" aria-hidden="true">${esc(String(person.name || person.username || '?').trim().charAt(0).toUpperCase())}</span>`}
+            <span class="acct-who-text">
+                <strong>${esc(person.name)}</strong>
+                <span>@${esc(person.username)}</span>
+            </span>
+        </div>` : '';
+
     const chosen = getRegion() || 'Nigeria';
     return `
         <div class="acct" id="jobs-account" aria-label="Account and help">
             <div class="acct-col">
+                ${who}
                 <p class="acct-title">${employer ? 'Your company' : person ? 'Your account' : 'Your visit'}</p>
                 ${doors.map(row).join('')}
             </div>

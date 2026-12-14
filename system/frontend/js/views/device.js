@@ -1,9 +1,10 @@
 // device.js
 // Landing page for the sign-in QR code. Opening it on a phone or tablet asks
 // for the user's password (never stored in the code) and starts their session.
-import { state, setUser } from '../state.js?v=120';
-import { supabase } from '../config/supabaseClient.js?v=120';
-import { brandingOf } from '../utils/theme.js?v=120';
+import { state, setUser, setAccountIdentity } from '../state.js?v=121';
+import { supabase } from '../config/supabaseClient.js?v=121';
+import { brandingOf } from '../utils/theme.js?v=121';
+import { accountIdentity } from '../utils/sessionBridge.js?v=121';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -117,12 +118,13 @@ export async function renderDeviceLogin(container) {
 
             const { data: profile, error: profileError } = await supabase
                 .from('profiles')
-                .select('full_name, role, category, organization_id')
+                .select('full_name, role, category, organization_id, avatar_url')
                 .eq('id', data.user.id)
                 .single();
             if (profileError) throw profileError;
 
             setUser(profile.full_name, profile.role, profile.category, profile.organization_id, undefined, profile.avatar_url);
+            setAccountIdentity(await accountIdentity().catch(() => null));
 
             // Record the device on the Port page. A manager's code never
             // expires; everyone else is signed out once their window closes.
