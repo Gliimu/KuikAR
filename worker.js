@@ -1,11 +1,15 @@
 // worker.js
 // One Worker serves every KuikAR host from one set of static files: the business app at
 // pos.kuikar.com (and admin.kuikar.com), the company site at kuikar.com — its landing page plus
-// the terms, privacy and contact documents — and the marketplace at shop.kuikar.com. Static
-// files always win; a host's other paths fall back to that host's own entry page.
+// the terms, privacy and contact documents — the marketplace at shop.kuikar.com, the job board
+// at jobs.kuikar.com, and the ads page at ads.kuikar.com. Static files always win; a host's
+// other paths fall back to that host's own entry page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
 const MARKET_HOSTS = new Set(['shop.kuikar.com']);
+// The ads host is a brochure like the apex's, not a board: one page today, behind the same
+// Worker, so the day the hostname is attached nothing else has to change.
+const ADS_HOSTS = new Set(['ads.kuikar.com']);
 // Reserved before the page exists and before the hostname is attached in Cloudflare:
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
@@ -17,6 +21,7 @@ const ADMIN_HOSTS = new Set(['admin.kuikar.com']);
 const LANDING_PAGE = '/landing/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
+const ADS_PAGE = '/ads/home';
 
 /* The rules are written once, at the apex, so nine products can share one set instead of each
    carrying its own copy. Three paths mean documents rather than the brochure — without this map,
@@ -75,7 +80,7 @@ function robots(host) {
     // A vendor's own dashboard is not a page worth indexing; the board above it is.
     // Neither is a buyer's account page, which only ever shows one person their own list.
     if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
-    else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
+    else if (LANDING_HOSTS.has(host) || ADS_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
     else lines.push('Allow: /');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
     return text(`${lines.join('\n')}\n`);
@@ -91,7 +96,9 @@ function sitemap(host) {
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
                 ? ['/', '/search']
-                : ['/', '/support'];
+                : ADS_HOSTS.has(host)
+                    ? ['/']
+                    : ['/', '/support'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
     return text(
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
@@ -160,6 +167,17 @@ export default {
                 || url.pathname === '/js/config/supabaseClient.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(LANDING_PAGE, url), request));
+        }
+
+        if (ADS_HOSTS.has(url.hostname)) {
+            /* The ads host owns one page and borrows the apex's clay furniture. Its own folder
+               and the shared assets keep their addresses; any other path is that page, because
+               a prospect who mistypes an address should not meet a 404. */
+            const passthrough = url.pathname.startsWith('/assets/')
+                || url.pathname.startsWith('/ads/')
+                || url.pathname.startsWith('/landing/');
+            if (passthrough) return env.ASSETS.fetch(request);
+            return env.ASSETS.fetch(new Request(new URL(ADS_PAGE, url), request));
         }
 
         if (MARKET_HOSTS.has(url.hostname) || JOBS_HOSTS.has(url.hostname)) {

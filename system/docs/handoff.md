@@ -587,3 +587,43 @@ sends a signed-out reader to `/sign-in?next=/l/<id>`. Inbox/thread markup exerci
 a stubbed REST layer: unread pill + preview, own bubbles right (`is-mine`), other left. A live
 signed-in buyer run still needs one of the owner's accounts — the only remaining owner action is
 still paying one real bill (#261).
+
+## 2026-12-14 — fewer words everywhere, and Advertising takes the third seat. `?v=116`
+
+**The owner's order changed:** Advertising is the third product to ship, beside POS and Market;
+the Job board is pushed back ("swap the cards without unlinking"). The landing's first tier is
+now Market / POS-Terminal / **Advertising**, and the Job board card sits in "More tools" with
+its `jobs.kuikar.com` link and "Live now" pill intact. The other five planned cards say nothing
+more than one line and their address as text.
+
+**Copy trimmed across the platform**, one rule applied everywhere: one filled action per decision,
+the second action is a text link. Landing: lede "Sell, track and grow in one place. One account
+opens the till, the market and ads.", section "Three live, six planned." Market home seller card,
+market plan page, jobs home hero and hiring card, both boards' footers (Ads link added). New CSS:
+`.hero-link` / `.card-more` on the clay pages (`landing.css`), `.link-more` in `market.css` (jobs
+loads it too, so one rule serves both boards).
+
+**[ads/home.html] is a new static clay page** under `system/frontend/ads/`, reusing
+`/landing/landing.css` — not a fourth design system. Three cards say what the product is: Advertise
+(a shop or vacancy to buyers already looking, own budget, see what worked), Partner (run KuikAR ads
+on your site/blog/app on agreed rates), Short links (shorten any link; the visitor sees one KuikAR
+ad, then lands on the page). `#how` gives the three steps and an honest status line: "Not open for
+sign-ups yet." Doors are "Talk to us" (kuikar.com/contact) and "How it works".
+
+**Worker.** `ADS_HOSTS = {'ads.kuikar.com'}`, `ADS_PAGE = '/ads/home'`: `/assets/`, `/ads/`,
+`/landing/` pass through, every other path serves that one page (a mistyped address should not
+meet a 404). robots/sitemap treat the host as a brochure like the apex. **The hostname itself is
+still an owner step**: `wrangler.jsonc` carries no routes, so `ads.kuikar.com` must be added as a
+custom domain on the `kuikar` Worker in Cloudflare (Domains & Routes → Add custom domain). Until
+then the landing card points at a name that does not answer.
+
+**Marks.** `tools/build-mark.mjs` now also builds `platform-ads*` (purple `#8f5be0` tile) —
+svg, glyph, favicon, touch icon — from the landing card's megaphone.
+
+**Preview.** `node tools/serve.mjs --ads 4384` serves the page straight from disk.
+
+**Nav overflow fixed before shipping.** At a 519px viewport `.nav-links` used to run 20px past the
+edge. The bar now wraps (`flex-wrap: wrap`), and two rules thin it on phones: ≤760 hides
+`#products` and the jobs link, ≤480 keeps only `.nav-login` (the Log in link now carries that
+class on both clay pages). Measured after the fix: `scrollWidth === clientWidth` on both pages,
+nav right edge 495/494 inside 519/518.

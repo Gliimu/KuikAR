@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=115") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=116") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=115") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=116") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -134,8 +134,10 @@ a { color: inherit; }
 
 .nav-links {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: 22px;
+    gap: 8px 22px;
 }
 
 .nav-links > a:not(.clay-btn) {
@@ -521,6 +523,48 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
 .footer p { margin: 0; color: var(--ink-soft); font-size: 14px; }
 
+/* ---------- Quiet links and the ads page ---------- */
+
+/* A second action on a page is a link, not a second button: the clay face belongs to the one
+   thing we want pressed. */
+.hero-link {
+    align-self: center;
+    font-weight: 800;
+    color: var(--teal);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+.hero-link:hover { border-bottom-color: currentColor; }
+
+.card-more {
+    margin-top: 20px;
+    font-weight: 800;
+    color: var(--teal);
+    text-decoration: none;
+}
+
+.card-more span { display: inline-block; transition: transform 0.15s ease; }
+.card-more:hover span { transform: translateX(3px); }
+
+.clay-card p.step-n {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 0 16px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #ffbf45, #f08a12);
+    color: #4a2a00;
+    font-weight: 900;
+    font-size: 20px;
+    box-shadow: 6px 6px 14px rgba(240, 138, 18, 0.3), -5px -5px 12px rgba(255, 255, 255, 0.9),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.ads-status { margin-top: 40px; }
+.ads-status a { color: var(--teal); font-weight: 800; }
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 960px) {
@@ -531,10 +575,17 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     .cards { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 760px) {
+    .nav-links { gap: 8px 14px; }
+    /* The bar keeps the doors that earn: a product, ads, contact, and the sign-in. */
+    .nav-links > a[href="#products"],
+    .nav-links > a[href*="jobs.kuikar.com"] { display: none; }
+}
+
 @media (max-width: 480px) {
     .nav { padding-top: 20px; }
     .nav-links { gap: 14px; }
-    .nav-links > a:not(.clay-btn) { display: none; }
+    .nav-links > a:not(.clay-btn):not(.nav-login) { display: none; }
     .hero-art { transform: scale(0.78); margin: -10px 0 -40px; }
     .footer { flex-direction: column; text-align: center; }
     .tier-head { flex-wrap: wrap; gap: 4px 12px; }

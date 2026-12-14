@@ -338,6 +338,17 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .btn-sm { padding: 6px 11px; font-size: var(--fs-13); }
 .btn:disabled { opacity: 0.5; cursor: progress; }
 
+/* A second action in a row is a link, not a second button: one filled control per decision is
+   the whole point of the accent. */
+.link-more {
+    align-self: center;
+    color: var(--accent-ink);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.link-more:hover { color: var(--accent-ink-2); text-decoration: underline; }
+
 /* ---------- Top bar ---------- */
 
 /* One row on a sheet of glass: the name, the two switches that change what the list holds, and at the far

@@ -1,11 +1,11 @@
 // home.js
 // The front page: what is on the board right now, and the way in for a seller.
 
-import { browseListings } from '../api.js?v=115';
-import { esc } from '../format.js?v=115';
-import { getRegion } from '../prefs.js?v=115';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=115';
-import { icon } from '../icons.js?v=115';
+import { browseListings } from '../api.js?v=116';
+import { esc } from '../format.js?v=116';
+import { getRegion } from '../prefs.js?v=116';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=116';
+import { icon } from '../icons.js?v=116';
 
 // Three things a stranger needs to believe before they hand over a phone number,
 // each one already true of the board. Nothing here invents stock or prices.
@@ -17,22 +17,22 @@ const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=115',
-        imgM: '/market/img/carousel-selling-m.jpg?v=115',
+        img: '/market/img/carousel-selling.jpg?v=116',
+        imgM: '/market/img/carousel-selling-m.jpg?v=116',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=115',
-        imgM: '/market/img/carousel-verified-m.jpg?v=115',
+        img: '/market/img/carousel-verified.jpg?v=116',
+        imgM: '/market/img/carousel-verified-m.jpg?v=116',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=115',
-        imgM: '/market/img/carousel-services-m.jpg?v=115',
+        img: '/market/img/carousel-services.jpg?v=116',
+        imgM: '/market/img/carousel-services-m.jpg?v=116',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
     }
 ];
@@ -131,22 +131,19 @@ export async function renderHome(page) {
             </div>
             <div id="home-grid">${loadingGrid(8)}</div>
             <div class="card card-gap">
-                <h2>Selling something? Rent space free</h2>
-                <p class="muted">KuikAR is filling the market first and charging later, so a shop costs nothing
-                    to open today. The shop opens at once; one identity check, and you can post goods and services.</p>
+                <h2>Selling? Rent space free</h2>
+                <p class="muted">Opening a shop costs nothing. One identity check, then post goods and services.</p>
                 <ul class="point-list">
-                    <li>${icon('banknote', { class: 'mk-ico-sm' })}<span><strong>No commission on a sale.</strong>
-                        The buyer pays you, not us.</span></li>
-                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>One identity check.</strong>
-                        Posting needs a name, an identity number and a selfie — so a buyer knows the seller is real.</span></li>
-                    <li>${icon('message-square', { class: 'mk-ico-sm' })}<span><strong>Enquiries and orders land in your dashboard.</strong>
-                        Confirm an order, mark it ready, complete it — and reply on the phone or email the buyer leaves.</span></li>
-                    <li>${icon('store', { class: 'mk-ico-sm' })}<span><strong>Your own page.</strong>
-                        Every shop gets an address buyers can return to.</span></li>
+                    <li>${icon('banknote', { class: 'mk-ico-sm' })}<span><strong>No commission.</strong>
+                        The buyer pays you.</span></li>
+                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>One identity check</strong>
+                        before your first listing.</span></li>
+                    <li>${icon('message-square', { class: 'mk-ico-sm' })}<span><strong>Orders and enquiries</strong>
+                        land in your dashboard.</span></li>
                 </ul>
                 <div class="form-actions">
                     <a class="btn btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>
-                    <a class="btn" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}I already have a shop</a>
+                    <a class="link-more" href="/sign-in">I already have a shop</a>
                 </div>
             </div>
         </div>`;

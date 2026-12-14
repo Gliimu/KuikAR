@@ -14,7 +14,8 @@ const SHELLS = {
     '--shop': '/market/home.html',
     '--jobs': '/jobs/home.html',
     '--landing': '/landing/home.html',
-    '--apex': '/landing/home.html'
+    '--apex': '/landing/home.html',
+    '--ads': '/ads/home.html'
 };
 /* kuikar.com owns three extensionless documents of its own, plus the account
    page. Without this map the preview answers the landing page for /terms or

@@ -4,10 +4,10 @@
 // Paystack hands the shop back to this same address with a reference, and the
 // backend asks Paystack what happened before the plan moves.
 
-import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=115';
-import { esc, naira } from '../format.js?v=115';
-import { icon } from '../icons.js?v=115';
-import { tabs } from './tabs.js?v=115';
+import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=116';
+import { esc, naira } from '../format.js?v=116';
+import { icon } from '../icons.js?v=116';
+import { tabs } from './tabs.js?v=116';
 
 function dateLabel(iso) {
     if (!iso) return '';
@@ -66,9 +66,7 @@ export async function renderPlan(page, { vendor }) {
         <div class="wrap">
             <div class="page-head">
                 <h1>Your plan</h1>
-                <p class="muted">${plan.video?.enabled
-                    ? 'The board is free to open and free to sell on. Pro adds room for more photos and a video on each listing; chat joins the same plan as it ships.'
-                    : 'The board is free to open and free to sell on. Pro adds room for more photos, and the video and chat features join the same plan as they ship.'}</p>
+                <p class="muted">Free to sell. Pro adds more room on each listing${plan.video?.enabled ? ', video included' : ''}.</p>
             </div>
 
             ${tabs('plan')}
@@ -80,13 +78,11 @@ export async function renderPlan(page, { vendor }) {
                     <p class="help-kicker">Today</p>
                     <h2>${isPro ? 'Pro' : 'Free'}${isPro ? ' <span class="pill pill-verified">Active</span>' : ''}</h2>
                     ${isPro
-                        ? `<p class="muted">Paid until <strong>${esc(dateLabel(plan.expires_at))}</strong>. Buying more months adds
-                             them to the end, so no day is lost by renewing early.</p>`
-                        : `<p class="muted">Up to <strong>${plan.limits.free_photos} photos</strong> on each listing.
-                             When a Pro period ends, the shop comes back to this — listings already on the board stay up.</p>`}
+                        ? `<p class="muted">Paid until <strong>${esc(dateLabel(plan.expires_at))}</strong>. Extra months add to the end.</p>`
+                        : `<p class="muted">Up to <strong>${plan.limits.free_photos} photos</strong> a listing. Listings stay up if Pro ends.</p>`}
                     <ul class="point-list plan-list">
-                        <li>${icon('check', { class: 'mk-ico-sm' })}The shop opens and stays free</li>
-                        <li>${icon('check', { class: 'mk-ico-sm' })}Up to ${plan.limits.free_photos} photos a listing${isPro ? ` (Pro allows ${plan.limits.pro_photos})` : ''}</li>
+                        <li>${icon('check', { class: 'mk-ico-sm' })}Free shop</li>
+                        <li>${icon('check', { class: 'mk-ico-sm' })}${plan.limits.free_photos} photos a listing${isPro ? ` (Pro: ${plan.limits.pro_photos})` : ''}</li>
                         <li>${icon('check', { class: 'mk-ico-sm' })}Enquiries, orders and the whole board</li>
                     </ul>
                 </section>
@@ -96,12 +92,12 @@ export async function renderPlan(page, { vendor }) {
                     <h2 class="plan-price">${naira(price)}<span class="small muted"> / month</span></h2>
                     <ul class="point-list plan-list">
                         <li>${icon('image', { class: 'mk-ico-sm' })}${plan.video?.enabled
-                            ? `Up to ${plan.limits.pro_photos} items on each listing — photos and a video together`
-                            : `Up to ${plan.limits.pro_photos} photos on each listing`}</li>
+                            ? `Up to ${plan.limits.pro_photos} items a listing — photos and a video together`
+                            : `Up to ${plan.limits.pro_photos} photos a listing`}</li>
                         <li>${icon('camera', { class: 'mk-ico-sm' })}${plan.video?.enabled
                             ? `A video on each listing, up to ${plan.video.max_seconds} seconds`
-                            : 'Video on a listing — arriving in this plan'}</li>
-                        <li>${icon('message-square', { class: 'mk-ico-sm' })}Shop chat with buyers — live now; voice notes and file attachments are still being built</li>
+                            : 'Video on a listing — coming soon'}</li>
+                        <li>${icon('message-square', { class: 'mk-ico-sm' })}Shop chat with buyers</li>
                         <li>${icon('check', { class: 'mk-ico-sm' })}Everything Free has</li>
                     </ul>
 
@@ -114,19 +110,16 @@ export async function renderPlan(page, { vendor }) {
                         <button class="btn btn-primary" type="submit">
                             ${icon('banknote', { class: 'mk-ico-sm' })}${isPro ? 'Add' : 'Pay'} <span id="plan-total">${naira(price)}</span> with Paystack
                         </button>
-                        <p class="small muted" id="plan-state">Prepaid months, no auto-renew, and no refund once the
-                            plan is active. Card, bank transfer and USSD are handled by Paystack. ${plan.video?.enabled
-                                ? 'Shop chat is live inside this plan at no extra charge.'
-                                : 'Video and shop chat arrive inside this plan as they ship, at no extra charge.'}</p>
+                        <p class="small muted" id="plan-state">Prepaid, no auto-renew, no refund once active. Card,
+                            transfer or USSD via Paystack.</p>
                     </form>
                 </section>
             </div>
 
             <div class="card card-gap">
                 <h2>What stays free</h2>
-                <p class="muted">Opening the shop, posting goods and services, buyer enquiries, orders and the whole
-                    board are free. KuikAR takes no rent and no commission on a sale. Pro changes only what a listing
-                    can carry, and as they ship, how a shop can talk to a buyer.</p>
+                <p class="muted">Opening a shop, posting, enquiries, orders and the board are free. No rent, no
+                    commission. Pro only changes what a listing can carry.</p>
             </div>
 
             ${receipts(plan.payments || [])}

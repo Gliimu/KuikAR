@@ -5,31 +5,29 @@
 // art exists for jobs yet and a picture of a stranger is a lie on a board whose whole promise is that
 // the companies are checked. The hero is set in type instead, on the same tokens as the rest of KuikAR.
 
-import { browsePostings } from '../api.js?v=115';
-import { esc } from '../format.js?v=115';
-import { getRegion } from '/market/js/prefs.js?v=115';
-import { icon } from '/market/js/icons.js?v=115';
-import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=115';
+import { browsePostings } from '../api.js?v=116';
+import { esc } from '../format.js?v=116';
+import { getRegion } from '/market/js/prefs.js?v=116';
+import { icon } from '/market/js/icons.js?v=116';
+import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=116';
 
 function hero() {
     return `
         <section class="jobs-hero">
             <p class="jobs-kicker">KuikAR jobs · Nigeria</p>
-            <h1>Work from companies that proved who they are.</h1>
-            <p class="jobs-lede">Before a vacancy appears here, the company behind it passes a one-time identity check
-                — a name, an ID number and a face against the Nigerian record.
-                Applications go straight to the company, and KuikAR never asks you to pay for a job —
-                not for a form, not for training, not for transport.</p>
+            <h1>Work for companies we checked.</h1>
+            <p class="jobs-lede">Every company passes an identity check before its first vacancy. Applications go
+                straight to them — and a job never costs you money.</p>
             <div class="jobs-actions">
                 <button class="btn btn-primary" type="button" data-search-toggle>
                     ${icon('search', { class: 'mk-ico-sm' })}Search for work
                 </button>
-                <a class="btn" href="/start-hiring">${icon('building-2', { class: 'mk-ico-sm' })}Hire with us</a>
+                <a class="link-more" href="/start-hiring">Hire with us</a>
             </div>
             <ul class="jobs-facts">
-                <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span>Identity checked before the first vacancy</span></li>
-                <li>${icon('banknote', { class: 'mk-ico-sm' })}<span>Free for candidates, free to post today</span></li>
-                <li>${icon('mail', { class: 'mk-ico-sm' })}<span>Your details go to that company only</span></li>
+                <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span>ID checked first</span></li>
+                <li>${icon('banknote', { class: 'mk-ico-sm' })}<span>Free for candidates</span></li>
+                <li>${icon('mail', { class: 'mk-ico-sm' })}<span>Details go to that company only</span></li>
             </ul>
         </section>`;
 }
@@ -53,25 +51,20 @@ export async function renderHome(page, { categories }) {
                     ${categories.slice(0, 10).map(cat => `<a class="pill" href="/c/${esc(cat.slug)}">${esc(cat.name)}</a>`).join('')}
                 </div>` : ''}
             <div class="card card-gap">
-                <h2>Hiring? Post the vacancy free</h2>
-                <p class="muted">KuikAR is filling the job board first and charging later, so a company costs nothing
-                    to register today. Register who you are, pass one identity check, then post vacancies and read
-                    the applications they receive.</p>
+                <h2>Hiring? Post free</h2>
+                <p class="muted">Register your company, pass one identity check, then post and read applications.</p>
                 <ul class="point-list">
                     <li>${icon('banknote', { class: 'mk-ico-sm' })}<span><strong>No fee per applicant.</strong>
-                        The people who apply are yours to contact, on whatever terms you agree.</span></li>
-                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>We check the person behind it.</strong>
-                        A vacancy appears only after the owner's identity check passes — a name, an ID number and
-                        a face — which is what makes your listing
-                        worth trusting.</span></li>
+                        You contact them on your own terms.</span></li>
+                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>Owner ID checked</strong>
+                        before your first vacancy.</span></li>
                     <li>${icon('users', { class: 'mk-ico-sm' })}<span><strong>Applications land in your dashboard.</strong>
-                        Reply on the phone or email each person left, and mark what you have already read.</span></li>
-                    <li>${icon('building-2', { class: 'mk-ico-sm' })}<span><strong>Your own page.</strong>
-                        Every company gets an address candidates can return to and read you at.</span></li>
+                        Reply by phone or email, and mark what you have read.</span></li>
+                    <li>${icon('building-2', { class: 'mk-ico-sm' })}<span><strong>Your own company page.</strong></span></li>
                 </ul>
                 <div class="form-actions">
                     <a class="btn btn-primary" href="/start-hiring">${icon('plus', { class: 'mk-ico-sm' })}Register a company</a>
-                    <a class="btn" href="/sign-in">${icon('user', { class: 'mk-ico-sm' })}I already have one</a>
+                    <a class="link-more" href="/sign-in">I already have one</a>
                 </div>
             </div>
         </div>`;
