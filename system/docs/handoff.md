@@ -947,3 +947,62 @@ introduces earnings and opens the member's links; s./l./sl.kuikar.com are the sh
   roots at `?v=121`; `GET /api/account/identity` → `{"account":null}` 200,
   `/api/session/state` → `{"signedIn":false,...,"profile":null}` 200,
   `POST /api/account/profile` without/with a bogus bearer → 401.
+## ?v=122 — claymorphism on every product page + storefront Market icon (2026-12-14)
+
+Commit `6a05d14`. Product pages now wear the landing page's claymorphism instead of
+glass/minimalism, with stronger ink contrast in both day and night themes.
+
+1. **Market icon is a market stall / storefront** (the board's "open a free stall" idea):
+   the `landing/home.html` `.icon-market` SVG is now an awning with three scallops over a
+   small shopfront, with the `>>` chevrons inked inside the body (same emblem slot the old
+   heart used). `node tools/build-mark.mjs` regenerated `assets/platform-market.svg`,
+   `platform-market-glyph.svg` (ink `#c9760a` on the amber tile), `platform-market-favicon.png`
+   and `platform-market-touch.png`; pos/jobs/ads outputs were byte-identical. The Market
+   header glyph, favicon and landing card all show the same shop.
+2. **Market + Jobs (`market/market.css`, `market/fonts.css`).** Light tokens are the
+   landing's: `--paper:#fbf3ea`, `--ink:#263332`, `--ink-2:#41504e`, `--ink-3:#566563`,
+   `--rule:#e4d5c2`, amber `--accent:#f59e1b / --accent-ink:#9c4807 / --on-accent:#3d2200`,
+   `--warn:#9b3220`; dark `--paper:#1d211f`, `--ink:#eceee9`, `--ink-2:#b7bdb8`,
+   `--ink-3:#9ca49e`, `--accent:#f5a623`, `--accent-ink:#f2b45a`, `--warn:#d99a7e`.
+   `fonts.css` now carries only Nunito (latin + latin-ext self-hosted); Source Serif is gone.
+   An appended "Claymorphism layer (v=122)" block adds fixed peach/mint/rose radial blobs on
+   `body` plus a faint grain `body::after` (opacity .05, hidden in dark), weight-800 display
+   headings, raised clay gradients and dual shadows on cards/modals/drawer/sheet/listings,
+   pill `.btn` with lift/press, amber gradient `.btn-primary`, inset clay inputs, warm glass
+   `.chips`, round `.chip`/`.pill`, raised `.listing` tiles (radius 22, photo radius 16),
+   candy `.cart-fab`, warm footer rule and teal focus rings (light `#0e5d52`, dark `#7cc4b8`).
+   The black-glass day / white-glass night header bar is unchanged. `jobs.css` untouched —
+   Jobs inherits everything from the shared sheet.
+3. **POS (`css/global.css`, `css/components.css`).** `global.css` gets the Nunito
+   `@font-face` pair, clay light tokens (`--bg:#fbf3ea`, `--bg-soft:#f3e6d6`,
+   `--card-bg:#fffaf3`, `--text:#22302e`, `--text-muted:#55635f`, `--accent:#0d6b5c`,
+   `--danger:#a3342b`, `--success:#276b4b`, `--warning:#8a5a12`, warm `--border`, dual
+   `--shadow`, `--radius:24px/--radius-sm:14px`, `--font` Nunito) and the matching dark
+   `body.dark-mode` set (`--bg:#1d211f`, `--card-bg:#242925`, `--text:#eceee9`,
+   `--accent:#7cc4b8`, …); deep teal `#0e5d52` stays the primary. A "Claymorphism layer
+   (v=122)" block in `components.css` adds grain, clay gradients/dual shadows on `.card`,
+   `.login-card` (radius 32 / 28 at ≤480), `.modal-card`, `.user-menu`, `.dropdown-menu`,
+   `.pos-item`, `.tab-btn`, `.seg-tabs`, `.filter-btn`, `.addon-card`, `.support-note-card`,
+   `.store-card`, `.stores-staff`, `.stat-strip`; pills for `.btn`, submit/checkout/login
+   buttons (teal gradient clay) and `.icon-btn`; inset fields with a warm focus ring;
+   warm topbar/footer hairlines; dark-mode variants for every surface.
+4. **Hub, legal, success, landing.** `success/success.css` rewritten to clay (Nunito, cream
+   blobs + grain, card gradient/radius 32, pill teal `.back` button). `account/account.css`
+   placeholder `#6b5a4c`, `#fffaf3` doors/empty blocks; `legal/legal.css` solid `#fffaf3`
+   toc/code/inputs; `landing/landing.css` `--ink-soft` `#5b6b69 → #4d5c5a`.
+- **Contrast:** every audited foreground/background pair in both themes is ≥4.5:1
+  (most 5.5–17); placeholders and translucent whites were replaced with solid values.
+- **Verified locally** (serve.mjs 4173 market, 4394 jobs, 4392 pos, 4393 apex): computed
+  styles read back Nunito, cream paper + blobs + grain, clay gradients/shadows, pill buttons
+  and fields on Market day/night and `/search`, Jobs, POS sign-in card (day + `.dark-mode`),
+  landing, `/account`, `/terms` and `/success/home.html`; no horizontal overflow on any
+  (`scrollWidth - innerWidth` ≤ 0). One fix after local check: `.login-form button[type="submit"]`
+  was still 11px radius (higher-specificity rule) — set to 999px plus `form button[type="submit"]`.
+- `node tools/bump.mjs 122` (109 files), check-links/check-order (7062 decls)/check-tokens
+  (731 uses, 52 tokens) all pass. Pushed as `6a05d14`; live sha256 matches committed blobs
+  for `kuikar.com/`, `/landing/landing.css`, `/account`, `/account/account.css`, `/terms`,
+  `/legal/legal.css`, `/successful`, `/success/success.css`, `shop.kuikar.com/`,
+  `/market/market.css`, `/market/fonts.css`, `/assets/platform-market{,-glyph}.svg`,
+  `/assets/platform-market-favicon.png`, `jobs.kuikar.com/`, `/jobs/jobs.css`,
+  `pos.kuikar.com/`, `/css/global.css`, `/css/components.css`, `ads.`, `earn.` and
+  `shorten.kuikar.com/` — all at `?v=122`.
