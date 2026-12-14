@@ -1006,3 +1006,50 @@ glass/minimalism, with stronger ink contrast in both day and night themes.
   `/assets/platform-market-favicon.png`, `jobs.kuikar.com/`, `/jobs/jobs.css`,
   `pos.kuikar.com/`, `/css/global.css`, `/css/components.css`, `ads.`, `earn.` and
   `shorten.kuikar.com/` — all at `?v=122`.
+
+## ?v=123 — product launcher, settled cross-product sign-in, calmer clay (2026-12-14)
+
+Commit `a3db756`. Three owner asks in one pass: a Google-style launcher panel on the clay
+pages, sign-in that stays put across products, and claymorphism that no longer shouts.
+
+1. **Product launcher (`landing/nav-menu.js`, new).** The clay header (landing, `ads/`
+   home + shorten + links, `earn/`) now has a `Products` button (9-dot grid + word). It
+   opens a compact panel grouped into `Open today` (Market, POS / Terminal, Shorten, Job
+   board — real links) and `More tools` (Advertising with a `Live` note; Payments, Delivery,
+   Team, Blog, Earn marked `Soon`, `aria-disabled` and not clickable). Tiles are
+   `.card-icon.icon-*` + name + optional note. `#` anchors: `#nav-menu-btn` / `#nav-menu`.
+   Events: toggle, focus first tile on open, close button refocuses the button, link click
+   closes, outside click and Escape close. At ≤760px the button drops its word and the
+   Contact nav link is hidden (still in the footer) so Ads/Shorten keep one 58px nav row;
+   `.nav-links` gap tightens to `6px 8px` at ≤760. Landing also gained a compact
+   `.mini-tools` grid (Advertising live + five Soon rows) replacing the bulky tool list.
+2. **Cross-product sign-in (task #320).** `system/backend/server.js` answers
+   `/api/session/state` (signed-out shape `{"signedIn":false,"personal":null,"userId":null,"profile":null}`),
+   `/api/session/remember`, `/api/session/handoff` (bogus token → 401 JSON) and
+   `/api/session/forget`; `js/utils/sessionBridge.js` gains a `settled` flag and remembers
+   business-handle logins too, so a member is not asked to sign in again per product.
+   `js/views/login.js`, `account/account.js`, `market/js/{account,session}.js`,
+   `jobs/js/{account,session}.js` updated to the same bridge. Live: `/api/session/state`
+   is JSON 200 signed-out, handoff rejects a bogus token 401, `/api/pricing` still 200.
+3. **Calmer claymorphism + contrast + slim bulk** (all `?v=123`):
+   - `css/global.css` / `css/components.css` (CRLF kept): grain opacity .05→.025; shorter,
+     softer dual shadows (e.g. day `rgba(120,92,64,.16)` low-spread pairs instead of deep
+     long throws); calmer gradients; input insets; `.login-container::before` radials
+     smaller/fainter; `.btn.primary` and submit teal shadows reduced; `button[type="button"]`
+     and `.modal-card`/dropdown/table borders softened; radius block 22→16; base
+     `.login-card` padding 44px 38px → 34px 28px, radius 32→24, header img 54→46px, mobile
+     padding 32px 22px → 26px 20px, radius 28→20.
+   - `market/market.css`: dark `.acct` shadow and dark chips softened, clay layer aligned to
+     the same shorter shadows; day/night contrast tokens from v121/v122 kept.
+   - `account/account.css`, `legal/legal.css`, `success/success.css`, `landing/landing.css`:
+     smaller headings (clamp 30–44), tighter card padding/radii, softer shadows, solid
+     higher-contrast inks, grain .03, calmer radials.
+- **Verified locally:** landing/ads/earn/shorten launcher open/close/focus/Escape/outside
+  click, 3-column panel 348×332 at 529px, nav one row (58px) on all four; Market, Jobs, POS
+  (login card now 26px 20px / radius 20, soft shadow), `/account`, `/terms` computed styles
+  read the calmer values; zero horizontal overflow everywhere. `node tools/bump.mjs 123`
+  (109 files), check-links, check-order (7219 decls) and check-tokens (731 uses, 52 tokens)
+  pass. Pushed `a3db756`; live sha256 matches committed blobs for `kuikar.com/`,
+  `/landing/landing.css`, `/landing/nav-menu.js`, `ads.`, `shorten.`, `earn.`,
+  `shop.kuikar.com/`, `/market/market.css`, `jobs.`, `pos.`, `/css/global.css`,
+  `/css/components.css`, `/account`, `/account/account.css` — all at `?v=123`.
