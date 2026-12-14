@@ -895,10 +895,8 @@ introduces earnings and opens the member's links; s./l./sl.kuikar.com are the sh
   `earn.kuikar.com/` returns the new page (title "Earn — KuikAR") with its icons 200 and robots
   `Allow: /`; short host robots `Disallow: /`. Probe row deleted; ads_links and ads_link_clicks
   both read 0.
-- **Owner-only step still open:** `shorten.kuikar.com` has **no DNS record** (ENOTFOUND), so
-  the shorten pages and the s./l./sl. root redirects cannot load yet. Attach it to the kuikar
-  Cloudflare Worker exactly as ads.kuikar.com was attached (proxied DNS record + Worker
-  hostname/route); nothing further is needed in code. `earn.kuikar.com` already resolves and
-  routes. Signed-in ads flows (own word, My links, Bin, admin block/unblock) still await one of
-  the owner's accounts. Local backend runs with `node --env-file=system/backend/.env
-  system/backend/server.js` (it logs a harmless SSO_SECRET warning because local .env lacks it).
+- **shorten.kuikar.com attached and live (later on 2026-12-14).** The owner attached the
+  hostname. Verified with a direct resolve (the local resolver was stale while Cloudflare DoH
+  already had it): `/` 200 "Shorten a link — KuIKAR Short Links", `/links` 200 "Your links —
+  KuIKAR Short Links", `/robots.txt` Allow / Disallow /links, link favicon, SVG and
+  `/ads/shorten.js` all 200. No code change or redeploy was involved.
