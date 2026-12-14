@@ -3,9 +3,9 @@
 // it is replaced by a row of KuikAR glyphs over a gradient; the <video> element
 // still does the decoding and playing.
 
-import { esc } from './format.js?v=121';
-import { icon } from './icons.js?v=121';
-import { BACKEND_URL } from '/js/config/backend.js?v=121';
+import { esc } from './format.js?v=122';
+import { icon } from './icons.js?v=122';
+import { BACKEND_URL } from '/js/config/backend.js?v=122';
 
 // A listing keeps one ordered list of addresses, photos and video together, so
 // which is which is read from the address itself.

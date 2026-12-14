@@ -1,14 +1,13 @@
 /* success.css — the congratulations card Paystack returns payers to. It lives on the apex,
-   a different origin from the till, so it carries the app's card look itself instead of
-   importing the app's stylesheet. Values are copied from css/global.css and
-   css/components.css (the .login-card set) so both cards read as one. */
+   a different origin from the till, so it carries the landing page's clay card look itself
+   instead of importing the app's stylesheet (the .login-card set). */
 
 @font-face {
     font-family: "Nunito";
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=121") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=122") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -19,18 +18,19 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=121") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=122") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 :root {
-    --text: #121a18;
-    --text-muted: #5c6b67;
+    --clay: #fbf3ea;
+    --text: #263332;
+    --text-muted: #4d5c5a;
     --primary: #0e5d52;
     --button-bg: #0e5d52;
-    --shadow-lg: 0 20px 48px rgba(8, 30, 27, 0.16);
+    --shadow-lg: 14px 16px 36px rgba(176, 142, 110, 0.34), -10px -10px 26px rgba(255, 255, 255, 0.9);
 }
 
 * { box-sizing: border-box; }
@@ -40,12 +40,23 @@ body {
     min-height: 100vh;
     font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
     color: var(--text);
-    background-color: #f2f7f5;
+    background-color: var(--clay);
     background-image:
-        radial-gradient(1000px 560px at 90% -10%, rgba(31, 138, 122, 0.10), transparent 62%),
-        radial-gradient(820px 480px at -10% 108%, rgba(14, 93, 82, 0.08), transparent 60%);
-    background-repeat: no-repeat;
+        radial-gradient(520px 520px at 4% -6%, rgba(255, 215, 154, 0.66), transparent 70%),
+        radial-gradient(460px 460px at 104% 32%, rgba(205, 233, 223, 0.6), transparent 70%),
+        radial-gradient(520px 520px at 38% 108%, rgba(247, 201, 181, 0.55), transparent 70%);
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .login-container {
@@ -58,26 +69,15 @@ body {
     overflow-y: auto;
 }
 
-.login-container::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-        radial-gradient(760px 460px at 16% 10%, rgba(31, 138, 122, 0.18), transparent 62%),
-        radial-gradient(720px 500px at 88% 90%, rgba(14, 93, 82, 0.16), transparent 64%);
-    z-index: -1;
-}
-
 .login-card {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    position: relative;
+    background: linear-gradient(145deg, #fffaf3 0%, #f5e8da 100%);
     padding: 44px 38px;
-    border-radius: 22px;
-    box-shadow: var(--shadow-lg);
+    border-radius: 32px;
+    box-shadow: var(--shadow-lg), inset 2px 2px 3px rgba(255, 255, 255, 0.9), inset -3px -3px 6px rgba(176, 142, 110, 0.16);
     width: 100%;
     max-width: 430px;
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(176, 142, 110, 0.24);
     margin: auto;
 }
 
@@ -87,7 +87,8 @@ body {
     display: block;
     height: 54px;
     margin: 0 auto 14px;
-    border-radius: 12px;
+    border-radius: 14px;
+    box-shadow: 6px 6px 14px rgba(240, 138, 18, 0.3), -4px -4px 10px rgba(255, 255, 255, 0.9);
 }
 
 .login-header h1 {
@@ -114,20 +115,21 @@ body {
     width: 100%;
     padding: 14px 16px;
     border: none;
-    border-radius: 11px;
+    border-radius: 999px;
     font: inherit;
     font-size: 15px;
     font-weight: 700;
     color: #fff;
-    background: var(--button-bg);
-    box-shadow: 0 10px 26px rgba(8, 36, 32, 0.22);
+    background: linear-gradient(145deg, #1a7a6b 0%, #0a4f46 100%);
+    box-shadow: 6px 6px 14px rgba(14, 93, 82, 0.34), -4px -4px 10px rgba(255, 255, 255, 0.7), inset 1px 1px 2px rgba(255, 255, 255, 0.22);
     text-decoration: none;
-    transition: background-color 0.18s ease;
+    transition: background 0.18s ease, transform 0.15s ease;
 }
 
-.back:hover { background: #0a4a41; }
+.back:hover { background: linear-gradient(145deg, #176e60 0%, #083f38 100%); transform: translateY(-1px); }
+.back:active { transform: translateY(1px); }
 
 @media (max-width: 480px) {
-    .login-card { padding: 32px 22px; border-radius: 18px; }
+    .login-card { padding: 32px 22px; border-radius: 28px; }
     .login-header h1 { font-size: 23px; }
 }

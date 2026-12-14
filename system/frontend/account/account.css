@@ -95,7 +95,7 @@
     box-shadow: inset 3px 3px 7px rgba(176, 142, 110, 0.28), inset -3px -3px 7px rgba(255, 255, 255, 0.95);
 }
 
-.acc-field input::placeholder { color: #9a8a7c; }
+.acc-field input::placeholder { color: #6b5a4c; }
 .acc-field input:focus,
 .acc-field select:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
 
@@ -286,8 +286,8 @@
     flex-wrap: wrap;
     padding: 14px 16px;
     border-radius: 18px;
-    background: rgba(255, 255, 255, 0.55);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(15, 93, 82, 0.06);
+    background: #fffaf3;
+    box-shadow: inset 2px 2px 4px rgba(176, 142, 110, 0.18), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
     font-size: 14.5px;
     font-weight: 700;
 }
@@ -327,8 +327,9 @@
     margin: 0;
     padding: 18px 22px;
     border-radius: 20px;
-    background: rgba(255, 255, 255, 0.55);
+    background: #fffaf3;
     color: var(--ink-soft);
+    box-shadow: inset 2px 2px 4px rgba(176, 142, 110, 0.16), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
     font-weight: 600;
 }
 
