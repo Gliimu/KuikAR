@@ -6281,17 +6281,21 @@ app.post('/api/admin/identity/:id/decide', async (req, res) => {
 // ADS (ads.kuikar.com)
 // =========================================
 
-// Short links: ads.kuikar.com/<word> shows one ad, then hands the visitor to
-// the real page. The tables (043, 044) are service-role only; every rule below
-// is the API's, because a browser never touches ads_links or ads_creatives.
+// Short links: s.kuikar.com/<word> (or l./sl.) shows one ad, then hands the
+// visitor to the real page. The tables (043, 044) are service-role only; every
+// rule below is the API's, because a browser never touches ads_links or
+// ads_creatives.
 //
 // A signed-in KuIKAR account is read from the shared sign-in cookie — the same
 // seal every product uses — so a member owns their links with no second login.
 // Signed-out visitors can still shorten, but only with a random code.
 
-const ADS_SHORT_ORIGIN = 'https://ads.kuikar.com';
+// The three hosts a short link can live on. Every host serves every code, so
+// resolution never depends on the hostname; the pick below only decides which
+// address is printed and shared.
+const AD_SHORT_HOSTS = ['s.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com'];
 const AD_SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]$/;
-const AD_WORD_RE = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
+const AD_WORD_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,22}[A-Za-z0-9]$/;
 const AD_LINK_CAP = 50;
 const AD_REPORT_REASONS = ['adult', 'malware', 'phishing', 'spam', 'other'];
 
@@ -6318,28 +6322,42 @@ function adSignedIn(req) {
   return raw ? ssoOpen(raw) : null;
 }
 
-// Letters and digits without the pairs people misread (0/o, 1/l). Seven of
-// these is 34 billion combinations; collisions are still checked, not assumed.
-const AD_SLUG_ALPHABET = 'abcdefghijkmnopqrstuvwxyz23456789';
+// Letters and digits in both cases, without the characters people misread
+// (0/O/o, 1/l/I). Six of these is 30 billion combinations; repetition is
+// allowed on purpose (a code may repeat a letter), and collisions are still
+// checked, not assumed. Codes are case-sensitive: Dt2D3d is not dt2d3d.
+const AD_SLUG_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 function newAdSlug() {
   let out = '';
-  for (let i = 0; i < 7; i += 1) {
+  for (let i = 0; i < 6; i += 1) {
     out += AD_SLUG_ALPHABET[crypto.randomInt(0, AD_SLUG_ALPHABET.length)];
   }
   return out;
+}
+
+// Which of the three short hosts a code calls home. Derived from the code, so
+// it is stable for the life of the link and needs no column; a hash keeps the
+// spread even instead of favouring one host.
+function adShortHost(slug) {
+  const digest = crypto.createHash('sha256').update(String(slug || '')).digest();
+  return AD_SHORT_HOSTS[digest[0] % AD_SHORT_HOSTS.length];
+}
+
+function adShortUrl(slug) {
+  return `https://${adShortHost(slug)}/${slug}`;
 }
 
 function adSlugValid(slug) {
   return AD_SLUG_RE.test(String(slug || ''));
 }
 
-// A custom word is normalised to lower case so one word is one link.
+// A custom word keeps the case the member typed; one word is still one link,
 function adWordProblem(raw) {
-  const word = String(raw || '').trim().toLowerCase();
+  const word = String(raw || '').trim();
   if (!AD_WORD_RE.test(word)) {
     return 'Words are 3–24 characters: letters, numbers or hyphens, and start and end with a letter or number.';
   }
-  if (AD_WORDS_RESERVED.has(word)) return 'That word is kept for KuikAR. Try another.';
+  if (AD_WORDS_RESERVED.has(word.toLowerCase())) return 'That word is kept for KuikAR. Try another.';
   return null;
 }
 
@@ -6361,7 +6379,7 @@ function adTargetProblem(raw) {
     return 'Use the site name, not the numbers behind it.';
   }
   if (!host.includes('.')) return 'That address is missing its ending.';
-  if (host === 'ads.kuikar.com') return 'A short link cannot point at itself.';
+  if (host === 'ads.kuikar.com' || AD_SHORT_HOSTS.includes(host)) return 'A short link cannot point at itself.';
   if (url.href.length > 2000) return 'That address is too long.';
   return null;
 }
@@ -6599,7 +6617,7 @@ function adLinkView(row) {
   try { host = new URL(row.target_url).hostname; } catch { /* keep '' */ }
   const view = {
     slug: row.slug,
-    short_url: `${ADS_SHORT_ORIGIN}/${row.slug}`,
+    short_url: adShortUrl(row.slug),
     target: row.target_url,
     host,
     clicks: row.clicks || 0,
@@ -6620,7 +6638,7 @@ function adLinkView(row) {
 // One of the caller's own links, swept first. Sends the response and returns
 // null when the link is missing, not theirs, or the tables are not ready.
 async function adOwnLink(req, res, userId, rawSlug) {
-  const slug = String(rawSlug || '').toLowerCase();
+  const slug = String(rawSlug || '');
   if (!adSlugValid(slug)) {
     res.status(404).json({ error: 'That link is not here.' });
     return null;
@@ -6673,7 +6691,7 @@ app.post('/api/ads/links', async (req, res) => {
   if (rawWord) {
     const wordProblem = adWordProblem(rawWord);
     if (wordProblem) return res.status(400).json({ error: wordProblem });
-    word = rawWord.toLowerCase();
+    word = rawWord;
   }
 
   if (userId) {
@@ -6720,7 +6738,7 @@ app.post('/api/ads/links', async (req, res) => {
     res.set('cache-control', 'no-store');
     return res.json({
       slug: word,
-      short_url: `${ADS_SHORT_ORIGIN}/${word}`,
+      short_url: adShortUrl(word),
       custom: true,
       signed_in: true,
       screen: screen.result
@@ -6734,7 +6752,7 @@ app.post('/api/ads/links', async (req, res) => {
       res.set('cache-control', 'no-store');
       return res.json({
         slug,
-        short_url: `${ADS_SHORT_ORIGIN}/${slug}`,
+        short_url: adShortUrl(slug),
         custom: false,
         signed_in: Boolean(userId),
         screen: screen.result
@@ -6874,7 +6892,7 @@ app.post('/api/ads/links/:slug/restore', async (req, res) => {
     .eq('status', 'binned');
   if (error) return serverError(req, res, error);
   res.set('cache-control', 'no-store');
-  res.json({ slug: row.slug, restored: true, short_url: `${ADS_SHORT_ORIGIN}/${row.slug}` });
+  res.json({ slug: row.slug, restored: true, short_url: adShortUrl(row.slug) });
 });
 
 app.get('/api/ads/link/:slug', async (req, res) => {
@@ -6883,7 +6901,7 @@ app.get('/api/ads/link/:slug', async (req, res) => {
     return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
   }
 
-  const slug = String(req.params.slug || '').toLowerCase();
+  const slug = String(req.params.slug || '');
   if (!adSlugValid(slug)) {
     return res.status(404).json({ error: 'That link is not here.' });
   }
@@ -6922,7 +6940,7 @@ app.post('/api/ads/link/:slug/click', async (req, res) => {
     return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
   }
 
-  const slug = String(req.params.slug || '').toLowerCase();
+  const slug = String(req.params.slug || '');
   if (!adSlugValid(slug)) {
     return res.status(404).json({ error: 'That link is not here.' });
   }
@@ -6953,7 +6971,7 @@ app.post('/api/ads/link/:slug/report', async (req, res) => {
     return res.status(429).json({ error: 'Too many reports. Try again later.' });
   }
 
-  const slug = String(req.params.slug || '').toLowerCase();
+  const slug = String(req.params.slug || '');
   if (!adSlugValid(slug)) {
     return res.status(404).json({ error: 'That link is not here.' });
   }
@@ -7041,7 +7059,7 @@ app.get('/api/admin/ads/links', async (req, res) => {
     links: links.map(l => ({
       id: l.id,
       slug: l.slug,
-      short_url: `${ADS_SHORT_ORIGIN}/${l.slug}`,
+      short_url: adShortUrl(l.slug),
       target: l.target_url,
       clicks: l.clicks || 0,
       status: l.status,
@@ -7066,7 +7084,7 @@ app.post('/api/admin/ads/links/:slug/status', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const slug = String(req.params.slug || '').toLowerCase();
+  const slug = String(req.params.slug || '');
   const want = String(req.body?.status || '');
   if (!['blocked', 'live'].includes(want)) {
     return res.status(400).json({ error: 'status must be blocked or live' });
@@ -7094,7 +7112,7 @@ app.delete('/api/admin/ads/links/:slug', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const slug = String(req.params.slug || '').toLowerCase();
+  const slug = String(req.params.slug || '');
   const { data, error } = await supabaseAdmin
     .from('ads_links')
     .delete()

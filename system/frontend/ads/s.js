@@ -6,8 +6,8 @@
 // is only accepted if it parsed as https.
 
 const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
-// ads.kuikar.com/<word> is the address people share; the /s/<word> form from
-// the first release still opens the same door.
+// s.kuikar.com/<word> (or l./sl.) is the address people share; the /s/<word>
+// form from the first release still opens the same door.
 const slug = (
     location.pathname.match(/^\/s\/([A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9])\/?$/) ||
     location.pathname.match(/^\/([A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9])\/?$/) ||

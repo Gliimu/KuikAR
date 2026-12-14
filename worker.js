@@ -7,9 +7,10 @@
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
 const MARKET_HOSTS = new Set(['shop.kuikar.com']);
-// The ads host is a brochure like the apex's, not a board: one page today, behind the same
-// Worker, so the day the hostname is attached nothing else has to change.
-const ADS_HOSTS = new Set(['ads.kuikar.com']);
+// The ads product owns four hostnames: the brochure and tools at ads.kuikar.com,
+// and the three addresses short links are printed on. Any of the four serves any
+// code — the hostname only decides how the link reads.
+const ADS_HOSTS = new Set(['ads.kuikar.com', 's.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com']);
 // Reserved before the page exists and before the hostname is attached in Cloudflare:
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
@@ -22,9 +23,9 @@ const LANDING_PAGE = '/landing/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
 const ADS_PAGE = '/ads/home';
-// ads.kuikar.com/<word> is a short link's public address: one path segment made
-// of letters, digits and hyphens. /s/<word> is the same door from the first
-// release and keeps opening it.
+// s.kuikar.com/<word> (or l./sl.) is a short link's public address: one path
+// segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
+// door from the first release and keeps opening it.
 const ADS_LINK_PATH = /^\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
 
 /* The rules are written once, at the apex, so nine products can share one set instead of each
