@@ -1389,3 +1389,26 @@ sheet, slide or PDF.
 - **Verified live:** sha256 MATCH for `/account`, `/account/account.css`,
   `/landing/landing.css`, `/landing/nav-menu.js`, `/landing/nav-account.js`; served
   `/account` carries `class="brand"` and v=135 scripts.
+
+## ?v=136 — Terms, privacy and contact match the clay shell (2026-12-15)
+
+- **What changed:** the three central legal pages (`system/frontend/legal/terms.html`,
+  `privacy.html`, `contact.html`) now carry the same header as the landing, product and
+  account pages: the KuIKAR brand lockup (`/assets/logo.png` 36px + word KuikAR) top left,
+  the round avatar (`.nav-login`) top right, and the Products menu button beside it
+  (`landing/nav-account.js` + `landing/nav-menu.js` now load on all three). The old plain
+  Products / Terms / Privacy / Contact / Sign in text links are gone; the footer still
+  carries Account/Terms/Privacy/Contact. The `.clay-blobs` background layer was added so
+  the three pages share the landing background. Document copy and `legal.js` untouched.
+- **Full-height layout:** `legal/legal.css` makes `body` a flex column
+  (`min-height: 100vh/100dvh`), `.nav`/`.footer` `width: 100%; flex: none`, and `.doc`
+  `flex: 1 0 auto; width: 100%; max-width` kept, so the footer sits at the bottom of the
+  screen and the document fills the space between.
+- **Verified locally:** `--apex 4195` at 529px on `/terms`, `/privacy`, `/contact`: body
+  flex min-height 425.33px, brand loaded 36x36 at left 24/top 21, avatar 46px teal ring
+  right 495, Products button opens 12 tiles (Market…Record) and closes, footer follows the
+  document, contact form and status present, no horizontal overflow. `node tools/bump.mjs 136`
+  (123 files), check-links, check-order (7139 decls), check-tokens (731 var(), 52 tokens)
+  pass. Code commit `acb0315`.
+- **Verified live:** sha256 MATCH for `/terms`, `/privacy`, `/contact`, `/legal/legal.css`,
+  `/legal/legal.js`, `/landing/landing.css` (matched on round 3 of polling).
