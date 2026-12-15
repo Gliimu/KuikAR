@@ -1080,3 +1080,43 @@ support / Help centre column — from the header avatar drop. Only Market and Jo
   committed blobs for `shop.kuikar.com/`, `/market/market.css`, `/market/js/main.js`,
   `/market/js/views/parts.js`, `jobs.kuikar.com/`, `/jobs/js/main.js`,
   `/jobs/js/views/parts.js`, `pos.kuikar.com/`, `kuikar.com/` — all at `?v=124`.
+
+## ?v=125 — landing drops "What we make"; product pages carry their summaries (2026-12-15)
+
+Commit `6fe9bfb`. Owner ask: remove the "What we make" section from the landing page; when a
+visitor picks a product from the Products menu and lands on its page, they should see the
+summary. Owner chose "on each product page" over "in the menu only" or both.
+
+- `landing/home.html`: the whole `<section class="products" id="products">` (section head,
+  "Open today" cards, "More tools" rows) is gone; `main` is now the hero alone (document
+  ~18.7 KB → ~6.2 KB). Landing-only CSS (`.tier*`, `.cards-4`, `.card-ready*`,
+  `.mini-tool*`, `.mini-state*` and their media rules) removed from `landing/landing.css`;
+  shared `.products`, `.section-head`, `.cards`, `.clay-card`, `.card-icon` kept for
+  `ads/home.html` and `earn/home.html`. Legal nav `/#products` links now point at `/`.
+- One-line summaries (the old card copy) now sit on the product pages the menu opens:
+  - Market board: `market/js/views/home.js` renders `<p class="board-summary">Open a free
+    stall and sell goods or services nearby.</p>` as the first child of `.wrap` (style in
+    `market.css`).
+  - POS sign-in: `js/views/login.js` header reads `POS / Terminal — sign in to continue`
+    plus `<p class="login-summary">Sales, stock and your numbers from any device.</p>`
+    (`.login-header p.login-summary` in `css/components.css`, CRLF kept, normal case);
+    admin host keeps its own line only.
+  - Shorten: `ads/shorten.html` lede now leads with "Turn long links into short ones that
+    fit anywhere."; Ads hero lede leads with "Reach nearby buyers, or earn from short
+    links."; Earn lede leads with "Share ads and links for pay. Rates agreed in writing.";
+    Jobs `jobs/js/views/home.js` lede now reads "Find work or hire. Companies checked by ID
+    before their first vacancy, applications go straight to them, and a job never costs
+    you money."
+- Products menu (`landing/nav-menu.js`): live tiles stay icon + name + note; the five
+  planned tiles (Payments, Delivery, Team, Blog, Earn) gain a `summary` line rendered as
+  `.nav-tile-desc` (styled in `landing.css`) because they have no page to land on.
+- **Verified locally:** landing main has only the hero section, no "What we make"/"Ten
+  tools", panel shows the five planned summaries, no horizontal overflow; Market board
+  summary at top; POS header summary normal-case 14px; Shorten/Ads/Earn/Jobs ledes carry the
+  lines; `/terms` nav Products → `/`. `node tools/bump.mjs 125` (109 files), check-links,
+  check-order (7114 decls) and check-tokens (731 var() uses, 52 tokens) pass. Pushed
+  `6fe9bfb`; live sha256 matches committed blobs for `kuikar.com/`, `/landing/landing.css`,
+  `/landing/nav-menu.js`, `/terms`, `shop.kuikar.com/`, `/market/market.css`,
+  `/market/js/views/home.js`, `jobs.kuikar.com/`, `/jobs/js/views/home.js`,
+  `pos.kuikar.com/`, `/css/components.css`, `/js/views/login.js`, `ads.kuikar.com/`,
+  `shorten.kuikar.com/`, `earn.kuikar.com/` — all at `?v=125`.
