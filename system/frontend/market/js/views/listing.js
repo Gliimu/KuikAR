@@ -1,12 +1,12 @@
 // listing.js
 // One listing, the shop behind it, and the enquiry form that reaches them.
 
-import { getListing, getRelated, sendEnquiry, countView, openChat } from '../api.js?v=131';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=131';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=131';
-import { icon } from '../icons.js?v=131';
-import { go } from '../nav.js?v=131';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=131';
+import { getListing, getRelated, sendEnquiry, countView, openChat } from '../api.js?v=132';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=132';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=132';
+import { icon } from '../icons.js?v=132';
+import { go } from '../nav.js?v=132';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=132';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 

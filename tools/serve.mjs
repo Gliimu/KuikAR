@@ -38,7 +38,8 @@ const APEX_DOCS = {
     '/team': '/products/team.html',
     '/blog': '/products/blog.html',
     '/earn': '/products/earn.html',
-    '/record': '/products/record.html'
+    '/record': '/products/record.html',
+    '/nav': '/products/nav.html'
 };
 /* The ads product mirrors worker.js: --ads is the brochure (its old /shorten and
    /links move to shorten.kuikar.com), --shorten is the one shortener page plus

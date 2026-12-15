@@ -30,7 +30,8 @@ const PRODUCT_PAGE_HOSTS = new Map([
     ['ship.kuikar.com', '/products/delivery'],
     ['team.kuikar.com', '/products/team'],
     ['blog.kuikar.com', '/products/blog'],
-    ['record.kuikar.com', '/products/record']
+    ['record.kuikar.com', '/products/record'],
+    ['nav.kuikar.com', '/products/nav']
 ]);
 // The console is a staff tool behind a login. Nothing here is secret — the sign-in
 // page is the same shell as the app — but a search result that says "KuikAR Admin"
@@ -76,7 +77,8 @@ const LANDING_DOCS = {
     '/team': '/products/team',
     '/blog': '/products/blog',
     '/earn': '/products/earn',
-    '/record': '/products/record'
+    '/record': '/products/record',
+    '/nav': '/products/nav'
 };
 
 /* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
@@ -130,7 +132,7 @@ function sitemap(host) {
     // A buyer's account page belongs on the board's list and nowhere else: the job
     // board has its own sign-up, and the console is not in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/market', '/pos', '/shorten', '/jobs', '/ads', '/payments', '/delivery', '/team', '/blog', '/earn', '/record']
+        ? ['/', '/terms', '/privacy', '/contact', '/market', '/pos', '/shorten', '/jobs', '/ads', '/payments', '/delivery', '/team', '/blog', '/earn', '/nav', '/record']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
