@@ -3,11 +3,11 @@
 // and the one thread both sides open. The database decides who reads what
 // (042); this file only draws it.
 
-import { myChats, vendorChats, getChat, latestMessages, chatMessages, sendChatMessage, markChatSeen } from '../api.js?v=125';
-import { esc, timeAgo } from '../format.js?v=125';
-import { icon } from '../icons.js?v=125';
-import { tabs } from './tabs.js?v=125';
-import { emptyBox, errorBox } from './parts.js?v=125';
+import { myChats, vendorChats, getChat, latestMessages, chatMessages, sendChatMessage, markChatSeen } from '../api.js?v=126';
+import { esc, timeAgo } from '../format.js?v=126';
+import { icon } from '../icons.js?v=126';
+import { tabs } from './tabs.js?v=126';
+import { emptyBox, errorBox } from './parts.js?v=126';
 
 const POLL_MS = 8000;
 

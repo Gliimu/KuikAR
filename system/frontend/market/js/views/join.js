@@ -3,10 +3,10 @@
 // KuikAR product. No shop, no application, nobody approving it — the whole point of this page is
 // that a buyer can be typing a username and looking at their saved list thirty seconds later.
 
-import { joinAccount } from '../account.js?v=125';
-import { go } from '../nav.js?v=125';
-import { esc } from '../format.js?v=125';
-import { icon } from '../icons.js?v=125';
+import { joinAccount } from '../account.js?v=126';
+import { go } from '../nav.js?v=126';
+import { esc } from '../format.js?v=126';
+import { icon } from '../icons.js?v=126';
 
 export async function renderJoin(page, { query }) {
     const next = query.get('next') || '/account';

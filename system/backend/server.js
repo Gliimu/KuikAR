@@ -1807,6 +1807,26 @@ app.get('/api/pricing', async (req, res) => {
   }
 });
 
+// The landing's "Served — N clients" badge. One number and no rows: the count
+// of KuikAR accounts (one per person who joined). Cached for a minute so a busy
+// landing page cannot hammer the database for the same integer.
+let clientCount = { at: 0, value: null };
+app.get('/api/stats', async (req, res) => {
+  try {
+    if (clientCount.value === null || Date.now() - clientCount.at > 60 * 1000) {
+      const { count, error } = await supabaseAdmin
+        .from('kuikar_accounts')
+        .select('id', { count: 'exact', head: true });
+      if (error) throw error;
+      clientCount = { at: Date.now(), value: Number.isFinite(count) ? count : 0 };
+    }
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ clients: clientCount.value });
+  } catch (error) {
+    return serverError(req, res, error);
+  }
+});
+
 // The caller's running bill, broken down for the Usage page. Only the roles that
 // see that page may read it.
 app.get('/api/usage', async (req, res) => {
