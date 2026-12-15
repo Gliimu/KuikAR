@@ -1220,3 +1220,15 @@ summary. Owner chose "on each product page" over "in the menu only" or both.
   shorten./, shorten./links, earn./); real browser on kuikar.com shows footer direction
   column, align flex-end, text-align right, last link right 495 = copyright right 495,
   copyright under links — all at `?v=128`.
+
+## ?v=129 — landing hero copy: business-first eyebrow and account lede (2026-12-15)
+
+- `landing/home.html` hero copy only: eyebrow "Built for African business" →
+  "Built for businesses"; lede "Sell, track and grow in one place. One account opens the
+  till, the market, link shortening, jobs and ads." → "Sell, track and grow in one place.
+  Create one account that opens everything your business needs" (no closing full stop,
+  as given by the owner). No other "African" copy exists under `system/frontend`.
+- **Verified:** `node tools/bump.mjs 129` (109 files), check-links, check-order (7053
+  decls), check-tokens (731 var() uses, 52 tokens) pass; local preview at 4180 renders
+  both new lines; live sha256 of `https://kuikar.com/` matches HEAD round 3 and the served
+  HTML carries both strings. Code commit `1e8b9f8`.
