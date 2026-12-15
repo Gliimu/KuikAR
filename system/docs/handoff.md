@@ -1168,3 +1168,35 @@ summary. Owner chose "on each product page" over "in the menu only" or both.
   `{"clients":2}`; real browser on https://kuikar.com/ shows badge "Served 2 clients",
   two header controls (Products menu button + signed-out person avatar), panel = head
   + grid of 10 tiles with only Live/Soon notes — all at `?v=126`.
+
+## ?v=127 — no brand in clay header/footer; four footer links; plain product tiles; Users count (2026-12-15)
+
+- All nine clay pages (`landing/home.html`, `ads/home.html`, `ads/shorten.html`,
+  `ads/links.html`, `earn/home.html`, `legal/terms.html`, `legal/privacy.html`,
+  `legal/contact.html`, `account/home.html`): the header `<a class="brand">…</a>` and
+  the footer `<div class="brand footer-brand">…</div>` are removed. The five product clay
+  pages' headers now hold only `.nav-links` (Products launcher + avatar); the legal and
+  account pages keep their own text-link `.nav-links` only. `.nav-links` gains
+  `margin-left: auto` so it stays right-aligned with no brand before it.
+- Every `.footer-links` now carries exactly four non-product links — Account, Terms,
+  Privacy, Contact (relative `/account` etc. on kuikar.com pages, `https://kuikar.com/…`
+  on ads./shorten./earn.) — followed by the unchanged copyright line
+  `© 2026 KuikAR. All rights reserved.`. Footer product links and the footer brand are gone.
+- `landing/nav-menu.js`: `note: 'Live'|'Soon'` removed from all `ITEMS` and the
+  `.nav-tile-note` render line deleted — tiles now show icon + name only (planned ones
+  stay non-clickable `.nav-tile.is-planned`). `landing.css` drops the dead `.brand`,
+  `.brand img`, `.footer-brand*`, `.nav-tile-note*` rules and the `.brand` lines from the
+  420px media block (`.nav { gap: 10px }` kept).
+- Hero badge: `<small>Users</small>` over `<strong id="clients-served">`; `landing/clients.js`
+  now writes only the formatted number (`2`), no "clients" word; still `/api/stats`.
+- **Verified locally (4180 + same-origin iframes at 360px):** header child = `NAV.nav-links`
+  only, 0 `.brand`, nav links right-aligned (right 330 of 346 incl. scrollbar), footer =
+  `NAV.footer-links` (4 links) + `P`, badge "Users 2", 10 tiles with 0 notes, overflow 0 on
+  all nine pages. `node tools/bump.mjs 127` (109 files), check-links, check-order (7055
+  decls) and check-tokens (731 var() uses, 52 tokens) pass. Code commit `4a34f16`.
+- **Verified live:** sha256 OK round 3 for 13 items — `kuikar.com/` (5998),
+  `/landing/landing.css`, `/landing/nav-menu.js`, `/landing/nav-account.js`,
+  `/landing/clients.js`, `/terms`, `/privacy`, `/contact`, `/account`, `ads.kuikar.com/`,
+  `shorten.kuikar.com/`, `shorten.kuikar.com/links`, `earn.kuikar.com/`; real browser on
+  https://kuikar.com/ shows 0 `.brand`, footer links Account/Terms/Privacy/Contact,
+  badge "Users 2", tiles with no notes — all at `?v=127`.
