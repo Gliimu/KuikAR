@@ -76,6 +76,7 @@ const GROUPS = [
             {
                 name: 'Payments',
                 note: 'Soon',
+                summary: 'Take payment by link, QR or till. Money lands in your bank.',
                 icon: 'icon-pay',
                 svg: ICON(
                     '<path d="M3 9.8a2.2 2.2 0 0 1 2.2-2.2h13.6a2.2 2.2 0 0 1 2.2 2.2v5.6a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 15.4Z"></path>' +
@@ -87,6 +88,7 @@ const GROUPS = [
             {
                 name: 'Delivery',
                 note: 'Soon',
+                summary: 'Pickup from the till, with live tracking.',
                 icon: 'icon-ship',
                 svg: ICON(
                     '<path d="M14.6 17.5V5.7a1.8 1.8 0 0 0-1.8-1.8H4.4a1.8 1.8 0 0 0-1.8 1.8v11.8"></path>' +
@@ -100,6 +102,7 @@ const GROUPS = [
             {
                 name: 'Team',
                 note: 'Soon',
+                summary: 'Your people, meetings and expert advice.',
                 icon: 'icon-team',
                 svg: ICON(
                     '<g transform="translate(0.6 -0.1) scale(0.78)">' +
@@ -115,6 +118,7 @@ const GROUPS = [
             {
                 name: 'Blog',
                 note: 'Soon',
+                summary: 'Business news in plain words.',
                 icon: 'icon-blog',
                 svg: ICON(
                     '<rect x="4.4" y="3.8" width="15.2" height="16.4" rx="2"></rect>' +
@@ -125,6 +129,7 @@ const GROUPS = [
             {
                 name: 'Earn',
                 note: 'Soon',
+                summary: 'Share ads and links for pay. Rates agreed in writing.',
                 icon: 'icon-earn',
                 svg: ICON(
                     '<path d="M3.4 17.8l4.8-4.3 3.4 2.7 5.2-5.9"></path>' +
@@ -188,6 +193,7 @@ function build() {
             icon.innerHTML = item.svg;
             const words = el('span', 'nav-tile-words');
             words.append(el('span', 'nav-tile-name', item.name));
+            if (item.summary) words.append(el('span', 'nav-tile-desc', item.summary));
             if (item.note) words.append(el('span', `nav-tile-note${live ? ' is-live' : ''}`, item.note));
             tile.append(icon, words);
             grid.append(tile);

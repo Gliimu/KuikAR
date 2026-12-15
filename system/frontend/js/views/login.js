@@ -1,13 +1,13 @@
 // login.js
-import { setUser, setAccountIdentity } from '../state.js?v=124';
-import { showModal } from '../utils/modal.js?v=124';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=124';
-import { supabase } from '../config/supabaseClient.js?v=124';
-import { isAdminHost } from '../utils/env.js?v=124';
-import { loadSignInProfile } from '../utils/profile.js?v=124';
-import { signOutEverywhere, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=124';
+import { setUser, setAccountIdentity } from '../state.js?v=125';
+import { showModal } from '../utils/modal.js?v=125';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=125';
+import { supabase } from '../config/supabaseClient.js?v=125';
+import { isAdminHost } from '../utils/env.js?v=125';
+import { loadSignInProfile } from '../utils/profile.js?v=125';
+import { signOutEverywhere, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=125';
 
-import { BACKEND_URL } from '../config/backend.js?v=124';
+import { BACKEND_URL } from '../config/backend.js?v=125';
 
 export function renderLogin(container) {
     // A sign-in handed over from kuikar.com/account leaves a note only when the
@@ -26,7 +26,8 @@ export function renderLogin(container) {
                 <div class="login-header">
                     <img src="${DEFAULT_LOGO}" alt="KuikAR">
                     <h1>KuikAR</h1>
-                    <p>${onConsole ? 'platform console — sign in with your owner account' : 'sign in to continue'}</p>
+                    <p>${onConsole ? 'platform console — sign in with your owner account' : 'POS / Terminal — sign in to continue'}</p>
+                    ${onConsole ? '' : '<p class="login-summary">Sales, stock and your numbers from any device.</p>'}
                 </div>
                 
                 <form id="login-form" class="login-form">

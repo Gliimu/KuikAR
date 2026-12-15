@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=124") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=125") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=124") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=125") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -314,6 +314,14 @@ a.nav-tile:focus-visible { outline: 3px solid var(--teal); outline-offset: -1px;
     color: var(--ink-soft);
 }
 .nav-tile-note.is-live { color: var(--teal); }
+.nav-tile-desc {
+    display: block;
+    margin-top: 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink-soft);
+}
 
 /* ---------- Clay buttons ---------- */
 
@@ -538,32 +546,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     color: var(--ink-soft);
 }
 
-/* Ten tools do not fit one grid honestly: four are ready today as whole-card doors, Advertising
-   is live with its own link, and five are still drawings. So the row is broken into tiers, each
-   labelled, and the label is the promise. */
-.tier { margin-bottom: 28px; }
-.tier:last-child { margin-bottom: 0; }
-
-.tier-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.tier-head h3 {
-    margin: 0;
-    font-size: 12.5px;
-    font-weight: 900;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--teal);
-}
-
-.tier-rule { flex: 1; height: 2px; border-radius: 2px; background: rgba(120, 92, 64, 0.22); }
-
-.tier-note { font-size: 13px; color: var(--ink-soft); }
-
 .cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -636,85 +618,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
 .clay-card h3 { margin: 0 0 8px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
 .clay-card p { margin: 0; color: var(--ink-soft); font-size: 14.5px; }
-
-/* ---------- Ready tools: shorter whole-card doors ---------- */
-
-/* The four tools that are open today sit as one compact row of four, and each card is the
-   link itself: no pill, no inner link, the whole face lifts and presses. Below 960px the row
-   pairs up; a phone gets one column again. */
-.cards.cards-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-}
-
-a.clay-card.card-ready {
-    padding: 16px 16px 14px;
-    color: var(--ink);
-    text-decoration: none;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-a.clay-card.card-ready:hover { transform: translateY(-3px); }
-a.clay-card.card-ready:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
-.card-ready .card-icon { width: 42px; height: 42px; margin-bottom: 10px; border-radius: 11px; }
-.card-ready .card-icon svg { width: 27px; height: 27px; }
-.card-ready h3 { margin: 0 0 3px; font-size: 17px; }
-.card-ready p { font-size: 13.5px; line-height: 1.4; }
-
-/* ---------- Planned tools: quiet rows ---------- */
-
-/* Five planned tools in one calm grid of rows instead of five towering cards. A row states the
-   name, one line of what it will do and a small state label; only the live Advertising row is a
-   link and only it lifts. */
-.mini-tools {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 10px;
-}
-
-.mini-tool {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 9px 12px;
-    border: 1px solid rgba(120, 92, 64, 0.16);
-    border-radius: 14px;
-    background: rgba(255, 252, 248, 0.72);
-    box-shadow: 1px 2px 5px rgba(120, 92, 64, 0.07);
-    color: var(--ink);
-    text-decoration: none;
-}
-
-.mini-tool .card-icon { width: 38px; height: 38px; margin: 0; border-radius: 10px; }
-.mini-tool .card-icon svg { width: 24px; height: 24px; }
-
-.mini-tool.is-live {
-    background: var(--surface);
-    border-color: rgba(120, 92, 64, 0.24);
-    box-shadow: 2px 3px 9px rgba(120, 92, 64, 0.11), -2px -2px 6px rgba(255, 255, 255, 0.7);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-.mini-tool.is-live:hover { transform: translateY(-2px); }
-
-.mini-tool.is-planned { color: var(--ink-soft); }
-.mini-tool.is-planned .card-icon { filter: grayscale(0.55) opacity(0.68); box-shadow: none; }
-
-.mini-tool-words { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.mini-tool-name { font-size: 15px; font-weight: 800; line-height: 1.25; color: var(--ink); }
-.mini-tool.is-planned .mini-tool-name { color: var(--ink-soft); }
-.mini-tool-desc { font-size: 12.5px; line-height: 1.35; color: var(--ink-soft); }
-
-.mini-state {
-    flex: none;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: #f1e4d3;
-    color: #6a4c1c;
-    font-size: 10.5px;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-.mini-state.is-live { background: var(--teal); color: #ffffff; }
 
 /* ---------- Footer ---------- */
 
@@ -969,7 +872,6 @@ a.clay-card.card-ready:focus-visible { outline: 3px solid var(--teal); outline-o
     .lede { margin-left: auto; margin-right: auto; }
     .hero-art { margin-top: 12px; transform: scale(0.86); }
     .cards { grid-template-columns: 1fr; }
-    .cards.cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 
 @media (max-width: 760px) {
@@ -979,21 +881,6 @@ a.clay-card.card-ready:focus-visible { outline: 3px solid var(--teal); outline-o
     .nav-links > a[href$="/contact"] { display: none; }
     .nav-menu-btn { padding: 9px; }
     .nav-menu-word { display: none; }
-    .mini-tools { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 560px) {
-    .cards.cards-4 { grid-template-columns: 1fr; gap: 10px; }
-    a.clay-card.card-ready {
-        display: grid;
-        grid-template-columns: 42px minmax(0, 1fr);
-        column-gap: 12px;
-        align-items: center;
-        padding: 12px 14px;
-    }
-    .card-ready .card-icon { grid-row: 1 / span 2; margin-bottom: 0; }
-    .card-ready h3 { align-self: end; margin: 0 0 2px; }
-    .card-ready p { align-self: start; }
 }
 
 @media (max-width: 480px) {
@@ -1004,9 +891,6 @@ a.clay-card.card-ready:focus-visible { outline: 3px solid var(--teal); outline-o
     main { padding: 0 18px; }
     .hero-art { transform: scale(0.8); margin: -4px 0 -28px; }
     .footer { flex-direction: column; text-align: center; }
-    .tier-head { flex-wrap: wrap; gap: 4px 12px; }
-    .tier-rule { display: none; }
-    .tier-note { flex-basis: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

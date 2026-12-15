@@ -498,6 +498,16 @@ body.dark-mode .login-card {
     letter-spacing: 0.12em;
 }
 
+.login-header p.login-summary {
+    max-width: 34ch;
+    margin-left: auto;
+    margin-right: auto;
+    font-size: 14px;
+    line-height: 1.45;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
 /* The face chosen at kuikar.com/account, above the business picker: the picture
    when one exists, the person's letter before that, nothing when it is empty. */
 .choose-face {

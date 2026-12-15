@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=124';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=124';
-import { getTopbar } from '../layouts/topbar.js?v=124';
-import { supabase } from '../config/supabaseClient.js?v=124';
-import { showModal, showConfirm } from '../utils/modal.js?v=124';
-import { getFooter } from '../layouts/footer.js?v=124';
-import { invalidate } from '../utils/cache.js?v=124';
-import { avatarDisc } from '../utils/avatar.js?v=124';
+import { state } from '../state.js?v=125';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=125';
+import { getTopbar } from '../layouts/topbar.js?v=125';
+import { supabase } from '../config/supabaseClient.js?v=125';
+import { showModal, showConfirm } from '../utils/modal.js?v=125';
+import { getFooter } from '../layouts/footer.js?v=125';
+import { invalidate } from '../utils/cache.js?v=125';
+import { avatarDisc } from '../utils/avatar.js?v=125';
 
-import { BACKEND_URL } from '../config/backend.js?v=124';
+import { BACKEND_URL } from '../config/backend.js?v=125';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

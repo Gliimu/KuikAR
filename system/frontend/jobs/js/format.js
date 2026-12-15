@@ -4,8 +4,8 @@
 // so only what a job has that a product does not is written here: a pay period, an employment
 // type, a way of working, and a closing date.
 
-import { esc, money, naira, timeAgo, place, initials, NIGERIAN_STATES } from '/market/js/format.js?v=124';
-import { getCurrency, rateFor, ratesWhen, currencyOf } from '/market/js/prefs.js?v=124';
+import { esc, money, naira, timeAgo, place, initials, NIGERIAN_STATES } from '/market/js/format.js?v=125';
+import { getCurrency, rateFor, ratesWhen, currencyOf } from '/market/js/prefs.js?v=125';
 
 export { esc, money, naira, timeAgo, place, initials, NIGERIAN_STATES };
 

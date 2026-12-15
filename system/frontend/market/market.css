@@ -997,6 +997,14 @@ select.input {
 .card-narrow { max-width: 560px; margin: 32px auto; }
 .card-gap { margin-top: var(--gap-lg); }
 
+/* One line at the top of the board saying what it is for; the landing card used to say it. */
+.board-summary {
+    margin: 0 0 14px;
+    color: var(--ink-2);
+    font-size: var(--fs-15);
+    line-height: 1.5;
+}
+
 /* ---------- Front page carousel ---------- */
 
 /* A slide is one printed banner: the flat colour carries the words on the left, the goods and the people
