@@ -5,9 +5,23 @@
    with one addition — --link, a deep amber, because the site's amber (#f59e1b) is 2.1:1 on clay and a link you
    cannot read is not a link. */
 
+/* The document pages are a full-height column like the rest of the clay shell:
+   header at the top, footer at the bottom of the screen, and the document filling
+   the space between so a short page never leaves the footer floating mid-screen. */
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+body > .nav { width: 100%; flex: none; }
+body > .footer { width: 100%; flex: none; }
+
 .doc {
     position: relative;
     z-index: 1;
+    flex: 1 0 auto;
+    width: 100%;
     max-width: 800px;
     margin: 0 auto;
     padding: 20px 24px 40px;
