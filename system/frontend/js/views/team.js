@@ -1,14 +1,14 @@
 // team.js
-import { state } from '../state.js?v=127';
-import { getSidebar } from '../layouts/sidebar.js?v=127';
-import { getTopbar } from '../layouts/topbar.js?v=127';
-import { supabase } from '../config/supabaseClient.js?v=127';
-import { showModal, showConfirm } from '../utils/modal.js?v=127';
-import { getFooter } from '../layouts/footer.js?v=127';
-import { cached, invalidate } from '../utils/cache.js?v=127';
-import { invalidateCategories } from '../utils/categories.js?v=127';
+import { state } from '../state.js?v=128';
+import { getSidebar } from '../layouts/sidebar.js?v=128';
+import { getTopbar } from '../layouts/topbar.js?v=128';
+import { supabase } from '../config/supabaseClient.js?v=128';
+import { showModal, showConfirm } from '../utils/modal.js?v=128';
+import { getFooter } from '../layouts/footer.js?v=128';
+import { cached, invalidate } from '../utils/cache.js?v=128';
+import { invalidateCategories } from '../utils/categories.js?v=128';
 
-import { BACKEND_URL } from '../config/backend.js?v=127';
+import { BACKEND_URL } from '../config/backend.js?v=128';
 
 const TEAM_TTL = 5 * 60 * 1000;
 const teamKey = () => `kuikar:team:${state.organizationId || 'none'}`;
