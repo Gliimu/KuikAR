@@ -1366,3 +1366,26 @@ sheet, slide or PDF.
 - **Verified live:** sha256 MATCH for all 12 product pages (`/market` `/pos` `/shorten`
   `/jobs` `/ads` `/payments` `/delivery` `/team` `/blog` `/earn` `/nav` `/record`),
   `/landing/landing.css` and `/`.
+
+## ?v=135 — Account page matches the clay shell (2026-12-15)
+
+- **What changed:** the account hub at kuikar.com/account (the Sign in / Create account page)
+  now carries the same header as the landing and product pages: the KuikAR brand lockup
+  (`/assets/logo.png` 36px + word KuikAR) top left, the round avatar (`.nav-login`) top
+  right, and the Products menu button beside it (`landing/nav-menu.js` now loads here too,
+  as does `landing/nav-account.js` so a signed-in visitor sees their photo/initials). The
+  old plain Home / Market / Jobs / Contact links are gone; footer still has
+  Account/Terms/Privacy/Contact.
+- **Full-height layout:** `account/account.css` makes `body` a flex column with
+  `min-height: 100vh/100dvh`, `.nav`/`.footer` `width: 100%; flex: none`, `.account-main`
+  `flex: 1 0 auto; display: flex; flex-direction: column; width: 100%`, and
+  `.hub-root { margin: auto 0 }` so the signed-out card centres when there is room and the
+  header/footer sit at the screen edges. Auto margins collapse when the page scrolls.
+- **Verified locally:** `--apex 4194` at 529px: brand loaded 36x36 at left 24/top 21, avatar
+  46px teal ring right 495, Products button opens 12 tiles, Create account tab shows the
+  form with 5 inputs (incl. honeypot) and "Create my account"; body flex min-height 425.33px;
+  no horizontal overflow. `node tools/bump.mjs 135` (123 files), check-links, check-order
+  (7139 decls), check-tokens pass. Code commit `3521f27`.
+- **Verified live:** sha256 MATCH for `/account`, `/account/account.css`,
+  `/landing/landing.css`, `/landing/nav-menu.js`, `/landing/nav-account.js`; served
+  `/account` carries `class="brand"` and v=135 scripts.
