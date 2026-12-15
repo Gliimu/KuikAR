@@ -1232,3 +1232,33 @@ summary. Owner chose "on each product page" over "in the menu only" or both.
   decls), check-tokens (731 var() uses, 52 tokens) pass; local preview at 4180 renders
   both new lines; live sha256 of `https://kuikar.com/` matches HEAD round 3 and the served
   HTML carries both strings. Code commit `1e8b9f8`.
+
+## ?v=130 — Account and Nav in the product list; personal sign-in lands on the account page (2026-12-15)
+
+- `landing/nav-menu.js`: product list gains two tiles — **Account** (`href`
+  `https://kuikar.com/account`, person glyph with the `>>` chevrons) and **Nav** (planned,
+  no href → `aria-disabled` non-link; map-pin glyph with chevrons). 12 tiles total
+  (5 live products + Account link, 6 planned including Nav).
+- `account/account.js` + `account/account.css`: signed-in hub gains a **"Finish your
+  account"** card (`finishCard()`, `#acc-finish`) listing Display name, Profile picture,
+  Region and currency, A way back in with Done/To do pills; hidden once all four are
+  done and never blocks any product. **Account details** is no longer a collapsed
+  `<details>` — it is an always-visible `#acc-details` section; Preferences is
+  `#acc-prefs`. Create-account success notice now says the personal account is open and
+  scrolls to the checklist.
+- Personal sign-in now finishes on `https://kuikar.com/account` everywhere (shared cookie
+  is remembered first):
+  - POS `js/views/login.js`: business box empty → signs in as `<username>@kuikar.com`,
+    checks `/api/account/overview`, `rememberSession()`, redirect to `/account`
+    (old in-place business picker removed; unused `signOutEverywhere` import removed).
+    Hint copy updated.
+  - Market `market/js/views/join.js` (`renderJoin(page)` no longer reads query) and
+    `views/sign-in.js` buyer form: redirect to `/account`; buyer card copy says sign-in
+    finishes on kuikar.com/account.
+  - Jobs `jobs/js/views/sign-in.js` KuIKAR-account form redirects to `/account`; the
+    `#company-doors` block is gone; `jobs/js/account.js` drops unused `openCompany`.
+- **Verified locally:** browser on localhost:4180 product panel = 12 tiles, Account tile
+  `<a href="https://kuikar.com/account">` with SVG, Nav tile `is-planned`
+  `aria-disabled="true"` with SVG; all 7 edited scripts pass `node --check`;
+  `node tools/bump.mjs 130` (109 files), check-links, check-order (7053 decls),
+  check-tokens (731 var() uses, 52 tokens) pass. Code commit `02762bc`.
