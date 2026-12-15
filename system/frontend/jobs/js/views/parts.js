@@ -4,13 +4,13 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=136';
-import { icon } from '/market/js/icons.js?v=136';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=136';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=136';
-import { productOrigin } from '/js/utils/env.js?v=136';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=136';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=136';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=137';
+import { icon } from '/market/js/icons.js?v=137';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=137';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=137';
+import { productOrigin } from '/js/utils/env.js?v=137';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=137';
+import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=137';
 
 export { errorBox, readError, emptyBox };
 

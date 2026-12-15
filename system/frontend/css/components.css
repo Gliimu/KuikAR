@@ -508,20 +508,21 @@ body.dark-mode .login-card {
     text-transform: none;
 }
 
-/* The face chosen at kuikar.com/account, above the business picker: the picture
-   when one exists, the person's letter before that, nothing when it is empty. */
+/* The face chosen at kuikar.com/account, beside the picker's greeting: the
+   picture when one exists, the person's letter before that, nothing when empty. */
 .choose-face {
     display: block;
-    width: 64px;
-    height: 64px;
-    margin: 0 auto 14px;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--primary);
+    background: var(--button-bg);
     color: #fff;
-    font-size: 26px;
+    font-size: 18px;
     font-weight: 800;
-    line-height: 64px;
+    line-height: 44px;
+    text-align: center;
 }
 .choose-face:empty { display: none; }
 .choose-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -606,6 +607,198 @@ body.dark-mode form button[type="submit"]:hover { background-color: #106557; }
     width: 100%;
     align-self: stretch;
     box-shadow: 0 10px 26px rgba(8, 36, 32, 0.22);
+}
+
+/* =========================================
+   Business picker (#choose)
+   ========================================= */
+.choose-card { max-width: 470px; }
+
+/* The product this screen belongs to, so the picker reads as part of the till
+   rather than a standalone app. */
+.choose-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.choose-brand img { border-radius: 9px; flex: 0 0 auto; }
+
+.choose-brand span {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+}
+
+.choose-brand em {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* Who the browser is signed in as — the account, not a till. */
+.choose-who { display: flex; align-items: center; gap: 12px; }
+
+.choose-who-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.choose-who-words strong {
+    font-size: 15px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.choose-who-words span {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.choose-title {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text);
+    margin: 20px 0 6px;
+}
+
+.choose-sub {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    margin: 0 0 18px;
+}
+
+.choose-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* One business per row: the till glyph, the name and the code staff type, then
+   the door itself. A button, because that is what it is — but a raised card, so
+   it is exempt from the generic pill skin (see the button rules further down). */
+.choose-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 62px;
+    padding: 13px 14px;
+    text-align: left;
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--card-solid);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.choose-item:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-lg);
+}
+
+.choose-item:active { transform: translateY(1px) scale(0.995); }
+
+.choose-item:focus-visible { outline: 3px solid rgba(14, 93, 82, 0.35); outline-offset: 2px; }
+.choose-item:disabled { cursor: default; transform: none; opacity: 0.75; }
+
+/* No till on this business: the row stays readable but is not a door. */
+.choose-item-off { cursor: default; box-shadow: none; opacity: 0.92; }
+.choose-item-off:hover { transform: none; border-color: var(--border); box-shadow: none; }
+
+.choose-chip {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border-radius: 12px;
+    background: var(--button-bg);
+    color: #fff;
+}
+
+.choose-chip svg { width: 22px; height: 22px; }
+
+.choose-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+
+.choose-item-name {
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.choose-meta { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; overflow-wrap: anywhere; }
+
+.choose-go {
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--button-bg);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.choose-go:hover { color: #fff; }
+
+.choose-empty {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    margin: 4px 0 0;
+}
+
+.choose-start {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 12px;
+    padding: 11px 18px;
+    border-radius: 12px;
+    background: var(--button-bg);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.choose-start:hover { color: #fff; background: var(--primary-hover); }
+
+/* Two forward doors, the only ones on the page. */
+.choose-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+}
+
+.choose-foot a { font-weight: 600; }
+
+/* --primary-hover is a light teal after dark, so the fills keep their own. */
+body.dark-mode .choose-start:hover { background: #106557; }
+body.dark-mode .choose-item-off { opacity: 1; }
+
+@media (max-width: 480px) {
+    .choose-title { font-size: 20px; }
+    .choose-brand em { font-size: 10.5px; letter-spacing: 0.07em; }
+    .choose-item { gap: 10px; padding: 12px; }
+    .choose-go { padding: 7px 12px; font-size: 12.5px; }
+    .choose-foot { gap: 8px 14px; }
 }
 
 /* =========================================
@@ -1139,7 +1332,7 @@ button[type="submit"]:hover,
 
 body.dark-mode button[type="submit"]:hover { background-color: #0f5a50; }
 
-button[type="button"]:not(.user-menu-btn):not(.user-menu-item) {
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item) {
     border-radius: 999px;
     border-color: rgba(120, 92, 64, 0.22);
     background-color: #fffcf8;
@@ -1150,18 +1343,18 @@ button[type="button"]:not(.user-menu-btn):not(.user-menu-item) {
         inset 1px 1px 2px rgba(255, 255, 255, 0.8);
 }
 
-button[type="button"]:not(.user-menu-btn):not(.user-menu-item):hover {
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):hover {
     background-color: #f4e8da;
     background-image: linear-gradient(145deg, #fffcf8 0%, #f1e3d2 100%);
 }
 
-body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item) {
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item) {
     border-color: rgba(255, 255, 255, 0.1);
     background-color: #232825;
     background-image: linear-gradient(145deg, #2b302d 0%, #202522 100%);
     box-shadow: 2px 3px 9px rgba(0, 0, 0, 0.36), inset 1px 1px 2px rgba(255, 255, 255, 0.05);
 }
-body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):hover { background-image: linear-gradient(145deg, #333935 0%, #262b28 100%); }
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):hover { background-image: linear-gradient(145deg, #333935 0%, #262b28 100%); }
 
 .icon-btn { border-radius: 999px; }
 

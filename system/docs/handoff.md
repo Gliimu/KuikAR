@@ -1447,3 +1447,50 @@ chose deletion.
   `POST /api/resolve-org` now answers 404 for the deleted business code and 200 for a
   surviving one, and `GET /api/stats` still reports the same client count because the hero
   badge counts personal accounts rather than tenants.
+
+## ?v=137  the POS business picker is redesigned and has no sign-out door (2026-12-15)
+
+`pos.kuikar.com/#choose` is where a personal account lands when it reaches the till
+without naming a business. It used to be three stacked slabs with a Sign out link, and
+it said nothing about who was signed in or what a code is for.
+
+- **The page reads in one order now:** the KuikAR lockup with a `POINT OF SALE` label
+  so the product identifies itself, the person's own face and name (`Tosin Gbadehan` /
+  `@owner  your KuikAR account`), the question in an `<h1>`  "Which business are you
+  opening?"  a line explaining that no second password is asked and that counter staff
+  type the business code, then the list.
+- **No sign-out anywhere.** `signOutEverywhere` is no longer imported here. Signing out
+  of the whole platform belongs to kuikar.com/account, which is where the account lives;
+  a picker that offered it invited people to end a session when the page's only job is to
+  start a till. Two forward doors remain: *Add or manage businesses* (the hub) and
+  *Browse the shops on KuikAR* (`#stores`, which needs no tenant).
+- **Each business is one raised clay card** carrying this product's own receipt glyph (the
+  same drawing the landing pages use), the name, `Code 3736` and  only when it is not
+  `active`  the status inline. `Open` is a pill at the right edge, so the whole row is
+  pressable but the action still has a shape.
+- **A business with no till is not a dead button.** It renders as an inert `<div>` row
+  reading "This business has no till yet" with *Set it up* linking to the hub. Before, a
+  tile that could not be opened looked exactly like one that could.
+- **States that used to be invisible are written out:** the loading line is replaced by an
+  honest one when the account row cannot be read, a failed overview request leaves a
+  message with a reload hint instead of an empty card, an account with no businesses gets
+  a *Start a business* door into `kuikar.com/account#create`, and a refused open keeps the
+  tile usable and explains itself in a modal titled *Could not open*.
+- **Two CSS traps found and fixed.** `button[type="button"]:not(.user-menu-btn):not(.user-menu-item)`
+  in both `global.css` and `components.css` is specific enough to re-skin any plain button
+  as a 999px clay pill (9px/16px padding, 40px floor); `.choose-item` is now a third
+  `:not()` exemption in all five of those selectors and re-declares its own radius, padding
+  and height  the codebase's existing idiom for opting a control out. White ink on
+  `--primary` is only 1.9:1 in dark mode (the token turns light, `#5fc0af`), so every fill
+  on this page uses `--button-bg` (`#0e5d52` day, `#15796a` dark) instead.
+- `.choose-face` was two rules  a dead 64px centred disc plus a 44px override  and is now
+  one inline disc that hides itself when the account has neither a picture nor a letter.
+
+**Verified locally** against `tools/serve.mjs` with the account and overview endpoints
+mocked: tiles 68px tall / 16px radius in a 470px card, the long business name wrapping to
+88px rather than clipping, zero horizontal page overflow (`scrollWidth - clientWidth = 0`)
+at the real viewport and at forced card widths of 296px and 366px, the disc painting 44px
+with the person's letter and again with a photo (`object-fit: cover`), the click cycle
+(disable ’ "Opening&" ’ modal ’ re-enable) firing on a refused open, and dark-mode fills
+sampling as `rgb(21,121,106)` with white ink. `/sign out|log out/i` against
+`document.body.innerText` is false. No production write, no migration, no schema touch.
