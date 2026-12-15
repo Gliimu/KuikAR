@@ -1262,3 +1262,39 @@ summary. Owner chose "on each product page" over "in the menu only" or both.
   `aria-disabled="true"` with SVG; all 7 edited scripts pass `node --check`;
   `node tools/bump.mjs 130` (109 files), check-links, check-order (7053 decls),
   check-tokens (731 var() uses, 52 tokens) pass. Code commit `02762bc`.
+
+## ?v=131 — every product opens its own landing page; Account tile removed; Record added (2026-12-15)
+
+Owner: all products clickable to their own landing pages with a brief explanation, and
+coming-soon stated there; remove Account from the product list (the profile already links
+to /account); make the final product **Record** (record.kuikar.com) — a register for
+events, staff records, income and expenses, with charts, downloadable or printable as a
+sheet, slide or PDF.
+- `landing/nav-menu.js`: 11 items, every tile an `<a>` (no `is-planned` divs). Order:
+  Market, POS / Terminal, Shorten, Job board, Advertising, Payments, Delivery, Team,
+  Blog, Earn, Record. Record icon (`icon-record`: ledger rect, lines + bar chart +
+  chevrons). Account and Nav entries deleted.
+- New `system/frontend/products/<slug>.html` (11 pages): clay header with Products +
+  avatar scripts, eyebrow "KuikAR <name>", h1, lede explanation, `.product-status`
+  (`Live now` `.is-live` or `Coming soon — <domain>` `.is-soon`), clay button to the live
+  product host (or "Tell us what you need" → /contact for planned ones; Earn also links
+  to earn.kuikar.com), 2–4 `.clay-card` features, tool-note, clay footer. Record page
+  carries the register / staff / income-expenses / charts-and-exports cards and states
+  `Coming soon — record.kuikar.com`.
+- `landing/landing.css`: `.product-page` (max 900px), `.product-status` (+`.is-live`
+  teal, `.is-soon` #7a4a12, strong ink), `.product-page .cards` 2 columns (1 column
+  ≤960px); dead `.nav-tile.is-planned` rules deleted.
+- `worker.js`: `LANDING_DOCS` maps `/market /pos /shorten /jobs /ads /payments
+  /delivery /team /blog /earn /record` to `/products/<slug>`; apex passthrough adds
+  `/products/`; apex sitemap lists all 11; `PRODUCT_PAGE_HOSTS` reserves
+  pay./ship./team./blog./record.kuikar.com to their product pages once attached.
+  `tools/serve.mjs` `APEX_DOCS` mirrors the 11 paths for local preview.
+- **Verified locally:** `--apex 4190` serves all 11 paths 200; browser at 4190 shows 11
+  `A.nav-tile` anchors with SVGs, no Account/Nav; `/record` status
+  "Coming soon — record.kuikar.com", 4 cards, 1-col at 529px, overflow 0; `/market`
+  "Live now" + CTA shop.kuikar.com; `node tools/bump.mjs 131` (120 files),
+  check-links, check-order (7067 decls), check-tokens (731 var() uses, 52 tokens) pass.
+  Code commit `5679add`.
+- **Verified live:** sha256 MATCH round 2 for `/`, `/landing/landing.css`,
+  `/landing/nav-menu.js`, all 11 product pages under kuikar.com/<slug>, and sitemap.xml
+  carries /payments and /record.
