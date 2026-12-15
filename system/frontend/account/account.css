@@ -3,13 +3,29 @@
    colouring; this file only lays out the account card, the tool rows and the
    business list. Nothing here invents a new colour. */
 
+/* The account page is a full-height column like the landing page: header at the top,
+   footer at the bottom of the screen, and the card centred in the space between when
+   the page has room. Auto margins collapse to zero when the page has to scroll. */
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+body > .nav { width: 100%; flex: none; }
+body > .footer { width: 100%; flex: none; }
+
 .account-main {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
     max-width: 960px;
     margin: 0 auto;
     padding: 16px 24px 88px;
 }
 
-.hub-root { position: relative; z-index: 1; }
+.hub-root { position: relative; z-index: 1; margin: auto 0; }
 
 .acc-loading {
     margin: 48px 0;
