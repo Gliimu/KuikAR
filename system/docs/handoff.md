@@ -1298,3 +1298,30 @@ sheet, slide or PDF.
 - **Verified live:** sha256 MATCH round 2 for `/`, `/landing/landing.css`,
   `/landing/nav-menu.js`, all 11 product pages under kuikar.com/<slug>, and sitemap.xml
   carries /payments and /record.
+
+## ?v=132 — Nav restored; landing hero shows the product grid instead of the phone (2026-12-15)
+
+- **Nav is back** as a product tile before Record (12 products total; Record stays last):
+  `/products/nav.html` at kuikar.com/nav, "Coming soon — nav.kuikar.com" (find places,
+  plan route, turn-by-turn, local roads), CTA to /contact. `nav.kuikar.com` is reserved
+  in `PRODUCT_PAGE_HOSTS`, `/nav` added to `LANDING_DOCS`, the apex sitemap and
+  `tools/serve.mjs` `APEX_DOCS`.
+- **One catalogue, two renderers:** `landing/product-list.js` exports PRODUCTS (name,
+  href, icon class, SVG). `landing/nav-menu.js` reads it for the header Products menu,
+  and new `landing/hero-products.js` paints the same 12 tiles into `#hero-products`.
+- **Landing hero:** the `.hero-art` phone illustration (clay phone, badges, float dots)
+  is replaced by `<nav class="hero-products">`, a 3-column clay tile grid (max 460px,
+  12 tiles in 4 rows). `.hero-art` CSS stays because `ads/home.html` still uses it.
+  `home.html` no longer loads `nav-menu.js` or `clients.js`, so the top-right Products
+  menu button is gone on the landing page only; every other clay page keeps it.
+- **Icons:** `.icon-nav` (green map pin) and `.icon-record` (indigo ledger) gradients added
+  to `landing.css` — Record had no colour class before this pass.
+- **Verified locally:** `--apex 4191`; browser at 529px: 12 `.hero-product` anchors in
+  order Market…Nav, Record, all with gradient backgrounds, no `.nav-menu-btn`, no
+  `.hero-art`/`.clay-phone`, overflow 0; `/nav` shows "Coming soon — nav.kuikar.com" and
+  its 12-tile header menu (Nav included); `node tools/bump.mjs 132` (123 files),
+  check-links, check-order (7101 decls), check-tokens (731 var() uses, 52 tokens) pass.
+  Code commit `36f51ca`.
+- **Verified live:** sha256 MATCH round 3 for `/`, `/landing/landing.css`,
+  `/landing/nav-menu.js`, `/landing/product-list.js`, `/landing/hero-products.js`,
+  `/nav`, `/record`; sitemap.xml carries kuikar.com/nav.
