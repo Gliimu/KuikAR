@@ -1325,3 +1325,28 @@ sheet, slide or PDF.
 - **Verified live:** sha256 MATCH round 3 for `/`, `/landing/landing.css`,
   `/landing/nav-menu.js`, `/landing/product-list.js`, `/landing/hero-products.js`,
   `/nav`, `/record`; sitemap.xml carries kuikar.com/nav.
+
+## ?v=133 — Landing full-height layout, brand lockup, centred footer, one account button (2026-12-15)
+
+- **Landing fills the device height:** `home.html` body gets `class="landing-home"`.
+  `body.landing-home` is a `min-height: 100vh/100dvh` flex column: header top, footer
+  bottom, `main` flexes (`flex: 1 0 auto`) and `.hero` uses auto top/bottom margins so
+  the hero centres between them on tall screens and falls back to normal top flow when
+  the page scrolls. Hero padding is symmetric (`28px 0`).
+- **Brand lockup:** landing header gains `<a class="brand">` at top left with
+  `/assets/logo.png` (36px rounded clay-shadowed mark) beside the word KuikAR.
+- **Profile icon more obvious:** `.nav-links > a.nav-login` is 46px (was 40px), 2px
+  teal ring, teal glyph (25px); hover fills teal with a white glyph; signed-in variants
+  keep their gradient/photo. Applies to every clay page header.
+- **Footer centred:** `.footer` is centred (`align-items: center; text-align: center`)
+  and `.footer-links` uses `justify-content: center` — applies to every clay page.
+- **One door:** "Create an account" + "Log in" removed from the landing hero-actions;
+  replaced by a single `.clay-btn.clay-btn-primary` "Open your account" → `/account`.
+- **Verified locally:** `--apex 4192` at 529px: body flex/min-height `425.33px`
+  (100dvh), brand img loaded 36px, avatar 46px 2px rgb(14,93,82) at right 495/top 16,
+  footer align/text/links center, one hero action "Open your account" → /account, no
+  `.hero-link`, overflow 0; `/nav` keeps its menu button, avatar 46px, footer centred,
+  overflow 0. `node tools/bump.mjs 133` (123 files), check-links, check-order (7139
+  decls), check-tokens pass. Code commit `35d5044`.
+- **Verified live:** sha256 MATCH for `/`, `/landing/landing.css`, `/nav` (styles landed
+  after ~3.5 min — first six 25s polls still saw 132); `/assets/logo.png` unchanged.
