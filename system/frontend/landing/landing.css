@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=132") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=133") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=132") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=133") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -77,6 +77,29 @@ body {
     overflow-x: hidden;
 }
 
+/* The landing page is a full-height column on any device: header at the top, footer at the
+   bottom of the screen, and the hero centred in the space between. Auto margins on .hero
+   centre it when there is room and fall back to the top when the page has to scroll. */
+body.landing-home {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+body.landing-home .nav { width: 100%; flex: none; }
+body.landing-home main {
+    flex: 1 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+body.landing-home .hero {
+    margin-top: auto;
+    margin-bottom: auto;
+    padding: 28px 0;
+}
+body.landing-home .footer { flex: none; }
+
 /* A breath of grain so flat colour reads as clay rather than paper. Kept faint: doubled it
    dirties the page and softens every edge of text. */
 body::before {
@@ -121,6 +144,27 @@ a { color: inherit; }
     z-index: 5;
 }
 
+/* The brand lockup sits at the left of the clay header: the app mark beside the word KuikAR. */
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    text-decoration: none;
+}
+.brand img {
+    display: block;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    box-shadow: 2px 3px 8px rgba(200, 112, 8, 0.28);
+}
+.brand:hover { color: var(--teal); }
+
 .nav-links {
     display: flex;
     align-items: center;
@@ -150,11 +194,24 @@ a { color: inherit; }
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.nav-links > a.nav-login:hover,
 .nav-menu-btn:hover { color: var(--teal); border-color: rgba(14, 93, 82, 0.45); }
 .nav-links > a.nav-login:focus-visible,
 .nav-menu-btn:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
-.nav-login > svg { width: 21px; height: 21px; }
+/* The profile door is the header's one control, so it is larger than the products button
+   and wears the brand teal ring; hovering fills it teal with a white glyph. */
+.nav-links > a.nav-login {
+    width: 46px;
+    height: 46px;
+    border: 2px solid var(--teal);
+    color: var(--teal);
+    box-shadow: 2px 3px 9px rgba(14, 93, 82, 0.2), -2px -2px 6px rgba(255, 255, 255, 0.75);
+}
+.nav-links > a.nav-login:hover {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #ffffff;
+}
+.nav-login > svg { width: 25px; height: 25px; }
 .nav-login img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .nav-links > a.nav-login.is-signed {
     border-color: transparent;
@@ -165,7 +222,11 @@ a { color: inherit; }
     font-weight: 800;
     letter-spacing: 0.03em;
 }
-.nav-links > a.nav-login.is-signed:hover { color: #ffffff; border-color: transparent; }
+.nav-links > a.nav-login.is-signed:hover {
+    background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
+    color: #ffffff;
+    border-color: transparent;
+}
 .nav-links > a.nav-login.has-photo {
     border-color: var(--teal);
     background: var(--surface);
@@ -594,17 +655,17 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .footer {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     gap: 8px;
     max-width: 1160px;
     margin: 0 auto;
     padding: 22px 24px 34px;
-    text-align: right;
+    text-align: center;
 }
 
 /* The links row has to wrap, because the page cannot scroll sideways to reach what overflows —
    body clips it — so a row too wide is a link nobody can press. */
-.footer-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 18px; font-size: 14.5px; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; font-size: 14.5px; }
 .footer-links a { text-decoration: none; font-weight: 700; color: var(--ink-soft); }
 .footer-links a:hover { color: var(--ink); }
 
