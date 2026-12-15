@@ -10,10 +10,10 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=129';
-import { BACKEND_URL } from '/js/config/backend.js?v=129';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=129';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=129';
+import { supabase } from '/js/config/supabaseClient.js?v=130';
+import { BACKEND_URL } from '/js/config/backend.js?v=130';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=130';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=130';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -416,8 +416,9 @@ function paintSignedOut(message) {
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || 'That account could not be opened');
             overview = await signInPersonal(username, password);
-            notice = 'Your account is open. Start a business below, or open the market.';
+            notice = 'Your personal account is open. Finish your details below — they carry into every KuIKAR product.';
             paint();
+            document.getElementById('acc-finish')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } catch (error) {
             showError(createForm, error.message);
             setBusy(button, false);
@@ -437,7 +438,7 @@ function preferencesCard() {
     const currency = CURRENCIES.some(([code]) => code === prefs.currency) ? prefs.currency : 'NGN';
     const region = NIGERIAN_STATES.includes(prefs.region) ? prefs.region : '';
     return `
-        <section class="acc-card">
+        <section class="acc-card" id="acc-prefs">
             <h2 class="acc-h2">Preferences</h2>
             <p class="acc-fine" style="margin-top: 6px;">Kept with your account, so the market, job board and point of sale look the same wherever you sign in.</p>
             <form id="acc-prefs-form" class="acc-form" style="margin-top: 16px;">
@@ -825,6 +826,29 @@ function bizCard(business) {
         </article>`;
 }
 
+// First-run nudge: the four details every product reads from the account.
+// Shown only while something is missing; products stay open either way.
+function finishCard(account, wayBack) {
+    const items = [
+        { label: 'Display name', href: '#acc-details', done: Boolean(String(account.display_name || '').trim()) },
+        { label: 'Profile picture', href: '#acc-details', done: Boolean(account.avatar_url) },
+        { label: 'Region and currency', href: '#acc-prefs', done: Boolean(accountPrefs && accountPrefs.region) },
+        { label: 'A way back in', href: '#acc-security', done: wayBack === true }
+    ];
+    if (items.every((item) => item.done)) return '';
+    return `
+        <section class="acc-card acc-finish" id="acc-finish">
+            <h2 class="acc-h2">Finish your account</h2>
+            <p class="acc-fine">These details carry into every KuIKAR product — the market, the job board and the point of sale. Products stay open while you fill them in.</p>
+            <ul class="acc-finish-list">
+                ${items.map((item) => `<li class="acc-finish-item${item.done ? ' is-done' : ''}">
+                    <a href="${item.href}">${esc(item.label)}</a>
+                    <span class="acc-pill${item.done ? ' ok' : ''}">${item.done ? 'Done' : 'To do'}</span>
+                </li>`).join('')}
+            </ul>
+        </section>`;
+}
+
 function paintSignedIn() {
     const account = overview.account;
     const name = account.display_name || account.username;
@@ -848,6 +872,7 @@ function paintSignedIn() {
             <button type="button" class="clay-btn clay-btn-sm" id="acc-signout">Sign out</button>
         </header>
         ${notice ? `<p class="acc-notice" role="status">${esc(notice)}</p>` : ''}
+        ${finishCard(account, wayBack)}
 
         <section class="acc-section">
             <h2>Your account opens</h2>
@@ -899,8 +924,8 @@ function paintSignedIn() {
 
         ${securityCard()}
 
-        <details class="acc-card acc-details">
-            <summary>Account details</summary>
+        <section class="acc-card acc-details" id="acc-details">
+            <h2 class="acc-h2">Account details</h2>
             <form id="acc-details-form" class="acc-form">
                 <div class="acc-photo-row">
                     <span id="acc-avatar-preview">${avatarBadge(account)}</span>
@@ -920,7 +945,7 @@ function paintSignedIn() {
             </form>
             <p class="acc-error" role="alert" hidden></p>
             <p class="acc-fine">Your handle is <strong>@${esc(account.username)}</strong> — a name, not a mailbox.</p>
-        </details>`;
+        </section>`;
 
     document.getElementById('acc-signout')?.addEventListener('click', async () => {
         // Signing out here signs out of every product.

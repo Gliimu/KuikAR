@@ -3,13 +3,11 @@
 // KuikAR product. No shop, no application, nobody approving it — the whole point of this page is
 // that a buyer can be typing a username and looking at their saved list thirty seconds later.
 
-import { joinAccount } from '../account.js?v=129';
-import { go } from '../nav.js?v=129';
-import { esc } from '../format.js?v=129';
-import { icon } from '../icons.js?v=129';
+import { joinAccount } from '../account.js?v=130';
+import { esc } from '../format.js?v=130';
+import { icon } from '../icons.js?v=130';
 
-export async function renderJoin(page, { query }) {
-    const next = query.get('next') || '/account';
+export async function renderJoin(page) {
 
     page.innerHTML = `
         <div class="wrap">
@@ -78,7 +76,7 @@ export async function renderJoin(page, { query }) {
                 recovery_contact: fields.get('recovery_contact'),
                 honeypot: fields.get('company_website')
             });
-            go(next);
+            window.location.assign('https://kuikar.com/account');
         } catch (error) {
             button.disabled = false;
             errorLine.textContent = esc(error.message || 'That account could not be opened.');

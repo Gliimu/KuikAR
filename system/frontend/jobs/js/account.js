@@ -4,9 +4,9 @@
 // the same one-time handover, so the company's own password is never asked
 // for again. A company's staff login keeps working exactly as before.
 
-import { supabase } from '/js/config/supabaseClient.js?v=129';
-import { BACKEND_URL } from '/js/config/backend.js?v=129';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=129';
+import { supabase } from '/js/config/supabaseClient.js?v=130';
+import { BACKEND_URL } from '/js/config/backend.js?v=130';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=130';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 
@@ -29,17 +29,4 @@ export async function signInAccount(username, password) {
     }
     await rememberSession();
     return body.businesses || [];
-}
-
-export async function openCompany(businessId) {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) throw new Error('Sign in first');
-    const response = await fetch(`${BACKEND_URL}/api/account/open`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ tool: 'jobs', business_id: businessId })
-    });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || 'That company could not be opened.');
-    window.location.assign(body.url);
 }

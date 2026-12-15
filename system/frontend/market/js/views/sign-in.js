@@ -4,11 +4,11 @@
 // only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
 // wondering why the first field asked for a name they had not applied with.
 
-import { signInAccount } from '../account.js?v=129';
-import { signIn } from '../session.js?v=129';
-import { go } from '../nav.js?v=129';
-import { esc } from '../format.js?v=129';
-import { icon } from '../icons.js?v=129';
+import { signInAccount } from '../account.js?v=130';
+import { signIn } from '../session.js?v=130';
+import { go } from '../nav.js?v=130';
+import { esc } from '../format.js?v=130';
+import { icon } from '../icons.js?v=130';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '';
@@ -25,7 +25,7 @@ export async function renderSignIn(page, { query }) {
                 <form class="card form-grid" id="account-form" autocomplete="on">
                     <h2>${icon('user', { class: 'mk-ico-sm' })}I am buying</h2>
                     <p class="small muted">A KuikAR account: your username and your password. It carries your saved
-                        list to any device you sign in on.</p>
+                        list to any device you sign in on. Signing in finishes on kuikar.com/account, then the board opens from there.</p>
                     <label class="field">Username
                         <input class="input" name="username" required autocomplete="username" placeholder="tunde">
                     </label>
@@ -81,7 +81,7 @@ export async function renderSignIn(page, { query }) {
         buyerError.textContent = 'Checking...';
         try {
             await signInAccount(fields.get('username'), fields.get('password'));
-            go(next || '/account');
+            window.location.assign('https://kuikar.com/account');
         } catch (error) {
             button.disabled = false;
             buyerError.innerHTML = `${esc(error.message || 'That sign-in was refused.')} `

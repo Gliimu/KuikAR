@@ -6,9 +6,9 @@
 // address is a handle, not a mailbox: the business app signs people in from
 // @pos.kuikar.com, and nothing is ever sent to either.
 
-import { supabase } from '/js/config/supabaseClient.js?v=129';
-import { resolveShop } from './api.js?v=129';
-import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=129';
+import { supabase } from '/js/config/supabaseClient.js?v=130';
+import { resolveShop } from './api.js?v=130';
+import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=130';
 
 const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 

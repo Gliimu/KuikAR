@@ -117,6 +117,24 @@ const ITEMS = [
             '<path d="M3.4 19.9h17"></path>' +
             '<g transform="translate(10.6 9.5) rotate(-42) scale(0.37)" stroke-width="4.2"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>'
         )
+    },
+    {
+        name: 'Account',
+        href: 'https://kuikar.com/account',
+        icon: 'icon-account',
+        svg: ICON(
+            '<circle cx="12" cy="7.4" r="3.3"></circle>' +
+            '<path d="M4.6 20.4a7.4 7.4 0 0 1 14.8 0"></path>' +
+            CHEVRONS(8.3, 14.9, 0.32)
+        )
+    },
+    {
+        name: 'Nav',
+        icon: 'icon-nav',
+        svg: ICON(
+            '<path d="M12 21.2c3.4-3.9 6.4-7.3 6.4-11.1a6.4 6.4 0 1 0-12.8 0c0 3.8 3 7.2 6.4 11.1Z"></path>' +
+            CHEVRONS(8.9, 6.6, 0.34)
+        )
     }
 ];
 

@@ -333,14 +333,32 @@
     font-weight: 600;
 }
 
-.acc-details summary {
-    cursor: pointer;
-    font-size: 18px;
-    font-weight: 900;
-    list-style-position: inside;
+/* ---------- Finish your account (first-run nudge) ---------- */
+
+.acc-finish-list {
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
 }
 
-.acc-details[open] summary { margin-bottom: 16px; }
+.acc-finish-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fffdf9;
+    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
+    font-weight: 700;
+}
+
+.acc-finish-item a { color: var(--teal); text-decoration: none; }
+.acc-finish-item a:hover { text-decoration: underline; }
+
+.acc-details .acc-form { margin-top: 14px; }
 
 /* ---------- A way back in ---------- */
 

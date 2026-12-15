@@ -3,11 +3,11 @@
 // to learn a second habit for a third board. The second card takes the person's own KuikAR account,
 // which opens any company they run without a second password — the company's staff login stays.
 
-import { signIn } from '../session.js?v=129';
-import { signInAccount, openCompany } from '../account.js?v=129';
-import { go } from '/market/js/nav.js?v=129';
-import { esc } from '../format.js?v=129';
-import { icon } from '/market/js/icons.js?v=129';
+import { signIn } from '../session.js?v=130';
+import { signInAccount } from '../account.js?v=130';
+import { go } from '/market/js/nav.js?v=130';
+import { esc } from '../format.js?v=130';
+import { icon } from '/market/js/icons.js?v=130';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';
@@ -15,7 +15,7 @@ export async function renderSignIn(page, { query }) {
     page.innerHTML = `
         <div class="wrap">
             <div class="card card-narrow">
-                <img class="signin-mark" src="/assets/platform-jobs-glyph.svg?v=129" width="44" height="44" alt="">
+                <img class="signin-mark" src="/assets/platform-jobs-glyph.svg?v=130" width="44" height="44" alt="">
                 <h2>Sign in to your company</h2>
                 <p class="small muted">Use the company name you registered with, your username and the password you
                     chose. No company yet? The second button below registers one free, in one form.</p>
@@ -44,7 +44,7 @@ export async function renderSignIn(page, { query }) {
             <div class="card card-narrow" style="margin-top: 18px;">
                 <h2>Or use your KuikAR account</h2>
                 <p class="small muted">The same username and password that opens the market and the terminal.
-                    Any company you run is listed after signing in.</p>
+                    Signing in finishes on kuikar.com/account, where any company you run is listed and opens without a second password.</p>
                 <form id="account-signin" class="form-grid">
                     <label class="field">Username
                         <input class="input" name="username" required autocomplete="username" autocapitalize="none"
@@ -58,7 +58,6 @@ export async function renderSignIn(page, { query }) {
                     </div>
                     <p class="small muted" id="account-error"></p>
                 </form>
-                <div id="company-doors" class="form-grid"></div>
             </div>
         </div>`;
 
@@ -84,7 +83,6 @@ export async function renderSignIn(page, { query }) {
 
     const accountForm = document.getElementById('account-signin');
     const accountError = document.getElementById('account-error');
-    const doors = document.getElementById('company-doors');
 
     accountForm.addEventListener('submit', async event => {
         event.preventDefault();
@@ -92,37 +90,10 @@ export async function renderSignIn(page, { query }) {
         const button = accountForm.querySelector('button[type="submit"]');
         button.disabled = true;
         accountError.textContent = 'Checking...';
-        doors.innerHTML = '';
 
         try {
-            const businesses = await signInAccount(fields.get('username'), fields.get('password'));
-            const companies = businesses.filter(business => business.company);
-            button.hidden = true;
-            accountError.textContent = '';
-            if (!companies.length) {
-                doors.innerHTML = `<p class="small muted">No company on this account yet.
-                    <a href="https://kuikar.com/account">Start one at kuikar.com/account</a>.</p>`;
-                button.hidden = false;
-                button.disabled = false;
-                return;
-            }
-            companies.forEach(business => {
-                const open = document.createElement('button');
-                open.type = 'button';
-                open.className = 'btn btn-primary';
-                open.style.cssText = 'width: 100%; justify-content: flex-start;';
-                open.textContent = `Open ${business.company.name}`;
-                open.addEventListener('click', async () => {
-                    open.disabled = true;
-                    try {
-                        await openCompany(business.id);
-                    } catch (error) {
-                        open.disabled = false;
-                        accountError.textContent = error.message;
-                    }
-                });
-                doors.appendChild(open);
-            });
+            await signInAccount(fields.get('username'), fields.get('password'));
+            window.location.assign('https://kuikar.com/account');
         } catch (error) {
             button.disabled = false;
             accountError.textContent = error.message
