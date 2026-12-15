@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=126") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=127") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=126") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=127") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -121,27 +121,11 @@ a { color: inherit; }
     z-index: 5;
 }
 
-.brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    font-weight: 900;
-    font-size: 21px;
-    letter-spacing: -0.02em;
-}
-
-.brand img {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    box-shadow: 3px 3px 9px rgba(240, 138, 18, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.8);
-}
-
 .nav-links {
     display: flex;
     align-items: center;
     gap: 8px;
+    margin-left: auto;
 }
 
 /* The header carries two round buttons and nothing else: the Products launcher
@@ -276,15 +260,6 @@ a.nav-tile:focus-visible { outline: 3px solid var(--teal); outline-offset: -1px;
 
 .nav-tile-words { display: flex; flex-direction: column; gap: 1px; }
 .nav-tile-name { display: block; }
-.nav-tile-note {
-    display: block;
-    font-size: 9.5px;
-    font-weight: 900;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-}
-.nav-tile-note.is-live { color: var(--teal); }
 
 /* ---------- Clay buttons ---------- */
 
@@ -595,9 +570,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     padding: 22px 24px 34px;
 }
 
-.footer-brand { font-size: 18px; }
-.footer-brand img { width: 30px; height: 30px; border-radius: 8px; box-shadow: 2px 2px 7px rgba(240, 138, 18, 0.22), -2px -2px 6px rgba(255, 255, 255, 0.8); }
-
 /* The links row has to wrap, because the page cannot scroll sideways to reach what overflows —
    body clips it — so a row too wide is a link nobody can press. */
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; font-size: 14.5px; }
@@ -839,9 +811,6 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
 @media (max-width: 420px) {
     .nav { gap: 10px; }
-    .brand { gap: 8px; font-size: 16px; }
-    .brand img { width: 32px; height: 32px; }
-    .brand span { white-space: nowrap; }
 }
 
 @media (max-width: 480px) {

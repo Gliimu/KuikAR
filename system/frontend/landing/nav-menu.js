@@ -1,10 +1,9 @@
 // nav-menu.js
 // One Products menu for every clay page, shaped like a phone's app launcher:
 // a grid icon opens a panel of product tiles, each an icon with its name under
-// it, in one plain list. Live products open their own host; planned ones stay
-// visible as labels with a quiet "Soon", because a door that goes nowhere is
-// worse than a quiet "Soon". The panel is built here once so every clay page
-// agrees.
+// it, in one plain list with no status notes. Live products open their own host;
+// planned ones stay visible as labels that go nowhere yet. The panel is built
+// here once so every clay page agrees.
 
 const ICON = (body) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -58,7 +57,6 @@ const ITEMS = [
     {
         name: 'Advertising',
         href: 'https://ads.kuikar.com',
-        note: 'Live',
         icon: 'icon-ads',
         svg: ICON(
             '<path d="M14 6.6v10.8L5.9 13.8a1.6 1.6 0 0 1 0-3.2L14 6.6Z"></path>' +
@@ -68,7 +66,6 @@ const ITEMS = [
     },
     {
         name: 'Payments',
-        note: 'Soon',
         icon: 'icon-pay',
         svg: ICON(
             '<path d="M3 9.8a2.2 2.2 0 0 1 2.2-2.2h13.6a2.2 2.2 0 0 1 2.2 2.2v5.6a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 15.4Z"></path>' +
@@ -79,7 +76,6 @@ const ITEMS = [
     },
     {
         name: 'Delivery',
-        note: 'Soon',
         icon: 'icon-ship',
         svg: ICON(
             '<path d="M14.6 17.5V5.7a1.8 1.8 0 0 0-1.8-1.8H4.4a1.8 1.8 0 0 0-1.8 1.8v11.8"></path>' +
@@ -92,7 +88,6 @@ const ITEMS = [
     },
     {
         name: 'Team',
-        note: 'Soon',
         icon: 'icon-team',
         svg: ICON(
             '<g transform="translate(0.6 -0.1) scale(0.78)">' +
@@ -107,7 +102,6 @@ const ITEMS = [
     },
     {
         name: 'Blog',
-        note: 'Soon',
         icon: 'icon-blog',
         svg: ICON(
             '<rect x="4.4" y="3.8" width="15.2" height="16.4" rx="2"></rect>' +
@@ -117,7 +111,6 @@ const ITEMS = [
     },
     {
         name: 'Earn',
-        note: 'Soon',
         icon: 'icon-earn',
         svg: ICON(
             '<path d="M3.4 17.8l4.8-4.3 3.4 2.7 5.2-5.9"></path>' +
@@ -177,7 +170,6 @@ function build() {
         icon.innerHTML = item.svg;
         const words = el('span', 'nav-tile-words');
         words.append(el('span', 'nav-tile-name', item.name));
-        if (item.note) words.append(el('span', `nav-tile-note${live ? ' is-live' : ''}`, item.note));
         tile.append(icon, words);
         grid.append(tile);
     }
