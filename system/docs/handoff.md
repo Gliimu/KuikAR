@@ -1350,3 +1350,19 @@ sheet, slide or PDF.
   decls), check-tokens pass. Code commit `35d5044`.
 - **Verified live:** sha256 MATCH for `/`, `/landing/landing.css`, `/nav` (styles landed
   after ~3.5 min — first six 25s polls still saw 132); `/assets/logo.png` unchanged.
+
+## ?v=134 — Product landing pages carry the KuikAR brand lockup (2026-12-15)
+
+- **What changed:** every one of the 12 product landing pages under `system/frontend/products/`
+  (market, pos, shorten, jobs, ads, payments, delivery, team, blog, earn, nav, record) now
+  opens its header with the same `<a class="brand" href="https://kuikar.com/">` lockup used
+  on the landing: `/assets/logo.png` at 36px beside the word KuikAR, top left. The clay
+  `.brand` CSS already existed globally; no CSS change was needed. The avatar stays top
+  right and the Products menu button stays beside it.
+- **Verified locally:** `--apex 4193` at 529px: `/pos` and `/nav` both show brand text
+  "KuikAR", logo loaded 36x36 at left 24/top 21, avatar right 495, `.nav-menu-btn` present,
+  no horizontal overflow. `node tools/bump.mjs 134` (123 files), check-links, check-order
+  (7139 decls), check-tokens pass. Code commit `d3032b5`.
+- **Verified live:** sha256 MATCH for all 12 product pages (`/market` `/pos` `/shorten`
+  `/jobs` `/ads` `/payments` `/delivery` `/team` `/blog` `/earn` `/nav` `/record`),
+  `/landing/landing.css` and `/`.
