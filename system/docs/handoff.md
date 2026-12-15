@@ -1120,3 +1120,51 @@ summary. Owner chose "on each product page" over "in the menu only" or both.
   `/market/js/views/home.js`, `jobs.kuikar.com/`, `/jobs/js/views/home.js`,
   `pos.kuikar.com/`, `/css/components.css`, `/js/views/login.js`, `ads.kuikar.com/`,
   `shorten.kuikar.com/`, `earn.kuikar.com/` — all at `?v=125`.
+
+## ?v=126 — clay header becomes two icon buttons; flat Products menu; live served-clients stat (2026-12-15)
+
+- Header (landing `landing/home.html` and the other four clay pages `ads/home.html`,
+  `ads/shorten.html`, `ads/links.html`, `earn/home.html`): `.nav-links` now holds
+  exactly two round 40px buttons — the Products launcher (`.nav-menu-btn`, nine-dot
+  grid glyph, no word, `aria-label="Products menu"`, title "Products") and the
+  avatar link (`a.nav-login`, person glyph when signed out). Every per-page text link
+  (Market / POS / Jobs / Shorten / Earn / Contact etc.) was removed from the bar;
+  Contact stays in the footer.
+- Avatar (`landing/nav-account.js`, token-free): reads `/api/session/state`; signed in
+  → adds `.is-signed` (teal gradient disc, white text) and swaps content for the
+  profile photo (`has-photo`, `https://` avatar_url only) or the person's initials
+  (first + last word, e.g. "JA") with `aria-label="Signed in as <name> — open your
+  KuIKAR account"` and links to `https://kuikar.com/account`.
+- Products menu (`landing/nav-menu.js`): one flat list of all ten tiles, no "Open now"
+  / "More tools" headings, no summary lines; live tools keep the small "Live" note
+  (Market, POS / Terminal, Shorten, Job board, Advertising) and planned ones "Soon"
+  (Payments, Delivery, Team, Blog, Earn, no href). Panel = head (title Products + ×)
+  + one `.nav-menu-grid`.
+- `landing/landing.css`: shared round-button rule for `.nav-links > a.nav-login,
+  .nav-menu-btn` against `var(--surface)` with clay shadows; signed/photo states use
+  the `.nav-links > a.nav-login.is-signed` / `.has-photo` selectors (parent-qualified
+  so they beat the base rule); `.nav-menu-btn[aria-expanded="true"]` goes teal; added
+  `@media (max-width: 420px)` brand shrink (16px word, 32px mark, nowrap, nav gap 10);
+  removed the dead `.nav-face` / `.nav-name` / `.nav-menu-word` / `.nav-menu-group` /
+  `.nav-menu-label` / `.nav-tile-desc` rules and the old 760/480 text-link hides.
+- Hero stat: the landing hero's first clay badge is now `Served` + `<strong
+  id="clients-served">`; `landing/clients.js` (new) fetches `${API}/api/stats` and
+  writes "N clients" (singular "1 client", `toLocaleString('en-US')`, `—` on failure).
+- Backend `system/backend/server.js`: new public `GET /api/stats` right before
+  `/api/usage` — exact head count on `kuikar_accounts` (`select('id', { count: 'exact',
+  head: true })`), one number in memory cached 60s, `Cache-Control: public, max-age=60`,
+  answers `{ "clients": N }`. It counts KuIKAR accounts (one row per person who joined),
+  not anonymous visitors.
+- **Verified locally:** header holds 2 buttons only; open state teal; signed mock shows
+  initials and photo states; 10 flat tiles with no heading/description; no horizontal
+  overflow at 320/360/529 on all five clay pages (same-origin iframes under 4180);
+  panel in view at 320 (300px wide). `node tools/bump.mjs 126` (109 files),
+  check-links, check-order (7082 decls) and check-tokens (731 var() uses, 52 tokens)
+  pass. Code commit `82b3ae5`.
+- **Verified live:** sha256 matches committed blobs for `kuikar.com/`, `/landing/landing.css`,
+  `/landing/nav-menu.js`, `/landing/nav-account.js`, `/landing/clients.js`, `/terms`
+  (all 200 after ~2-3 Worker poll rounds), `ads.kuikar.com/`, `shorten.kuikar.com/`,
+  `shorten.kuikar.com/links`, `earn.kuikar.com/`; `/api/stats` answers 200
+  `{"clients":2}`; real browser on https://kuikar.com/ shows badge "Served 2 clients",
+  two header controls (Products menu button + signed-out person avatar), panel = head
+  + grid of 10 tiles with only Live/Soon notes — all at `?v=126`.
