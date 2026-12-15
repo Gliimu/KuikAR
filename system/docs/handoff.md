@@ -1494,3 +1494,37 @@ with the person's letter and again with a photo (`object-fit: cover`), the click
 (disable ’ "Opening&" ’ modal ’ re-enable) firing on a refused open, and dark-mode fills
 sampling as `rgb(21,121,106)` with white ink. `/sign out|log out/i` against
 `document.body.innerText` is false. No production write, no migration, no schema touch.
+## ?v=138 â€” the POS shop directory no longer hides a sold-out shop (2026-12-15)
+
+The owner asked why the shop on their own business never appeared on
+`pos.kuikar.com/stores`. Nothing was slow: the directory was **filtering it out**.
+
+**The diagnosis, read live from the database** (`node tools/db.mjs exec`, a plain SELECT):
+the shop row is `status = approved`, `identity_status = verified`,
+`hide_from_directory = false`, and it has exactly one listing, marked `sold` with no
+order behind it. `directoryRows()` in `system/backend/server.js` ended with
+`.filter(shop => shop.listing_count > 0)`, where that count only ever counts listings
+with `status = 'live'`. So the moment a shop sold or removed its last item it vanished
+from the list of shops â€” the opposite of what a directory should do for a business that
+has just traded. Also proved it is not a cache question: the endpoint answers
+`CF-Cache-Status: DYNAMIC`, so a qualifying shop shows on the next load.
+
+- **Backend:** that filter is gone. `directoryRows()` now sorts instead â€”
+  `.sort((a, b) => Number(b.listing_count > 0) - Number(a.listing_count > 0))` â€” so shops
+  with something to buy lead the page and sold-out shops follow. The sort is stable and the
+  query already asks for `created_at` newest first, so both groups stay newest-first and no
+  shop order depends on a random tie-break.
+- **Frontend (`js/views/stores.js`):** the page now says what it does. Heading
+  "Businesses selling on KuikAR"; the hero explains that cards are approved shops, that ones
+  with live items come first, and that **"Sold out for now"** means the shop has traded here
+  before and waits on its next item; a zero-listing card prints that instead of "0 listings"
+  and "Nothing on the board right now." instead of the old "Nothing on the board yet."; the
+  empty state no longer promises shops appear "as soon as they put something on the board".
+- Verified locally with a mocked directory containing a live shop and a sold-out one (cards
+  479px wide, zero horizontal page overflow, both visit links resolving to
+  `shop.kuikar.com/shop/<slug>`), then `check-links`, `check-order` and `check-tokens` all
+  clean and `node --check` on both edited files. 123 files swept to `?v=138`.
+- **The API half only lands when Render re-deploys** the pushed `main`; the page copy ships
+  with Cloudflare on the same push. Until Render finishes, the endpoint still returns live
+  shops only. No production write, no migration, no schema change.
+

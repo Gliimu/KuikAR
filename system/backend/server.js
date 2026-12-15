@@ -3050,7 +3050,11 @@ async function directoryRows(vendors) {
           }))
         };
       })
-      .filter(shop => shop.listing_count > 0)
+      // A shop that has sold out is still a shop, so nothing approved is hidden
+      // here; the ones with something to buy right now simply lead the page.
+      // Node's sort is stable, so the newest-first order from the database holds
+      // inside each group.
+      .sort((a, b) => Number(b.listing_count > 0) - Number(a.listing_count > 0))
   };
 }
 

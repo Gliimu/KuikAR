@@ -5,7 +5,7 @@
 // tile opens that product's own landing page on kuikar.com, which says whether
 // it is live or coming soon.
 
-import { PRODUCTS } from './product-list.js?v=137';
+import { PRODUCTS } from './product-list.js?v=138';
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);
