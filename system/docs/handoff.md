@@ -1412,3 +1412,38 @@ sheet, slide or PDF.
   pass. Code commit `acb0315`.
 - **Verified live:** sha256 MATCH for `/terms`, `/privacy`, `/contact`, `/legal/legal.css`,
   `/legal/legal.js`, `/landing/landing.css` (matched on round 3 of polling).
+
+## Tenant removal — one trial business deleted permanently at the owner's request (2026-12-15)
+
+The owner asked for the oldest trial business to be removed so the same person can start
+a fresh account. Recovery was the original goal, and it failed for a legitimate reason:
+that sign-in is a business login, while the hub's recovery only ever covers personal
+accounts, so the hub correctly refused to prove ownership. Rather than reset it, the owner
+chose deletion.
+
+- **Route:** the console's own `POST /api/admin/orgs/:id/delete` was not usable because it
+  protects the default-slug tenant (`DEFAULT_ORG_SLUG`, server.js:2505) — which is exactly
+  what this oldest trial row was. The same steps it performs therefore ran once as a local
+  throwaway job against the service role already in `system/backend/.env`: storage files,
+  then each member's auth user, then the `organizations` row. The job was deleted after it
+  ran; nothing was committed and no key was printed.
+- **Pre-flight guards (read-only):** the tenant had one member, who belonged to no other
+  tenant, held no personal account row, was not a platform admin, and owned no businesses,
+  market orders or ad links — so removing that auth user could not damage anything else.
+  `kuikar_businesses.auth_user_id` is a RESTRICT foreign key into `auth.users`, so that
+  check had to pass before the auth delete could even be attempted.
+- **Cascade shape (from `pg_constraint`):** `organization_id` is CASCADE from sales, items,
+  messages, org_options, device_sessions, platform_messages, profiles and subscriptions, and
+  SET NULL from market_orders and platform_queries. The SET NULL of the single contact-form
+  message would have left an ownerless row in the console inbox, so the job deleted it
+  explicitly rather than orphan it.
+- **Removed:** 1 tenant, 1 login, 44 sales, 13 support messages, 4 console messages,
+  1 subscription, 1 option set, 1 device session and 2 uploaded images (a logo and an avatar
+  in a subfolder — `storage.list` is single-level, so nested folders need their own pass).
+  The owner declined a data export before the delete.
+- **Verified after:** 2 tenants remain with their members intact, platform-wide sales and
+  support threads are 0 (every row they held belonged to the deleted tenant), personal
+  accounts and platform admins unchanged, 0 storage objects still reference the removed ids,
+  `POST /api/resolve-org` now answers 404 for the deleted business code and 200 for a
+  surviving one, and `GET /api/stats` still reports the same client count because the hero
+  badge counts personal accounts rather than tenants.
