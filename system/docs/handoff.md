@@ -1200,3 +1200,23 @@ summary. Owner chose "on each product page" over "in the menu only" or both.
   `shorten.kuikar.com/`, `shorten.kuikar.com/links`, `earn.kuikar.com/`; real browser on
   https://kuikar.com/ shows 0 `.brand`, footer links Account/Terms/Privacy/Contact,
   badge "Users 2", tiles with no notes — all at `?v=127`.
+
+## ?v=128 — clay footer: links right-aligned, copyright underneath (2026-12-15)
+
+- `landing/landing.css`: `.footer` is now a right-aligned column (`flex-direction: column;
+  align-items: flex-end; gap: 8px; text-align: right`, no `flex-wrap`/`space-between`);
+  `.footer-links` uses `justify-content: flex-end` so a wrapping row still hugs the right
+  edge; the old `@media (max-width: 480px) { .footer { flex-direction: column;
+  text-align: center } }` override is deleted so phones keep the same right alignment.
+  All nine clay pages inherit this one rule (landing, ads home/shorten/links, earn, legal
+  terms/privacy/contact, account).
+- **Verified locally:** 529px — last link right 495 = copyright right 495, copyright top
+  794 = links bottom 786 + 8; 360px iframes on 6 pages — all right edges 322 (footer inner
+  right), copyright under links by 8px, overflow 0. `node tools/bump.mjs 128` (109 files),
+  check-links, check-order (7053 decls), check-tokens (731 var() uses, 52 tokens) pass.
+  Code commit `5c8f5cc`.
+- **Verified live:** sha256 OK round 2 for the 13 items (`kuikar.com/`, landing.css,
+  nav-menu.js, nav-account.js, clients.js, /terms, /privacy, /contact, /account, ads./,
+  shorten./, shorten./links, earn./); real browser on kuikar.com shows footer direction
+  column, align flex-end, text-align right, last link right 495 = copyright right 495,
+  copyright under links — all at `?v=128`.
