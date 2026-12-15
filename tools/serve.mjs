@@ -27,7 +27,18 @@ const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
     '/contact': '/legal/contact.html',
-    '/account': '/account/home.html'
+    '/account': '/account/home.html',
+    '/market': '/products/market.html',
+    '/pos': '/products/pos.html',
+    '/shorten': '/products/shorten.html',
+    '/jobs': '/products/jobs.html',
+    '/ads': '/products/ads.html',
+    '/payments': '/products/payments.html',
+    '/delivery': '/products/delivery.html',
+    '/team': '/products/team.html',
+    '/blog': '/products/blog.html',
+    '/earn': '/products/earn.html',
+    '/record': '/products/record.html'
 };
 /* The ads product mirrors worker.js: --ads is the brochure (its old /shorten and
    /links move to shorten.kuikar.com), --shorten is the one shortener page plus

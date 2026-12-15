@@ -22,6 +22,16 @@ const SHORTEN_ORIGIN = 'https://shorten.kuikar.com';
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
 const JOBS_HOSTS = new Set(['jobs.kuikar.com']);
+// Reserved before each hostname is attached in Cloudflare, like jobs above: a
+// product that is not open yet still answers on its future host with the same
+// explaining landing page the Products menu links to.
+const PRODUCT_PAGE_HOSTS = new Map([
+    ['pay.kuikar.com', '/products/payments'],
+    ['ship.kuikar.com', '/products/delivery'],
+    ['team.kuikar.com', '/products/team'],
+    ['blog.kuikar.com', '/products/blog'],
+    ['record.kuikar.com', '/products/record']
+]);
 // The console is a staff tool behind a login. Nothing here is secret — the sign-in
 // page is the same shell as the app — but a search result that says "KuikAR Admin"
 // is an invitation to try passwords on it.
@@ -52,7 +62,21 @@ const LANDING_DOCS = {
     // Where Paystack returns a payer. It is the apex's own card rather than a path
     // on the till so the address a payer keeps is kuikar.com's, and it carries the
     // look itself because the till's stylesheet is not served here.
-    '/successful': '/success/home'
+    '/successful': '/success/home',
+    // One landing page per product, each saying what the product is and whether
+    // it is live or coming soon, so every tile in the Products menu lands on an
+    // explanation rather than a dead end.
+    '/market': '/products/market',
+    '/pos': '/products/pos',
+    '/shorten': '/products/shorten',
+    '/jobs': '/products/jobs',
+    '/ads': '/products/ads',
+    '/payments': '/products/payments',
+    '/delivery': '/products/delivery',
+    '/team': '/products/team',
+    '/blog': '/products/blog',
+    '/earn': '/products/earn',
+    '/record': '/products/record'
 };
 
 /* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
@@ -106,7 +130,7 @@ function sitemap(host) {
     // A buyer's account page belongs on the board's list and nowhere else: the job
     // board has its own sign-up, and the console is not in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact']
+        ? ['/', '/terms', '/privacy', '/contact', '/market', '/pos', '/shorten', '/jobs', '/ads', '/payments', '/delivery', '/team', '/blog', '/earn', '/record']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
@@ -175,6 +199,7 @@ export default {
                 || url.pathname.startsWith('/landing/')
                 || url.pathname.startsWith('/legal/')
                 || url.pathname.startsWith('/account/')
+                || url.pathname.startsWith('/products/')
                 || url.pathname.startsWith('/success/')
                 || url.pathname.startsWith('/market/js/')
                 || url.pathname.startsWith('/js/utils/')
@@ -233,6 +258,14 @@ export default {
                 || url.pathname.startsWith('/landing/');
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(EARN_PAGE, url), request));
+        }
+
+        if (PRODUCT_PAGE_HOSTS.has(url.hostname)) {
+            const passthrough = url.pathname.startsWith('/assets/')
+                || url.pathname.startsWith('/products/')
+                || url.pathname.startsWith('/landing/');
+            if (passthrough) return env.ASSETS.fetch(request);
+            return env.ASSETS.fetch(new Request(new URL(PRODUCT_PAGE_HOSTS.get(url.hostname), url), request));
         }
 
         if (MARKET_HOSTS.has(url.hostname) || JOBS_HOSTS.has(url.hostname)) {

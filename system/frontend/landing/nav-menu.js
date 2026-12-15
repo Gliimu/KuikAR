@@ -1,9 +1,9 @@
 // nav-menu.js
 // One Products menu for every clay page, shaped like a phone's app launcher:
 // a grid icon opens a panel of product tiles, each an icon with its name under
-// it, in one plain list with no status notes. Live products open their own host;
-// planned ones stay visible as labels that go nowhere yet. The panel is built
-// here once so every clay page agrees.
+// it, in one plain list with no status notes. Every tile opens that product's
+// own landing page on kuikar.com, which says whether it is live or coming soon.
+// The panel is built here once so every clay page agrees.
 
 const ICON = (body) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -14,7 +14,7 @@ const CHEVRONS = (x, y, scale) =>
 const ITEMS = [
     {
         name: 'Market',
-        href: 'https://shop.kuikar.com',
+        href: 'https://kuikar.com/market',
         icon: 'icon-market',
         svg: ICON(
             '<path d="M4.4 3.3h15.2l1.6 5.2H2.8Z"></path>' +
@@ -25,7 +25,7 @@ const ITEMS = [
     },
     {
         name: 'POS / Terminal',
-        href: 'https://pos.kuikar.com',
+        href: 'https://kuikar.com/pos',
         icon: 'icon-pos',
         svg: ICON(
             '<path d="M6.6 3.6h10.8v15.6l-1.8-1.15-1.8 1.15-1.8-1.15-1.8 1.15-1.8-1.15-1.8 1.15V3.6Z"></path>' +
@@ -34,7 +34,7 @@ const ITEMS = [
     },
     {
         name: 'Shorten',
-        href: 'https://shorten.kuikar.com',
+        href: 'https://kuikar.com/shorten',
         icon: 'icon-shorten',
         svg: ICON(
             '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>' +
@@ -44,7 +44,7 @@ const ITEMS = [
     },
     {
         name: 'Job board',
-        href: 'https://jobs.kuikar.com',
+        href: 'https://kuikar.com/jobs',
         icon: 'icon-jobs',
         svg: ICON(
             '<circle cx="8.6" cy="6.5" r="3"></circle>' +
@@ -56,7 +56,7 @@ const ITEMS = [
     },
     {
         name: 'Advertising',
-        href: 'https://ads.kuikar.com',
+        href: 'https://kuikar.com/ads',
         icon: 'icon-ads',
         svg: ICON(
             '<path d="M14 6.6v10.8L5.9 13.8a1.6 1.6 0 0 1 0-3.2L14 6.6Z"></path>' +
@@ -66,6 +66,7 @@ const ITEMS = [
     },
     {
         name: 'Payments',
+        href: 'https://kuikar.com/payments',
         icon: 'icon-pay',
         svg: ICON(
             '<path d="M3 9.8a2.2 2.2 0 0 1 2.2-2.2h13.6a2.2 2.2 0 0 1 2.2 2.2v5.6a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 15.4Z"></path>' +
@@ -76,6 +77,7 @@ const ITEMS = [
     },
     {
         name: 'Delivery',
+        href: 'https://kuikar.com/delivery',
         icon: 'icon-ship',
         svg: ICON(
             '<path d="M14.6 17.5V5.7a1.8 1.8 0 0 0-1.8-1.8H4.4a1.8 1.8 0 0 0-1.8 1.8v11.8"></path>' +
@@ -88,6 +90,7 @@ const ITEMS = [
     },
     {
         name: 'Team',
+        href: 'https://kuikar.com/team',
         icon: 'icon-team',
         svg: ICON(
             '<g transform="translate(0.6 -0.1) scale(0.78)">' +
@@ -102,6 +105,7 @@ const ITEMS = [
     },
     {
         name: 'Blog',
+        href: 'https://kuikar.com/blog',
         icon: 'icon-blog',
         svg: ICON(
             '<rect x="4.4" y="3.8" width="15.2" height="16.4" rx="2"></rect>' +
@@ -111,6 +115,7 @@ const ITEMS = [
     },
     {
         name: 'Earn',
+        href: 'https://kuikar.com/earn',
         icon: 'icon-earn',
         svg: ICON(
             '<path d="M3.4 17.8l4.8-4.3 3.4 2.7 5.2-5.9"></path>' +
@@ -119,21 +124,17 @@ const ITEMS = [
         )
     },
     {
-        name: 'Account',
-        href: 'https://kuikar.com/account',
-        icon: 'icon-account',
+        name: 'Record',
+        href: 'https://kuikar.com/record',
+        icon: 'icon-record',
         svg: ICON(
-            '<circle cx="12" cy="7.4" r="3.3"></circle>' +
-            '<path d="M4.6 20.4a7.4 7.4 0 0 1 14.8 0"></path>' +
-            CHEVRONS(8.3, 14.9, 0.32)
-        )
-    },
-    {
-        name: 'Nav',
-        icon: 'icon-nav',
-        svg: ICON(
-            '<path d="M12 21.2c3.4-3.9 6.4-7.3 6.4-11.1a6.4 6.4 0 1 0-12.8 0c0 3.8 3 7.2 6.4 11.1Z"></path>' +
-            CHEVRONS(8.9, 6.6, 0.34)
+            '<rect x="4.4" y="3.6" width="15.2" height="16.8" rx="2"></rect>' +
+            '<path d="M8 8.1h5.2"></path>' +
+            '<path d="M8 11.5h3.2"></path>' +
+            '<path d="M13.2 16.4v-1.8"></path>' +
+            '<path d="M15.6 16.4v-3.4"></path>' +
+            '<path d="M18 16.4v-4.8"></path>' +
+            CHEVRONS(8.6, 13.1, 0.3)
         )
     }
 ];
@@ -176,13 +177,8 @@ function build() {
 
     const grid = el('div', 'nav-menu-grid');
     for (const item of ITEMS) {
-        const live = Boolean(item.href);
-        const tile = el(live ? 'a' : 'div', `nav-tile${live ? '' : ' is-planned'}`);
-        if (live) {
-            tile.href = item.href;
-        } else {
-            tile.setAttribute('aria-disabled', 'true');
-        }
+        const tile = el('a', 'nav-tile');
+        tile.href = item.href;
         const icon = el('span', `card-icon ${item.icon}`);
         icon.setAttribute('aria-hidden', 'true');
         icon.innerHTML = item.svg;
