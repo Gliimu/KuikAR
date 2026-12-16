@@ -1810,3 +1810,78 @@ jobs.kuikar.com all sha256-match their committed blobs (deploy landed on the thi
 the live board paints the panel with 12 tiles, "Market" current, bar veil reading
 `rgba(255,251,245,.46)` and zero product rows in the account panel. Local checks before the bump:
 links, CSS order (7868 declarations), tokens (945 uses / 63 defined).
+
+
+## 2026-12-16 — The card says picture, price and name; the board is packed instead of stretched (?v=142, commit `ec42cff`)
+
+Three rules, all of them about the board a buyer reads.
+
+**1. A card carries no flags.** `listingCard()` in `market/js/views/parts.js` stopped building a
+`.listing-flags` row, so no card wears Example, Service or Video over its photograph, and
+`jobs/js/views/parts.js` stopped pushing the Example chip into a vacancy's chip row. A card is now the
+picture, the price, the name, the shop, the place and the age — which is what a buyer is deciding on.
+Nothing was hidden: the three facts are still said where there is room to say them properly, on the
+listing page, the shop page and the company page, and `shopPill()`/`companyPill()` keep their
+"Example shop"/"Example company" label so a made-up seller is still disclosed the moment it is opened.
+The verified shield stays on the card (it is a reason to click). Dead CSS was deleted rather than
+orphaned: `.listing-flags` (the base rule and the clay override) and `.pill-video .mk-ico` are gone.
+`.pill-service` and `.pill-demo` survive because "New" chips and the page-level labels use them.
+`isVideoUrl` is still imported by `parts.js` — `firstImage()` uses it to pick the poster out of a
+mixed media list, which is a different question from labelling a card.
+
+**2. A row no longer decides every card's height.** A CSS grid gives each cell in a row the height of
+the tallest one, so a one-line listing showed a strip of empty card. `market/js/pack.js` now measures
+each card and writes `grid-row-end: span N`, where `N` is the card's own height plus the row's air,
+rounded to the grid's step. `market.css`'s `.grid` keeps `column-gap` and declares two numbers the
+packer reads — `--pack-unit: 6px` and `--row-space` (30/24/20/18 px at the four bands) — and
+`.grid.is-packed` is what switches it to unit rows with `align-items: start`. Two things about that are
+load-bearing:
+
+- `align-items: start` has to be in force before a card is measured, or `offsetHeight` returns the
+  stretched height, which would make the span never shrink. `packGrid()` adds the class first and reads
+  second, and the read forces the layout it just changed.
+- The grid element is replaced, not edited — a route paints a new `.grid` over the old one — so the
+  watch moves to whatever is on the page now, from the mutation records.
+
+Nothing is reordered or moved in the DOM: grid auto-placement takes each card to the first free cell,
+which is the top of the shortest stack, so the visual order stays the document order and a keyboard
+still walks the board as it was written. Where a browser can masonry on its own the module writes
+nothing and `@supports (grid-template-rows: masonry)` in `market.css` takes the row-gap from the base
+rule, which is why the base keeps a real `row-gap` rather than folding it into the step.
+
+**3. A pass is fired by what changed, and none of the four waits on a frame** — a board painted while
+nobody is looking at it has to be right the moment they turn: the route's paint calls `packBoard()`
+directly (before the anchor scroll, since an anchor's position is measured against the heights the
+board is about to have), a `MutationObserver` covers every repaint that happens later (search, "Show 24
+more", a card kept), a window `resize` listener covers a change of shape, and a `ResizeObserver` on the
+grid covers a container that changes without the window doing so. A pass is a fresh measurement that
+only writes a span when it differs, so the passes are idempotent and cheap and no pass can loop into
+another.
+
+Verified locally at 320/400/520/700/900/1300 px: 2/3/4 columns as the bands intend, one board at 320 px
+showing four different card heights (244/263/268/287) side by side instead of every card cut to the
+tallest, gaps landing within 3 px of each band's `--row-space` (the rounding step), zero overlaps, no
+horizontal page scroll, and zero elements whose whole text is "Service", "Video" or "Example" inside a
+grid. A grid rewritten from scratch (the load-more path) was observed re-spanning itself within the same
+task batch.
+Checks before the bump: links resolve, CSS order clean across 7878 declarations, tokens 946 uses over 65
+defined. One limit worth stating: this browser surface never runs rendering frames, so `resize` events
+and `ResizeObserver` callbacks cannot be delivered here at all — those two bindings are the plain kind
+and were read rather than exercised, and a phone rotation is the check.
+
+Live after the push, at `ec42cff`: the seven changed parts byte-match on both hosts (`/market/js/pack.js`,
+`/market/js/main.js`, `/market/js/views/parts.js`, `/market/market.css`, `/`, plus the jobs parts and the
+market css the jobs shell loads). The production board was then measured in four viewport widths at once,
+each column read down its own stack since a packed board has no rows to measure across:
+
+| frame width | columns | `--row-space` | gaps down a column | card heights seen | overlaps | cards with no span |
+|---|---|---|---|---|---|---|
+| 397 px | 2 | 18 px | 21 | 273 | 0 | 0 |
+| 517 px | 3 | 20 px | 18-21 | 264, 291 | 0 | 0 |
+| 697 px | 3 | 24 px | 22-27 | 284, 303 | 0 | 0 |
+| 1197 px | 4 | 30 px | 28-30 | 312, 332 | 0 | 0 |
+
+Every band is `grid-auto-rows: 6px` with `is-packed` on the grid, cards of two different heights share a
+board without either being cut to the other, and no `.listing-flags`, `.pill-video`, `.pill-service` or
+`.pill-demo` element exists in any grid. `jobs.kuikar.com` serves `market.css?v=142`, renders real vacancies
+and has no `.pill-demo` anywhere in its document.
