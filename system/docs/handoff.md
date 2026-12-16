@@ -1640,3 +1640,17 @@ email to be contacted by anyone; only authenticated members use chat; the enquir
 - `market.css` has `--rule`/`--rule-2`, no `--line`.
 - `.chat-row.is-unread` never matched anything: chats.js renders `class="row is-unread"`. Fixed.
 - `refresh()` in enquiries.js overwrote `.page-head p`, which silently deleted the head copy.
+
+### Correction, same day  the deleted door was still standing
+- The section above claimed `POST /api/market/enquiry` was deleted. It was not: `8a7f35e` removed
+  the `marketEnquiryAttempts` map but left the 50-line handler that reads it, so the route became the
+  worst kind of dead door  a `ReferenceError` inside an async handler, swallowed by the global
+  rejection guard, answering nothing at all. Live probe: `POST /api/market/enquiry` with `{}` hung
+  past 30 s while `POST /api/paystack/collect` next to it answered 401 in 0.95 s. That gap is also
+  the proof that Render auto-deployed `8a7f35e`  the old build would have answered 400 fast.
+- The handler is now gone for real, and no frontend file posts to it (`grep -rn "market/enquiry"
+  system/frontend` is empty; `api.js` only reads/marks `marketplace_enquiries` vendor-side for the
+  archive page). `node --check` passes and `marketEnquiryAttempts` has zero remaining references.
+- Rule kept: deleting a `const` is not deleting its uses. After removing anything, grep the name
+  across `system/frontend system/backend worker.js tools` and require zero hits, or the names of the
+  places that still call it.

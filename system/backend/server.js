@@ -2721,59 +2721,6 @@ app.post('/api/market/apply', async (req, res) => {
   }
 });
 
-// The one thing a stranger may write to the database: an enquiry. It goes
-// through here rather than straight at PostgREST so it can be rate limited and
-// so a bot cannot invent a vendor_id.
-app.post('/api/market/enquiry', async (req, res) => {
-  const ip = clientIp(req);
-  if (limited(marketEnquiryAttempts, ip, 60 * 60 * 1000, 10)) {
-    return res.status(429).json({ error: 'You have sent several messages already. Try again later.' });
-  }
-
-  const { listing_id, name, contact, message } = req.body || {};
-  if (req.body?.company_website) return res.json({ message: 'Sent' });
-
-  const buyerName = String(name || '').trim();
-  const buyerContact = String(contact || '').trim();
-  const note = String(message || '').trim();
-
-  if (!isUuid(listing_id)) return res.status(400).json({ error: 'That listing reference is not right' });
-  if (!buyerName || buyerName.length > 80) return res.status(400).json({ error: 'Leave your name' });
-  if (buyerContact.length < 3 || buyerContact.length > 120) {
-    return res.status(400).json({ error: 'Leave a phone number or email the shop can answer' });
-  }
-  if (note.length > 2000) return res.status(400).json({ error: 'That message is too long' });
-
-  const { data: listing } = await supabaseAdmin
-    .from('marketplace_listings')
-    .select('id, title, status, vendor_id, marketplace_vendors ( shop_name, status )')
-    .eq('id', listing_id)
-    .maybeSingle();
-
-  if (!listing || listing.status !== 'live') {
-    return res.status(404).json({ error: 'That listing is no longer on the board' });
-  }
-  if (listing.marketplace_vendors?.status !== 'approved') {
-    return res.status(404).json({ error: 'That shop is not open right now' });
-  }
-
-  const { error } = await supabaseAdmin
-    .from('marketplace_enquiries')
-    .insert({
-      listing_id: listing.id,
-      vendor_id: listing.vendor_id,
-      buyer_name: buyerName,
-      buyer_contact: buyerContact,
-      message: note
-    });
-  if (error) {
-    console.error('Marketplace enquiry error:', error);
-    return res.status(500).json({ error: 'Your message was not sent. Try again.' });
-  }
-
-  res.json({ message: 'Sent', shop_name: listing.marketplace_vendors.shop_name });
-});
-
 // View counts are a courtesy to the seller, so they are cheap and forgiving.
 app.post('/api/market/view', async (req, res) => {
   const ip = clientIp(req);
