@@ -4,10 +4,10 @@
 // Paystack hands the shop back to this same address with a reference, and the
 // backend asks Paystack what happened before the plan moves.
 
-import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=138';
-import { esc, naira } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
-import { tabs } from './tabs.js?v=138';
+import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=139';
+import { esc, naira } from '../format.js?v=139';
+import { icon } from '../icons.js?v=139';
+import { tabs } from './tabs.js?v=139';
 
 function dateLabel(iso) {
     if (!iso) return '';
@@ -83,7 +83,7 @@ export async function renderPlan(page, { vendor }) {
                     <ul class="point-list plan-list">
                         <li>${icon('check', { class: 'mk-ico-sm' })}Free shop</li>
                         <li>${icon('check', { class: 'mk-ico-sm' })}${plan.limits.free_photos} photos a listing${isPro ? ` (Pro: ${plan.limits.pro_photos})` : ''}</li>
-                        <li>${icon('check', { class: 'mk-ico-sm' })}Enquiries, orders and the whole board</li>
+                        <li>${icon('check', { class: 'mk-ico-sm' })}Shop chat, orders and the whole board — free</li>
                     </ul>
                 </section>
 
@@ -97,7 +97,7 @@ export async function renderPlan(page, { vendor }) {
                         <li>${icon('camera', { class: 'mk-ico-sm' })}${plan.video?.enabled
                             ? `A video on each listing, up to ${plan.video.max_seconds} seconds`
                             : 'Video on a listing — coming soon'}</li>
-                        <li>${icon('message-square', { class: 'mk-ico-sm' })}Shop chat with buyers</li>
+                        <li>${icon('check', { class: 'mk-ico-sm' })}Shop chat, orders and the board stay free on every plan</li>
                         <li>${icon('check', { class: 'mk-ico-sm' })}Everything Free has</li>
                     </ul>
 
@@ -118,7 +118,7 @@ export async function renderPlan(page, { vendor }) {
 
             <div class="card card-gap">
                 <h2>What stays free</h2>
-                <p class="muted">Opening a shop, posting, enquiries, orders and the board are free. No rent, no
+                <p class="muted">Opening a shop, posting, buyer chat, orders and the board are free. No rent, no
                     commission. Pro only changes what a listing can carry.</p>
             </div>
 

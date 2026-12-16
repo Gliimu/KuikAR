@@ -3,11 +3,11 @@
 // key, exactly like the business app reads items and sales: migration 015's
 // row-level policies decide what a stranger can see, so there is no public
 // "listing" endpoint to keep in step. Anything a stranger could spam (an
-// enquiry, an application) or that has to create an account goes through the
+// application, a report) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=138';
-import { BACKEND_URL } from '/js/config/backend.js?v=138';
+import { supabase } from '/js/config/supabaseClient.js?v=139';
+import { BACKEND_URL } from '/js/config/backend.js?v=139';
 
 export const PAGE_SIZE = 24;
 
@@ -15,11 +15,14 @@ export const PAGE_SIZE = 24;
 // approved simply stops appearing rather than showing a broken seller card.
 // is_demo rides along because it belongs to the shop: a listing written by a
 // sample seller has to be labelled with the same word as the seller itself.
+// phone and email are the shop's published contact route — a buyer who would
+// rather call than chat uses them, and the page that prints them skips a sample
+// shop, whose numbers are invented.
 const LISTING_SELECT = `
     id, title, description, kind, condition, price_type, price, city, state,
     images, video_url, video_seconds, views, status, created_at, category_id,
     marketplace_categories ( slug, name ),
-    marketplace_vendors!inner ( id, shop_slug, shop_name, city, state, is_demo )
+    marketplace_vendors!inner ( id, shop_slug, shop_name, city, state, phone, email, is_demo )
 `;
 
 function cleanTerm(term) {
@@ -127,7 +130,7 @@ export async function getRelated(listing) {
 export async function getShop(slug) {
     const { data: vendor, error } = await supabase
         .from('marketplace_vendors')
-        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, status, is_demo')
+        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, phone, email, status, is_demo')
         .eq('shop_slug', slug)
         .eq('status', 'approved')
         .maybeSingle();
@@ -168,13 +171,10 @@ async function post(path, body) {
     return data;
 }
 
-export function sendEnquiry(payload) {
-    return post('/api/market/enquiry', payload);
-}
-
-/* Telling KuikAR a shop or a listing is wrong. Through the backend for the same
-   two reasons an enquiry is: the address can be rate limited there, and the shop
-   the report belongs to is looked up from the listing rather than typed in. */
+/* Telling KuikAR a shop or a listing is wrong. Through the backend because the
+   address can be rate limited there, and because the shop the report belongs to
+   is looked up from the listing rather than typed in. It is the one write a
+   signed-out visitor still has on the board: chat and orders need an account. */
 export function sendReport(payload) {
     return post('/api/market/report', payload);
 }
@@ -281,14 +281,16 @@ export async function saveShopDetails(vendorId, patch) {
     if (error) throw error;
 }
 
-// ---------- Shop chat (migration 042) ----------
-// A thread is opened only by market_chat_open, which decides the Pro rule in
-// the database. Everything after that is PostgREST under the party policies.
+// ---------- Shop chat (migrations 042 and 047) ----------
+// A buyer opens a thread with market_chat_open and a shop answers an order with
+// market_chat_open_order. Both doors live in the database, which is where the
+// "who are you and which shop is this" answers come from. Everything after that
+// is PostgREST under the party policies.
 
 const CHAT_SELECT = `
     id, vendor_id, listing_id, listing_title, buyer_user_id, buyer_name,
     buyer_seen_at, vendor_seen_at, last_message_at, created_at,
-    marketplace_vendors ( id, shop_slug, shop_name, logo_url, is_demo )
+    marketplace_vendors ( id, shop_slug, shop_name, logo_url, phone, email, is_demo )
 `;
 
 export async function openChat(vendorId, listingId, listingTitle) {
@@ -299,10 +301,20 @@ export async function openChat(vendorId, listingId, listingTitle) {
     });
     if (error) {
         if (/sign in/i.test(error.message)) throw new Error('Sign in to message a shop.');
-        if (/pro feature/i.test(error.message)) {
-            throw new Error('This shop has not switched shop chat on. Leave an enquiry instead — it reaches the same dashboard.');
-        }
         if (/slow down/i.test(error.message)) throw new Error(error.message);
+        throw new Error('The chat could not be opened. Try again.');
+    }
+    return data;
+}
+
+/* The shop's own door, so an order with no phone number is not a dead end. The
+   thread is the shop-wide one and already exists in most cases — the buyer had
+   to be signed in to order — so this mostly finds it. */
+export async function openOrderChat(orderId) {
+    const { data, error } = await supabase.rpc('market_chat_open_order', { p_order: orderId });
+    if (error) {
+        if (/sign in/i.test(error.message)) throw new Error('Sign in with the shop that holds this order.');
+        if (/not on your shop/i.test(error.message)) throw new Error('That order is not on your shop.');
         throw new Error('The chat could not be opened. Try again.');
     }
     return data;
@@ -338,6 +350,40 @@ export async function getChat(chatId) {
         .maybeSingle();
     if (error) throw error;
     return data;
+}
+
+/* The numbers behind a shop's shelf: how many threads each listing started, and
+   how many carry a buyer message the shop has not opened. An empty thread — a
+   page that was opened and never written to — is not counted as waiting, because
+   the buyer never answered nothing. */
+export async function chatSummary(vendorId) {
+    const { data: threads, error } = await supabase
+        .from('marketplace_chats')
+        .select('id, listing_id, vendor_seen_at, last_message_at')
+        .eq('vendor_id', vendorId)
+        .limit(200);
+    if (error) throw error;
+
+    const rows = threads || [];
+    const latest = await latestMessages(rows.map(thread => thread.id)).catch(() => []);
+    const newest = new Map();
+    for (const message of latest) {
+        if (!newest.has(message.chat_id)) newest.set(message.chat_id, message);
+    }
+
+    const perListing = new Map();
+    let waiting = 0;
+    for (const thread of rows) {
+        if (thread.listing_id) {
+            perListing.set(thread.listing_id, (perListing.get(thread.listing_id) || 0) + 1);
+        }
+        const last = newest.get(thread.id);
+        if (last?.sender === 'buyer'
+            && (!thread.vendor_seen_at || new Date(last.created_at) > new Date(thread.vendor_seen_at))) {
+            waiting += 1;
+        }
+    }
+    return { threads: rows.length, waiting, perListing };
 }
 
 // One read per list, not per row: the newest messages of every thread on

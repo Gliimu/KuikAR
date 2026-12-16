@@ -2,19 +2,22 @@
 // Opening a KuikAR account: the one login a person uses on this board, and later on every
 // KuikAR product. No shop, no application, nobody approving it — the whole point of this page is
 // that a buyer can be typing a username and looking at their saved list thirty seconds later.
+// It is also the door in front of shop chat, so it asks for nothing but a name: no email, no phone.
 
-import { joinAccount } from '../account.js?v=138';
-import { esc } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { joinAccount } from '../account.js?v=139';
+import { go, returnTo } from '../nav.js?v=139';
+import { icon } from '../icons.js?v=139';
 
-export async function renderJoin(page) {
+export async function renderJoin(page, { query }) {
+    const next = returnTo(query);
 
     page.innerHTML = `
         <div class="wrap">
             <div class="card card-narrow">
                 <h1>Open a KuikAR account</h1>
                 <p class="small muted">Free, and it opens the moment you press the button — nothing is checked and
-                    nobody approves it. Your saved list then waits for you on any phone you sign in to.</p>
+                    nobody approves it. It is what lets you message a shop here and keep a saved list on any phone
+                    you sign in to. A username and a password are all it asks for.</p>
 
                 <form id="join-form" class="form-grid" autocomplete="on">
                     <label class="field">Pick a username
@@ -31,12 +34,6 @@ export async function renderJoin(page) {
                         <input class="input" name="display_name" maxlength="60" autocomplete="name"
                             placeholder="Tunde or Tunde's Tools — whatever you prefer">
                     </label>
-                    <label class="field">Recovery email or phone (optional)
-                        <input class="input" name="recovery_contact" maxlength="160" autocomplete="email"
-                            placeholder="Only used if you forget your password">
-                        <span class="hint">You can set up a way back in from your account page afterwards: two private
-                            questions, or a code to a verified email. Leave this blank if you would rather do that later.</span>
-                    </label>
 
                     <div class="honeypot" aria-hidden="true">
                         <label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
@@ -44,16 +41,16 @@ export async function renderJoin(page) {
 
                     <div class="form-actions">
                         <button class="btn btn-primary" type="submit">${icon('user-plus', { class: 'mk-ico-sm' })}Open my account</button>
-                        <a class="btn btn-ghost" href="/sign-in">I already have one</a>
+                        <a class="btn btn-ghost" href="/sign-in${next === 'https://kuikar.com/account' ? '' : `?next=${encodeURIComponent(next)}`}">I already have one</a>
                     </div>
                     <p class="small muted" id="join-error"></p>
                 </form>
 
                 <p class="notice notice-trust notice-final">
-                    ${icon('shield-check', { class: 'mk-ico-sm' })}An account lets you keep a list. It does not pay for
-                    anything, reserve an item, or prove who you are to a shop — KuikAR takes no money on the board today.
-                    Selling needs a shop, and that is
-                    <a href="/start-selling">opened here</a>.
+                    ${icon('shield-check', { class: 'mk-ico-sm' })}No email address and no phone number are kept here —
+                    a shop sees the name on your account and answers you inside KuikAR Market. An account pays for
+                    nothing and reserves nothing; KuikAR takes no money on the board today. Selling needs a shop, and
+                    that is <a href="/start-selling">opened here</a>.
                 </p>
             </div>
         </div>`;
@@ -73,13 +70,12 @@ export async function renderJoin(page) {
                 username: fields.get('username'),
                 password: fields.get('password'),
                 display_name: fields.get('display_name'),
-                recovery_contact: fields.get('recovery_contact'),
                 honeypot: fields.get('company_website')
             });
-            window.location.assign('https://kuikar.com/account');
+            window.location.assign(next);
         } catch (error) {
             button.disabled = false;
-            errorLine.textContent = esc(error.message || 'That account could not be opened.');
+            errorLine.textContent = error.message || 'That account could not be opened.';
         }
     });
 }

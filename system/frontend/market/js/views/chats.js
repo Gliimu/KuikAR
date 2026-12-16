@@ -3,11 +3,11 @@
 // and the one thread both sides open. The database decides who reads what
 // (042); this file only draws it.
 
-import { myChats, vendorChats, getChat, latestMessages, chatMessages, sendChatMessage, markChatSeen } from '../api.js?v=138';
-import { esc, timeAgo } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
-import { tabs } from './tabs.js?v=138';
-import { emptyBox, errorBox } from './parts.js?v=138';
+import { myChats, vendorChats, getChat, latestMessages, chatMessages, sendChatMessage, markChatSeen } from '../api.js?v=139';
+import { esc, timeAgo } from '../format.js?v=139';
+import { icon } from '../icons.js?v=139';
+import { tabs } from './tabs.js?v=139';
+import { emptyBox, errorBox, shopContact } from './parts.js?v=139';
 
 const POLL_MS = 8000;
 
@@ -23,8 +23,8 @@ async function inbox(page, { side, vendor, account }) {
             <div class="page-head">
                 <h1>${isVendor ? 'Shop chat' : 'Your messages'}</h1>
                 <p class="muted">${isVendor
-                    ? 'Buyers who write from one of your listings land here. A thread stays open even if the plan lapses, so nobody is cut off mid-deal; only starting new threads needs Pro.'
-                    : 'Conversations with shops that have shop chat switched on. A shop that has not switched it on can still be reached from its listings.'}</p>
+                    ? 'A buyer who writes from one of your listings lands here, and the thread stays open whatever your plan is. Nothing here costs anything, and a buyer never has to leave you a phone number.'
+                    : 'Conversations with the shops you wrote to. A shop answers here, so you do not have to give anyone your phone number or email address.'}</p>
             </div>
             ${isVendor ? tabs('chats') : ''}
             <div id="chat-rows" class="rows"><p class="muted">Loading&hellip;</p></div>
@@ -42,10 +42,10 @@ async function inbox(page, { side, vendor, account }) {
     if (!chats.length) {
         target.innerHTML = isVendor
             ? emptyBox('No conversations yet',
-                'When a signed-in buyer taps “Message the shop” on one of your listings, the thread appears here.',
-                '<a class="btn" href="/dashboard/plan">See what Pro adds</a>', 'message-square')
+                'A buyer taps “Ask the shop” on one of your listings and the thread lands here. Nothing about that costs you anything.',
+                '<a class="btn" href="/dashboard">Back to your shelf</a>', 'message-square')
             : emptyBox('No conversations yet',
-                'Find something you like and tap “Message the shop” on its page. Shops on the Pro plan can reply right here.',
+                'Find something you like and tap “Ask the shop” on its page. You keep your number private and the shop answers right here.',
                 '<a class="btn btn-primary" href="/">Browse the board</a>', 'message-square');
         return;
     }
@@ -103,9 +103,10 @@ export async function renderChat(page, { id, vendor, account }) {
 
     if (!vendor && !account) {
         page.innerHTML = `<div class="wrap">${emptyBox('Sign in to see this chat',
-            'A conversation belongs to one buyer and one shop. Sign in to the account that wrote it.',
+            'A conversation belongs to the buyer who opened it and the shop it was sent to. It takes a username and a '
+            + 'password — no email address, no phone number.',
             `<a class="btn btn-primary" href="/sign-in?next=${encodeURIComponent(`/chat/${id}`)}">Sign in</a>
-             <a class="btn" href="/join">Create an account</a>`, 'message-square')}</div>`;
+             <a class="btn" href="/join?next=${encodeURIComponent(`/chat/${id}`)}">Create an account</a>`, 'message-square')}</div>`;
         return;
     }
 
@@ -154,14 +155,15 @@ export async function renderChat(page, { id, vendor, account }) {
                     ${!isVendor && shop.shop_slug
                         ? `<a class="btn btn-sm" href="/shop/${esc(shop.shop_slug)}">${icon('store', { class: 'mk-ico-sm' })}Visit the shop</a>` : ''}
                 </div>
+                ${!isVendor ? shopContact(shop) : ''}
                 <div class="chat-log" id="chat-log" aria-live="polite"><p class="muted">Loading&hellip;</p></div>
                 <form class="chat-form" id="chat-form">
                     <textarea class="input box chat-input" name="body" maxlength="2000" rows="2"
                         placeholder="Write a message&hellip;" required></textarea>
                     <button class="btn btn-primary" type="submit">${icon('send', { class: 'mk-ico-sm' })}Send</button>
                 </form>
-                <p class="small muted chat-note">Text for now — voice notes and file attachments are arriving with this plan.
-                    Never send a deposit before you have seen the item.</p>
+                <p class="small muted chat-note">Text for now — voice notes and file attachments are coming. Never send
+                    a deposit before you have seen the item.</p>
                 <p class="small muted" id="chat-state"></p>
             </div>
         </div>`;

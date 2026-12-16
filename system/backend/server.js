@@ -2549,7 +2549,6 @@ function limited(store, ip, windowMs, max) {
 
 const marketApplyAttempts = new Map();
 const marketShopAttempts = new Map();
-const marketEnquiryAttempts = new Map();
 const marketViewAttempts = new Map();
 const marketReportAttempts = new Map();
 
@@ -2801,9 +2800,13 @@ app.post('/api/market/view', async (req, res) => {
 // A buyer telling us a shop or a listing is wrong. The /support page has named
 // this door since the board opened, and until now it led nowhere.
 //
-// Same shape as an enquiry: it goes through the backend so a stranger cannot
-// invent a vendor_id, so it is rate limited per address, and so the honeypot has
-// somewhere to be checked. The database stays shut to anon.
+// An anonymous visitor has no write door left on the board since the enquiry
+// form went: they reach a shop with the number the shop published, or they join
+// and chat. This route is the one exception, because a report has to arrive even
+// when the reporter will not be talking to the shop again. It goes through the
+// backend so a stranger cannot invent a vendor_id, so it is rate limited per
+// address, and so the honeypot has somewhere to be checked. The database stays
+// shut to anon.
 app.post('/api/market/report', async (req, res) => {
   const ip = clientIp(req);
   if (limited(marketReportAttempts, ip, 60 * 60 * 1000, 5)) {
@@ -3266,13 +3269,18 @@ app.post('/api/market/orders', async (req, res) => {
     ? req.body.payment_method
     : 'on_delivery';
   const name = String(req.body?.buyer_name || account.display_name || account.username).trim().slice(0, 80);
-  const phone = String(req.body?.buyer_phone || '').trim();
+  // A buyer never has to leave a number: the shop answers inside KuikAR Market
+  // chat. One is still stored when an older checkout page sends a usable number,
+  // so a shop can call a buyer who chose to share it.
+  const phone = String(req.body?.buyer_phone || '').trim().slice(0, 24);
   const address = String(req.body?.address || '').trim().slice(0, 300);
   const city = String(req.body?.city || '').trim().slice(0, 60);
   const state = String(req.body?.state || '').trim().slice(0, 60);
   const note = String(req.body?.note || '').trim().slice(0, 500);
 
-  if (!/^[0-9+()\s-]{7,24}$/.test(phone)) return res.status(400).json({ error: 'A phone number the shop can call is required' });
+  if (phone && !/^[0-9+()\s-]{7,24}$/.test(phone)) {
+    return res.status(400).json({ error: 'That phone number does not look right' });
+  }
   if (fulfilment === 'delivery' && address.length < 5) {
     return res.status(400).json({ error: 'Put the address the item should be delivered to' });
   }
@@ -3969,9 +3977,9 @@ app.get('/api/admin/market/vendors', async (req, res) => {
   const { data: listings } = await supabaseAdmin
     .from('marketplace_listings')
     .select('vendor_id, status');
-  const { data: enquiries } = await supabaseAdmin
-    .from('marketplace_enquiries')
-    .select('vendor_id, status');
+  const { data: chats } = await supabaseAdmin
+    .from('marketplace_chats')
+    .select('vendor_id, last_message_at, vendor_seen_at, marketplace_chat_messages(count)');
   const { data: reports } = await supabaseAdmin
     .from('marketplace_reports')
     .select('vendor_id, status');
@@ -3983,7 +3991,10 @@ app.get('/api/admin/market/vendors', async (req, res) => {
   }, {});
 
   const live = tally(listings, 'vendor_id', row => row.status === 'live');
-  const open = tally(enquiries, 'vendor_id', row => row.status !== 'closed');
+  // A thread waits on the shop when it holds a message newer than the shop's own
+  // read marker. Enquiries are not counted any more: chat is the buyer's door.
+  const hasMessage = row => Number(row.marketplace_chat_messages?.count) > 0;
+  const waiting = tally(chats, 'vendor_id', row => hasMessage(row) && (!row.vendor_seen_at || row.vendor_seen_at < row.last_message_at));
   const reported = tally(reports, 'vendor_id', row => row.status === 'open');
 
   // Read on its own so this tab keeps working before migration 027 is pasted.
@@ -3998,7 +4009,7 @@ app.get('/api/admin/market/vendors', async (req, res) => {
       ...vendor,
       identity_status: identity.get(vendor.id) || 'none',
       live_listings: live[vendor.id] || 0,
-      open_enquiries: open[vendor.id] || 0,
+      waiting_chats: waiting[vendor.id] || 0,
       open_reports: reported[vendor.id] || 0
     }))
   });
@@ -4374,7 +4385,7 @@ app.get('/api/admin/market/stats', async (req, res) => {
     pending_identities: identityError ? 0 : (identities || 0),
     approved_vendors: await count('marketplace_vendors', { status: 'approved' }),
     live_listings: await count('marketplace_listings', { status: 'live' }),
-    new_enquiries: await count('marketplace_enquiries', { status: 'new' }),
+    open_chats: await count('marketplace_chats'),
     open_reports: await count('marketplace_reports', { status: 'open' })
   });
 });

@@ -1,26 +1,20 @@
 // enquiries.js
-// What buyers left, in one list. Nothing is answered inside the marketplace:
-// the shop replies on the phone or email the buyer left, and this inbox is the
-// record that it happened.
+// The archive of what buyers left before chat existed. A stranger can no longer
+// write to a shop — the ask door is chat, and chat needs an account on both
+// sides — so nothing new lands here. The shop still reads and closes what is in
+// it, because a buyer who was promised an answer here may still be waiting for one.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=138';
-import { esc, timeAgo } from '../format.js?v=138';
-import { tabs } from './tabs.js?v=138';
-import { emptyBox } from './parts.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { loadEnquiries, markEnquiry } from '../api.js?v=139';
+import { esc, timeAgo } from '../format.js?v=139';
+import { tabs } from './tabs.js?v=139';
+import { emptyBox, waNumber } from './parts.js?v=139';
+import { icon } from '../icons.js?v=139';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
     read: `<span class="pill pill-live">${icon('clock', { class: 'mk-ico-sm' })}Waiting on you</span>`,
     closed: `<span class="pill">${icon('check', { class: 'mk-ico-sm' })}Closed</span>`
 };
-
-/* A number typed as 0803… or +234803… both open WhatsApp on the right person:
-   wa.me wants the country code and no plus. */
-function waNumber(contact) {
-    const digits = String(contact || '').replace(/[^0-9]/g, '');
-    return digits.startsWith('0') ? `234${digits.slice(1)}` : digits;
-}
 
 /* Reaching the buyer is the whole point of the inbox, so the door is a button,
    not a string to copy out. Email gets a mail draft; a phone gets a call and a
@@ -43,10 +37,13 @@ export async function renderEnquiries(page, { vendor, query }) {
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
-                <h1>Buyer enquiries</h1>
-                <p class="muted">Reply on the contact the buyer left. Closing an enquiry only keeps your own list tidy.</p>
+                <h1>Past enquiries</h1>
+                <p class="muted">Buyers now message the shop inside KuikAR Market instead of leaving a note here, so
+                    nothing new arrives. What is listed is everything a buyer left while this was the door — reply on
+                    the contact they gave.</p>
             </div>
             ${tabs('enquiries')}
+            <p class="small muted" id="enq-count"></p>
             <nav class="chips" id="enquiry-filter">
                 ${['all', 'new', 'read', 'closed'].map(key => `<a class="chip${key === filter ? ' is-active' : ''}"
                     href="/dashboard/enquiries${key === 'all' ? '' : `?status=${key}`}">${key === 'all' ? 'Everything' : key}</a>`).join('')}
@@ -62,14 +59,15 @@ export async function renderEnquiries(page, { vendor, query }) {
             const rows = filter === 'all' ? all : all.filter(item => item.status === filter);
             const fresh = all.filter(item => item.status === 'new').length;
 
-            document.querySelector('.page-head p').textContent = all.length
+            document.getElementById('enq-count').textContent = all.length
                 ? `${all.length} enquiry${all.length === 1 ? '' : 's'} in total${fresh ? `, ${fresh} still new.` : '.'}`
-                : 'Reply on the contact the buyer left. Closing an enquiry only keeps your own list tidy.';
+                : '';
 
             if (!rows.length) {
                 target.innerHTML = emptyBox(
-                    all.length ? 'Nothing in this filter' : 'No enquiries yet',
-                    all.length ? 'Use the chips above to see the rest.' : 'When a buyer sends a message on one of your listings it lands here.',
+                    all.length ? 'Nothing in this filter' : 'Nothing here yet',
+                    all.length ? 'Use the chips above to see the rest.'
+                        : 'Buyers reach the shop through Shop chat now. This list is only what arrived while an enquiry form was the door.',
                     '', 'inbox');
                 return;
             }

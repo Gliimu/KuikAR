@@ -1,12 +1,12 @@
 // orders.js
 // The buyer's side of an order: what was placed, what the shop has answered,
-// and the two things the buyer can still do — cancel a new order, or attach a
-// transfer receipt.
+// and the three things the buyer can still do — cancel a new order, attach a
+// transfer receipt, or message the shop.
 
-import { myOrders, cancelMyOrder, sendReceipt, uploadReceipt } from '../orders.js?v=138';
-import { esc, timeAgo, naira } from '../format.js?v=138';
-import { errorBox } from './parts.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { myOrders, cancelMyOrder, sendReceipt, uploadReceipt } from '../orders.js?v=139';
+import { esc, timeAgo, naira } from '../format.js?v=139';
+import { errorBox, chatDoor, wireChatDoors } from './parts.js?v=139';
+import { icon } from '../icons.js?v=139';
 
 const STATUS = {
     placed: ['New', 'The shop has your order and has not answered yet.'],
@@ -45,7 +45,8 @@ export async function renderOrders(page) {
             <div class="page-head">
                 <h1>Your orders</h1>
                 <p class="muted">Orders you placed on the board. Payment is settled with the shop directly; KuikAR
-                    keeps the record so both sides know what was agreed.</p>
+                    keeps the record so both sides know what was agreed. Every order carries a link to the chat, so
+                    you never have to give a shop your phone number.</p>
             </div>
             ${orders.length ? `<div class="rows" id="order-rows">${orders.map(orderCard).join('')}</div>` : `
                 <div class="empty">
@@ -55,6 +56,8 @@ export async function renderOrders(page) {
                     <a class="btn btn-primary" href="/">Browse the board</a>
                 </div>`}
         </div>`;
+
+    wireChatDoors(document);
 
     document.querySelectorAll('[data-cancel-order]').forEach(button => {
         button.addEventListener('click', async () => {
@@ -111,6 +114,7 @@ function orderCard(order) {
             </div>
             <div class="row-side">
                 <p class="row-total">${esc(naira(order.subtotal))}</p>
+                ${chatDoor({ vendorId: order.vendor_id, label: 'Message the shop', className: 'btn btn-sm', signedIn: true })}
                 ${canCancel ? `<button class="btn btn-sm btn-ghost" type="button" data-cancel-order="${esc(order.id)}">Cancel order</button>` : ''}
                 ${wantsReceipt ? `
                     <label class="btn btn-sm" for="receipt-${esc(order.id)}">${icon('upload', { class: 'mk-ico-sm' })}Attach receipt</label>

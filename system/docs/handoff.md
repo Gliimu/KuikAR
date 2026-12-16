@@ -1569,3 +1569,74 @@ first matters the first time an item is published through the inventory toggle.
   now: publishing a zero-stock item still goes live (price > 0 is checked, stock is not),
   and the edit modal can still silently unpublish â€” both wait on the owner's larger
   Market-pass decision.
+
+## Migration 047 + ?v=139  a buyer gives nothing: no email, no phone, just chat (2026-12-16)
+
+The owner's rule, said three times: **"a buyer from the marketplace should not need to enter
+their email or phone anywhere. They see an item they'd like to buy and just start chatting with
+the shop owner."** The agreed shape, from the owner's own answers: the SHOP leaves its number and
+email to be contacted by anyone; only authenticated members use chat; the enquiry form is removed
+("chat is the only door"); chat is free for every shop, with no phone field.
+
+### The database (047_market_contact.sql  applied live, proved with SQL probes)
+- `market_chat_open()` lost its Pro check, so any shop can be messaged. Threads written while a
+  shop was Pro keep working; the 12-messages-a-minute trigger stays as spam control.
+- New `market_chat_open_order(uuid)`: the SHOP starts the shop-wide thread about one of its own
+  orders. Load-bearing, not a perk  with no buyer phone on an order, chat is the only way to say
+  "your item is ready". Keyed to an order the caller's shop actually holds, so a shop cannot
+  message arbitrary accounts.
+- `market_orders.buyer_phone`: `drop not null` + `set default ''`. Old numbers stay (a shop may
+  still call one); new orders leave it empty because checkout stopped asking.
+- New `market_buyer_label(uuid)`: display name, else the handle, so a shop never sees a blank buyer.
+
+### The backend (`system/backend/server.js`, needs a Render redeploy)
+- `POST /api/market/enquiry` and its `marketEnquiryAttempts` limiter are deleted. The table and the
+  shop's read-only history stay.
+- Placing an order accepts an empty phone and only validates the shape when one is sent; the name
+  falls back to the account's display name/username.
+- Console market stats: `new_enquiries` ’ `open_chats` (threads on the board) and per-vendor
+  `open_enquiries` ’ `waiting_chats` (threads holding a message newer than the shop's read marker 
+  the message count rides in as `marketplace_chat_messages(count)`, which PostgREST accepts; an
+  empty thread is not "waiting"). `js/views/admin.js` prints "Buyer chats" and "N chats waiting".
+
+### The frontend (one shared implementation in `market/js/views/parts.js`)
+- `chatDoor()` + `wireChatDoors()`: the single ask door. A member opens a thread; a stranger is sent
+  to `/join?next=<the page they were on>` and lands back on the same item. Guards on a 36-char uuid,
+  so a sample shop draws no door at all.
+- `shopContact()`: the shop's own published line  Call (tel), WhatsApp (wa.me), Email (mailto) 
+  under the listing and under the shop page, and now inside a chat thread on the buyer's side.
+  Prints nothing for an example shop: its numbers are invented, and art must not dial a real line.
+- `orderChatDoor()` + `wireOrderChats()`: "Message the buyer" on each vendor order row, delegated on
+  the container so an in-place refresh keeps working.
+- `nav.js` gained `returnTo(query, fallback)`  only a path beginning with a single `/` is honoured,
+  so a shared `?next=` can never become an open redirect. Used by join and both sign-in doors.
+- `/join` lost its recovery email/phone field entirely (username + password + optional display
+  name); sign-in and join now `go(next)` softly instead of a page reload, which keeps the freshly
+  minted session in module state.
+- `views/orders.js` (buyer) gained a per-order "Message the shop"; `vendor-orders.js` shows the
+  buyer's number only when an old order carries one, and otherwise says the buyer kept it private.
+- `enquiries.js` is honest history ("Past enquiries"): the head copy stays because the count line
+  now writes into its own `#enq-count` element instead of overwriting it.
+- `tabs.js` order: Shop chat before Past enquiries. `plan.js`, `support.js`, `home.js`, `main.js`,
+  `shop-details.js`, `apply.js`, `products/market.html`, `legal/terms.html` and
+  `legal/privacy.html` all re-telled: Pro is photos + video only; chat, orders and the board are free;
+  a shop's published number is public and a buyer's is not.
+
+### Verified locally (`node tools/serve.mjs --shop 4175`, computed-style geometry only)
+- `/l/<id>` for an example shop: no door, no contact row, and the sample note explaining exactly that.
+- Injected the three components against a real-shaped shop: `.door-row` flex/8px, `.shop-contact`
+  hairline resolves to `rgb(58,63,58)` (`--rule`), `tel:+2348030001122` / `wa.me/2348030001122` /
+  `mailto:` all correct, zero horizontal overflow.
+- `/join?next=/l/<id>`: fields are only username/password/display name (+ honeypot); the sign-in link
+  carries `next`. `/sign-in?next=`: two doors, no contact fields. `/support`: 11 FAQs, no Pro-chat claim.
+- Console clean apart from the standing font-preload warning. `check-links` / `check-order` /
+  `check-tokens` pass; every modified `.js` parses after the bump.
+- NOT verified: a live join-then-chat round trip (one deliberate `POST /api/account/join` per owner
+  IP per 5/hour was not spent) and any seller-dashboard screen (the owner's shop password is unknown).
+
+### Traps paid for on the way
+- `orderChatDoor` was used in `vendor-orders.js` before it was imported  a runtime ReferenceError no
+  syntax check would catch. Grep every new symbol against the exporter's `^export function` list.
+- `market.css` has `--rule`/`--rule-2`, no `--line`.
+- `.chat-row.is-unread` never matched anything: chats.js renders `class="row is-unread"`. Fixed.
+- `refresh()` in enquiries.js overwrote `.page-head p`, which silently deleted the head copy.

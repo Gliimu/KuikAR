@@ -11,11 +11,11 @@
 // already signed in is simply pointed back at its dashboard. Everyone else
 // gets the original form and mints the shop's own login.
 
-import { applyAsVendor } from '../api.js?v=138';
-import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=138';
-import { go } from '../nav.js?v=138';
-import { esc, NIGERIAN_STATES } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { applyAsVendor } from '../api.js?v=139';
+import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=139';
+import { go } from '../nav.js?v=139';
+import { esc, NIGERIAN_STATES } from '../format.js?v=139';
+import { icon } from '../icons.js?v=139';
 
 const STATUS_WORD = {
     pending: 'under review',
@@ -124,8 +124,10 @@ async function renderAccountApply(page, account) {
                     ${businessField}
 
                     <div class="form-two">
-                        <label class="field">Phone
+                        <label class="field">Phone buyers can call
                             <input class="input" name="phone" required maxlength="24" placeholder="08031234567">
+                            <span class="hint">Printed on every listing and on your shop page. A buyer who does not
+                                want an account uses it.</span>
                         </label>
                         <label class="field">State
                             <select class="input" name="state" required>
@@ -168,8 +170,9 @@ async function renderAccountApply(page, account) {
                             <li>Before your first listing, verify your identity — the name on your ID, an identity
                                 number and a selfie. It is one check, and the pictures are deleted after it.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
-                            <li>Buyers enquire, or place an order for pickup or delivery. Orders and enquiries land
-                                in the dashboard, where you confirm, prepare and complete them.</li>
+                            <li>Buyers message the shop inside KuikAR Market, or call the number you publish. An
+                                order for pickup or delivery lands in the dashboard, where you confirm, prepare and
+                                complete it.</li>
                         </ol>
                         <p class="small muted">Already buying with this account? The shortlist stays where it is —
                             the same login carries both.</p>
@@ -261,8 +264,10 @@ function renderGuestApply(page) {
                     </div>
 
                     <div class="form-two">
-                        <label class="field">Phone
+                        <label class="field">Phone buyers can call
                             <input class="input" name="phone" required maxlength="24" placeholder="08031234567">
+                            <span class="hint">Printed on every listing and on your shop page. A buyer who does not
+                                want an account uses it.</span>
                         </label>
                         <label class="field">Email (optional)
                             <input class="input" name="email" type="email" maxlength="120" placeholder="you@example.com">
@@ -322,8 +327,9 @@ function renderGuestApply(page) {
                             <li>Before your first listing, verify your identity with the name on your ID, an identity
                                 number and a selfie. Nothing is emailed to you — the dashboard carries the answer.</li>
                             <li>You post goods or services. They appear on the board at once.</li>
-                            <li>Buyers enquire, or place an order for pickup or delivery. Orders and enquiries land
-                                in the dashboard, where you confirm, prepare and complete them.</li>
+                            <li>Buyers message the shop inside KuikAR Market, or call the number you publish. An
+                                order for pickup or delivery lands in the dashboard, where you confirm, prepare and
+                                complete it.</li>
                         </ol>
                         <p class="small muted">An account for buying is a separate thing and opens instantly —
                             that one is <a href="/join">here</a>, and it is what carries your own saved list between

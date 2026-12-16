@@ -1,15 +1,15 @@
 // support.js
 // The marketplace's own help page. It lives on shop.kuikar.com rather than inside the
-// header because a buyer who needs it is usually part-way through something — an enquiry
-// they cannot send, a shop they do not trust — and an answer buried in a flyout they have
+// header because a buyer who needs it is usually part-way through something — a chat that
+// will not open, a shop they do not trust — and an answer buried in a flyout they have
 // to keep open is not an answer. Every sentence here describes the board as it works today:
-// a buyer can enquire or place an order, KuIKAR never holds the money, and there is no
+// a buyer can chat with a shop or place an order, KuIKAR never holds the money, and there is no
 // returns desk to explain.
 
-import { esc } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
-import { reportButton } from './parts.js?v=138';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=138';
+import { esc } from '../format.js?v=139';
+import { icon } from '../icons.js?v=139';
+import { reportButton } from './parts.js?v=139';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=139';
 
 const FAQS = [
     [
@@ -30,7 +30,7 @@ const FAQS = [
     ],
     [
         'How does a buyer contact a shop?',
-        'Two ways. Use the enquiry form on the listing for a question, or place an order if the price is fixed. Either lands in that shop\'s dashboard, and the shop reaches you on the phone number or email address you left. There is no chat inside KuIKAR yet, so keep the details you give reachable.'
+        'Two ways. Press Ask the shop on the listing and a conversation opens inside KuikAR Market — it takes a free account and you never have to give the shop your phone number or email address. Every shop also publishes its own number and email on its listings, which you can call or write to without signing in at all.'
     ],
     [
         'I asked a question and nobody answered. What now?',
@@ -46,7 +46,7 @@ const FAQS = [
     ],
     [
         'Does KuikAR charge a shop today?',
-        'Opening a shop, posting and selling are free, with no rent and no commission. There is one optional paid plan: Pro, which raises a listing from three photos to ten today and will include video and chat attachments as they ship. Its price is shown on the shop\'s own plan page, not here.'
+        'Opening a shop, posting, selling and chatting with buyers are free, with no rent and no commission. There is one optional paid plan: Pro, which raises a listing from three photos to ten and adds a video to each one. Its price is shown on the shop\'s own plan page, not here.'
     ],
     [
         'What happens when Pro runs out?',
@@ -99,7 +99,7 @@ export async function renderSupport(page) {
                     'Search, or open Categories and pick a department. Both lead to the same list of live listings.',
                     'Narrow it with the filters on the results page: goods or services, the state, a maximum price, and the order the list comes back in.',
                     'Open a listing to see the shop, the location and what the seller wrote. Anyone who posts passed an identity check, so the mark reads Identity verified; a shop that has not posted yet is marked New shop, and one marked Example is ours.',
-                    'Use the enquiry form on the listing to ask your question. The shop answers on the phone or email you give, not inside KuikAR.',
+                    'Press Ask the shop to open a conversation inside KuikAR Market. It needs a free account — a username and a password, nothing else. You never give a shop your phone number or email address. Prefer to call? The number on the listing is the shop\'s own and needs no account at all.',
                     'Fixed price? Press Buy now: choose pickup or delivery, and pay the shop when you collect or receive the item — cash, transfer with the receipt attached, or the shop\'s own Paystack link.',
                     'Your orders live on your orders page. Cancel while an order is still new, attach a transfer receipt, and see what the shop has confirmed.'
                 ])}
@@ -109,13 +109,13 @@ export async function renderSupport(page) {
                     'Sign in with the shop name, your username and your password — or with the KuIKAR account that opened it.',
                     'Before the first listing, verify your identity: the name on your ID, a NIN, a driver\'s licence or an international passport, the document photo and a selfie. Never a bank number. The pictures are deleted as soon as the check is answered.',
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
-                    'Buyer enquiries arrive in Enquiries. You can mark one read or archive it, and reply to the buyer directly.',
+                    'Buyers message you in Shop chat, and you answer there. A buyer who would rather call uses the phone number you publish on your listings — you set it under Shop details.',
                     'Orders arrive in your Orders tab: confirm, mark ready, then complete when the buyer has the item. Completing an order records the sale, and in a POS shop it lands in your takings.',
                     'Opening, posting and selling are free — no rent and no commission. The optional Pro plan is described on your own plan page.'
                 ])}
                 ${helpCard('safety', 'Before you pay', 'Staying safe on a board of strangers', [
                     'Deal with one shop at a time and keep the conversation about the thing you are buying.',
-                    'Never pay a deposit to "hold" an item you have not seen, and never pay to be allowed to enquire.',
+                    'Never pay a deposit to "hold" an item you have not seen, and never pay to be allowed to message a shop.',
                     'Meet in a public place, or collect from the shop\'s own address. The location on a listing is the address the shop gave us.',
                     'Keep the receipts, and keep your side of the agreement in messages rather than only in a call.',
                     'If a price is far under what the same thing costs everywhere else, that is the warning, not the bargain.'

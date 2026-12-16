@@ -1,12 +1,12 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=138';
-import { uploadShopImage } from '../upload.js?v=138';
-import { go } from '../nav.js?v=138';
-import { esc, NIGERIAN_STATES } from '../format.js?v=138';
-import { tabs } from './tabs.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=139';
+import { uploadShopImage } from '../upload.js?v=139';
+import { go } from '../nav.js?v=139';
+import { esc, NIGERIAN_STATES } from '../format.js?v=139';
+import { tabs } from './tabs.js?v=139';
+import { icon } from '../icons.js?v=139';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);
@@ -38,10 +38,10 @@ export async function renderShopDetails(page, { vendor }) {
                         </label>
                     </div>
                     <div class="form-two">
-                        <label class="field">Your phone (for KuikAR to reach you)
+                        <label class="field">Your phone (published for buyers)
                             <input class="input" name="phone" maxlength="24" value="${esc(vendor.phone || '')}">
                         </label>
-                        <label class="field">Email
+                        <label class="field">Email (published for buyers)
                             <input class="input" name="email" type="email" maxlength="120" value="${esc(vendor.email || '')}">
                         </label>
                     </div>
@@ -54,8 +54,11 @@ export async function renderShopDetails(page, { vendor }) {
                         Keep my shop out of the public shops list on KuikAR POS
                     </label>`}
                     <div class="notice notice-trust notice-final">
-                        ${icon('shield-check', { class: 'mk-ico-sm' })}Buyers reach you through the enquiry form on
-                        your listings, so your phone and email are not printed on your shop page.
+                        ${icon('shield-check', { class: 'mk-ico-sm' })}A buyer reaches you two ways: the chat door on
+                        your listing, which needs no account from them until they reply, and whatever phone number and
+                        email you put above — both are printed on your listings and your shop page for anyone to use.
+                        Leave a field blank if you would rather not publish it; a number you type here is one you are
+                        willing to answer.
                     </div>
                     <div class="form-actions">
                         <button class="btn btn-primary" type="submit">${icon('check', { class: 'mk-ico-sm' })}Save changes</button>

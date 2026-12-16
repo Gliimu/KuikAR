@@ -2900,11 +2900,24 @@ button.acct-link {
 .order-lines { margin: 6px 0; padding-left: 18px; font-size: var(--fs-13); color: var(--ink-2); }
 .order-lines li { margin: 2px 0; }
 
+/* ---------- Reaching a shop ---------- */
+
+/* The chat button and the word that tells the buyer what went wrong if the thread
+   will not open. One row, wrapping on a phone, so the door and its answer never
+   stack into a column that pushes the rest of the card down. */
+.door-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+
+/* The shop's own published lines, sitting under the chat door. They are the reason a
+   buyer is asked for nothing: the seller is the one who leaves a way back. */
+.shop-contact { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.shop-contact-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.shop-contact .mk-ico { vertical-align: -0.15em; }
+
 /* ---------- Shop chat ---------- */
 
 /* A thread the other side has answered since it was last opened. Only the name
    changes colour: a whole tinted row would read as a warning, not a nudge. */
-.chat-row.is-unread .row-title { color: var(--accent-ink); }
+.row.is-unread .row-title { color: var(--accent-ink); }
 
 .chat-card { display: grid; gap: 14px; }
 .chat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }

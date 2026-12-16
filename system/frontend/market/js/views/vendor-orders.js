@@ -2,11 +2,11 @@
 // What the shop does with an order: confirm it, say it is ready, hand it over,
 // or cancel it (which returns counted stock to the inventory).
 
-import { vendorOrders, vendorOrderAction } from '../orders.js?v=138';
-import { esc, timeAgo, naira } from '../format.js?v=138';
-import { tabs } from './tabs.js?v=138';
-import { errorBox } from './parts.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { vendorOrders, vendorOrderAction } from '../orders.js?v=139';
+import { esc, timeAgo, naira } from '../format.js?v=139';
+import { tabs } from './tabs.js?v=139';
+import { errorBox, waNumber, orderChatDoor, wireOrderChats } from './parts.js?v=139';
+import { icon } from '../icons.js?v=139';
 
 const STATUS = {
     placed: 'New — not confirmed yet',
@@ -24,11 +24,6 @@ const FILTERS = {
     open: order => !['completed', 'cancelled'].includes(order.status),
     done: order => ['completed', 'cancelled'].includes(order.status)
 };
-
-function waNumber(phone) {
-    const digits = String(phone || '').replace(/[^0-9]/g, '');
-    return digits.startsWith('0') ? `234${digits.slice(1)}` : digits;
-}
 
 export async function renderVendorOrders(page, { vendor, query }) {
     const filter = FILTERS[query.get('status')] ? query.get('status') : 'all';
@@ -71,6 +66,7 @@ export async function renderVendorOrders(page, { vendor, query }) {
                 return;
             }
             target.innerHTML = `<div class="rows">${orders.map(card).join('')}</div>`;
+            wireOrderChats(target);
 
             target.querySelectorAll('[data-order-act]').forEach(button => {
                 button.addEventListener('click', async () => {
@@ -94,6 +90,15 @@ export async function renderVendorOrders(page, { vendor, query }) {
     await refresh();
 }
 
+function waLine(order) {
+    const raw = String(order.buyer_phone || '').trim();
+    if (!raw) return '';
+    const digits = raw.replace(/[^0-9+]/g, '');
+    return `
+        <p class="small muted">${icon('phone', { class: 'mk-ico-sm' })}<a href="tel:${esc(digits)}">${esc(raw)}</a>
+            &middot; <a href="https://wa.me/${esc(waNumber(raw))}" target="_blank" rel="noopener">WhatsApp</a></p>`;
+}
+
 function card(order) {
     const open = !['completed', 'cancelled'].includes(order.status);
     const next = order.status === 'placed' ? 'confirm'
@@ -111,8 +116,8 @@ function card(order) {
                 <ul class="order-lines">
                     ${(order.items || []).map(item => `<li>${esc(item.quantity)} × ${esc(item.title)} — ${esc(naira(Number(item.price) * item.quantity))}</li>`).join('')}
                 </ul>
-                <p class="small muted">${icon('phone', { class: 'mk-ico-sm' })}<a href="tel:${esc(String(order.buyer_phone || '').replace(/[^0-9+]/g, ''))}">${esc(order.buyer_phone)}</a>
-                    &middot; <a href="https://wa.me/${esc(waNumber(order.buyer_phone))}" target="_blank" rel="noopener">WhatsApp</a></p>
+                ${waLine(order)}
+                ${!order.buyer_phone ? `<p class="small muted">${icon('info', { class: 'mk-ico-sm' })}This buyer kept their number private — answer them in chat.</p>` : ''}
                 ${order.fulfilment === 'delivery' && order.address
                     ? `<p class="small muted">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(order.address)}${order.city ? `, ${esc(order.city)}` : ''}${order.state ? `, ${esc(order.state)}` : ''}</p>` : ''}
                 ${order.delivery_note ? `<p class="small muted">${icon('message-square', { class: 'mk-ico-sm' })}${esc(order.delivery_note)}</p>` : ''}
@@ -121,6 +126,7 @@ function card(order) {
             </div>
             <div class="row-side">
                 <p class="row-total">${esc(naira(order.subtotal))}</p>
+                ${orderChatDoor(order.id)}
                 ${next ? `<button class="btn btn-sm btn-primary" type="button" data-order-act="${next}" data-order-id="${esc(order.id)}">${icon('check', { class: 'mk-ico-sm' })}${nextWord}</button>` : ''}
                 ${open && order.payment_status !== 'paid'
                     ? `<button class="btn btn-sm" type="button" data-order-act="paid" data-order-id="${esc(order.id)}">${icon('banknote', { class: 'mk-ico-sm' })}Mark paid</button>` : ''}

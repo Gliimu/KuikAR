@@ -1,31 +1,33 @@
 // sign-in.js
 // Two kinds of visitor arrive here and they are not the same person. A buyer wants the list they
-// kept yesterday, on the phone in their hand. A shop wants its enquiries. The board used to offer
+// kept yesterday, on the phone in their hand. A shop wants its dashboard. The board used to offer
 // only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
 // wondering why the first field asked for a name they had not applied with.
 
-import { signInAccount } from '../account.js?v=138';
-import { signIn } from '../session.js?v=138';
-import { go } from '../nav.js?v=138';
-import { esc } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { signInAccount } from '../account.js?v=139';
+import { signIn } from '../session.js?v=139';
+import { go, returnTo } from '../nav.js?v=139';
+import { esc } from '../format.js?v=139';
+import { icon } from '../icons.js?v=139';
 
 export async function renderSignIn(page, { query }) {
-    const next = query.get('next') || '';
+    const next = returnTo(query, '');
+    const buyerBack = returnTo(query);
 
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
                 <h1>Sign in</h1>
                 <p class="muted">Two doors, because there are two things you might be. Neither one costs anything,
-                    and a buyer's account opens without waiting for anyone.</p>
+                    neither asks for your email address or phone number, and a buyer's account opens without waiting
+                    for anyone.</p>
             </div>
 
             <div class="split split-even">
                 <form class="card form-grid" id="account-form" autocomplete="on">
                     <h2>${icon('user', { class: 'mk-ico-sm' })}I am buying</h2>
                     <p class="small muted">A KuikAR account: your username and your password. It carries your saved
-                        list to any device you sign in on. Signing in finishes on kuikar.com/account, then the board opens from there.</p>
+                        list to any device you sign in on, and it is what lets you message a shop.</p>
                     <label class="field">Username
                         <input class="input" name="username" required autocomplete="username" placeholder="tunde">
                     </label>
@@ -81,7 +83,7 @@ export async function renderSignIn(page, { query }) {
         buyerError.textContent = 'Checking...';
         try {
             await signInAccount(fields.get('username'), fields.get('password'));
-            window.location.assign('https://kuikar.com/account');
+            if (buyerBack.startsWith('/')) go(buyerBack); else window.location.assign(buyerBack);
         } catch (error) {
             button.disabled = false;
             buyerError.innerHTML = `${esc(error.message || 'That sign-in was refused.')} `

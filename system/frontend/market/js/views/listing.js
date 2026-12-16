@@ -1,12 +1,13 @@
 // listing.js
-// One listing, the shop behind it, and the enquiry form that reaches them.
+// One listing, the shop behind it, and the two ways to reach that shop: chat for
+// a member, and the number the shop published for anybody else.
 
-import { getListing, getRelated, sendEnquiry, countView, openChat } from '../api.js?v=138';
-import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError, emptyBox, listingGrid, keepRow } from './parts.js?v=138';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
-import { go } from '../nav.js?v=138';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=138';
+import { getListing, getRelated, countView } from '../api.js?v=139';
+import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
+    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=139';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=139';
+import { icon } from '../icons.js?v=139';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=139';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -101,8 +102,13 @@ export async function renderListing(page, { id, account }) {
                         ${!demo && listing.price_type === 'fixed' && Number(listing.price) > 0
                             ? `<p><a class="btn btn-primary" href="/checkout/${esc(listing.id)}">${icon('shopping-bag', { class: 'mk-ico-sm' })}Buy now — pay when you receive it</a></p>`
                             : ''}
-                        ${!demo ? `<p><button class="btn" type="button" id="chat-open">${icon('message-square', { class: 'mk-ico-sm' })}Message the shop</button></p>
-                        <p class="small muted" id="chat-open-state"></p>` : ''}
+                        ${demo ? '' : chatDoor({
+                            vendorId: shop.id,
+                            listingId: listing.id,
+                            listingTitle: listing.title,
+                            signedIn: !!account
+                        })}
+                        ${shopContact(shop)}
                         <h3>${esc(shop.shop_name || 'KuikAR shop')}</h3>
                         <p class="small muted">${shopPill(shop)} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
                         <p class="small muted">Posted ${esc(timeAgo(listing.created_at))}</p>
@@ -118,38 +124,21 @@ export async function renderListing(page, { id, account }) {
                     <div class="card">
                         <h3>${icon('info')}About this listing</h3>
                         ${sampleNote()}
-                        <p class="small muted">The board has a few of these while real shops are still
-                            arriving, so there is no enquiry form on this page: nobody is behind it to
-                            read a message. Every other part of the page is exactly what a shop's own
-                            listing looks like.</p>
+                        <p class="small muted">Every other part of the page is exactly what a shop's own
+                            listing looks like — the message door and the contact line are the only things
+                            missing, and they are missing because there is nobody to answer them.</p>
                     </div>` : `
                     <div class="card">
-                        <h3>${icon('message-square')}Ask about this</h3>
-                        <p class="small muted">The shop gets your message in its dashboard and replies on the contact you leave.</p>
-                        <form id="enquiry-form" class="form-grid" autocomplete="on">
-                            <label class="field">Your name
-                                <input class="input" name="name" required maxlength="80" placeholder="Who is asking?">
-                            </label>
-                            <label class="field">Phone or email
-                                <input class="input" name="contact" required maxlength="120" placeholder="How the shop reaches you">
-                            </label>
-                            <label class="field">Message
-                                <textarea class="input box" name="message" maxlength="2000" placeholder="Is it available? Where is it? Can it be delivered?"></textarea>
-                            </label>
-                            <div class="honeypot" aria-hidden="true">
-                                <label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label>
-                            </div>
-                            <div class="notice notice-warn">
-                                ${icon('triangle-alert', { class: 'mk-ico-sm' })}
-                                <strong>Pay only after you have seen it.</strong> KuikAR never collects money for a
-                                listing, so anyone asking you to send a deposit, a delivery charge or a release fee
-                                first is not us.
-                            </div>
-                            <div class="form-actions">
-                                <button class="btn btn-primary" type="submit">${icon('send', { class: 'mk-ico-sm' })}Send enquiry</button>
-                                <span class="small muted" id="enquiry-state"></span>
-                            </div>
-                        </form>
+                        <h3>${icon('message-square')}Talking to the shop</h3>
+                        <p class="small muted">Ask in chat and the shop answers in the same thread, on any
+                            device you sign in on. If you would rather talk now, the shop's own number and
+                            email are above — you do not need an account, or to leave your details, to use them.</p>
+                        <div class="notice notice-warn">
+                            ${icon('triangle-alert', { class: 'mk-ico-sm' })}
+                            <strong>Pay only after you have seen it.</strong> KuikAR never collects money for a
+                            listing, so anyone asking you to send a deposit, a delivery charge or a release fee
+                            first is not us.
+                        </div>
                     </div>`}
                 </div>
             </div>
@@ -186,51 +175,7 @@ export async function renderListing(page, { id, account }) {
     });
 
     initVideoPlayers(page);
-
-    const form = document.getElementById('enquiry-form');
-    const state = document.getElementById('enquiry-state');
-    // An example listing has no form: there is no shop to receive the message.
-    form?.addEventListener('submit', async event => {
-        event.preventDefault();
-        const fields = new FormData(form);
-        const button = form.querySelector('button[type="submit"]');
-        button.disabled = true;
-        state.textContent = 'Sending...';
-        try {
-            await sendEnquiry({
-                listing_id: listing.id,
-                name: fields.get('name'),
-                contact: fields.get('contact'),
-                message: fields.get('message'),
-                company_website: fields.get('company_website')
-            });
-            form.innerHTML = `<div class="notice notice-trust">${icon('check', { class: 'mk-ico-sm' })}Sent. The shop can see your message and will reply on the contact you left.</div>`;
-        } catch (error) {
-            state.textContent = '';
-            button.disabled = false;
-            form.insertAdjacentHTML('afterbegin', errorBox(error.message || 'Your message was not sent.'));
-        }
-    });
-
-    // Chat is the Pro shops' door; a free shop's answer is the enquiry form above,
-    // and the database refuses the thread rather than this page guessing the plan.
-    const chatButton = document.getElementById('chat-open');
-    const chatState = document.getElementById('chat-open-state');
-    chatButton?.addEventListener('click', async () => {
-        if (!account) {
-            go(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
-            return;
-        }
-        chatButton.disabled = true;
-        chatState.textContent = 'Opening the chat…';
-        try {
-            const chatId = await openChat(shop.id, listing.id, listing.title);
-            go(`/chat/${chatId}`);
-        } catch (error) {
-            chatButton.disabled = false;
-            chatState.textContent = error.message;
-        }
-    });
+    wireChatDoors(page);
 
     countView(listing.id);
 

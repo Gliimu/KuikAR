@@ -2,13 +2,15 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=138';
-import { icon } from '../icons.js?v=138';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=138';
-import { isSaved, shortlistCount } from '../shortlist.js?v=138';
-import { businessesOf, accountShopOf } from '../account.js?v=138';
-import { productOrigin } from '/js/utils/env.js?v=138';
-import { isVideoUrl } from '../player.js?v=138';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=139';
+import { icon } from '../icons.js?v=139';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=139';
+import { isSaved, shortlistCount } from '../shortlist.js?v=139';
+import { businessesOf, accountShopOf } from '../account.js?v=139';
+import { openChat, openOrderChat } from '../api.js?v=139';
+import { go } from '../nav.js?v=139';
+import { productOrigin } from '/js/utils/env.js?v=139';
+import { isVideoUrl } from '../player.js?v=139';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -242,8 +244,8 @@ export function accountMenu(vendor, account) {
             [`/shop/${vendor.shop_slug}`, 'View your shop', 'external-link'],
             ['/dashboard', 'Shop overview', 'layout-grid'],
             ['/dashboard/orders', 'Shop orders', 'truck'],
-            ['/dashboard/enquiries', 'Buyer enquiries', 'message-square'],
             ['/dashboard/chats', 'Shop chat', 'message-square'],
+            ['/dashboard/enquiries', 'Past enquiries', 'inbox'],
             ['/dashboard/new', 'Post a listing', 'plus'],
             ['/dashboard/shop', 'Shop page and details', 'store'],
             ['/dashboard/plan', 'Your plan', 'banknote']
@@ -554,8 +556,129 @@ export function sampleNote(what = 'listing') {
         <p class="notice notice-trust">
             ${icon('info', { class: 'mk-ico-sm' })}
             <strong>An example, not an offer.</strong> KuikAR wrote this ${esc(what)} to show what the board
-            looks like. Nobody is selling anything here, so do not send an enquiry about it.
+            looks like. Nobody is selling anything here, so there is nothing to message and no number to
+            call — the shop, the price and the phone line in it are all made up.
         </p>`;
+}
+
+/* ---------- Talking to a shop ---------- */
+
+/* A number typed as 0803… or +234803… both open WhatsApp on the right person:
+   wa.me wants the country code and no plus. */
+export function waNumber(contact) {
+    const digits = String(contact || '').replace(/[^0-9]/g, '');
+    return digits.startsWith('0') ? `234${digits.slice(1)}` : digits;
+}
+
+/* The shop's own published lines. A buyer who would rather not sign in — or who
+   simply prefers a phone — has these, which is why the board stopped asking for a
+   buyer's contact details: the shop is the one that leaves a way back. An example
+   shop's numbers are invented, so a sample prints none of them; a stranger must
+   never be dialled toward a real line by art. */
+export function shopContact(shop) {
+    if (isSample(shop)) return '';
+    const phone = String(shop?.phone || '').trim();
+    const email = String(shop?.email || '').trim();
+    const rows = [];
+    if (phone) {
+        rows.push(`<a class="btn btn-sm" href="tel:${esc(phone.replace(/[^0-9+]/g, ''))}">${icon('phone', { class: 'mk-ico-sm' })}Call ${esc(phone)}</a>`);
+        rows.push(`<a class="btn btn-sm btn-ghost" href="https://wa.me/${esc(waNumber(phone))}" target="_blank" rel="noopener">${icon('message-square', { class: 'mk-ico-sm' })}WhatsApp</a>`);
+    }
+    if (email) {
+        rows.push(`<a class="btn btn-sm btn-ghost" href="mailto:${esc(email)}">${icon('mail', { class: 'mk-ico-sm' })}Email ${esc(email)}</a>`);
+    }
+    if (!rows.length) return '';
+    return `
+        <div class="shop-contact">
+            <p class="shop-contact-row">${rows.join('')}</p>
+            <p class="small muted">${icon('info', { class: 'mk-ico-sm' })}This is the shop's own line, not KuikAR's. The shop answers it itself.</p>
+        </div>`;
+}
+
+/* The single ask door. A signed-in buyer gets a thread; anyone else is sent to the
+   free account first, with the page they were on in `next` so the board hands them
+   back to the same item. Chat needs two accounts because the conversation belongs
+   to a person, and a message left by a stranger has nowhere to be replied to. */
+export function chatDoor({
+    vendorId,
+    listingId = '',
+    listingTitle = '',
+    label = 'Ask the shop',
+    className = 'btn btn-primary',
+    signedIn = false
+}) {
+    if (String(vendorId || '').length !== 36) return '';
+    return `
+        <p class="door-row">
+            <button class="${className}" type="button"
+                    data-chat-vendor="${esc(vendorId)}" data-chat-listing="${esc(listingId)}"
+                    data-chat-title="${esc(listingTitle)}" data-chat-next="${esc(window.location.pathname)}"
+                    ${signedIn ? '' : 'data-chat-join="1"'}>
+                ${icon('message-square', { class: 'mk-ico-sm' })}${esc(label)}
+            </button>
+            <span class="small muted" data-chat-state></span>
+        </p>`;
+}
+
+/* One listener for every door a page drew, so a view never re-attaches after an
+   in-place refresh. The database opens the thread and knows who is asking. */
+export function wireChatDoors(root = document) {
+    root.querySelectorAll('[data-chat-vendor]').forEach(button => {
+        if (button.dataset.chatWired) return;
+        button.dataset.chatWired = '1';
+        const state = button.parentElement?.querySelector('[data-chat-state]') || null;
+        button.addEventListener('click', async () => {
+            if (button.dataset.chatJoin) {
+                go(`/join?next=${encodeURIComponent(button.dataset.chatNext || '/')}`);
+                return;
+            }
+            button.disabled = true;
+            if (state) state.textContent = 'Opening the chat…';
+            try {
+                const chatId = await openChat(
+                    button.dataset.chatVendor,
+                    button.dataset.chatListing || null,
+                    button.dataset.chatTitle || null
+                );
+                go(`/chat/${chatId}`);
+            } catch (error) {
+                button.disabled = false;
+                if (state) state.textContent = error.message || 'The chat could not be opened.';
+            }
+        });
+    });
+}
+
+/* The order is the one place a shop needs the buyer's number: a delivery has to be
+   phoned. Since a buyer no longer leaves one, the shop's door is a thread on that
+   order, opened by the shop side. A buyer who did share a number keeps the call and
+   WhatsApp links beside it. */
+export function orderChatDoor(orderId, label = 'Message the buyer') {
+    return `<button class="btn btn-sm" type="button" data-order-chat="${esc(orderId)}">
+        ${icon('message-square', { class: 'mk-ico-sm' })}${esc(label)}
+    </button>`;
+}
+
+export function wireOrderChats(root = document) {
+    if (root.dataset.orderChatsWired) return;
+    root.dataset.orderChatsWired = '1';
+    root.addEventListener('click', async event => {
+        const button = event.target.closest('[data-order-chat]');
+        if (!button) return;
+        button.disabled = true;
+        try {
+            const chatId = await openOrderChat(button.dataset.orderChat);
+            go(`/chat/${chatId}`);
+        } catch (error) {
+            button.disabled = false;
+            let note = button.nextElementSibling;
+            if (!note || !note.matches('[data-order-chat-state]')) {
+                button.insertAdjacentHTML('afterend', '<span class="small muted" data-order-chat-state></span>');
+                note = button.nextElementSibling;
+            }
+            note.textContent = error.message || 'The chat could not be opened.';
+        }
+    });
 }
 
 /* ---------- Telling KuikAR something is wrong ---------- */

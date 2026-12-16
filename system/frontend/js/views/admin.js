@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=138';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=138';
-import { getTopbar } from '../layouts/topbar.js?v=138';
-import { supabase } from '../config/supabaseClient.js?v=138';
-import { showModal, showConfirm } from '../utils/modal.js?v=138';
-import { getFooter } from '../layouts/footer.js?v=138';
-import { invalidate } from '../utils/cache.js?v=138';
-import { avatarDisc } from '../utils/avatar.js?v=138';
+import { state } from '../state.js?v=139';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=139';
+import { getTopbar } from '../layouts/topbar.js?v=139';
+import { supabase } from '../config/supabaseClient.js?v=139';
+import { showModal, showConfirm } from '../utils/modal.js?v=139';
+import { getFooter } from '../layouts/footer.js?v=139';
+import { invalidate } from '../utils/cache.js?v=139';
+import { avatarDisc } from '../utils/avatar.js?v=139';
 
-import { BACKEND_URL } from '../config/backend.js?v=138';
+import { BACKEND_URL } from '../config/backend.js?v=139';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -1578,7 +1578,7 @@ export async function renderAdmin(container) {
                 stat('Identity checks waiting', s.pending_identities ?? ''),
                 stat('Approved shops', s.approved_vendors),
                 stat('Live listings', s.live_listings),
-                stat('New enquiries', s.new_enquiries),
+                stat('Buyer chats', s.open_chats),
                 stat('Open reports', s.open_reports)
             ].join('<div class="stat-divider"></div>');
         } catch (error) {
@@ -1644,7 +1644,7 @@ export async function renderAdmin(container) {
                             <div>${esc(v.phone)}</div>
                             <div class="muted small">${esc(v.email || '')}</div>
                         </td>
-                        <td>${v.live_listings} live<div class="muted small">${v.open_enquiries} open ${v.open_enquiries === 1 ? 'enquiry' : 'enquiries'}</div>
+                        <td>${v.live_listings} live<div class="muted small">${v.waiting_chats} ${v.waiting_chats === 1 ? 'chat' : 'chats'} waiting</div>
                             ${v.open_reports ? `<div class="muted small">${v.open_reports} open ${v.open_reports === 1 ? 'report' : 'reports'}</div>` : ''}</td>
                         <td class="muted small">${new Date(v.created_at).toLocaleDateString()}</td>
                         <td><div class="row-actions" style="justify-content: flex-end;">${actions}</div></td>

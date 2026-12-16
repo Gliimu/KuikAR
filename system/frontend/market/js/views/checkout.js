@@ -3,12 +3,12 @@
 // will pay; KuikAR records the order and tells the shop, and never holds the
 // money.
 
-import { getListing } from '../api.js?v=138';
-import { placeOrder } from '../orders.js?v=138';
-import { accountOf } from '../account.js?v=138';
-import { esc, priceLabel, place } from '../format.js?v=138';
-import { firstImage, errorBox, readError, emptyBox } from './parts.js?v=138';
-import { icon } from '../icons.js?v=138';
+import { getListing } from '../api.js?v=139';
+import { placeOrder } from '../orders.js?v=139';
+import { accountOf } from '../account.js?v=139';
+import { esc, priceLabel, place } from '../format.js?v=139';
+import { firstImage, errorBox, readError, emptyBox } from './parts.js?v=139';
+import { icon } from '../icons.js?v=139';
 
 export async function renderCheckout(page, { id }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the order&hellip;</div></div>';
@@ -22,7 +22,7 @@ export async function renderCheckout(page, { id }) {
     }
     if (!listing || listing.status !== 'live' || listing.price_type !== 'fixed' || !(Number(listing.price) > 0)) {
         page.innerHTML = `<div class="wrap">${emptyBox('This listing cannot be ordered',
-            'It has been sold or taken down, or the shop asks buyers to enquire about the price instead.',
+            'It has been sold or taken down, or the shop prices it on request — in that case use Ask the shop on the listing.',
             '<a class="btn btn-primary" href="/">Back to the board</a>', 'box')}</div>`;
         return;
     }
@@ -80,9 +80,7 @@ export async function renderCheckout(page, { id }) {
                         <label class="field">Your name
                             <input class="input" name="buyer_name" maxlength="80" required
                                 value="${esc(account?.display_name || account?.username || '')}">
-                        </label>
-                        <label class="field">Phone the shop can call
-                            <input class="input" name="buyer_phone" required maxlength="24" placeholder="080…">
+                            <span class="hint">This is the name the shop sees. It comes from your KuikAR account and you can correct it for one order.</span>
                         </label>
 
                         <fieldset class="field">
@@ -116,8 +114,8 @@ export async function renderCheckout(page, { id }) {
                         <h3>${esc(shop.shop_name || 'This shop')}</h3>
                         <p class="small muted">${esc(shop.description || '')}</p>
                         <p><a href="/shop/${esc(shop.shop_slug || '')}">${icon('store', { class: 'mk-ico-sm' })}See the whole shop</a></p>
-                        <p class="small muted">Orders are free to place. The shop sees your name and phone, and answers
-                            with a confirmation.</p>
+                        <p class="small muted">Orders are free to place. The shop sees the name on this order and
+                            answers you in KuikAR Market chat — there is a link to it on the order.</p>
                     </div>
                 </div>
             </div>
@@ -150,7 +148,6 @@ export async function renderCheckout(page, { id }) {
                 city: fields.get('city'),
                 state: fields.get('state'),
                 buyer_name: fields.get('buyer_name'),
-                buyer_phone: fields.get('buyer_phone'),
                 note: fields.get('note'),
                 payment_method: fields.get('payment_method')
             });
