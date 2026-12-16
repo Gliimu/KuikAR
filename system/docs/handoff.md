@@ -1654,3 +1654,105 @@ email to be contacted by anyone; only authenticated members use chat; the enquir
 - Rule kept: deleting a `const` is not deleting its uses. After removing anything, grep the name
   across `system/frontend system/backend worker.js tools` and require zero hits, or the names of the
   places that still call it.
+
+## 2026-12-16  Market wears lit surfaces instead of clay; a shop's number is only a call (?v=140, `314ce1d`)
+
+**Asked for, in the owner's words:** remove WhatsApp because a shop's own number is already
+printed; make the whole interface more modern and intuitive *while keeping the current
+structure of the elements and design*; more contrasting so a buyer knows what to do without
+reading; very responsive and mobile friendly.
+
+**Scope, decided and stated before touching anything:** the Market app at shop.kuikar.com.
+jobs.kuikar.com inherits the whole pass for free because `jobs.css` loads `market.css` first
+and adds no colour token of its own. POS, the landing, the hub, /successful and the legal pages
+still wear the clay layer built for them  making the family match again is an open decision,
+not an oversight. Nothing about the structure moved: same bar, same flipped glass, same order of
+elements, same routes.
+
+### WhatsApp is gone from every door
+
+`waNumber()` was deleted from `market/js/views/parts.js`, not just stopped being called. The shop
+contact block now offers Call (`tel:`) and Email (`mailto:`) only; `enquiries.js` reduced its
+`contactActions()` to one button that is either a mail draft or a call; `vendor-orders.js` renamed
+`waLine()` to `buyerPhoneLine()` and prints the buyer's number as a `tel:` link. The word survives
+only where it describes sharing a link (jobs/landing meta comments, `tools/build-share.mjs`) and in
+`products/blog.html` copy  those are correct and were left alone. Verified live: zero `wa.me` in
+the served `parts.js`, `enquiries.js`, `vendor-orders.js`.
+
+### The token retune (both themes)
+
+Day: `--paper #fbf3ea / --paper-2 #f6ecdf / --paper-3 #eee0cd`, new `--face #ffffff` +
+`--face-2 #fffdf9`, `--ink #16201f / --ink-2 #31403d / --ink-3 #4b5a57`, `--rule #e6d6c2 /`
+`--rule-2 #bda488`, `--accent #f59e1b / --accent-2 #e2820c / --accent-3 #fdead0 /`
+`--accent-ink #8f4207`, `--warn #9b3220`, `--on-accent #2a1700`. Night: `--face #262c29`,
+`--face-2 #232825`, `--ink #f2f4ef`, `--ink-3 #a7afa9`, `--rule #454b46`, `--accent-ink #f7bb68`.
+New tokens: `--r-pill 999px`, `--sh-1/--sh-2/--sh-3/--sh-in`, `--lift -1px`, `--tap 44px`,
+`--tap-sm 40px`, `--t-2 200ms cubic-bezier(.2,.7,.3,1)`.
+
+Ratios, computed and not eyeballed: ink on face 16.66, ink on the darkest tint 12.84, quietest ink
+5.58 on the darkest tint (night 6.33), accent word 6.48 on paper and 7.12 on a face (night
+8.32), label on a filled button
+8.02 and 6.09 on its deeper hover step, `--warn` 7.32 (night 7.01). The board is AA everywhere and
+AAA on the faces  the previous tokens sat at 4.3 and 4.4, which is why this could be called a
+contrast fix and not a taste change.
+
+### The surface layer replaces the clay tail
+
+`market.css` ends in one section called "Surface layer (v=140)" instead of the trailing
+"Claymorphism layer (v=122, softened at v=123)"  the gradient cream faces and double clay shadows
+are gone, and every rule reads a token. Three rules carry it:
+
+1. Anything actable is painted on `--face`, so it is visibly brighter than the page it rests on.
+2. One filled amber control per decision; secondary controls are a white face with a firm edge, and
+   a `.btn-accent` is an amber outline on an amber tint  so "this one is chosen", never "this is
+   the action".
+3. Ink carries hierarchy, amber carries meaning. Headings and prices went to weight 800 with a
+   negative track; `--ink-3` is when/where, never a call to action.
+
+Components lifted: buttons (pill, 40px, `--sh-1` ’ `--sh-2` on hover, `--sh-in` on press), chips
+(words on a rule became real pills, chosen one a solid amber fill), fields (44px, recessed well,
+bold ink labels, a night select caret), listing tiles (face + edge + `--sh-1`, 3px lift on hover,
+800-weight price), pills, tabs (folder tab wearing `--face` over an amber rule), chat bubbles, the
+bookmark disc, the FAB, overlay shadows, and the focus ring (`--accent-ink` on the page,
+`--head-accent` inside the bar).
+
+Mobile: a `@media (pointer: coarse)` block gives 44px buttons, 40px chips, 40px save/gallery
+targets, 16px field text (iOS stops zooming the page on focus) and drops the hover lift it can
+never leave behind. d760 keeps the flipped bottom nav and tightens the grid; d560 stretches the
+seller card's primary door and row actions to the full width, because a half-width amber button
+reads as an option and a full-width one reads as what you do next; d430 forces two tiles across on
+the narrowest phones (135px each at 310px) and steps headings down instead of losing a column.
+Grain fell from 0.025 to 0.016  it was tuned against pale ink, and the ink got darker.
+
+### How it was proved
+
+`node tools/check-order.mjs` caught three real self-inflicted wounds before they shipped  see the
+traps below  and ends clean at 7,666 declarations; `check-links` and `check-tokens` (905 `var()`
+uses, 63 tokens) pass. Local `node tools/serve.mjs --shop 4391`, then a 320/390/1280 sweep through
+an injected iframe (the only way to exercise media queries here, since the in-app browser cannot be
+resized and `take_screenshot` never returns a frame): zero page overflow at every width  310 ’ one
+column, forced two at d430; 380 ’ 2 × 169px; 1270 ’ 4 × 242px, sticky bar at `rgba(14,17,16,.82)`
+with `blur(18px)`. Live: `market.css` + the three scripts sha256-match `HEAD` after 8 polls (~84 s),
+shell answers `v=140` on shop. and jobs., and a real production read of shop.kuikar.com gives white
+tiles with a shadow on cream, price 800/17px, primary `rgb(42,23,0)` on `rgb(245,158,27)`, 15 tiles,
+0 WhatsApp links, `scrollWidth == clientWidth`.
+
+### Traps this pass taught (all cost a measurement)
+
+- **Never write `background:` on a field group.** `select.input` carries its caret drawing in
+  `background-image`; the shorthand erases it, and only the theme that re-declares the image comes
+  back. Use `background-color` in a layer that overrides fields.
+- **Two fields sit above the group by rank, so they must be met at that rank:** `.find-modal
+  .search-input` and `.state-search .input` (where the *wrapper* is the field and the input inside
+  it stays bare). A layer that only targets `.input` silently misses both.
+- **A later unconditional rule outranks an earlier media rule.** Setting `.save-btn { width: 34px }`
+  overrode a `@media (max-width: 620px)` bump to 36px; `check-order.mjs` flagged it. Leave sizes to
+  the narrowest rule that owns them.
+- **Comment numbers rot.** The layer claimed 6.84:1 for a button label while `--accent-2` was being
+  retuned to `#e2820c`; recomputing gave 6.09. Recompute after the last colour change, then write.
+
+### Standing rule adopted
+
+Deleting a helper means grepping its name. After removing `waNumber`, the sweep ran across
+`system/frontend tools worker.js` and required either zero hits or a named list of the places that
+legitimately keep the word.
