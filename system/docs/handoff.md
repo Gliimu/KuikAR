@@ -1528,3 +1528,44 @@ has just traded. Also proved it is not a cache question: the endpoint answers
   with Cloudflare on the same push. Until Render finishes, the endpoint still returns live
   shops only. No production write, no migration, no schema change.
 
+
+## Migration 046 — stock decides the linked listing's board status (2026-12-16)
+
+The owner asked for the smallest fix after the directory diagnosis: when an item that was
+published from inventory sells out, the market listing should step off the board by itself,
+and come back the moment stock exists again — nothing else (no new POS tab, no share links;
+those were offered and declined for now).
+
+**What the investigation first corrected:** a till sale does NOT take a listing down.
+`pos_take_stock` (029) only decrements `items.stock`; nothing wrote
+`marketplace_listings.status` from a sale. The real gaps were (a) sold-out listings stayed
+`live` and kept their "Buy now" button while every order failed, (b) the Inventory edit
+modal silently unpublishes when the "Sell online" box is saved unticked (still true — the
+owner chose not to fix it now), and (c) only the market shop's owner could put a listing
+back. Note the owner's own shoe listing is market-native (no `inventory_item_id`), so 046
+first matters the first time an item is published through the inventory toggle.
+
+- **Migration 046 (`046_stock_listing_sync.sql`)** — one security-definer trigger,
+  `items_stock_listing_sync`, `after update of stock on public.items`:
+  - stock reaches **0** on a counted item → the linked listing flips `live` → `sold`
+    (leaves the board; the shop keeps its directory card, "sold out for now");
+  - stock comes back **above 0** → a linked `sold` listing flips back to `live`, only if
+    the shop has fewer than 20 live listings (the cap trigger passes through for callers
+    with no shop session, so the count guard in the UPDATE is what holds the promise);
+  - a deliberate **`removed`** listing is never overridden — put back by hand;
+  - **uncounted** items (stock null) and updates that do not move the count (the till
+    clamps at 0, so a sale on an empty shelf rewrites the same 0) change nothing.
+  `security definer` because the status is written because stock moved, not because the
+  person at the till owns the shop (an attendant could never pass
+  `market_listings_update_own`). Execute revoked from public/anon/authenticated — a
+  trigger fires regardless of who calls.
+- **Applied and proved live** with `node tools/db.mjs apply` (ledger now 45 rows, 0
+  pending), trigger confirmed `tgenabled = O`, then a **rolled-back rehearsal** against a
+  fabricated item+listing pair (real org/vendor ids inside one transaction): stock 5→0
+  flipped the listing to `sold`, 0→4 back to `live`, a 4→4 no-move update left it alone;
+  `rollback` left zero rows behind (verified). Production has no inventory-linked listing
+  yet, so nothing real changed.
+- No frontend or backend file changed, so no `?v=` bump. Known open edges, accepted for
+  now: publishing a zero-stock item still goes live (price > 0 is checked, stock is not),
+  and the edit modal can still silently unpublish — both wait on the owner's larger
+  Market-pass decision.
