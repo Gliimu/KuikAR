@@ -2292,7 +2292,28 @@ button.acct-link {
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
-    gap: 30px var(--gap);
+    column-gap: var(--gap);
+    row-gap: 30px;
+    /* The two numbers the packer reads: the height step a card is measured in, and the air a
+       card keeps below it. A card that needs less height than its neighbour keeps it. */
+    --pack-unit: 6px;
+    --row-space: 30px;
+}
+
+/* A card laid out by a browser that has masonry, or by js/pack.js in one that does not. Without
+   either the grid stretches every card in a row to the tallest of them, which is the thing being
+   removed: a one-line listing should not carry the blank half of a three-line one. */
+@supports (grid-template-rows: masonry) {
+    .grid { grid-template-rows: masonry; }
+}
+
+/* The packed state is switched on by script, per grid, only once that grid has actually been
+   measured — so a page whose script never ran still shows whole cards stacked in rows rather than
+   every card drawn inside a 6-pixel track on top of the next one. */
+.grid.is-packed {
+    grid-auto-rows: var(--pack-unit);
+    row-gap: 0;
+    align-items: start;
 }
 
 /* The whole card is the link: one pseudo-element stretched across the frame makes the photo, the price
@@ -2337,8 +2358,6 @@ button.acct-link {
     text-transform: uppercase;
     color: var(--ink-3);
 }
-
-.listing-flags { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; }
 
 /* Keep this one. It is a bookmark, not an order: nothing is reserved, no shop is told, and the list
    lives on this device — which is why it is a quiet disc on the photo rather than a button with a word
@@ -2451,9 +2470,6 @@ button.acct-link {
    so it wears the same quiet ink as an example, with its own word. */
 .pill-new { color: var(--ink-2); border-color: var(--rule-2); background: var(--paper); }
 .pill-warn { color: var(--warn); border-color: var(--warn); }
-
-/* A clip on the card is a fact about the media, not an assurance: quiet ink like a service flag. */
-.pill-video .mk-ico { width: 10px; height: 10px; fill: currentColor; }
 
 /* ---------- Listing detail ---------- */
 
@@ -3358,7 +3374,7 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 @media (max-width: 560px) {
     :root { --gut: var(--gut-narrow); }
     .wrap { padding-top: 16px; padding-bottom: 48px; }
-    .grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 22px 12px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); column-gap: 12px; row-gap: 22px; --row-space: 22px; }
     .card { padding: 16px; }
     .now-filters { gap: 6px; padding: 10px 12px; }
     .row-actions { width: 100%; }
@@ -3413,7 +3429,7 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 }
 
 /* ==========================================================================
-   Surface layer (v=141)
+   Surface layer (v=142)
 
    The board still wears the landing page's warmth — cream paper, raised objects,
    round controls, the rounded Nunito voice — but it is lit now instead of
@@ -3671,7 +3687,6 @@ select.input { background-position: right 12px center; }
 .listing:active { transform: translateY(-1px); box-shadow: var(--sh-1); }
 
 .listing-photo { border-color: var(--rule); border-radius: var(--r); }
-.listing-flags { top: 14px; left: 14px; }
 .listing-body { padding: 11px 4px 0; }
 .listing-title { font-size: var(--fs-14); font-weight: 600; color: var(--ink); }
 .listing-price { font-size: var(--fs-17); font-weight: 800; color: var(--ink); }
@@ -3793,13 +3808,13 @@ select.input { background-position: right 12px center; }
 @media (max-width: 760px) {
     body { background-attachment: scroll; }
     .wrap { padding-top: 18px; }
-    .grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 24px 12px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); column-gap: 12px; row-gap: 24px; --row-space: 24px; }
     .card { padding: 18px; }
     .avatar-disc { width: 40px; height: 40px; }
 }
 
 @media (max-width: 560px) {
-    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 10px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 10px; row-gap: 20px; --row-space: 20px; }
     .card { padding: 16px; }
     .split { gap: var(--gap); }
     /* One action per decision, and on a phone that action is the width of the
@@ -3818,7 +3833,7 @@ select.input { background-position: right 12px center; }
    page title never costs a row of listings. */
 @media (max-width: 430px) {
     :root { --fs-34: 28px; --fs-26: 22px; --fs-20: 18px; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 9px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 9px; row-gap: 18px; --row-space: 18px; }
     .listing { padding: 8px 8px 11px; }
     .listing-body { padding: 9px 2px 0; }
     .listing-price { font-size: var(--fs-15); }

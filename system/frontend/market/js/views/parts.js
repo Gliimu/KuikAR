@@ -2,16 +2,16 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=141';
-import { icon } from '../icons.js?v=141';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=141';
-import { isSaved, shortlistCount } from '../shortlist.js?v=141';
-import { businessesOf, accountShopOf } from '../account.js?v=141';
-import { openChat, openOrderChat } from '../api.js?v=141';
-import { go } from '../nav.js?v=141';
-import { productOrigin } from '/js/utils/env.js?v=141';
-import { PRODUCTS } from '/landing/product-list.js?v=141';
-import { isVideoUrl } from '../player.js?v=141';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=142';
+import { icon } from '../icons.js?v=142';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=142';
+import { isSaved, shortlistCount } from '../shortlist.js?v=142';
+import { businessesOf, accountShopOf } from '../account.js?v=142';
+import { openChat, openOrderChat } from '../api.js?v=142';
+import { go } from '../nav.js?v=142';
+import { productOrigin } from '/js/utils/env.js?v=142';
+import { PRODUCTS } from '/landing/product-list.js?v=142';
+import { isVideoUrl } from '../player.js?v=142';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -20,14 +20,10 @@ export function listingCard(listing) {
     const photo = firstImage(listing);
     const shop = listing.marketplace_vendors || {};
     const note = moneyNote(listing.price);
-    // Up to three flags can sit on a photo: what the thing is, whether it carries a clip, and whether
-    // anybody is selling it. A sample listing wears its label on the picture rather than in a line of
-    // text below it because a buyer scans the pictures and reads the words afterwards.
-    const flags = [];
-    if (listing.kind === 'service') flags.push('<span class="pill pill-service">Service</span>');
-    const hasVideo = !!listing.video_url || (Array.isArray(listing.images) && listing.images.some(isVideoUrl));
-    if (hasVideo) flags.push(`<span class="pill pill-video">${icon('play', { class: 'mk-ico-sm' })}Video</span>`);
-    if (isSample(shop)) flags.push(`<span class="pill pill-demo" title="${SAMPLE_TITLE}">${icon('info', { class: 'mk-ico-sm' })}Example</span>`);
+    // Nothing is pinned over the photograph. Whether the listing is a service, whether it carries a
+    // clip, and whether it is one of KuikAR's own examples are all said on the listing page and on
+    // the shop page, where there is room to say them properly; on the board a card is a picture, a
+    // price and a name, because that is what a buyer is deciding on.
     // The same tick as the shop page, small enough for a card: one shield beside the name, and only
     // where the check has actually passed. An example shop never wears it.
     const verified = shop.identity_status === 'verified' && !isSample(shop)
@@ -41,7 +37,6 @@ export function listingCard(listing) {
                         ? `<img src="${esc(photo)}" alt="" loading="lazy">`
                         : `<span class="placeholder">${esc(initials(shop.shop_name || listing.title))}</span>
                            <span class="no-photo">${icon('camera', { class: 'mk-ico-sm' })}No photo</span>`}
-                    ${flags.length ? `<div class="listing-flags">${flags.join('')}</div>` : ''}
                 </div>
                 <div class="listing-body">
                     <p class="listing-price"${note ? ` title="${esc(note)}"` : ''}>${esc(priceLabel(listing))}</p>

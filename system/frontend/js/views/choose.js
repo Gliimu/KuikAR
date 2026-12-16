@@ -7,11 +7,11 @@
 // business, or to kuikar.com/account, which is where the account, its businesses
 // and its sign-out all live.
 
-import { supabase } from '../config/supabaseClient.js?v=141';
-import { BACKEND_URL } from '../config/backend.js?v=141';
-import { showModal } from '../utils/modal.js?v=141';
-import { esc } from '/market/js/format.js?v=141';
-import { personalProfile } from '../utils/sessionBridge.js?v=141';
+import { supabase } from '../config/supabaseClient.js?v=142';
+import { BACKEND_URL } from '../config/backend.js?v=142';
+import { showModal } from '../utils/modal.js?v=142';
+import { esc } from '/market/js/format.js?v=142';
+import { personalProfile } from '../utils/sessionBridge.js?v=142';
 
 // The same receipt drawing the landing pages use for this product, so the mark on
 // a tile is the thing the person is about to open.
@@ -27,7 +27,7 @@ export function renderChoose(container) {
         <div class="login-container choose-screen">
             <div class="login-card choose-card">
                 <div class="choose-brand">
-                    <img src="/assets/logo.png?v=141" alt="" width="30" height="30">
+                    <img src="/assets/logo.png?v=142" alt="" width="30" height="30">
                     <span>KuikAR</span>
                     <em>Point of sale</em>
                 </div>
