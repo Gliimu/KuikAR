@@ -4,15 +4,14 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=140';
-import { icon } from '/market/js/icons.js?v=140';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=140';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=140';
-import { productOrigin } from '/js/utils/env.js?v=140';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=140';
-import { errorBox, readError, emptyBox } from '/market/js/views/parts.js?v=140';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=141';
+import { icon } from '/market/js/icons.js?v=141';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=141';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=141';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=141';
+import { errorBox, readError, emptyBox, productsMenu, productsToggle } from '/market/js/views/parts.js?v=141';
 
-export { errorBox, readError, emptyBox };
+export { errorBox, readError, emptyBox, productsMenu, productsToggle };
 
 /* A vacancy is read as a line, not as a tile: what it pays and what it is are the two things a
    candidate is deciding on, so they sit at the two ends of the row and the company sits under the
@@ -176,17 +175,16 @@ export function accountMenu(employer, person) {
             aria-pressed="${theme !== 'dark'}">${icon('sun', { class: 'mk-ico-sm' })}Day</button>`;
     const dark = `<button class="theme-opt" type="button" data-theme-set="dark"
             aria-pressed="${theme === 'dark'}">${icon('moon', { class: 'mk-ico-sm' })}Night</button>`;
-    // The public page first, so a company can see the board the way a
-    // candidate does; then the same two other boards every product offers.
+    // The public page first, so a company can see the board the way a candidate does. The other KuikAR
+    // products are no longer listed here: the bar's dots open them for anyone, signed in or not, and a
+    // hirer's own panel is the list of things this company can do.
     const doors = employer
         ? [
             [`/company/${employer.company_slug}`, 'View your company page', 'external-link'],
             ['/dashboard', 'Company overview', 'layout-grid'],
             ['/dashboard/applicants', 'Applications received', 'users'],
             ['/dashboard/new', 'Post a vacancy', 'plus'],
-            ['/dashboard/profile', 'Company page and details', 'building-2'],
-            [`${productOrigin('shop')}`, 'KuikAR Market — buy and sell', 'shopping-bag'],
-            [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'layout-grid']
+            ['/dashboard/profile', 'Company page and details', 'building-2']
         ]
         : [
             // A personal KuIKAR account is already signed in here; it only is
@@ -194,9 +192,7 @@ export function accountMenu(employer, person) {
             ...(person
                 ? [['https://kuikar.com/account', `Your KuIKAR account — @${person.username}`, 'user']]
                 : [['/sign-in', 'Sign in to your company', 'user']]),
-            ['/start-hiring', 'Register a company — free today', 'sparkles'],
-            [`${productOrigin('shop')}`, 'KuikAR Market — buy and sell', 'shopping-bag'],
-            [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'layout-grid']
+            ['/start-hiring', 'Register a company — free today', 'sparkles']
         ];
     const row = ([href, label, glyph]) =>
         `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
@@ -215,6 +211,10 @@ export function accountMenu(employer, person) {
         </div>` : '';
 
     const chosen = getRegion() || 'Nigeria';
+    // Leaving sits at the trailing edge of the foot, opposite the line that says where you are.
+    const signOut = employer || person
+        ? `<a class="btn btn-sm btn-ghost acct-signout" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
+        : '';
     return `
         <div class="acct" id="jobs-account" aria-label="Account">
             <div class="acct-col">
@@ -229,8 +229,8 @@ export function accountMenu(employer, person) {
             </div>
             <div class="acct-foot">
                 <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}${esc(chosen)} · English · ${esc(CURRENCIES.find(c => c.code === getCurrency()).symbol)}</span>
+                ${signOut}
             </div>
-            ${employer || person ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
         </div>`;
 }
 

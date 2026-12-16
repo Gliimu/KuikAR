@@ -63,27 +63,32 @@
        6.84:1 at the deep end, which is the whole reason the fill stays bright. ---- */
     --on-accent: #2a1700;
 
-    /* ---- The bar: the board's own ink, held up as glass, so the listings scroll away behind it.
-       The bar is deliberately the opposite paper to the page it sits on — near-black over the light
-       board, white over the dark one — because a header the same colour as the sheet underneath it
-       has no edge, and the first thing on a marketplace is the way to search for anything.
-       --head-tint is that black at full strength: for the chevrons punched into the mark, for a
-       browser that cannot blur, and for the phone's own chrome. The numbers were checked at the
-       lightest the glass ever gets, which is 82% of #0e1110 over a white photograph (composite
-       #393c3b): ink on it is 9.96:1, the quieter ink 6.05:1, the bar's amber 5.50:1. -- */
-    --head-tint: #0e1110;
-    --head-bg: rgba(14, 17, 16, 0.82);
-    --head-blur: blur(18px) saturate(1.4);
-    --head-ink: #f4f2ec;
-    --head-ink-2: rgba(244, 242, 236, 0.72);
-    --head-line: rgba(244, 242, 236, 0.16);
-    /* The hairline drawn between two named links on the bar. Stronger than --head-line because it has
-       to read as a divider between things you can press, not as the edge of the glass. -- */
-    --head-sep: rgba(244, 242, 236, 0.30);
-    /* What a control on the bar turns when you arrive on it. It is a token of its own because the
-       page's --accent-ink is a dark amber meant for paper: on black glass it is 2.2:1. On this bar
-       the accent is the bright marigold, and it is 5.50:1. -- */
-    --head-accent: #f5a623;
+    /* ---- The bar: a frost that is 54% transparent, so the board is visibly still there under it.
+       The veil takes the light end of the theme it sits on — warm white by day, near-black at night —
+       which is the only direction that survives listings passing underneath. A dark veil over the cream
+       board at this strength composites to #888581, and the bar's own ink would be reading 2.90:1 off it;
+       a light veil over the same board gives #fdf7ef and 16.16:1. So the bar no longer opposes the page:
+       its edge now comes from the blur, the hairline and the drop under it rather than from being the
+       other colour. --head-tint is that frost at full strength: for the letters punched into the disc,
+       for a browser that cannot blur, for the phone's solid chrome, and for the address bar.
+       Measured at rest, where the only thing behind the glass is the page: day 46% of #fffbf5 over
+       #fbf3ea gives ink 16.16:1, the quieter ink 6.80:1, the bar's amber 7.03:1, the mark 3.37:1; night
+       46% of #0c100f over #1d211f gives ink 16.40:1, quieter ink 9.18:1, amber 8.80:1, mark 5.08:1.
+       Under a photograph the frost lightens toward the middle and the quieter ink dips; the blur averages
+       the image first, and nothing that is not a hover moves. ---- */
+    --head-tint: #f8f2e9;
+    --head-bg: rgba(255, 251, 245, 0.46);
+    --head-blur: blur(26px) saturate(1.6);
+    --head-ink: #16201f;
+    --head-ink-2: rgba(22, 32, 31, 0.72);
+    --head-line: rgba(22, 32, 31, 0.16);
+    /* The hairline drawn between two named links on the bar. Stronger than --head-line because it has to
+       read as a divider between things you can press, not as the edge of the glass. -- */
+    --head-sep: rgba(22, 32, 31, 0.26);
+    /* What a control on the bar turns when you arrive on it. It is a token of its own because a frost at
+       this strength is lighter than the amber the page uses for a fill: on #fdf7ef the page's bright
+       marigold is 1.94:1, so the bar takes the accent's dark end, which is 7.03:1. -- */
+    --head-accent: #8f4207;
     /* There is no field, no chip and no filled action left on the bar — the categories and the filter
        moved under the banner and the search became a modal, so all three are painted on paper with the
        page's own tokens, and the account became a disc — so the bar carries ink and nothing else. -- */
@@ -196,21 +201,22 @@
     --sh-3: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 2px 3px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.45);
     --sh-in: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 
-    /* The bar inverts with the board rather than keeping its hue: night is paper, not ink.
-       White so it is the opposite of the dark board it sits on, and a heavier saturate so the
-       listing colours passing underneath read through the glass instead of greying it out.
-       Checked at the darkest the glass ever gets, 82% of white over the night card (#d6d6d6):
-       ink 11.71:1, the quieter ink 4.65:1, the bar's amber 4.76:1. */
-    --head-tint: #ffffff;
-    --head-bg: rgba(255, 255, 255, 0.82);
-    --head-blur: blur(18px) saturate(1.6);
-    --head-ink: #191d1c;
-    --head-ink-2: rgba(25, 29, 28, 0.66);
-    --head-line: rgba(25, 29, 28, 0.10);
-    --head-sep: rgba(25, 29, 28, 0.22);
-    /* The page's --accent-ink is 3.46:1 here and its lifted twin is 1.27:1, so the bar takes the
-       same hue one step darker and gets 4.76:1 — burnt amber, still unmistakably the accent. */
-    --head-accent: #96400a;
+    /* Night is the same material the other way round: a 54%-transparent dark frost over the dark board,
+       read with the board's own light ink. A white veil here would land on #808380 — mid-grey, where the
+       amber hover can only reach 1.80:1 — while the dark veil leaves the bar at #151918 and everything on
+       it keeps the page's ratios. A heavier saturate than day, so the listing colours passing underneath
+       read through the glass instead of greying it out. Measured at rest: ink 16.40:1, the quieter ink
+       9.18:1, the bar's amber 8.80:1, the mark 5.08:1. -- */
+    --head-tint: #121614;
+    --head-bg: rgba(12, 16, 15, 0.46);
+    --head-blur: blur(26px) saturate(1.7);
+    --head-ink: #f2f4ef;
+    --head-ink-2: rgba(242, 244, 239, 0.74);
+    --head-line: rgba(242, 244, 239, 0.18);
+    --head-sep: rgba(242, 244, 239, 0.32);
+    /* The bright end of the accent, because the frost is dark: 8.80:1, and the same marigold the page
+       already uses for a fill. */
+    --head-accent: #f5a623;
 
     --scrim: rgba(8, 6, 4, 0.62);
 }
@@ -392,7 +398,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 /* ---------- Top bar ---------- */
 
 /* One row on a sheet of glass: the name, the two switches that change what the list holds, and at the far
-   end search, what you kept, and the account. The bar is wider than the board under it, and its height is
+   end the products, search, what you kept, and the account. The bar is wider than the board under it, and its height is
    measured rather than guessed so anything that hangs beneath it still lands in the right place — the
    account panel most of all, which is anchored to the bar rather than to the disc that opens it. The blur
    is what makes it glass rather than a black band: listings pass under it and come through as colour, not
@@ -412,9 +418,8 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 }
 
 /* Where blur is unavailable, glass is not: the bar goes solid instead of turning into a
-   window with nothing behind it. --head-tint is that solid colour, and day is the mode that shows
-   the difference — a near-black band you can read every control on, rather than a translucent one
-   with nothing in it. A phone takes the same colour on purpose, for the reason two rules down. */
+   window with nothing behind it. --head-tint is that solid colour, and the same promise is made to the
+   phone's two bands by the @supports block inside their own media rule. */
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
     .topbar { background: var(--head-tint); }
 }
@@ -463,7 +468,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     background: var(--head-sep);
 }
 
-/* The ways out, at the end of the row: search asks a question of any page, the bookmark is what you have
+/* The ways out, at the end of the row: the dots are every other KuikAR product, search asks a question of any page, the bookmark is what you have
    kept, and the disc says who is asking. The account panel belongs to no group: it is positioned by the
    bar rather than by the button that opens it, because a panel that opened beside that button would land
    on top of the nav when the button has moved. */
@@ -475,12 +480,14 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     margin-left: auto;
 }
 
-/* A phone gets the whole bottom edge for the nav and the whole top edge for the switches. Both bands are
-   solid rather than glass: a nav you can see the board through is a nav you cannot read, and — the actual
-   constraint — a blurred ancestor is the box a fixed panel is measured against, so a bar that blurred
-   would pin the strip to itself at the bottom of the screen instead of to the top of the viewport.
+/* A phone gets the whole bottom edge for the nav and the whole top edge for the switches, and both bands
+   are glass rather than paint. The bar cannot wear the blur itself here: a blurred ancestor is the box a
+   fixed panel is measured against, and the switches strip is fixed to the viewport, so a bar that blurred
+   would pin the strip to itself at the bottom of the screen. The frost therefore goes on the bar's own
+   ::before, which blurs what is behind it without becoming anybody's containing block — and the strip,
+   which holds nothing fixed, blurs as itself.
 
-   The group's words go and its glyphs stay: four captions beside four icons is how a bottom nav reads as
+   The group's words go and its glyphs stay: a row of captions beside a row of icons is how a bottom nav reads as
    furniture rather than as a sentence, and the `aria-label` and the tooltip say the same words to anyone
    who needs them. The strip keeps both words, because "Categories" and "Filter" are the two things a
    thumb is aimed at before it has read anything. */
@@ -495,9 +502,20 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
         padding: 0 var(--gut);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
-        background: var(--head-tint);
+        background: none;
         border-bottom: 0;
         border-top: 1px solid var(--head-line);
+        box-shadow: 0 -12px 26px rgba(20, 24, 22, 0.12);
+    }
+
+    .topbar::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--head-bg);
+        -webkit-backdrop-filter: var(--head-blur);
+        backdrop-filter: var(--head-blur);
     }
 
     .head-row {
@@ -506,7 +524,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
         padding: 0;
     }
 
-    /* The strip: pinned to the top, holding the full width, its two switches centred so they are equally
+    /* The strip: pinned to the top, holding the full width, its switches centred so they are equally
        reachable from either thumb. Its own height is measured into --find-h, which is what the page is
        pushed down by. */
     .head-find {
@@ -517,9 +535,18 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
         justify-content: center;
         gap: 16px;
         padding: 9px var(--gut);
-        background: var(--head-tint);
+        background: var(--head-bg);
+        -webkit-backdrop-filter: var(--head-blur);
+        backdrop-filter: var(--head-blur);
         border-bottom: 1px solid var(--head-line);
         color: var(--head-ink);
+    }
+
+    /* No blur means no glass, and a 46% veil over a moving board is not something to read a nav off. Both
+       bands take the frost's own colour solid instead, which is what the desktop fallback promises too. */
+    @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+        .topbar::before,
+        .head-find { background: var(--head-tint); }
     }
 
     .head-nav { gap: 7px; margin-left: auto; }
@@ -534,7 +561,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     .head-nav [aria-current="page"] { color: var(--head-accent); }
 
     /* The same hairline the desktop group lost, drawn between glyphs instead of between words: a bottom
-       nav with four marks and nothing between them reads as one control. */
+       nav with five marks and nothing between them reads as one control. */
     .head-nav > * + *::before {
         content: '';
         position: absolute;
@@ -1563,10 +1590,151 @@ button.acct-link {
 }
 
 .acct-region .mk-ico { width: 14px; height: 14px; }
-.acct-signout { grid-column: 1 / -1; margin-top: 4px; }
+/* Sign-out is the one act of leaving in the panel, so it wears the foot's trailing edge while the
+   region line stays on the reading side — the two are the panel's door and its address, and putting
+   them on one line keeps the list above them for what you actually come here to do. */
+.acct-foot .acct-signout { margin-left: auto; }
 /* Signing out is the one hover that is not amber: leaving your shop is not the same kind of thing as
    opening one, and red is the only meaning this board keeps outside the accent. */
-.acct-signout .btn-ghost:hover { color: var(--warn); background: none; }
+.acct-foot .acct-signout:hover { color: var(--warn); background: none; border-color: var(--warn); }
+
+/* ---------- The products launcher ---------- */
+
+/* One panel of tiles, the same nine names in the same order the landing page and the clay headers use,
+   read from landing/product-list.js so the platform has a single catalogue rather than a copy per host.
+   It is the way between KuikAR products now: the account panel keeps only what the board is for, because
+   a shop's own work and a stranger's sign-in door are not the same kind of list as a product switcher.
+   Built like the account drop — a panel of the bar, not of the button — because on a phone the bar is the
+   bottom nav and a panel that followed its button would open sideways off the screen. */
+.prods {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: clamp(var(--gut), 4vw, 54px);
+    z-index: 5;
+    width: min(354px, calc(100% - 26px));
+    padding: 12px 14px 14px;
+    background: var(--paper);
+    border: 1px solid var(--rule-2);
+    border-radius: var(--r-2);
+    box-shadow: var(--sh-2);
+    color: var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity var(--t), transform var(--t), visibility 0s linear 120ms;
+}
+
+:root.show-products .prods {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity var(--t), transform var(--t), visibility 0s;
+}
+
+.prods-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.prods-title {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+.prods-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color var(--t);
+}
+
+.prods-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+}
+
+/* A tile is the drawing and the word, nothing else: no status note, because the product's own page says
+   whether it is live, and a row of guesses under a name is the fastest way to make a launcher unreadable. */
+.prod-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 4px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--r);
+    color: var(--ink-2);
+    font-size: var(--fs-11);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    transition: color var(--t), border-color var(--t), background var(--t);
+}
+
+/* Nine dots, the same mark the clay headers use for the same list, so the thing that opens the platform
+   looks the same on every page that has it. */
+.prods-glyph {
+    flex: none;
+    width: 19px;
+    height: 19px;
+}
+
+.prod-tile svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+}
+
+.prod-tile:hover {
+    color: var(--accent-ink);
+    border-color: var(--rule-2);
+    background: var(--face);
+    text-decoration: none;
+}
+
+/* Where you are standing is drawn, not filled: the panel would otherwise be a grid of amber chips and
+   the eye would read a choice to make rather than a place already chosen. */
+.prod-tile[aria-current="page"] {
+    color: var(--accent-ink);
+    border-color: var(--accent-ink);
+    background: var(--accent-3);
+}
+
+/* On a phone the launcher is a full-width drawer over the nav it came from: four columns of a wider
+   panel would put a name a thumb cannot reach past the edge, so the tiles grow and take the whole line. */
+@media (max-width: 760px) {
+    .prods {
+        top: auto;
+        right: var(--gut);
+        bottom: calc(100% + 8px);
+        left: var(--gut);
+        width: auto;
+        transform: translateY(6px);
+    }
+
+    :root.show-products .prods { transform: none; }
+
+    .prods-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+    .prod-tile { padding: 10px 3px 9px; }
+    .prod-tile svg { width: 26px; height: 26px; }
+    .head-nav .prods-glyph { width: 21px; height: 21px; }
+}
 
 /* The lights, which moved in here from the bar: a panel that already holds the region, the money and
    the language is where anybody looks for the one choice they cannot see, and the bar had room for two
@@ -3245,14 +3413,14 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 }
 
 /* ==========================================================================
-   Surface layer (v=140)
+   Surface layer (v=141)
 
    The board still wears the landing page's warmth — cream paper, raised objects,
    round controls, the rounded Nunito voice — but it is lit now instead of
    smothered. One decision carries the pass: everything you can act on is painted
    on --face, white by day and slate by night, so a card, a button or a field
    always sits visibly brighter than the page it rests on. Structure is untouched:
-   same elements, same order, same flipped glass bar.
+   same elements, same order, same translucent glass bar.
 
    Three rules this layer exists to enforce.
 
@@ -3578,7 +3746,21 @@ select.input { background-position: right 12px center; }
 .hot-chip { border-color: var(--rule); background-color: var(--face); color: var(--ink-2); box-shadow: var(--sh-1); }
 .drawer { border-right: 1px solid var(--rule); }
 .sheet { border-bottom: 0; }
-.footer { border-top-color: var(--rule); }
+/* The foot of the board wears the bar's frost: the same veil and the same blur, so the warm wash the page
+   carries behind it reads through the panel instead of stopping at an edge. It gets a hairline on all four
+   sides and a corner of its own because, unlike the bar, it ends in the middle of the page — a translucent
+   band with only a top rule looks like a stripe that failed to reach the edges. */
+.footer {
+    border: 1px solid var(--head-line);
+    border-radius: var(--r-2);
+    background: var(--head-bg);
+    -webkit-backdrop-filter: var(--head-blur);
+    backdrop-filter: var(--head-blur);
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .footer { background: var(--head-tint); }
+}
 
 .gallery-nav { width: 38px; height: 38px; background-color: var(--face); border-color: var(--rule-2); box-shadow: var(--sh-1); opacity: 0.96; }
 .gallery-nav:hover { opacity: 1; border-color: var(--accent-ink); color: var(--accent-ink); }

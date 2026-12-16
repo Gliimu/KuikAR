@@ -2,15 +2,16 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=140';
-import { icon } from '../icons.js?v=140';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=140';
-import { isSaved, shortlistCount } from '../shortlist.js?v=140';
-import { businessesOf, accountShopOf } from '../account.js?v=140';
-import { openChat, openOrderChat } from '../api.js?v=140';
-import { go } from '../nav.js?v=140';
-import { productOrigin } from '/js/utils/env.js?v=140';
-import { isVideoUrl } from '../player.js?v=140';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=141';
+import { icon } from '../icons.js?v=141';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=141';
+import { isSaved, shortlistCount } from '../shortlist.js?v=141';
+import { businessesOf, accountShopOf } from '../account.js?v=141';
+import { openChat, openOrderChat } from '../api.js?v=141';
+import { go } from '../nav.js?v=141';
+import { productOrigin } from '/js/utils/env.js?v=141';
+import { PRODUCTS } from '/landing/product-list.js?v=141';
+import { isVideoUrl } from '../player.js?v=141';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -267,12 +268,9 @@ export function accountMenu(vendor, account) {
                 ['/sign-in', 'Sign in', 'user'],
                 ['/start-selling', 'Open a shop — free today', 'sparkles']
             ];
-    // The same business (and anybody else) can step onto the other boards from here.
-    const otherBoards = [
-        [`${productOrigin('jobs')}`, 'KuikAR Jobs — find work or hire', 'briefcase'],
-        [`${productOrigin('pos')}`, 'KuikAR POS — for businesses', 'building-2']
-    ];
-    if (vendor || account) shop.push(...otherBoards);
+    // The bar's own product doors live in productsMenu(), not here: an account panel is the list of
+    // things you can do as this shop or this person, and a switcher between the platform's tools is a
+    // different kind of list that the reader should be able to find from every page, signed in or not.
     const row = ([href, label, glyph, businessId]) =>
         businessId
             ? `<button class="acct-link" type="button" data-open-shop="${esc(businessId)}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></button>`
@@ -294,6 +292,11 @@ export function accountMenu(vendor, account) {
     // The saved region is readable here as one line, and it is all the foot holds: narrowing the board
     // happens on the Filter button under the banner, so this only says what the board is showing you.
     const chosen = getRegion() || 'Nigeria';
+    // Leaving sits at the trailing edge of the foot, opposite the line that says where you are: the foot
+    // is the panel's edge, and a door out of the panel belongs on an edge rather than under a list.
+    const signOut = vendor || account
+        ? `<a class="btn btn-sm btn-ghost acct-signout" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
+        : '';
     return `
         <div class="acct" id="market-account" aria-label="Account">
             <div class="acct-col">
@@ -308,8 +311,57 @@ export function accountMenu(vendor, account) {
             </div>
             <div class="acct-foot">
                 <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}${esc(chosen)} · English · ${esc(CURRENCIES.find(c => c.code === getCurrency()).symbol)}</span>
+                ${signOut}
             </div>
-            ${vendor || account ? `<div class="acct-signout"><a class="btn btn-sm btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a></div>` : ''}
+        </div>`;
+}
+
+/* The one way between KuikAR products. The list is the landing page's own catalogue, imported rather than
+   copied, so a product renamed or added appears here and on every clay header at the same time. A tile goes
+   to the product's live host where it has one and to its page at kuikar.com otherwise, which is where a
+   buyer learns what is planned; the product you are standing in is marked and links to this board's own home
+   instead of out and back again. */
+const PRODUCT_HOSTS = {
+    Market: 'shop',
+    'POS / Terminal': 'pos',
+    'Job board': 'jobs',
+    Advertising: 'ads',
+    Shorten: 'shorten',
+    Earn: 'earn',
+    Nav: 'nav'
+};
+
+const PRODUCT_TILES = { 'POS / Terminal': 'POS' };
+
+/* The switch that opens productsMenu(). Nine dots, which is the mark every clay header already uses for
+   the same list, so the thing that says "the rest of KuikAR" looks the same on the four pages that offer
+   it. Its `aria-expanded` starts from the class on <html>, which is the same answer the other bar
+   switches give when the header is rebuilt around a panel that was left open. */
+export function productsToggle(id = 'market-products') {
+    const dots = [5, 12, 19].flatMap(y => [5, 12, 19].map(x => `<circle cx="${x}" cy="${y}" r="1.85"/>`)).join('');
+    return `<button class="icon-btn prods-btn" type="button" data-products-toggle
+            aria-expanded="${document.documentElement.classList.contains('show-products')}"
+            aria-controls="${id}"
+            aria-label="KuikAR products"><svg class="prods-glyph" viewBox="0 0 24 24" fill="currentColor"
+            aria-hidden="true">${dots}</svg><span class="btn-label">Products</span></button>`;
+}
+
+export function productsMenu(here, id = 'market-products') {
+    const tile = (product) => {
+        const current = product.name === here;
+        const host = PRODUCT_HOSTS[product.name];
+        const href = current ? '/' : host ? productOrigin(host) : product.href;
+        return `<a class="prod-tile" href="${href}"${current ? ' aria-current="page"' : ''}>`
+            + `${product.svg}<span>${esc(PRODUCT_TILES[product.name] || product.name)}</span></a>`;
+    };
+    return `
+        <div class="prods" id="${id}" aria-label="KuikAR products">
+            <div class="prods-head">
+                <p class="prods-title">Products</p>
+                <button class="prods-close" type="button" data-products-close
+                        aria-label="Close products menu">${icon('x')}</button>
+            </div>
+            <div class="prods-grid">${PRODUCTS.map(tile).join('')}</div>
         </div>`;
 }
 

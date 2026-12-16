@@ -5,36 +5,36 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=140';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=140';
-import { supabase } from '/js/config/supabaseClient.js?v=140';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=140';
-import { esc, initials } from './format.js?v=140';
-import { icon } from './icons.js?v=140';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=140';
-import { renderHome } from './views/home.js?v=140';
-import { renderResults } from './views/results.js?v=140';
-import { renderListing } from './views/listing.js?v=140';
-import { renderShop } from './views/shop.js?v=140';
-import { renderApply } from './views/apply.js?v=140';
-import { renderSignIn } from './views/sign-in.js?v=140';
-import { renderJoin } from './views/join.js?v=140';
-import { renderAccount } from './views/account.js?v=140';
-import { renderDashboard } from './views/dashboard.js?v=140';
-import { renderEnquiries } from './views/enquiries.js?v=140';
-import { renderShopDetails } from './views/shop-details.js?v=140';
-import { renderPlan } from './views/plan.js?v=140';
-import { renderListingForm } from './views/listing-form.js?v=140';
-import { renderVerify } from './views/verify.js?v=140';
-import { renderSupport } from './views/support.js?v=140';
-import { renderShortlist } from './views/shortlist.js?v=140';
-import { renderCheckout } from './views/checkout.js?v=140';
-import { renderOrders } from './views/orders.js?v=140';
-import { renderVendorOrders } from './views/vendor-orders.js?v=140';
-import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=140';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=140';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, subPanel } from './views/parts.js?v=140';
-import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=140';
+import { currentVendor } from './session.js?v=141';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=141';
+import { supabase } from '/js/config/supabaseClient.js?v=141';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=141';
+import { esc, initials } from './format.js?v=141';
+import { icon } from './icons.js?v=141';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=141';
+import { renderHome } from './views/home.js?v=141';
+import { renderResults } from './views/results.js?v=141';
+import { renderListing } from './views/listing.js?v=141';
+import { renderShop } from './views/shop.js?v=141';
+import { renderApply } from './views/apply.js?v=141';
+import { renderSignIn } from './views/sign-in.js?v=141';
+import { renderJoin } from './views/join.js?v=141';
+import { renderAccount } from './views/account.js?v=141';
+import { renderDashboard } from './views/dashboard.js?v=141';
+import { renderEnquiries } from './views/enquiries.js?v=141';
+import { renderShopDetails } from './views/shop-details.js?v=141';
+import { renderPlan } from './views/plan.js?v=141';
+import { renderListingForm } from './views/listing-form.js?v=141';
+import { renderVerify } from './views/verify.js?v=141';
+import { renderSupport } from './views/support.js?v=141';
+import { renderShortlist } from './views/shortlist.js?v=141';
+import { renderCheckout } from './views/checkout.js?v=141';
+import { renderOrders } from './views/orders.js?v=141';
+import { renderVendorOrders } from './views/vendor-orders.js?v=141';
+import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=141';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=141';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=141';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=141';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -74,6 +74,7 @@ const root = document.getElementById('market-root');
 // #market-root for the same reason: they are repainted, not rebuilt.
 const DRAWER_CLASS = 'show-drawer';
 const ACCOUNT_CLASS = 'show-account';
+const PRODUCTS_CLASS = 'show-products';
 const SHEET_CLASS = 'show-region';
 const SEARCH_CLASS = 'show-search';
 const REPORT_CLASS = 'show-report';
@@ -331,6 +332,10 @@ const setDrawer = (open, restoreFocus = false) => {
 };
 const setAccount = (open, restoreFocus = false) =>
     setOpen(ACCOUNT_CLASS, open, '[data-account-toggle]', null, restoreFocus);
+// The launcher opens on its first tile — the product you are already in — so a keyboard reader starts
+// where they are standing and walks forward into the rest of the platform.
+const setProducts = (open, restoreFocus = false) =>
+    setOpen(PRODUCTS_CLASS, open, '[data-products-toggle]', '#market-products .prod-tile', restoreFocus);
 const setSheet = (open, restoreFocus = false) =>
     setOpen(SHEET_CLASS, open, '[data-region-toggle]', '#market-region .sheet-close', restoreFocus);
 // Opening the dialog puts the caret straight in its field, which is the only thing a buyer can do there;
@@ -348,6 +353,7 @@ const setReport = (open, restoreFocus = false) =>
 function closeOthers(except) {
     if (except !== DRAWER_CLASS) setDrawer(false);
     if (except !== ACCOUNT_CLASS) setAccount(false);
+    if (except !== PRODUCTS_CLASS) setProducts(false);
     if (except !== SHEET_CLASS) setSheet(false);
     if (except !== SEARCH_CLASS) setSearch(false);
     if (except !== REPORT_CLASS) setReport(false);
@@ -365,10 +371,11 @@ function openReport(ctx) {
 // their own, with room for a word beside each glyph.
 
 function header(vendor, account) {
-    // The bar is the name, then the two ways to narrow what you are looking at, then — at the far end —
-    // the three ways out: search, what you kept, and yourself. On a phone the last three drop to the
-    // bottom of the screen as a nav and the two switches pin to the top, which is where a thumb is
+    // The bar is the name, then the two switches that change what the board holds, then — at the far end —
+    // the platform, the search, what you kept, and yourself. On a phone the last four drop to the bottom of
+    // the screen as a nav and the two switches pin to the top, which is where a thumb is
     // already away from rather than on top of.
+
     const searchBtn = `<button class="icon-btn search-btn" type="button" data-search-toggle
                 aria-expanded="${document.documentElement.classList.contains(SEARCH_CLASS)}"
                 aria-controls="market-find"
@@ -403,20 +410,22 @@ function header(vendor, account) {
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
 
-    // One way into what you are looking at and one into yourself. The departments and the filter sit
+    // The dots lead out of the board, the disc leads into what you are. The departments and the filter sit
     // beside the name with a hairline between them, and the lights are inside the account drop.
     return `
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=140" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=141" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
+                    ${productsToggle()}
                     ${searchBtn}
                     ${savedBtn}
                     ${accountBtn}
                 </nav>
+                ${productsMenu('Market')}
                 ${accountMenu(vendor, account)}
             </div>
         </header>`;
@@ -793,6 +802,16 @@ document.addEventListener('click', event => {
         else showSub(item, true);
         return;
     }
+    if (event.target.closest('[data-products-toggle]')) {
+        const open = !opened.contains(PRODUCTS_CLASS);
+        closeOthers(PRODUCTS_CLASS);
+        setProducts(open, !open);
+        return;
+    }
+    if (event.target.closest('[data-products-close]')) {
+        setProducts(false, true);
+        return;
+    }
     if (event.target.closest('[data-account-toggle]')) {
         const open = !opened.contains(ACCOUNT_CLASS);
         closeOthers(ACCOUNT_CLASS);
@@ -902,7 +921,11 @@ document.addEventListener('click', event => {
         });
         return;
     }
-    // Outside any of the three is the request to put them away.
+    // Outside a panel is the request to put it away.
+    if (opened.contains(PRODUCTS_CLASS)
+        && !event.target.closest('#market-products') && !event.target.closest('[data-products-toggle]')) {
+        setProducts(false);
+    }
     if (opened.contains(ACCOUNT_CLASS)
         && !event.target.closest('#market-account') && !event.target.closest('[data-account-toggle]')) {
         setAccount(false);
@@ -958,7 +981,7 @@ window.addEventListener('popstate', render);
 // "/" opens the panel and drops the caret into it, the way every other board the buyer already
 // behaves. Typing in a field must not steal the key, so the target is checked. Escape answers the
 // smallest thing open: a report sheet, then a department's sub-list, then the search panel, then the
-// account menu, then the sheet, then the category list — each handing focus back to the switch that
+// account menu, then the product launcher, then the sheet, then the category list — each handing focus back to the switch that
 // opened it.
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
@@ -978,6 +1001,10 @@ document.addEventListener('keydown', event => {
         }
         if (document.documentElement.classList.contains(ACCOUNT_CLASS)) {
             setAccount(false, true);
+            return;
+        }
+        if (document.documentElement.classList.contains(PRODUCTS_CLASS)) {
+            setProducts(false, true);
             return;
         }
         if (document.documentElement.classList.contains(SHEET_CLASS)) {

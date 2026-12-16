@@ -4,28 +4,28 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=140';
-import { supabase } from '/js/config/supabaseClient.js?v=140';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=140';
-import { esc, initials } from './format.js?v=140';
-import { icon } from '/market/js/icons.js?v=140';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=140';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=140';
-import { accountMenu, drawer, errorBox, findModal, headFind, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=140';
-import { renderHome } from './views/home.js?v=140';
-import { renderResults } from './views/results.js?v=140';
-import { renderPosting } from './views/posting.js?v=140';
-import { renderCompany } from './views/company.js?v=140';
-import { renderRegister } from './views/register.js?v=140';
-import { renderSignIn } from './views/sign-in.js?v=140';
-import { renderDashboard } from './views/dashboard.js?v=140';
-import { renderApplicants } from './views/applicants.js?v=140';
-import { renderCompanyDetails } from './views/company-details.js?v=140';
-import { renderPostingForm } from './views/posting-form.js?v=140';
-import { renderVerify } from '/market/js/views/verify.js?v=140';
-import { renderSupport } from './views/support.js?v=140';
-import { renderSaved } from './views/saved.js?v=140';
-import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=140';
+import { currentEmployer, signOut } from './session.js?v=141';
+import { supabase } from '/js/config/supabaseClient.js?v=141';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=141';
+import { esc, initials } from './format.js?v=141';
+import { icon } from '/market/js/icons.js?v=141';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=141';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=141';
+import { accountMenu, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=141';
+import { renderHome } from './views/home.js?v=141';
+import { renderResults } from './views/results.js?v=141';
+import { renderPosting } from './views/posting.js?v=141';
+import { renderCompany } from './views/company.js?v=141';
+import { renderRegister } from './views/register.js?v=141';
+import { renderSignIn } from './views/sign-in.js?v=141';
+import { renderDashboard } from './views/dashboard.js?v=141';
+import { renderApplicants } from './views/applicants.js?v=141';
+import { renderCompanyDetails } from './views/company-details.js?v=141';
+import { renderPostingForm } from './views/posting-form.js?v=141';
+import { renderVerify } from '/market/js/views/verify.js?v=141';
+import { renderSupport } from './views/support.js?v=141';
+import { renderSaved } from './views/saved.js?v=141';
+import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=141';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -54,6 +54,7 @@ const root = document.getElementById('jobs-root');
 // #jobs-root for the same reason: they are repainted, not rebuilt.
 const DRAWER_CLASS = 'show-drawer';
 const ACCOUNT_CLASS = 'show-account';
+const PRODUCTS_CLASS = 'show-products';
 const SHEET_CLASS = 'show-region';
 const SEARCH_CLASS = 'show-search';
 const REPORT_CLASS = 'show-report';
@@ -275,6 +276,10 @@ const setDrawer = (open, restoreFocus = false) => {
 };
 const setAccount = (open, restoreFocus = false) =>
     setOpen(ACCOUNT_CLASS, open, '[data-account-toggle]', null, restoreFocus);
+// The launcher opens on its first tile, the board you are standing in, so the keyboard starts where
+// the reader already is. It is the same panel the market bar builds, from the same product catalogue.
+const setProducts = (open, restoreFocus = false) =>
+    setOpen(PRODUCTS_CLASS, open, '[data-products-toggle]', '#jobs-products .prod-tile', restoreFocus);
 const setSheet = (open, restoreFocus = false) =>
     setOpen(SHEET_CLASS, open, '[data-region-toggle]', '#jobs-region .sheet-close', restoreFocus);
 const setSearch = (open, restoreFocus = false) =>
@@ -288,6 +293,7 @@ const setReport = (open, restoreFocus = false) =>
 function closeOthers(except) {
     if (except !== DRAWER_CLASS) setDrawer(false);
     if (except !== ACCOUNT_CLASS) setAccount(false);
+    if (except !== PRODUCTS_CLASS) setProducts(false);
     if (except !== SHEET_CLASS) setSheet(false);
     if (except !== SEARCH_CLASS) setSearch(false);
     if (except !== REPORT_CLASS) setReport(false);
@@ -334,14 +340,16 @@ function header(employer, person) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=140" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=141" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
+                    ${productsToggle('jobs-products')}
                     ${searchBtn}
                     ${savedBtn}
                     ${accountBtn}
                 </nav>
+                ${productsMenu('Job board', 'jobs-products')}
                 ${accountMenu(employer, person)}
             </div>
         </header>`;
@@ -452,7 +460,7 @@ async function render(keepOverlays) {
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     const matched = ROUTES.map(entry => [entry[0].exec(path), entry[1]]).find(pair => pair[0]);
     // A panel left open over the page you have just left is covering the new one, so a real
-    // navigation puts all five away before the bar is rebuilt. A filter chosen inside a panel is not
+    // navigation puts all six away before the bar is rebuilt. A filter chosen inside a panel is not
     // a navigation: that panel is asked to stay where the hand already is.
     if (!keepOverlays) closeAll();
     const categorySlug = /^\/c\/([a-z0-9-]+)$/.exec(path)?.[1] || '';
@@ -552,6 +560,7 @@ document.addEventListener('click', event => {
         // page has to be scrolled by hand, since nothing reruns.
         if (link.closest('#jobs-drawer') || link.closest('.sub-host')) setDrawer(false, true);
         if (link.closest('#jobs-account')) setAccount(false);
+        if (link.closest('#jobs-products')) setProducts(false);
         if (url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView({ block: 'start' });
         return;
     }
@@ -649,6 +658,16 @@ document.addEventListener('click', event => {
         const item = subToggle.closest('.drawer-item');
         if (subPinned && subSlug === item.dataset.slug) hideSub();
         else showSub(item, true);
+        return;
+    }
+    if (event.target.closest('[data-products-toggle]')) {
+        const open = !opened.contains(PRODUCTS_CLASS);
+        closeOthers(PRODUCTS_CLASS);
+        setProducts(open, !open);
+        return;
+    }
+    if (event.target.closest('[data-products-close]')) {
+        setProducts(false, true);
         return;
     }
     if (event.target.closest('[data-account-toggle]')) {
@@ -751,6 +770,10 @@ document.addEventListener('click', event => {
         return;
     }
     // Outside any of the panels is the request to put them away.
+    if (opened.contains(PRODUCTS_CLASS)
+        && !event.target.closest('#jobs-products') && !event.target.closest('[data-products-toggle]')) {
+        setProducts(false);
+    }
     if (opened.contains(ACCOUNT_CLASS)
         && !event.target.closest('#jobs-account') && !event.target.closest('[data-account-toggle]')) {
         setAccount(false);
@@ -810,6 +833,10 @@ document.addEventListener('keydown', event => {
         }
         if (document.documentElement.classList.contains(ACCOUNT_CLASS)) {
             setAccount(false, true);
+            return;
+        }
+        if (document.documentElement.classList.contains(PRODUCTS_CLASS)) {
+            setProducts(false, true);
             return;
         }
         if (document.documentElement.classList.contains(SHEET_CLASS)) {
