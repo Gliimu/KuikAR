@@ -1756,3 +1756,57 @@ tiles with a shadow on cream, price 800/17px, primary `rgb(42,23,0)` on `rgb(245
 Deleting a helper means grepping its name. After removing `waNumber`, the sweep ran across
 `system/frontend tools worker.js` and required either zero hits or a named list of the places that
 legitimately keep the word.
+
+## 2026-12-16 — The Products menu is how you move between products; the bar and footer are 54% glass (?v=141, commit `b9d586e`)
+
+**One catalogue, one switcher.** `landing/product-list.js` stays the single list of
+products (12 entries with inline SVG). Market and Jobs now render it as a flat panel of
+tiles from a nine-dots button in the bar: `productsToggle(id)` and `productsMenu(here, id)`
+live in `market/js/views/parts.js` and are re-exported by `jobs/js/views/parts.js`, so the
+two hosts share one module instance. Each host passes its own DOM id (`market-products`,
+`jobs-products`) because a duplicate id would make `setOpen` style the wrong node. The tile
+for the product you are reading gets `aria-current="page"` and links to `/` on that host; a
+product with its own hostname goes there through `productOrigin()` using the `PRODUCT_HOSTS`
+map, and everything else goes to its explaining page on kuikar.com. Adding a product means
+editing one array.
+
+**The account panel is only board work.** Its product rows are gone (both hosts): it keeps
+what the visitor came to do — their shop, their listings, their orders, their sign-in door —
+plus the theme switch and the region line. Sign out now sits on the **right** end of the foot
+row, beside the region line, in one row (`.acct-foot`), not at the bottom of a stack.
+
+**The panel is built like the account drop — a child of the bar, not of the button** — because
+below 760px the bar is the bottom nav and a panel that followed its button would open off the
+bottom of the screen. It stays solid `--paper`: a menu you read and click does not get the
+54% veil, only the permanent chrome does.
+
+**Glass, and the rule it broke.** The bar, the phone bands and the page footer now wear the same
+recipe: `rgba` veil at 0.46 alpha (i.e. **54% transparent**) plus `backdrop-filter: blur(26px)
+saturate(1.7)`. Day `--head-bg` is `rgba(255,251,245,.46)` with `--head-tint #f8f2e9`; night is
+`rgba(12,16,15,.46)` with `--head-tint #121614`. This **drops the standing "the bar is the
+OPPOSITE paper to the board" rule on purpose**: a 46%-opaque dark veil over cream composites to
+about `#888581`, which holds only 2.90:1 against the bar's own ink, and a 46% white veil at night
+caps the amber at 1.80:1. The two ideas are arithmetically incompatible, so the frost now follows
+the page's light direction in both themes. Measured through the veil: 16.49:1 ink and 9.01:1 amber
+at night, 9.89:1 panel ink by day. `--head-accent` stays its own per-theme token (day `#8f4207`,
+night `#f5a623`) because one amber cannot be right on both papers. Both `theme-color` metas
+(`market/home.html`, `jobs/home.html`) now carry the **day** tint `#f8f2e9`; `setTheme()` rewrites
+it from `--head-tint` once the stylesheet is read. If the owner wants the old opposition back, the
+knob is the alpha: raise `--head-bg` toward 0.82 and re-measure — at 0.46 it must not.
+
+**Overlay wiring gained a sixth member.** `PRODUCTS_CLASS = 'show-products'` joins DRAWER,
+ACCOUNT, SHEET, SEARCH, REPORT on `<html>`: one toggle node per panel, `closeOthers()` puts it
+away when another opens, an outside click closes it, and Escape sits between the ACCOUNT and
+SHEET rungs. Jobs carries the identical set with its own ids.
+
+**Known gap, not a regression:** `js/layouts/topbar.js` (the POS header) still lists
+"KuikAR Market" and "KuikAR Jobs" inside the avatar dropdown. That is the pattern this pass
+removed from the boards; POS has its own clay shell and needs the same treatment as its own
+pass (tracked as task #346).
+
+**Verified live** at `b9d586e`: `/`, `market/js/main.js`, `market/js/views/parts.js`,
+`market/market.css` on shop.kuikar.com and `/`, `jobs/js/main.js`, `jobs/js/views/parts.js` on
+jobs.kuikar.com all sha256-match their committed blobs (deploy landed on the third ~20s poll);
+the live board paints the panel with 12 tiles, "Market" current, bar veil reading
+`rgba(255,251,245,.46)` and zero product rows in the account panel. Local checks before the bump:
+links, CSS order (7868 declarations), tokens (945 uses / 63 defined).
