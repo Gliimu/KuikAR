@@ -17,45 +17,51 @@
    one accent, and no colour that is not carrying a meaning. */
 
 :root {
-    /* ---- Paper: the only surfaces are white and one warm tint ---- */
+    /* ---- Paper: the only surfaces are white and one warm tint ----
+       --face is what a card, a control or a sheet is actually painted in: clean white, so a thing you
+       can act on always sits brighter than the cream board behind it. That single step — page cream,
+       objects white — is what makes the board read as a stack of doors rather than a wash of beige. */
     --paper: #fbf3ea;
     --paper-2: #f6ecdf;
     --paper-3: #eee0cd;
+    --face: #ffffff;
+    --face-2: #fffdf9;
 
-    /* ---- Ink: three steps, and that is the whole palette of text. The quietest step
-       must still clear 4.5:1 on the darkest paper tint (#edeae4), which is why it is
-       #5f6765 rather than a lighter grey: 5.81 on white, 5.37 on --paper-2, 4.84 on --paper-3. ---- */
-    --ink: #263332;
-    --ink-2: #41504e;
-    --ink-3: #566563;
+    /* ---- Ink: three steps, and that is the whole palette of text. The quietest step carries the
+       meta line on a listing card and a hint under a field, so it has to clear 4.5:1 on the darkest
+       paper tint and on a white face: 7.24 on white, 6.59 on paper, 6.20 on --paper-2, 5.58 on --paper-3. ---- */
+    --ink: #16201f;
+    --ink-2: #31403d;
+    --ink-3: #4b5a57;
 
-    /* ---- Rules: everything that separates, frames or underlines ---- */
-    --rule: #e4d5c2;
-    --rule-2: #c9b49b;
+    /* ---- Rules: everything that separates, frames or underlines. --rule-2 is the edge of a control,
+       so it is a step darker than a hairline between rows: a button you cannot see the outline of is a
+       button nobody presses. ---- */
+    --rule: #e6d6c2;
+    --rule-2: #bda488;
 
     /* ---- Accent: the house amber, and the one problem it carries ----
-       #f5a623 is the mark's own colour and the bar's old background. It is a *fill*: white on it
-       is 2.03:1 and the amber laid as 13px type on white paper is the same 2.03:1, so the accent
-       can be a background or a stroke but never both. --accent is therefore the marigold used to
-       fill a button, a dot, a chosen money chip; --accent-ink is the same hue taken down to
-       #a94e07, which is 5.56:1 on paper and never below 4.6:1 on any tinted paper, so a
-       coloured word passes AA wherever it sits. -- */
+       #f5a623 is the mark's own colour and the bar's old background. It is a *fill*: white on it is
+       2.15:1, so the accent can be a background or a stroke but never both. --accent fills a button,
+       a dot, a chosen money chip; --accent-ink is the same hue taken down to #8f4207, which is 6.48:1
+       on paper and never below 5.48:1 on any tinted paper, so a coloured word passes AA wherever it
+       sits and passes AAA against a white face. -- */
     --accent: #f59e1b;
-    --accent-2: #ea8510;
-    --accent-3: #fdebd0;
-    --accent-ink: #9c4807;
-    --accent-ink-2: #833b05;
+    --accent-2: #e2820c;
+    --accent-3: #fdead0;
+    --accent-ink: #8f4207;
+    --accent-ink-2: #743505;
 
     /* ---- Warning: the only other hue, and only on a problem. Pulled redder than the brick it
        used to be: with the accent back in the orange family, a deposit warning and a chosen chip
-       have to be told apart at a glance. ---- */
+       have to be told apart at a glance. 6.66:1 on paper. ---- */
     --warn: #9b3220;
     --warn-2: #c04a35;
     --warn-3: #fde6dd;
 
-    /* ---- Text on the accent: the amber is bright enough to hold near-black, which is how it
-       reads as the same orange the landing page and the mark use. ---- */
-    --on-accent: #3d2200;
+    /* ---- Text on the accent: near-black on marigold is 8.02:1 at the bright end of the fill and
+       6.84:1 at the deep end, which is the whole reason the fill stays bright. ---- */
+    --on-accent: #2a1700;
 
     /* ---- The bar: the board's own ink, held up as glass, so the listings scroll away behind it.
        The bar is deliberately the opposite paper to the page it sits on — near-black over the light
@@ -104,10 +110,26 @@
 
     /* ---- Radii: soft enough that nothing looks die-cut, but still a
        rectangle. --r-sm is for the small things — a 22px pill at 10px corners
-       stops reading as a label and starts reading as a cushion. ---- */
+       stops reading as a label and starts reading as a cushion. --r-pill is said
+       out once so a control and a disc never disagree about what round means. ---- */
     --r-sm: 10px;
-    --r: 16px;
-    --r-2: 24px;
+    --r: 14px;
+    --r-2: 22px;
+    --r-pill: 999px;
+
+    /* ---- Depth: three raised levels, one pressed. A board that floats everything looks like
+       nothing; a board that floats nothing has no order of importance. A card is --sh-1, a panel
+       that arrived over the board is --sh-2, the bar's own drop is --sh-3, and the only lift a
+       control gets on hover is 1px — enough to be felt, never enough to move the page. ---- */
+    --sh-1: 0 1px 2px rgba(88, 58, 24, 0.06), 0 4px 14px rgba(88, 58, 24, 0.07);
+    --sh-2: 0 2px 4px rgba(88, 58, 24, 0.07), 0 12px 30px rgba(88, 58, 24, 0.13);
+    --sh-3: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 2px 3px rgba(88, 58, 24, 0.08), 0 10px 24px rgba(88, 58, 24, 0.12);
+    --sh-in: inset 0 1px 2px rgba(88, 58, 24, 0.09);
+    --lift: -1px;
+
+    /* ---- What a control has to be for a thumb ---- */
+    --tap: 44px;
+    --tap-sm: 40px;
 
     /* ---- Measure ---- */
     --page-max: 1080px;
@@ -123,8 +145,10 @@
     --gap: 20px;
     --gap-lg: 34px;
 
-    /* ---- Motion: colour only, nothing moves ---- */
+    /* ---- Motion: colour fades fast, a surface that lifts answers slower, so the eye can tell a
+       reply from a decoration. Nothing moves on its own. ---- */
     --t: 120ms ease-in-out;
+    --t-2: 200ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 /* ---------- Night ---------- */
@@ -137,29 +161,40 @@
     --paper: #1d211f;
     --paper-2: #242926;
     --paper-3: #2c312e;
+    /* The same promise as day, inverted: objects are lighter than the board. */
+    --face: #262c29;
+    --face-2: #232825;
 
     /* Night's quietest ink is lifted so it clears 4.5:1 on --paper-3 too:
-       6.70 on the board, 6.22 on --paper-2, 5.43 on --paper-3. */
-    --ink: #eceee9;
-    --ink-2: #b7bdb8;
-    --ink-3: #9ca49e;
+       7.25 on the board, 6.58 on --paper-2, 5.89 on --paper-3, 6.34 on a face. */
+    --ink: #f2f4ef;
+    --ink-2: #c3c9c4;
+    --ink-3: #a7afa9;
 
-    --rule: #3a3f3a;
-    --rule-2: #4e544e;
+    /* A hairline that only just differs from the paper disappears at night, so both rules step up. */
+    --rule: #454b46;
+    --rule-2: #5f675f;
 
     /* Night keeps the same marigold as a fill — it is bright enough to sit on dark paper at
-       8.9:1 — and lifts the ink accent to a pale amber so a coloured word stays readable. */
+       8.9:1 — and lifts the ink accent to a pale amber so a coloured word stays readable:
+       9.51 on the board, 8.32 on a face, and 7.73 even on --paper-3. */
     --accent: #f5a623;
     --accent-2: #ffbc55;
     --accent-3: #3a2b12;
-    --accent-ink: #f2b45a;
-    --accent-ink-2: #ffcd85;
+    --accent-ink: #f7bb68;
+    --accent-ink-2: #ffcf90;
 
-    --warn: #d99a7e;
-    --warn-2: #e6ab93;
+    --warn: #e8a78c;
+    --warn-2: #f0b9a2;
     --warn-3: #33211b;
 
-    --on-accent: #3d2200;
+    --on-accent: #2a1700;
+
+    /* Night's depth is shade only — a white rim on a dark surface reads as a sticker. */
+    --sh-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.28);
+    --sh-2: 0 2px 4px rgba(0, 0, 0, 0.45), 0 14px 34px rgba(0, 0, 0, 0.5);
+    --sh-3: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 2px 3px rgba(0, 0, 0, 0.4), 0 12px 28px rgba(0, 0, 0, 0.45);
+    --sh-in: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 
     /* The bar inverts with the board rather than keeping its hue: night is paper, not ink.
        White so it is the opposite of the dark board it sits on, and a heavier saturate so the
@@ -3210,224 +3245,401 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 }
 
 /* ==========================================================================
-   Claymorphism layer (v=122, softened at v=123)
+   Surface layer (v=140)
 
-   The board wears the landing page's clay now: one warm cream paper, soft raised
-   surfaces lit from the top-left, big friendly radii and the rounded Nunito
-   voice. Day is the landing's cream; night is a warm charcoal so the same
-   shadows still read. Every colour comes from a token; the two rules that stay
-   the board's own are the flipped glass bar (black by day, white by night) and
-   the amber that only ever means "the thing you are on".
+   The board still wears the landing page's warmth — cream paper, raised objects,
+   round controls, the rounded Nunito voice — but it is lit now instead of
+   smothered. One decision carries the pass: everything you can act on is painted
+   on --face, white by day and slate by night, so a card, a button or a field
+   always sits visibly brighter than the page it rests on. Structure is untouched:
+   same elements, same order, same flipped glass bar.
+
+   Three rules this layer exists to enforce.
+
+     1. One filled amber control per decision — the buy button, the chosen
+        department, the money. Everything else is a white face with a real edge, so
+        the eye finds the action before it reads the words.
+     2. Ink carries hierarchy, colour carries meaning. --ink is what you read,
+        --ink-2 supports it, --ink-3 is when and where, and amber only ever means
+        "this one" or "do this".
+     3. Nothing counts as pressable unless it looks pressable: a face, an edge, a
+        shadow, and 44px of landing pad wherever a thumb does the pressing.
+
+   Every pair was checked numerically, not by eye: the quietest ink is 5.58:1 on
+   the darkest tinted paper, the accent word is 6.48:1 on paper, and the label on a
+   filled button is 8.02:1 on the fill and 6.09:1 on its deeper hover step.
    ========================================================================== */
 
 body {
     background-color: var(--paper);
     background-image:
-        radial-gradient(440px 440px at 4% -6%, rgba(255, 215, 154, 0.42), transparent 70%),
-        radial-gradient(380px 380px at 104% 32%, rgba(205, 233, 223, 0.38), transparent 70%),
-        radial-gradient(440px 440px at 38% 108%, rgba(247, 201, 181, 0.32), transparent 70%);
+        radial-gradient(460px 460px at 4% -6%, rgba(255, 205, 128, 0.40), transparent 70%),
+        radial-gradient(400px 400px at 104% 30%, rgba(186, 226, 212, 0.34), transparent 70%),
+        radial-gradient(460px 460px at 36% 108%, rgba(247, 190, 168, 0.28), transparent 70%);
     background-attachment: fixed;
 }
 
 :root[data-theme="dark"] body {
     background-image:
-        radial-gradient(440px 440px at 4% -6%, rgba(245, 158, 27, 0.07), transparent 70%),
-        radial-gradient(380px 380px at 104% 32%, rgba(14, 93, 82, 0.15), transparent 70%),
-        radial-gradient(440px 440px at 38% 108%, rgba(226, 115, 90, 0.07), transparent 70%);
+        radial-gradient(460px 460px at 4% -6%, rgba(245, 158, 27, 0.08), transparent 70%),
+        radial-gradient(400px 400px at 104% 30%, rgba(14, 93, 82, 0.18), transparent 70%),
+        radial-gradient(460px 460px at 36% 108%, rgba(226, 115, 90, 0.08), transparent 70%);
 }
 
-/* Subtle grain so flat colour reads as clay rather than paper. Held over the page,
-   never hit by the pointer, and switched off at night where it would only dull ink. */
+/* Grain keeps flat colour from reading as plastic. Half as strong as it was: it
+   was tuned against pale ink, and ink got darker. Still off at night, where it
+   would only dull the text. */
 body::after {
     content: "";
     position: fixed;
     inset: 0;
     z-index: 9999;
     pointer-events: none;
-    opacity: 0.025;
+    opacity: 0.016;
     mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="dark"] body::after { display: none; }
 
-h1, h2, h3, .listing-price, .plan-price, .brand { font-weight: 800; letter-spacing: -0.02em; }
+h1, h2, h3, .listing-price, .plan-price, .brand { font-weight: 800; letter-spacing: -0.022em; }
+h3 { letter-spacing: -0.012em; }
 
-.topbar { box-shadow: 0 6px 16px rgba(60, 40, 20, 0.1); }
+/* ---------- Faces ---------- */
 
-/* Raised clay surfaces: a light top-left face and a deeper bottom-right shade. */
+/* An object, as opposed to the page it sits on. --face is most of what this means;
+   the shadow is what tells a card from a wall. */
 .card,
 .help-card,
 .plan-card,
-.find-modal,
+.empty,
+.order-summary,
+.now-filters,
 .acct,
 .drawer,
 .sheet,
+.report,
+.find-modal {
+    border: 1px solid var(--rule);
+    background-color: var(--face);
+    box-shadow: var(--sh-1);
+}
+
 .now-filters,
-.empty {
-    border: 1px solid rgba(120, 92, 64, 0.18);
-    background: linear-gradient(150deg, #fffcf8 0%, #f7efe5 100%);
-    box-shadow:
-        3px 4px 12px rgba(120, 92, 64, 0.16),
-        -3px -3px 10px rgba(255, 255, 255, 0.7),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.8);
-}
+.order-summary { background-color: var(--face-2); }
 
-:root[data-theme="dark"] .card,
-:root[data-theme="dark"] .help-card,
-:root[data-theme="dark"] .plan-card,
-:root[data-theme="dark"] .find-modal,
-:root[data-theme="dark"] .acct,
-:root[data-theme="dark"] .drawer,
-:root[data-theme="dark"] .sheet,
-:root[data-theme="dark"] .now-filters,
-:root[data-theme="dark"] .empty {
-    border-color: rgba(255, 255, 255, 0.08);
-    background: linear-gradient(150deg, #262b28 0%, #1c201e 100%);
-    box-shadow:
-        3px 4px 12px rgba(0, 0, 0, 0.36),
-        -2px -2px 8px rgba(255, 255, 255, 0.03),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.05);
-}
+.empty { color: var(--ink-2); }
+.empty .mk-ico { color: var(--ink-2); }
 
-.find-modal, .acct { box-shadow: 6px 10px 26px rgba(60, 40, 20, 0.2), -4px -4px 16px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.8); }
-:root[data-theme="dark"] .find-modal,
-:root[data-theme="dark"] .acct { box-shadow: 6px 10px 26px rgba(0, 0, 0, 0.48), -3px -3px 12px rgba(255, 255, 255, 0.03), inset 1px 1px 2px rgba(255, 255, 255, 0.05); }
+/* Panels that float over the board rather than resting on it lift higher. */
+.find-modal,
+.report,
+.acct { box-shadow: var(--sh-2); border-color: var(--rule-2); }
 
-/* Pill buttons with the clay press: lift on hover, sink on press. */
+/* ---------- Buttons ---------- */
+
+/* A face button: white, edged, lifted. It cannot be mistaken for the page, and it
+   cannot be mistaken for the primary action, which is the only amber thing in view. */
 .btn {
-    border-radius: 999px;
-    border-color: rgba(120, 92, 64, 0.22);
-    background: linear-gradient(145deg, #fffcf8 0%, #f4e8da 100%);
-    box-shadow:
-        2px 3px 9px rgba(120, 92, 64, 0.17),
-        -2px -2px 7px rgba(255, 255, 255, 0.75),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.8);
+    min-height: var(--tap-sm);
+    padding: 10px 18px;
+    border: 1px solid var(--rule-2);
+    border-radius: var(--r-pill);
+    background-color: var(--face);
+    color: var(--ink);
+    font-size: var(--fs-14);
     font-weight: 700;
-    transition: transform var(--t), box-shadow var(--t), border-color var(--t), background var(--t), color var(--t);
+    box-shadow: var(--sh-1);
+    transition: transform var(--t-2), box-shadow var(--t-2), border-color var(--t), background-color var(--t), color var(--t);
 }
 
-.btn:hover { transform: translateY(-1px); color: var(--accent-ink); border-color: var(--accent-ink); }
-.btn:active { transform: translateY(1px); box-shadow: inset 2px 2px 5px rgba(120, 92, 64, 0.2), inset -1px -1px 4px rgba(255, 255, 255, 0.65); }
+.btn:hover { transform: translateY(var(--lift)); box-shadow: var(--sh-2); border-color: var(--accent-ink); color: var(--accent-ink); }
+.btn:active { transform: translateY(0); box-shadow: var(--sh-in); }
 
 .btn-primary {
     border-color: transparent;
-    background: linear-gradient(145deg, #ffc65c 0%, #f08a12 100%);
+    background-color: var(--accent);
     color: var(--on-accent);
-    box-shadow:
-        3px 4px 11px rgba(200, 112, 8, 0.28),
-        -2px -2px 8px rgba(255, 255, 255, 0.7),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.5);
+    font-weight: 800;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -3px 8px rgba(120, 60, 0, 0.16), var(--sh-1);
 }
 
+/* Already the accent, so it cannot become it: a filled button answers one step
+   deeper — darker by day, brighter by night, which is what --accent-2 means in each
+   theme — and keeps its near-black ink at 6.84:1. */
 .btn-primary:hover {
     border-color: transparent;
-    background: linear-gradient(145deg, #ffb845 0%, #e07b0c 100%);
+    background-color: var(--accent-2);
     color: var(--on-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -3px 8px rgba(120, 60, 0, 0.16), var(--sh-2);
 }
 
-.btn-accent { background: none; box-shadow: none; }
-.btn-accent:hover { box-shadow: none; }
-.btn-ghost { border-color: transparent; background: none; box-shadow: none; }
-.btn-ghost:hover, .btn-ghost:active { background: none; box-shadow: none; transform: none; }
-
-:root[data-theme="dark"] .btn {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: linear-gradient(145deg, #2b302d 0%, #202522 100%);
-    box-shadow:
-        2px 3px 9px rgba(0, 0, 0, 0.38),
-        -2px -2px 7px rgba(255, 255, 255, 0.035),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.06);
+/* An outline that means "this one": the chosen plan, the one action in a row of
+   archived enquiries. Tinted so it reads as a control, never as a caption. */
+.btn-accent {
+    border-color: var(--accent-ink);
+    background-color: var(--accent-3);
+    color: var(--accent-ink);
+    box-shadow: none;
 }
-:root[data-theme="dark"] .btn:active { box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.45), inset -1px -1px 4px rgba(255, 255, 255, 0.04); }
-:root[data-theme="dark"] .btn-primary {
-    border-color: transparent;
-    background: linear-gradient(145deg, #ffc65c 0%, #f08a12 100%);
-    box-shadow: 3px 4px 11px rgba(0, 0, 0, 0.36), -2px -2px 8px rgba(255, 255, 255, 0.05), inset 1px 1px 2px rgba(255, 255, 255, 0.5);
-}
-:root[data-theme="dark"] .btn-primary:hover { background: linear-gradient(145deg, #ffb845 0%, #e07b0c 100%); }
-:root[data-theme="dark"] .btn-accent,
-:root[data-theme="dark"] .btn-ghost { background: none; box-shadow: none; border-color: transparent; }
-:root[data-theme="dark"] .btn-accent { border-color: var(--accent-ink); }
 
-/* Soft inset fields, like clay pressed in. */
+.btn-accent:hover { border-color: transparent; background-color: var(--accent); color: var(--on-accent); box-shadow: var(--sh-1); }
+
+.btn-ghost { border-color: transparent; background-color: transparent; color: var(--ink-2); box-shadow: none; padding-inline: 12px; }
+.btn-ghost:hover { transform: none; border-color: transparent; background-color: var(--accent-3); color: var(--accent-ink); box-shadow: none; }
+.btn-ghost:active { transform: none; box-shadow: none; }
+
+.btn-sm { min-height: 34px; padding: 7px 14px; font-size: var(--fs-13); }
+.btn:disabled { opacity: 0.55; cursor: progress; transform: none; box-shadow: var(--sh-1); }
+
+@media (min-width: 761px) {
+    .topbar { box-shadow: 0 1px 0 var(--head-line), 0 10px 26px rgba(88, 58, 24, 0.12); }
+}
+
+/* ---------- Departments and flags ---------- */
+
+/* The strip used to be fourteen words sitting on a rule, with no hint that any of
+   them were pressable until you had already tapped one. They are chips now — a
+   face, an edge, the chosen one filled amber — which is what a buyer on a phone
+   reads as "tap the one you want". */
+.chips {
+    padding-top: 6px;
+    padding-bottom: 10px;
+    background-color: rgba(250, 244, 236, 0.92);
+    border-bottom-color: var(--rule);
+}
+
+:root[data-theme="dark"] .chips { background-color: rgba(29, 33, 31, 0.9); }
+
+.chip {
+    min-height: 38px;
+    margin: 2px 7px 2px 0;
+    padding: 8px 15px;
+    border: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    border-radius: var(--r-pill);
+    background-color: var(--face);
+    color: var(--ink-2);
+    font-size: var(--fs-13);
+    font-weight: 700;
+    box-shadow: var(--sh-1);
+    transition: color var(--t), border-color var(--t), background-color var(--t);
+}
+
+.chip:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+
+.chip.is-active {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 800;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), var(--sh-1);
+}
+
+.pill { border-color: var(--rule-2); background-color: var(--face); color: var(--ink-2); font-weight: 700; }
+.pill-verified,
+.pill-live { border-color: var(--accent-ink); background-color: var(--accent-3); color: var(--accent-ink); font-weight: 800; }
+.pill-service { color: var(--ink-2); }
+.pill-sold,
+.pill-warn { border-color: var(--warn); background-color: var(--warn-3); color: var(--warn); font-weight: 800; }
+.pill-demo,
+.pill-new { border-color: var(--rule-2); background-color: var(--paper-2); color: var(--ink-2); }
+
+/* ---------- Fields ---------- */
+
+.field { gap: 6px; font-size: var(--fs-13); font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.hint { color: var(--ink-3); }
+
+/* background-color, never the shorthand: a select carries its own caret drawing in
+   background-image, and the shorthand would erase it. */
 .input,
 .search-input,
 select.input,
 textarea.input {
+    min-height: var(--tap);
+    padding: 11px 13px;
+    border: 1px solid var(--rule-2);
     border-radius: var(--r);
-    border-color: rgba(120, 92, 64, 0.24);
-    background-color: #fffdf9;
-    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.12), inset -1px -1px 3px rgba(255, 255, 255, 0.75);
+    background-color: var(--face);
+    color: var(--ink);
+    font-size: var(--fs-15);
+    box-shadow: var(--sh-in);
+    transition: border-color var(--t), box-shadow var(--t);
 }
 
-.input:focus { border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-3), inset 2px 2px 4px rgba(120, 92, 64, 0.1); }
+.input:hover { border-color: var(--accent-ink); }
+.input:focus { border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-3), var(--sh-in); }
 .input::placeholder { color: var(--ink-3); }
+.search-input:focus { background-color: var(--face); }
 
-:root[data-theme="dark"] .input,
-:root[data-theme="dark"] .search-input,
-:root[data-theme="dark"] select.input,
-:root[data-theme="dark"] textarea.input {
-    border-color: rgba(255, 255, 255, 0.1);
-    background-color: #181c1a;
-    box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.35), inset -1px -1px 3px rgba(255, 255, 255, 0.03);
+select.input { background-position: right 12px center; }
+:root[data-theme="dark"] select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23c3c9c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
-/* The department strip floats as glass over the clay. */
-.chips { background: rgba(250, 244, 236, 0.9); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom-color: rgba(120, 92, 64, 0.16); }
-:root[data-theme="dark"] .chips { background: rgba(29, 33, 31, 0.88); border-bottom-color: rgba(255, 255, 255, 0.08); }
-.chip { border-radius: 999px; border-bottom: 0; margin: 4px 4px 4px 0; padding: 7px 14px; font-weight: 700; }
-.chip + .chip { border-left: 0; }
-.chip.is-active { background: var(--accent-3); color: var(--accent-ink); box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.14); }
+.input[type="file"]::file-selector-button { margin-right: 12px; border: 1px solid var(--rule-2); border-radius: var(--r-pill); background-color: var(--face); color: var(--ink); font: inherit; font-weight: 700; padding: 8px 14px; }
 
-/* Each listing is a little raised tile of clay. */
+/* Two fields carry their own drawing at a higher rank than the group above, so both
+   are met at their own rank: the search modal's big field, and the state box inside
+   the filter sheet, where the wrapper is the field and the input in it stays bare. */
+.find-modal .search-input,
+.find-modal .search-input:focus { background-color: var(--face); }
+
+.state-search { background-color: var(--face); min-height: var(--tap); box-shadow: var(--sh-in); }
+.state-search .input { height: 42px; font-size: var(--fs-15); }
+
+/* ---------- The board's tiles ---------- */
+
 .listing {
     padding: 10px 10px 14px;
-    border-radius: 18px;
-    border: 1px solid rgba(120, 92, 64, 0.16);
-    background: linear-gradient(150deg, #fffcf8 0%, #f7efe5 100%);
-    box-shadow:
-        3px 4px 11px rgba(120, 92, 64, 0.14),
-        -2px -2px 9px rgba(255, 255, 255, 0.65),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.75);
-    transition: transform var(--t), box-shadow var(--t);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-2);
+    background-color: var(--face);
+    box-shadow: var(--sh-1);
+    transition: transform var(--t-2), box-shadow var(--t-2), border-color var(--t);
 }
 
-.listing:hover { transform: translateY(-2px); box-shadow: 5px 7px 18px rgba(120, 92, 64, 0.2), -3px -3px 10px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.75); }
+.listing:hover { transform: translateY(-3px); box-shadow: var(--sh-2); border-color: var(--rule-2); }
+.listing:active { transform: translateY(-1px); box-shadow: var(--sh-1); }
 
-:root[data-theme="dark"] .listing {
-    border-color: rgba(255, 255, 255, 0.07);
-    background: linear-gradient(145deg, #2a2f2c 0%, #1f2421 100%);
-    box-shadow: 3px 4px 11px rgba(0, 0, 0, 0.34), -2px -2px 8px rgba(255, 255, 255, 0.03), inset 1px 1px 2px rgba(255, 255, 255, 0.05);
+.listing-photo { border-color: var(--rule); border-radius: var(--r); }
+.listing-flags { top: 14px; left: 14px; }
+.listing-body { padding: 11px 4px 0; }
+.listing-title { font-size: var(--fs-14); font-weight: 600; color: var(--ink); }
+.listing-price { font-size: var(--fs-17); font-weight: 800; color: var(--ink); }
+.listing-meta { color: var(--ink-3); }
+
+/* A bookmark, so it stays a disc on the photo — but a disc with an edge and a
+   shadow, because on a photograph a translucent nothing is invisible. */
+.save-btn {
+    top: 14px;
+    right: 14px;
+    border: 1px solid var(--rule-2);
+    background-color: var(--face);
+    color: var(--ink-2);
+    box-shadow: var(--sh-1);
 }
 
-.listing-photo { border-radius: 14px; border-color: rgba(120, 92, 64, 0.16); }
-.listing-flags { top: 16px; left: 16px; }
-.save-btn { top: 16px; right: 16px; box-shadow: 2px 2px 6px rgba(60, 40, 20, 0.14), -1px -1px 5px rgba(255, 255, 255, 0.6); }
-.listing-body { padding: 10px 4px 0; }
-.listing-price { font-size: var(--fs-17); font-weight: 800; }
-.listing-title { font-weight: 600; }
-
-/* Small round pills, not cut corners. */
-.pill { border-radius: 999px; padding: 3px 9px; font-weight: 700; }
-
-.now-chip, .theme-opt, .hot-chip { box-shadow: 2px 2px 6px rgba(120, 92, 64, 0.15), -1px -1px 5px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.75); }
-:root[data-theme="dark"] .now-chip,
-:root[data-theme="dark"] .theme-opt,
-:root[data-theme="dark"] .hot-chip { background: linear-gradient(145deg, #2c312e, #222725); box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3), inset 1px 1px 2px rgba(255, 255, 255, 0.05); }
+.save-btn:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+.save-btn[aria-pressed="true"] { background-color: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 .cart-fab {
-    background: linear-gradient(145deg, #ffc65c 0%, #f08a12 100%);
     border-color: transparent;
-    box-shadow: 3px 4px 12px rgba(200, 112, 8, 0.3), -2px -2px 8px rgba(255, 255, 255, 0.65), inset 1px 1px 2px rgba(255, 255, 255, 0.5);
+    background-color: var(--accent);
+    color: var(--on-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), var(--sh-2);
 }
-.cart-fab:hover { background: linear-gradient(145deg, #ffb845 0%, #e07b0c 100%); border-color: transparent; }
 
-.notice { border-radius: 14px; border-left-width: 4px; box-shadow: 2px 3px 8px rgba(120, 92, 64, 0.12), -1px -1px 6px rgba(255, 255, 255, 0.6); }
-:root[data-theme="dark"] .notice { box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.24); }
+.cart-fab:hover { background-color: var(--accent-2); border-color: transparent; color: var(--on-accent); }
 
-.footer { border-top-color: rgba(120, 92, 64, 0.18); }
+/* ---------- Rows, tabs, threads ---------- */
 
-:focus-visible { outline: 3px solid var(--teal, #0e5d52); outline-offset: 2px; }
-:root[data-theme="dark"] :focus-visible { outline-color: #7cc4b8; }
+.row-title { font-size: var(--fs-15); font-weight: 700; }
+.row-sub { font-size: var(--fs-13); color: var(--ink-3); }
+.row-actions .btn { flex: none; }
+
+.tabs { gap: 4px; }
+
+.tab {
+    min-height: var(--tap-sm);
+    padding: 9px 13px;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    color: var(--ink-2);
+    font-size: var(--fs-14);
+    font-weight: 600;
+}
+
+.tab:hover { color: var(--accent-ink); }
+.tab.is-active { color: var(--accent-ink); border-bottom-color: var(--accent); background-color: var(--face); font-weight: 800; }
+
+.shop-contact { border-top-color: var(--rule); }
+.shop-contact-row .btn { flex: 1 1 auto; }
+
+.chat-log { border-color: var(--rule); background-color: var(--paper-2); }
+
+.chat-bubble {
+    padding: 11px 14px;
+    border-color: var(--rule);
+    background-color: var(--face);
+    box-shadow: var(--sh-1);
+}
+
+.chat-msg.is-mine .chat-bubble { background-color: var(--accent-3); border-color: var(--accent-ink); }
+
+.notice { border-left-width: 4px; border-radius: var(--r); box-shadow: var(--sh-1); }
+.sheet-foot { background-color: var(--face); border-top-color: var(--rule); }
+.report .form-actions { background-color: var(--face); border-top-color: var(--rule); }
+.sheet-static { border-color: var(--rule-2); background-color: var(--face-2); }
+.sheet-static.is-on { border-color: var(--accent-ink); background-color: var(--accent-3); color: var(--accent-ink); font-weight: 700; }
+.theme-opt { border-color: var(--rule-2); background-color: var(--face); }
+.theme-opt:hover,
+.theme-opt[aria-pressed="true"] { border-color: var(--accent-ink); color: var(--accent-ink); background-color: var(--accent-3); }
+.now-chip,
+.hot-chip { border-color: var(--rule); background-color: var(--face); color: var(--ink-2); box-shadow: var(--sh-1); }
+.drawer { border-right: 1px solid var(--rule); }
+.sheet { border-bottom: 0; }
+.footer { border-top-color: var(--rule); }
+
+.gallery-nav { width: 38px; height: 38px; background-color: var(--face); border-color: var(--rule-2); box-shadow: var(--sh-1); opacity: 0.96; }
+.gallery-nav:hover { opacity: 1; border-color: var(--accent-ink); color: var(--accent-ink); }
+
+/* The keyboard ring: the accent's own dark end, 6.48:1 on paper, which reads as an
+   edge rather than a decoration. The bar keeps its brighter amber. */
+:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 .topbar :focus-visible { outline-color: var(--head-accent); }
+
+/* ---------- A thumb, not a mouse ---------- */
+
+/* Coarse pointers get the pad a finger needs and none of the hover theatrics: a
+   phone cannot leave a hover state behind, so it must not be shown one it cannot
+   dismiss. Fields go to 16px because a smaller one makes iOS zoom the whole page on
+   focus — the commonest way this board feels broken on a phone. */
+@media (pointer: coarse) {
+    .btn { min-height: var(--tap); font-size: var(--fs-15); }
+    .btn-sm { min-height: var(--tap-sm); font-size: var(--fs-14); }
+    .chip { min-height: var(--tap-sm); }
+    .input, .search-input, select.input, textarea.input { font-size: 16px; }
+    .save-btn { width: 40px; height: 40px; }
+    .gallery-nav { width: var(--tap); height: var(--tap); margin-top: -22px; }
+    .listing:hover { transform: none; box-shadow: var(--sh-1); border-color: var(--rule); }
+    .btn:hover { transform: none; }
+}
+
+/* The phone band: the bar is already a bottom nav here, so the board takes its
+   margins back and the tiles go two- and three-up at a width that still fits a
+   price and a title on one line each. */
+@media (max-width: 760px) {
+    body { background-attachment: scroll; }
+    .wrap { padding-top: 18px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 24px 12px; }
+    .card { padding: 18px; }
+    .avatar-disc { width: 40px; height: 40px; }
+}
+
+@media (max-width: 560px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 10px; }
+    .card { padding: 16px; }
+    .split { gap: var(--gap); }
+    /* One action per decision, and on a phone that action is the width of the
+       screen: a half-width amber button under a shop's name reads as an option, a
+       full-width one reads as what you do next. */
+    .seller-card .btn-primary,
+    .door-row .btn-primary { width: 100%; }
+    .row-actions { width: 100%; }
+    .row-actions .btn { flex: 1 1 auto; }
+    .row-side { width: 100%; align-items: stretch; }
+    .form-actions .btn { flex: 1 1 auto; }
+}
+
+/* The narrowest phones still keep two tiles across — that is what a board is for —
+   and what gives instead is the tile's own padding and the size of a heading, so a
+   page title never costs a row of listings. */
+@media (max-width: 430px) {
+    :root { --fs-34: 28px; --fs-26: 22px; --fs-20: 18px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 9px; }
+    .listing { padding: 8px 8px 11px; }
+    .listing-body { padding: 9px 2px 0; }
+    .listing-price { font-size: var(--fs-15); }
+    .tab { padding: 9px 10px; font-size: var(--fs-13); }
+    .section-head h2 { font-size: var(--fs-17); }
+}

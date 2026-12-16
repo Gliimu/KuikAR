@@ -2,11 +2,11 @@
 // What the shop does with an order: confirm it, say it is ready, hand it over,
 // or cancel it (which returns counted stock to the inventory).
 
-import { vendorOrders, vendorOrderAction } from '../orders.js?v=139';
-import { esc, timeAgo, naira } from '../format.js?v=139';
-import { tabs } from './tabs.js?v=139';
-import { errorBox, waNumber, orderChatDoor, wireOrderChats } from './parts.js?v=139';
-import { icon } from '../icons.js?v=139';
+import { vendorOrders, vendorOrderAction } from '../orders.js?v=140';
+import { esc, timeAgo, naira } from '../format.js?v=140';
+import { tabs } from './tabs.js?v=140';
+import { errorBox, orderChatDoor, wireOrderChats } from './parts.js?v=140';
+import { icon } from '../icons.js?v=140';
 
 const STATUS = {
     placed: 'New — not confirmed yet',
@@ -90,13 +90,12 @@ export async function renderVendorOrders(page, { vendor, query }) {
     await refresh();
 }
 
-function waLine(order) {
+function buyerPhoneLine(order) {
     const raw = String(order.buyer_phone || '').trim();
     if (!raw) return '';
     const digits = raw.replace(/[^0-9+]/g, '');
     return `
-        <p class="small muted">${icon('phone', { class: 'mk-ico-sm' })}<a href="tel:${esc(digits)}">${esc(raw)}</a>
-            &middot; <a href="https://wa.me/${esc(waNumber(raw))}" target="_blank" rel="noopener">WhatsApp</a></p>`;
+        <p class="small muted">${icon('phone', { class: 'mk-ico-sm' })}<a href="tel:${esc(digits)}">${esc(raw)}</a></p>`;
 }
 
 function card(order) {
@@ -116,7 +115,7 @@ function card(order) {
                 <ul class="order-lines">
                     ${(order.items || []).map(item => `<li>${esc(item.quantity)} × ${esc(item.title)} — ${esc(naira(Number(item.price) * item.quantity))}</li>`).join('')}
                 </ul>
-                ${waLine(order)}
+                ${buyerPhoneLine(order)}
                 ${!order.buyer_phone ? `<p class="small muted">${icon('info', { class: 'mk-ico-sm' })}This buyer kept their number private — answer them in chat.</p>` : ''}
                 ${order.fulfilment === 'delivery' && order.address
                     ? `<p class="small muted">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(order.address)}${order.city ? `, ${esc(order.city)}` : ''}${order.state ? `, ${esc(order.state)}` : ''}</p>` : ''}

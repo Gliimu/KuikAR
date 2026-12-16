@@ -2,15 +2,15 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=139';
-import { icon } from '../icons.js?v=139';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=139';
-import { isSaved, shortlistCount } from '../shortlist.js?v=139';
-import { businessesOf, accountShopOf } from '../account.js?v=139';
-import { openChat, openOrderChat } from '../api.js?v=139';
-import { go } from '../nav.js?v=139';
-import { productOrigin } from '/js/utils/env.js?v=139';
-import { isVideoUrl } from '../player.js?v=139';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=140';
+import { icon } from '../icons.js?v=140';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=140';
+import { isSaved, shortlistCount } from '../shortlist.js?v=140';
+import { businessesOf, accountShopOf } from '../account.js?v=140';
+import { openChat, openOrderChat } from '../api.js?v=140';
+import { go } from '../nav.js?v=140';
+import { productOrigin } from '/js/utils/env.js?v=140';
+import { isVideoUrl } from '../player.js?v=140';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -563,13 +563,6 @@ export function sampleNote(what = 'listing') {
 
 /* ---------- Talking to a shop ---------- */
 
-/* A number typed as 0803… or +234803… both open WhatsApp on the right person:
-   wa.me wants the country code and no plus. */
-export function waNumber(contact) {
-    const digits = String(contact || '').replace(/[^0-9]/g, '');
-    return digits.startsWith('0') ? `234${digits.slice(1)}` : digits;
-}
-
 /* The shop's own published lines. A buyer who would rather not sign in — or who
    simply prefers a phone — has these, which is why the board stopped asking for a
    buyer's contact details: the shop is the one that leaves a way back. An example
@@ -582,7 +575,6 @@ export function shopContact(shop) {
     const rows = [];
     if (phone) {
         rows.push(`<a class="btn btn-sm" href="tel:${esc(phone.replace(/[^0-9+]/g, ''))}">${icon('phone', { class: 'mk-ico-sm' })}Call ${esc(phone)}</a>`);
-        rows.push(`<a class="btn btn-sm btn-ghost" href="https://wa.me/${esc(waNumber(phone))}" target="_blank" rel="noopener">${icon('message-square', { class: 'mk-ico-sm' })}WhatsApp</a>`);
     }
     if (email) {
         rows.push(`<a class="btn btn-sm btn-ghost" href="mailto:${esc(email)}">${icon('mail', { class: 'mk-ico-sm' })}Email ${esc(email)}</a>`);
@@ -651,8 +643,8 @@ export function wireChatDoors(root = document) {
 
 /* The order is the one place a shop needs the buyer's number: a delivery has to be
    phoned. Since a buyer no longer leaves one, the shop's door is a thread on that
-   order, opened by the shop side. A buyer who did share a number keeps the call and
-   WhatsApp links beside it. */
+   order, opened by the shop side. A buyer who did share a number keeps the call link
+   beside it. */
 export function orderChatDoor(orderId, label = 'Message the buyer') {
     return `<button class="btn btn-sm" type="button" data-order-chat="${esc(orderId)}">
         ${icon('message-square', { class: 'mk-ico-sm' })}${esc(label)}

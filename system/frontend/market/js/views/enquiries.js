@@ -4,11 +4,11 @@
 // sides — so nothing new lands here. The shop still reads and closes what is in
 // it, because a buyer who was promised an answer here may still be waiting for one.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=139';
-import { esc, timeAgo } from '../format.js?v=139';
-import { tabs } from './tabs.js?v=139';
-import { emptyBox, waNumber } from './parts.js?v=139';
-import { icon } from '../icons.js?v=139';
+import { loadEnquiries, markEnquiry } from '../api.js?v=140';
+import { esc, timeAgo } from '../format.js?v=140';
+import { tabs } from './tabs.js?v=140';
+import { emptyBox } from './parts.js?v=140';
+import { icon } from '../icons.js?v=140';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,
@@ -17,8 +17,8 @@ const STATUS_PILLS = {
 };
 
 /* Reaching the buyer is the whole point of the inbox, so the door is a button,
-   not a string to copy out. Email gets a mail draft; a phone gets a call and a
-   WhatsApp chat, both on the number the buyer left. */
+   not a string to copy out. Email gets a mail draft, a phone gets a call — on the
+   number the buyer left, which is printed next to the button either way. */
 function contactActions(contact) {
     const raw = String(contact || '').trim();
     if (!raw) return '';
@@ -26,9 +26,7 @@ function contactActions(contact) {
         return `<a class="btn btn-sm btn-accent" href="mailto:${esc(raw)}">${icon('mail', { class: 'mk-ico-sm' })}Email</a>`;
     }
     const digits = raw.replace(/[^0-9+]/g, '');
-    return `
-        <a class="btn btn-sm btn-accent" href="tel:${esc(digits)}">${icon('phone', { class: 'mk-ico-sm' })}Call</a>
-        <a class="btn btn-sm" href="https://wa.me/${esc(waNumber(raw))}" target="_blank" rel="noopener">${icon('message-square', { class: 'mk-ico-sm' })}WhatsApp</a>`;
+    return `<a class="btn btn-sm btn-accent" href="tel:${esc(digits)}">${icon('phone', { class: 'mk-ico-sm' })}Call</a>`;
 }
 
 export async function renderEnquiries(page, { vendor, query }) {
