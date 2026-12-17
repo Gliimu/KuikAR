@@ -2152,3 +2152,73 @@ be re-run) served `/`, `/shop/abc` and `/account/home.html` all as the 2,770-byt
 `text/javascript`. `--apex` on 4392 answered 301 to `https://account.kuikar.com/` for `/account`,
 `/account/home`, `/account/home.html` and `/account#recover`, while `/account/account.js` still
 served the file and `/terms` the document.
+
+## 2026-12-17 — the account page can dress a till and change its own password (?v=147)
+
+Task **#368**, the first move under the owner's brief *"add account to the list of products so that all
+their account settings are done in one page"* and its clarification that the POS till options move to
+`account.kuikar.com` and pos.kuikar.com keeps **no** settings page at all (that deletion is #369).
+
+**Backend (`system/backend/server.js`, needs a Render deploy).** `POST /api/account/business/:id/till`
+sits after the brand route. It has to be a route, not a direct Supabase write: the session on the hub is
+the **personal** account and the till's row-level security only recognises staff roles, so the write goes
+through the service-role client after `ownerAccountFromRequest()` → `ownedBusiness()` — the same two
+guards the brand and shop routes already use. `cleanTill()` above it whitels nine `organizations`
+columns (`name, app_name, receipt_name, address, phone, primary_color, button_color, layout,
+receipt_design`), trims text to its column length or to `null`, accepts only `/^#[0-9a-f]{6}$/` for the
+two colours, and accepts only the two enum pairs for `layout` and `receipt_design`. Unknown keys are
+dropped, so a body carrying `enabled_features` cannot reach the row. A changed `name` is mirrored into
+`kuikar_businesses` so the two copies of a business name stay one. 40 changes per IP per ten minutes.
+`accountOverview()` now selects those nine columns and returns them as `pos.till` per business, which is
+what lets the card describe a till it has never opened. **No migration** — 013, 018 and 019 already
+built every column.
+
+**Frontend (`account/account.js`).** `bizTill()` renders the fields inside a `<details>` fold placed
+between the brand row and the doors, with `tillSummary()` writing the answer on the fold itself (title,
+printed name, compact, minimal paper, footer set — or *Still the default look*). `saveTill()` deliberately
+does **not** call `paint()`: a repaint would snap the fold shut on someone still working through the
+card, so only the summary, the card's `<h3 data-biz-name>` and the note are rewritten, and the cached
+`business.pos.till` is updated in place. The Password block is the first `.acc-sec-block` in the security
+card and calls `supabase.auth.updateUser({ password })` after matching the two boxes in the browser.
+**There is no *current password* field, and there must not be one** — the API cannot check a current
+password on this session, so a box asking for it would be a lie; the error copy says *sign out and back in
+first* instead. A password change needs no re-seal: `rememberSession()` in `js/utils/sessionBridge.js`
+seals whatever token Supabase just handed back.
+
+**CSS (`account/account.css`, `.biz-till*`).** Three columns of fields, two at ≤700, one at ≤480. Two
+things cost a measurement and are easy to redo wrong: `display: grid` on a `<summary>` **drops the
+disclosure triangle in WebKit**, so the caret is drawn from two borders and rotated (and restated under
+`[open]`); and a text `<input>` has an intrinsic width of about 208px, which put **4px of horizontal
+overflow** on a 320px screen until `.biz-till-grid .acc-field { min-width: 0 }` plus
+`input, select { width: 100%; min-width: 0 }` gave the grid a real minimum. A fold that was first built
+with `flex` collapsed its summary answer to 21px on a phone, which is why the summary is a three-track
+grid whose last track holds the caret.
+
+**Verified.** `cleanTill()` was extracted and run against twelve inputs: rejects `red`, `rgb(1,2,3)` and
+`null` colours, rejects `cozy` and `thermal`, truncates over-length text, coerces non-strings to `null`,
+returns `{}` for unknown keys and for a non-object body, and passes an injection payload through as inert
+text (the write is parameterized and the render goes through `esc()`). `bizTill()` was evaluated outside
+the browser with the real `esc()` — `&` → `&amp;`, `<Retail>` → `&lt;Retail&gt;`. The panel was then
+rendered from a generated probe in same-origin iframes at 1280/900/700/480/360/320: `overflowX: 0` at
+every width, 3/3/2/1/1/1 columns, fold 54/54/78/99/119/119px tall, and the colour swatch exactly as wide
+as a text field and 50px tall like one. check-links, check-order (8,302 declarations) and check-tokens
+(997 uses, 71 tokens) all pass; `bump.mjs 147` rewrote 126 files with no `v=146` left in code;
+`node --check` parses both changed scripts. The probe file was deleted before committing.
+
+**NOT verified live:** the authenticated save round-trip. The owner's own account password is unknown and
+is never recovered, so no signed-in write was attempted. After this reaches Render the route must answer
+**401** to an unauthenticated `POST /api/account/business/anything/till` — a **404** would mean the
+backend did not redeploy.
+
+**Traps paid for.** The hub has no `.acc-brand-state` class (that was invented mid-pass) — the notice
+classes that exist are `.acc-notice` and `.acc-error`, and the till note is its own `.biz-till-state`
+with `.is-bad` so an error reads red rather than teal. Port 4173 is again held by an older preview; 4388
+was free. `system/docs/handoff.md` is not clean UTF-8 (eleven lone 0x92 bytes from earlier passes), so
+the Edit tool refuses it — append with node over the raw buffer, never by rewriting the whole file.
+
+**What this leaves for #369.** POS `#settings` still stands and writes the same nine columns, so both
+doors work until it is deleted. **Deleting it strands staff**: today the only way a staff member changes
+their own password is that page, and this hub card changes the *personal* account only. #369 must give POS
+a theme toggle outside Settings and solve staff self-service password change before `#settings` is removed
+from `js/router.js`, `js/utils/access.js`, `js/layouts/sidebar.js`, `js/layouts/topbar.js`, the fallbacks
+in `router.js:389` and `js/views/port.js:74`, `js/views/profile.js:95` and the training copy.

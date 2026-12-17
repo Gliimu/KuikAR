@@ -556,7 +556,8 @@ Two consequences worth knowing before this is touched:
 The name across the top of the slip is its own setting. `js/utils/theme.js` resolves
 `brandingOf().receiptName` as **`receipt_name` → `name` → `app_name`**, and `js/utils/print.js` prints
 that in both copies; the tab title and sidebar keep `app_name`, and sign-in and the bills keep
-`name`. Managers type it on Settings → Branding → *Name printed on receipts*, beside the address and
+`name`. Managers type it on Settings → Branding → *Name printed on receipts* — and on the account
+page's **Till and receipts** fold, which writes the same column — beside the address and
 phone that already belong to the receipt, and leaving it empty means "print my business name" — which
 is what every business did before the column existed, so nothing has to be backfilled.
 `receipt_name` arrives with `migrations/018_receipt_name.sql`, and it was added to the 013 branding
@@ -627,6 +628,36 @@ Two limits to expect, neither of which the code can work around:
 
 A logo the browser cannot decode (an SVG or HEIC) is not a failure: the logo still saves and prints,
 the square is simply skipped, the preview says so, and the desktop keeps the icon it had.
+
+### The till's words, colours and layout are set on the account page (2026-12-17)
+
+`account.kuikar.com` now writes the same `organizations` fields the POS Settings page writes, so a
+business can be dressed for its first sale without ever signing into a till. Each business card whose
+POS door is open carries a **Till and receipts** fold (`bizTill()` in `account/account.js`) with nine
+fields — `name`, `app_name`, `receipt_name`, `address`, `phone`, `primary_color`, `button_color`,
+`layout`, `receipt_design` — and the fold's own line reads back what is currently set, so nothing has
+to be opened to see it. Saving does not repaint the page: a fold would snap shut on someone still
+working through the card, so only the summary, the card's title and the note are rewritten.
+
+The write goes to `POST /api/account/business/:id/till` (`system/backend/server.js`). It has to be a
+backend route rather than a direct Supabase update because the session on the hub is the **personal**
+account, and the till's row-level security only recognises staff roles on the business. The route
+authorises with `ownerAccountFromRequest()` then `ownedBusiness()` (both already there for the brand
+and shop routes), drops any key that is not one of those nine columns, and mirrors a changed `name`
+into `kuikar_businesses` so the two copies of the name stay one name. `cleanTill()` rejects a colour
+that is not `#rrggbb`, rejects a `layout` other than classic/compact and a `receipt_design` other than
+classic/minimal, and clamps the text fields to their column lengths; the route allows 40 changes per IP
+per ten minutes. No migration is needed — all nine columns already exist (013, 018, 019).
+
+The same page changed the **account password** (`#acc-password-form`), which the hub could not do
+before: two new-password boxes, matched in the browser, then `supabase.auth.updateUser`. There is
+deliberately no *current password* field because the API call cannot check one — a person who can
+already open this page has already signed in. Changing it here does not disturb a till: each business
+signs in with its own `<slug>.<user>@pos.kuikar.com` credential.
+
+**Known gap until the POS Settings page goes away:** a **staff** member can only change their own
+password from POS Settings, so that page cannot be deleted before the hub (or POS's profile) offers
+staff a door of their own. That is task **#369**.
 
 ## Hostnames
 
@@ -949,3 +980,10 @@ already treats any non-OK answer here as "do nothing".
     item up at the till and its stock drops again. `pos.kuikar.com/stores` lists the shop with
     its sample items; **Shop details → Keep my shop out of the public shops list** removes it.
     Before `029`, the tick fails with a schema error and `/stores` is empty — nothing else breaks.
+11. `https://account.kuikar.com`, signed in: a business with a POS door shows a **Till and receipts**
+    fold whose one-line answer describes the current look. Open it, change the name across the top and
+    the till colour, press *Save till settings* — the fold must say the new title without the card
+    repainting, and `pos.kuikar.com` opened from the same account must wear that colour and title the
+    next time it loads. An unauthenticated `POST /api/account/business/anything/till` answers
+    **401**, not 404 (a 404 means the route did not ship). The Password block under *Security* changes
+    the personal account only; a till keeps its own sign-in.
