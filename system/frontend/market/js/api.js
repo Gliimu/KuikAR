@@ -6,8 +6,8 @@
 // application, a report) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=144';
-import { BACKEND_URL } from '/js/config/backend.js?v=144';
+import { supabase } from '/js/config/supabaseClient.js?v=145';
+import { BACKEND_URL } from '/js/config/backend.js?v=145';
 
 export const PAGE_SIZE = 24;
 
@@ -17,12 +17,15 @@ export const PAGE_SIZE = 24;
 // sample seller has to be labelled with the same word as the seller itself.
 // phone and email are the shop's published contact route — a buyer who would
 // rather call than chat uses them, and the page that prints them skips a sample
-// shop, whose numbers are invented.
+// shop, whose numbers are invented. identity_status rides along because the tick
+// beside a seller's name is the shop's fact, not the listing's: without it the
+// card could only ever say "shop", and the shop page below the same card says
+// more. Migration 027 put the column in, and every board read already needs it.
 const LISTING_SELECT = `
     id, title, description, kind, condition, price_type, price, city, state,
     images, video_url, video_seconds, views, status, created_at, category_id,
     marketplace_categories ( slug, name ),
-    marketplace_vendors!inner ( id, shop_slug, shop_name, city, state, phone, email, is_demo )
+    marketplace_vendors!inner ( id, shop_slug, shop_name, city, state, phone, email, is_demo, identity_status )
 `;
 
 function cleanTerm(term) {
@@ -130,21 +133,28 @@ export async function getRelated(listing) {
 export async function getShop(slug) {
     const { data: vendor, error } = await supabase
         .from('marketplace_vendors')
-        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, phone, email, status, is_demo')
+        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, phone, email, status, is_demo, plan, created_at')
         .eq('shop_slug', slug)
         .eq('status', 'approved')
         .maybeSingle();
     if (error) throw error;
     if (!vendor) return null;
 
-    // Migration 027 adds the word. Read apart so the shop page keeps opening if
-    // the column is not there yet; a missing answer is simply "new".
-    const { data: identity, error: identityError } = await supabase
+    /* Migration 027 adds the identity word and 049 the cover band and the square cut for an installed
+       app. Read apart from the card select so a shop page keeps opening on a database that has not been
+       given them yet: a missing answer is "new shop" and "no picture", which is what the page draws
+       anyway. One read, because each column costs the same request. */
+    const { data: extras, error: extrasError } = await supabase
         .from('marketplace_vendors')
-        .select('identity_status')
+        .select('identity_status, banner_url, app_icon_url')
         .eq('id', vendor.id)
         .maybeSingle();
-    vendor.identity_status = identityError ? 'unknown' : (identity?.identity_status || 'none');
+    if (extrasError) vendor.identity_status = 'unknown';
+    else {
+        vendor.identity_status = extras?.identity_status || 'none';
+        vendor.banner_url = extras?.banner_url || '';
+        vendor.app_icon_url = extras?.app_icon_url || '';
+    }
 
     const { data: listings, error: listError } = await supabase
         .from('marketplace_listings')
@@ -267,18 +277,26 @@ export async function markEnquiry(id, vendorId, patch) {
     if (error) throw error;
 }
 
+/* Returns the fields the database refused to take. A column the shop has not been
+   given yet — the directory switch before migration 029, a shop's own pictures before
+   049 — is dropped and tried again rather than failing the whole save, because the rest
+   of the card is what the seller came to change. The caller is told which ones fell out
+   so it can say so plainly instead of reporting a save that never landed. */
 export async function saveShopDetails(vendorId, patch) {
+    const skipped = [];
     let { error } = await supabase
         .from('marketplace_vendors')
         .update(patch)
         .eq('id', vendorId);
-    // Before migration 029 there is no directory switch; the rest of the card
-    // must still save, so the unknown field is dropped and tried again.
-    if (error && 'hide_from_directory' in patch && /column|schema cache/i.test(error.message)) {
-        delete patch.hide_from_directory;
+    while (error && /column|schema cache/i.test(error.message)) {
+        const named = Object.keys(patch).find(field => error.message.includes(field));
+        if (!named) break;
+        delete patch[named];
+        skipped.push(named);
         ({ error } = await supabase.from('marketplace_vendors').update(patch).eq('id', vendorId));
     }
     if (error) throw error;
+    return { skipped };
 }
 
 // ---------- Shop chat (migrations 042 and 047) ----------

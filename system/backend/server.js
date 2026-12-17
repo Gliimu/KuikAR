@@ -4826,11 +4826,21 @@ app.post('/api/session/forget', (req, res) => {
 });
 
 async function accountOverview(account) {
-  const { data: businesses, error } = await supabaseAdmin
+  /* The brand columns come from migration 050. A select naming a column the database does not have fails the
+     whole read, and this feeds the entire account page — so the brand is asked for first and dropped, rather
+     than the page refusing to open for someone who has not applied it yet. */
+  let { data: businesses, error } = await supabaseAdmin
     .from('kuikar_businesses')
-    .select('id, name, slug, created_at')
+    .select(`id, name, slug, created_at, ${BRAND_FIELDS.join(', ')}`)
     .eq('owner_account_id', account.id)
     .order('created_at', { ascending: true });
+  if (error && /column|schema cache/i.test(error.message || '')) {
+    ({ data: businesses, error } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('id, name, slug, created_at')
+      .eq('owner_account_id', account.id)
+      .order('created_at', { ascending: true }));
+  }
   if (error) throw error;
 
   let orgs = [];
@@ -4903,6 +4913,12 @@ async function accountOverview(account) {
         // Shown on the page so a manager can also sign in at the terminal
         // directly if they want to.
         login: `${b.slug}.${account.username}@kuikar.com`,
+        // What the owner set once for this business; empty until 050 is applied or a picture is chosen.
+        brand: {
+          logo: b.logo_url || '',
+          icon: b.app_icon_url || '',
+          banner: b.banner_url || ''
+        },
         pos: org ? { code: org.code, plan: org.plan, status: org.status, features: org.enabled_features } : null,
         shop: shop ? {
           id: shop.id,
@@ -5828,6 +5844,10 @@ app.post('/api/account/business/:id/shop', async (req, res) => {
       .single();
     if (rowError) throw rowError;
 
+    // A business whose owner already set a brand on the account page wears it from the shop's first moment,
+    // rather than being asked for the same logo a second time on the market's own dashboard.
+    await copyBrandTo('marketplace_vendors', BRAND_FIELDS, { id: shop.id }, await businessBrand(business.id));
+
     res.json({ shop: { id: shop.id, slug: shop.shop_slug, name: shop.shop_name, status: shop.status } });
   } catch (error) {
     console.error('Account shop error:', error);
@@ -5969,6 +5989,9 @@ app.post('/api/account/business/:id/company', async (req, res) => {
       .single();
     if (rowError) throw rowError;
 
+    // The same one picture, on the hiring page from its first moment.
+    await copyBrandTo('job_employers', ['logo_url'], { id: company.id }, await businessBrand(business.id));
+
     res.json({ company: { id: company.id, slug: company.company_slug, name: company.company_name, status: company.status } });
   } catch (error) {
     console.error('Account company error:', error);
@@ -5976,6 +5999,113 @@ app.post('/api/account/business/:id/company', async (req, res) => {
     res.status(linked ? 503 : 500).json({
       error: linked ? 'Hiring cannot be set up from here yet. Try again shortly.' : 'That application could not be sent. Try again.'
     });
+  }
+});
+
+const accountBrandAttempts = new Map();
+
+const BRAND_FIELDS = ['logo_url', 'app_icon_url', 'banner_url'];
+
+// What a business has set as its brand. An empty object covers both cases worth
+// telling apart from a failure: 050 has not been applied yet, and it has but
+// nobody has uploaded anything. Either way a product simply starts unpainted.
+async function businessBrand(businessId) {
+  const { data } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select(BRAND_FIELDS.join(', '))
+    .eq('id', businessId)
+    .maybeSingle();
+  if (!data) return {};
+  const brand = {};
+  for (const field of BRAND_FIELDS) {
+    if (data[field]) brand[field] = data[field];
+  }
+  return brand;
+}
+
+// Writes the brand onto one product surface. A column the table does not have
+// yet costs that surface its picture and nothing more — the row being branded is
+// already saved, which is the part the owner asked for.
+async function copyBrandTo(table, fields, filter, brand) {
+  const copy = {};
+  for (const field of fields) {
+    if (Object.prototype.hasOwnProperty.call(brand, field)) copy[field] = brand[field];
+  }
+  if (!Object.keys(copy).length) return;
+  let query = supabaseAdmin.from(table).update(copy);
+  for (const [column, value] of Object.entries(filter)) query = query.eq(column, value);
+  const { error } = await query;
+  if (error) console.warn(`Brand copy to ${table} skipped:`, error.message);
+}
+
+/* The one place a business's pictures are set.
+
+   Before this, a company with a logo had to upload it three times — at the terminal, for its shop, for its
+   company on the job board — and could end up wearing three different pictures on three KuikAR surfaces. The
+   business row (024) is the only thing that already links all three, so the brand lives there and this call
+   copies it down. The product columns stay exactly where they are: every page still reads its own table, and
+   an installed app icon on any product comes from the same file.
+
+   A link is only accepted when it points into the owner's own brand folder in the bucket. Storage already
+   lets a person write `brand/<their uid>/…` and nobody else's (050), so this is the same wall seen from the
+   other side — it stops the field being used to hotlink a picture off someone else's server, which would
+   otherwise appear as a company's logo, on a buyer's shop page, and inside an installed app. */
+app.post('/api/account/business/:id/brand', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountBrandAttempts, ip, 10 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+
+  const business = await ownedBusiness(account, req.params.id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+
+  const origin = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  if (!origin) return res.status(503).json({ error: 'The picture store is not reachable from the server. Try again shortly.' });
+  const folder = `${origin}/storage/v1/object/public/item_images/brand/${account.user_id}/`;
+  const body = req.body || {};
+  const patch = {};
+  for (const field of ['logo_url', 'app_icon_url', 'banner_url']) {
+    if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+    const raw = typeof body[field] === 'string' ? body[field].trim() : '';
+    if (!raw) {
+      patch[field] = null;
+    } else if (raw.startsWith(folder) && raw.length <= 400) {
+      patch[field] = raw;
+    } else {
+      return res.status(400).json({ error: 'That picture link is not one this account uploaded.' });
+    }
+  }
+  if (!Object.keys(patch).length) {
+    return res.status(400).json({ error: 'Nothing to save was sent.' });
+  }
+
+  try {
+    const { error: brandError } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .update(patch)
+      .eq('id', business.id);
+    if (brandError) {
+      // 050 not applied yet: the brand has nowhere to be kept, so nothing is copied either.
+      if (/column|schema cache/i.test(brandError.message || '')) {
+        return res.status(503).json({ error: 'Business branding cannot be saved here yet. Try again shortly.' });
+      }
+      throw brandError;
+    }
+
+    // Each product keeps its own column because each page reads its own table. A copy that fails leaves the
+    // brand stored and the surface on its older picture — worth a line in the log, not worth losing the save.
+    const asFilter = { business_id: business.id };
+    await copyBrandTo('organizations', ['logo_url', 'app_icon_url'], asFilter, patch);
+    await copyBrandTo('marketplace_vendors', BRAND_FIELDS, asFilter, patch);
+    await copyBrandTo('job_employers', ['logo_url'], asFilter, patch);
+
+    res.json({ brand: { ...business, ...patch } });
+  } catch (error) {
+    console.error('Account brand error:', error);
+    res.status(500).json({ error: 'The brand could not be saved. Try again.' });
   }
 });
 

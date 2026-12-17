@@ -5,38 +5,39 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=144';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=144';
-import { supabase } from '/js/config/supabaseClient.js?v=144';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=144';
-import { esc, initials } from './format.js?v=144';
-import { packBoard, watchBoard } from './pack.js?v=144';
-import { icon } from './icons.js?v=144';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=144';
-import { renderHome } from './views/home.js?v=144';
-import { renderResults } from './views/results.js?v=144';
-import { renderListing } from './views/listing.js?v=144';
-import { renderShop } from './views/shop.js?v=144';
-import { renderApply } from './views/apply.js?v=144';
-import { renderSignIn } from './views/sign-in.js?v=144';
-import { renderJoin } from './views/join.js?v=144';
-import { renderAccount } from './views/account.js?v=144';
-import { renderDashboard } from './views/dashboard.js?v=144';
-import { renderEnquiries } from './views/enquiries.js?v=144';
-import { renderShopDetails } from './views/shop-details.js?v=144';
-import { renderPlan } from './views/plan.js?v=144';
-import { renderListingForm } from './views/listing-form.js?v=144';
-import { renderVerify } from './views/verify.js?v=144';
-import { renderSupport } from './views/support.js?v=144';
-import { renderShortlist } from './views/shortlist.js?v=144';
-import { renderCheckout } from './views/checkout.js?v=144';
-import { renderOrders } from './views/orders.js?v=144';
-import { renderVendorOrders } from './views/vendor-orders.js?v=144';
-import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=144';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=144';
-import { askForStrip, hideStrip, paintStrip } from './promo.js?v=144';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=144';
-import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=144';
+import { currentVendor } from './session.js?v=145';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=145';
+import { supabase } from '/js/config/supabaseClient.js?v=145';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=145';
+import { esc, initials } from './format.js?v=145';
+import { packBoard, watchBoard } from './pack.js?v=145';
+import { icon } from './icons.js?v=145';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=145';
+import { renderHome } from './views/home.js?v=145';
+import { renderResults } from './views/results.js?v=145';
+import { renderListing } from './views/listing.js?v=145';
+import { renderShop } from './views/shop.js?v=145';
+import { renderApply } from './views/apply.js?v=145';
+import { renderSignIn } from './views/sign-in.js?v=145';
+import { renderJoin } from './views/join.js?v=145';
+import { renderAccount } from './views/account.js?v=145';
+import { renderDashboard } from './views/dashboard.js?v=145';
+import { renderEnquiries } from './views/enquiries.js?v=145';
+import { renderShopDetails } from './views/shop-details.js?v=145';
+import { renderPlan } from './views/plan.js?v=145';
+import { renderListingForm } from './views/listing-form.js?v=145';
+import { renderVerify } from './views/verify.js?v=145';
+import { renderSupport } from './views/support.js?v=145';
+import { renderShortlist } from './views/shortlist.js?v=145';
+import { renderCheckout } from './views/checkout.js?v=145';
+import { renderOrders } from './views/orders.js?v=145';
+import { renderVendorOrders } from './views/vendor-orders.js?v=145';
+import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=145';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=145';
+import { askForStrip, hideStrip, paintStrip } from './promo.js?v=145';
+import { applyShopBrand, installDoor, wireInstallDoors } from './brand.js?v=145';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=145';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=145';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -427,7 +428,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=144" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=145" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -463,7 +464,10 @@ function paintHot() {
     });
 }
 
-function footer() {
+/* The door is the board's own ask, so it is dropped on a shop page: the card up there offers the shop, and
+   a second button in the footer would say "the app" while handing over the manifest of whoever's page is
+   open. The copyright keeps its row either way. */
+function footer(withInstall = true) {
     return `
         <footer class="footer">
             <ul class="footer-trust">
@@ -471,7 +475,10 @@ function footer() {
                 <li>${icon('banknote', { class: 'mk-ico-sm' })}KuikAR does not take payment on your listing</li>
                 <li>${icon('message-square', { class: 'mk-ico-sm' })}Chat with the shop, or use the number it publishes</li>
             </ul>
-            <span>&copy; ${new Date().getFullYear()} KuikAR</span>
+            <p class="footer-foot">
+                <span>&copy; ${new Date().getFullYear()} KuikAR</span>
+                ${withInstall ? installDoor('Get the app') : ''}
+            </p>
             <nav class="footer-links">
                 <a href="https://kuikar.com">About KuikAR</a>
                 <a href="https://kuikar.com/terms">Terms</a>
@@ -610,10 +617,15 @@ async function render(keepOverlays) {
     // carry it — a button pointing at the page you are standing on reads as a bug.
     const isShortlist = path === '/shortlist';
     root.innerHTML = header(vendor, account) + '<div id="market-page"></div>'
-        + (isShortlist ? '' : cartFab()) + footer();
+        + (isShortlist ? '' : cartFab()) + footer(!path.startsWith('/shop/'));
     // The band is put back over from the sentence already read, not asked for again: a route change
     // rebuilds the bar, and a notice that reappeared with its own request each time would arrive late.
     paintStrip(root);
+    /* Every page starts as the board. A shop page takes the installed app's name and picture back from
+       here when it has drawn its own card, so leaving a shop puts KuikAR Market on the Home Screen again
+       rather than whatever shop was read last. */
+    applyShopBrand(null);
+    wireInstallDoors(root);
     // A term in the address is shown by the field, which the buyer opens when they want it: a dialog
     // sprung over the results it belongs to would hide the very thing the link was sent for.
     measureHead();
@@ -694,6 +706,9 @@ async function render(keepOverlays) {
     // Packed before the page is scrolled: an anchor's position is measured against the heights the
     // board will actually have, and a row of cards is about to change height.
     packBoard();
+    // A page may add its own door to the same install prompt the footer carries. Wiring happens once
+    // per button, so calling this again costs nothing on the ones already live.
+    wireInstallDoors(root);
 
     // A link that named a part of the page goes there; any other navigation starts at the
     // top. scroll-margin-top in market.css keeps the sticky bar off whatever lands.

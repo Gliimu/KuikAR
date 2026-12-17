@@ -1,14 +1,41 @@
 // company-details.js
 // The company's own card: what candidates see at the top of its page.
 
-import { saveCompanyDetails } from '../api.js?v=144';
-import { uploadCompanyLogo } from '../upload.js?v=144';
-import { go } from '/market/js/nav.js?v=144';
-import { esc, NIGERIAN_STATES } from '../format.js?v=144';
-import { icon } from '/market/js/icons.js?v=144';
-import { dashTabs } from './parts.js?v=144';
+import { saveCompanyDetails } from '../api.js?v=145';
+import { uploadCompanyLogo } from '../upload.js?v=145';
+import { go } from '/market/js/nav.js?v=145';
+import { esc, NIGERIAN_STATES } from '../format.js?v=145';
+import { icon } from '/market/js/icons.js?v=145';
+import { dashTabs } from './parts.js?v=145';
+import { hubBrandNote } from '/market/js/views/parts.js?v=145';
 
 export async function renderCompanyDetails(page, { employer }) {
+    /* A company opened from kuikar.com/account belongs to a business, and its logo is copied there from the one
+       brand the owner sets across every KuikAR tool — so the chooser lives on the account page instead of
+       offering a second upload that only repaints this board. */
+    const hubBrand = !!employer.business_id;
+    const logoCard = hubBrand ? `
+                <div class="card">
+                    <h3>${icon('camera', { class: 'mk-ico-sm' })}Company logo</h3>
+                    <div class="logo-preview">
+                        ${employer.logo_url
+                            ? `<img src="${esc(employer.logo_url)}" alt="">`
+                            : '<span class="muted small">No logo set.</span>'}
+                    </div>
+                    ${hubBrandNote('logo')}
+                </div>` : `
+                <div class="card">
+                    <h3>${icon('camera', { class: 'mk-ico-sm' })}Company logo</h3>
+                    <p class="small muted">Square pictures look best. It appears beside your company name.</p>
+                    <div id="logo-preview" class="logo-preview">
+                        ${employer.logo_url
+                            ? `<img src="${esc(employer.logo_url)}" alt="" width="80" height="80">`
+                            : '<span class="muted small">No logo yet.</span>'}
+                    </div>
+                    <input class="input" type="file" id="logo-file" accept="image/*">
+                    <p class="small muted" id="logo-state"></p>
+                </div>`;
+
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
@@ -64,17 +91,7 @@ export async function renderCompanyDetails(page, { employer }) {
                     </div>
                 </form>
 
-                <div class="card">
-                    <h3>${icon('camera', { class: 'mk-ico-sm' })}Company logo</h3>
-                    <p class="small muted">Square pictures look best. It appears beside your company name.</p>
-                    <div id="logo-preview" class="logo-preview">
-                        ${employer.logo_url
-                            ? `<img src="${esc(employer.logo_url)}" alt="" width="80" height="80">`
-                            : '<span class="muted small">No logo yet.</span>'}
-                    </div>
-                    <input class="input" type="file" id="logo-file" accept="image/*">
-                    <p class="small muted" id="logo-state"></p>
-                </div>
+                ${logoCard}
             </div>
         </div>`;
 
@@ -114,6 +131,8 @@ export async function renderCompanyDetails(page, { employer }) {
             state.textContent = error.message || 'That did not save.';
         }
     });
+
+    if (hubBrand) return;
 
     const fileInput = document.getElementById('logo-file');
     fileInput.addEventListener('change', async () => {

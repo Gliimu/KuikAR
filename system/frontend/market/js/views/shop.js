@@ -1,11 +1,29 @@
 // shop.js
-// A vendor's own page on the board.
+// A vendor's own page on the board: its cover band, who it is, how to reach it, and what it has for sale.
 
-import { getShop } from '../api.js?v=144';
+import { getShop } from '../api.js?v=145';
 import { listingGrid, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=144';
-import { esc, initials } from '../format.js?v=144';
-import { icon } from '../icons.js?v=144';
+    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=145';
+import { esc, initials } from '../format.js?v=145';
+import { icon } from '../icons.js?v=145';
+import { applyShopBrand, installDoor, wireInstallDoors } from '../brand.js?v=145';
+
+// "Since Mar 2026" rather than a date: a shop's age is the fact, the day it was written is nobody's business.
+function since(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+}
+
+function stats(vendor, town) {
+    const rows = [];
+    if (town) rows.push(`${icon('map-pin', { class: 'mk-ico-sm' })}${esc(town)}`);
+    if (vendor.category) rows.push(`${icon('tag', { class: 'mk-ico-sm' })}${esc(vendor.category)}`);
+    const opened = since(vendor.created_at);
+    if (opened) rows.push(`${icon('clock', { class: 'mk-ico-sm' })}On the board since ${esc(opened)}`);
+    if (!rows.length) return '';
+    return `<ul class="shop-stats">${rows.map(row => `<li>${row}</li>`).join('')}</ul>`;
+}
 
 export async function renderShop(page, { slug, account }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the shop&hellip;</div></div>';
@@ -27,24 +45,53 @@ export async function renderShop(page, { slug, account }) {
 
     const { vendor, listings } = shop;
     const town = [vendor.city, vendor.state].filter(Boolean).join(', ');
+    // An example shop's pictures are invented along with its phone number, so its plate wears the
+    // platform's own band rather than a made-up cover.
+    const sample = isSample(vendor);
+    /* Only a real cover band is stretched across the top. A shop with nothing but a logo keeps the board's
+       own wash there: cropping a square mark into a wide strip cuts the sides off the drawing, and the logo
+       already reads at full size in the mark below it. */
+    const banner = sample ? '' : (vendor.banner_url || '');
+    /* The mark is a 68px square, so it wears the square cut when the shop has one: a wide wordmark pushed
+       through `cover` arrives with its own name cut off, and that cut is exactly what the upload already
+       made for the install icon. */
+    const mark = sample ? '' : (vendor.app_icon_url || vendor.logo_url || '');
+
+    applyShopBrand({
+        name: vendor.shop_name,
+        start: `/shop/${vendor.shop_slug}`,
+        logoUrl: sample ? '' : vendor.logo_url,
+        appIconUrl: sample ? '' : vendor.app_icon_url
+    });
 
     page.innerHTML = `
         <div class="wrap">
-            <div class="card shop-head">
-                ${vendor.logo_url
-                    ? `<img class="shop-mark" src="${esc(vendor.logo_url)}" alt="">`
-                    : `<span class="shop-mark" aria-hidden="true">${esc(initials(vendor.shop_name))}</span>`}
-                <div class="shop-names">
-                    <h1>${esc(vendor.shop_name)}</h1>
-                    <p class="shop-marks">${shopPill(vendor)}${town ? ` <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(town)}</span>` : ''}${vendor.category ? ` <span class="pill">${icon('tag', { class: 'mk-ico-sm' })}${esc(vendor.category)}</span>` : ''}</p>
-                    <p class="muted">${esc(vendor.description || 'This shop has not written a description yet.')}</p>
-                    ${isSample(vendor)
-                        ? sampleNote('shop')
-                        : chatDoor({ vendorId: vendor.id, label: 'Message this shop', className: 'btn btn-sm', signedIn: !!account })}
-                    ${shopContact(vendor)}
-                    <p class="report-line">${reportButton({ shopSlug: vendor.shop_slug, shopName: vendor.shop_name })}</p>
+            <section class="shop-plate">
+                <div class="shop-banner${banner ? ' has-art' : ''}">
+                    ${banner ? `<img src="${esc(banner)}" alt="">` : ''}
                 </div>
-            </div>
+                <div class="shop-id">
+                    ${mark ? `<span class="shop-mark"><img src="${esc(mark)}" alt=""></span>`
+                        : `<span class="shop-mark" aria-hidden="true">${esc(initials(vendor.shop_name))}</span>`}
+                    <div class="shop-names">
+                        <h1>${esc(vendor.shop_name)}${vendor.identity_status === 'verified' && !sample
+                            ? `<span class="verified-mark" title="Identity verified">${icon('shield-check')}</span>` : ''}</h1>
+                        <p class="shop-marks">${shopPill(vendor)}${town ? ` <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(town)}</span>` : ''}</p>
+                    </div>
+                    <div class="shop-doors">
+                        ${sample ? '' : chatDoor({
+                            vendorId: vendor.id, label: 'Message this shop',
+                            className: 'btn btn-primary', signedIn: !!account
+                        })}
+                        ${installDoor('Add to Home Screen', 'btn btn-sm')}
+                    </div>
+                </div>
+                ${stats(vendor, town)}
+                <p class="shop-about">${esc(vendor.description || 'This shop has not written a description yet.')}</p>
+                ${sample ? sampleNote('shop') : ''}
+                ${shopContact(vendor)}
+                <p class="report-line">${reportButton({ shopSlug: vendor.shop_slug, shopName: vendor.shop_name })}</p>
+            </section>
 
             ${safetyStrip()}
 
@@ -58,4 +105,5 @@ export async function renderShop(page, { slug, account }) {
         </div>`;
 
     wireChatDoors(page);
+    wireInstallDoors(page, vendor.shop_name);
 }

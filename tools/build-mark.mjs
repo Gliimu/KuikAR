@@ -6,8 +6,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const FRONTEND = resolve(fileURLToPath(import.meta.url), '../../system/frontend');
-const landing = readFileSync(resolve(FRONTEND, 'landing/home.html'), 'utf8');
 const styles = readFileSync(resolve(FRONTEND, 'landing/landing.css'), 'utf8');
+/* The drawings come from the product catalogue itself rather than from a scrape of the landing page:
+   the hero grid, the Products menu on every clay page and these tiles are meant to be the same picture,
+   and reading the module is the only way that stays true when the landing markup moves. */
+const { PRODUCTS } = await import(pathToFileURL(resolve(FRONTEND, 'landing/product-list.js')).href);
 const resolver = createRequire(import.meta.url);
 const paths = process.env.SHARP_MODULE_DIR ? [process.env.SHARP_MODULE_DIR] : undefined;
 const entry = paths ? resolver.resolve('sharp', { paths }) : resolver.resolve('sharp');
@@ -22,8 +25,8 @@ const GLYPH_INK = { market: '#c9760a', pos: '#1c7f6f', jobs: '#e2735a', ads: '#8
 const RIM = '<rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.2"/>';
 
 for (const product of ['market', 'pos', 'jobs', 'ads']) {
-    const card = landing.match(new RegExp(`<div class="card-icon icon-${product}"[^>]*>\\s*(<svg[\\s\\S]*?<\\/svg>)`))?.[1];
-    assert.ok(card, `Missing landing logo for ${product}`);
+    const card = PRODUCTS.find(item => item.icon === `icon-${product}`)?.svg;
+    assert.ok(card, `Missing catalogue logo for ${product}`);
     const colours = styles.match(new RegExp(`\\.icon-${product}\\s*\\{[^}]*linear-gradient\\((#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, 'i'));
     assert.ok(colours, `Missing landing gradient for ${product}`);
     const stem = resolve(FRONTEND, 'assets', `platform-${product}`);
@@ -45,7 +48,10 @@ for (const product of ['market', 'pos', 'jobs', 'ads']) {
     writeFileSync(`${stem}.svg`, svg);
     writeFileSync(`${stem}-glyph.svg`, glyph);
     const outputs = [['favicon', 64, false], ['touch', 180, true]];
-    if (product === 'pos') outputs.push(['192', 192, false], ['512', 512, false], ['maskable', 512, true]);
+    // The three sizes a manifest asks for. The point of sale has always needed them, and the market
+    // needs them now that shop.kuikar.com can be installed: a launcher wants 192 and 512, and
+    // `maskable` is the version that survives being cropped to a circle with nothing cut off.
+    if (['pos', 'market'].includes(product)) outputs.push(['192', 192, false], ['512', 512, false], ['maskable', 512, true]);
     for (const [name, size, fullBleed] of outputs) {
         const drawing = fullBleed ? svg.replaceAll('rx="16"', 'rx="0"').replace(RIM, '') : svg;
         await sharp(Buffer.from(drawing), { density: Math.max(288, size * 72 / 64) })

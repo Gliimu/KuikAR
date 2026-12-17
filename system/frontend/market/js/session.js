@@ -6,13 +6,13 @@
 // address is a handle, not a mailbox: the business app signs people in from
 // @pos.kuikar.com, and nothing is ever sent to either.
 
-import { supabase } from '/js/config/supabaseClient.js?v=144';
-import { resolveShop } from './api.js?v=144';
-import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=144';
+import { supabase } from '/js/config/supabaseClient.js?v=145';
+import { resolveShop } from './api.js?v=145';
+import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=145';
 
 const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 
-const VENDOR_FIELDS = 'id, user_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, description, logo_url, status, review_note, created_at';
+const VENDOR_FIELDS = 'id, user_id, business_id, shop_slug, username, shop_name, owner_name, phone, email, city, state, category, description, logo_url, status, review_note, created_at';
 
 export async function currentVendor() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -35,6 +35,17 @@ export async function currentVendor() {
         .eq('id', vendor.id)
         .maybeSingle();
     vendor.identity_status = identityError ? 'unknown' : (identity?.identity_status || 'none');
+
+    /* The shop's own pictures arrive with migration 049, so they are read on their own: a dashboard on a
+       database that has not been given them still opens, with nothing to preview, rather than refusing to
+       sign the shop in. */
+    const { data: art } = await supabase
+        .from('marketplace_vendors')
+        .select('banner_url, app_icon_url')
+        .eq('id', vendor.id)
+        .maybeSingle();
+    vendor.banner_url = art?.banner_url || '';
+    vendor.app_icon_url = art?.app_icon_url || '';
     return vendor;
 }
 

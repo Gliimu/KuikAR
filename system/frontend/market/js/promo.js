@@ -9,9 +9,9 @@
 // which is the difference between a person who does not want to be told and a page that has stopped
 // telling anybody anything.
 
-import { BACKEND_URL } from '/js/config/backend.js?v=144';
-import { esc } from './format.js?v=144';
-import { icon } from './icons.js?v=144';
+import { BACKEND_URL } from '/js/config/backend.js?v=145';
+import { esc } from './format.js?v=145';
+import { icon } from './icons.js?v=145';
 
 const OFF_KEY = 'market-promo-off';
 // Held in the module, not in storage: a page load asks once, and a route change inside it repaints from

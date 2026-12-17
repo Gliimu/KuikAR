@@ -1,34 +1,34 @@
 // router.js
-import { renderLogin } from './views/login.js?v=144';
-import { renderDashboard } from './views/dashboard.js?v=144';
-import { renderPos } from './views/pos.js?v=144';
-import { renderInventory } from './views/inventory.js?v=144';
-import { renderTeam } from './views/team.js?v=144';
-import { renderSettings } from './views/settings.js?v=144';
-import { renderPayments } from './views/payments.js?v=144';
-import { renderInfoPage } from './views/pages.js?v=144';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=144';
-import { renderSignup } from './views/signup.js?v=144';
-import { renderAdmin } from './views/admin.js?v=144';
-import { renderProfile } from './views/profile.js?v=144';
-import { renderPort } from './views/port.js?v=144';
-import { renderDeviceLogin } from './views/device.js?v=144';
-import { renderSetPassword } from './views/set-password.js?v=144';
-import { renderThanks } from './views/thanks.js?v=144';
-import { renderStores } from './views/stores.js?v=144';
-import { renderChoose } from './views/choose.js?v=144';
-import { BACK_KEY } from './views/thanks.js?v=144';
-import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=144';
-import { getProductLinks } from './api.js?v=144';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=144';
-import { loadSignInProfile } from './utils/profile.js?v=144';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=144';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=144';
-import { supabase } from './config/supabaseClient.js?v=144';
-import { showModal } from './utils/modal.js?v=144';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=144';
-import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=144';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=144';
+import { renderLogin } from './views/login.js?v=145';
+import { renderDashboard } from './views/dashboard.js?v=145';
+import { renderPos } from './views/pos.js?v=145';
+import { renderInventory } from './views/inventory.js?v=145';
+import { renderTeam } from './views/team.js?v=145';
+import { renderSettings } from './views/settings.js?v=145';
+import { renderPayments } from './views/payments.js?v=145';
+import { renderInfoPage } from './views/pages.js?v=145';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=145';
+import { renderSignup } from './views/signup.js?v=145';
+import { renderAdmin } from './views/admin.js?v=145';
+import { renderProfile } from './views/profile.js?v=145';
+import { renderPort } from './views/port.js?v=145';
+import { renderDeviceLogin } from './views/device.js?v=145';
+import { renderSetPassword } from './views/set-password.js?v=145';
+import { renderThanks } from './views/thanks.js?v=145';
+import { renderStores } from './views/stores.js?v=145';
+import { renderChoose } from './views/choose.js?v=145';
+import { BACK_KEY } from './views/thanks.js?v=145';
+import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=145';
+import { getProductLinks } from './api.js?v=145';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=145';
+import { loadSignInProfile } from './utils/profile.js?v=145';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=145';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=145';
+import { supabase } from './config/supabaseClient.js?v=145';
+import { showModal } from './utils/modal.js?v=145';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=145';
+import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=145';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=145';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -332,7 +332,7 @@ async function router() {
             jobs.push((async () => {
                 const { data: org } = await supabase
                     .from('organizations')
-                    .select('name, app_name, receipt_name, app_icon_url, slug, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .select('name, app_name, receipt_name, app_icon_url, slug, code, logo_url, business_id, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .eq('id', state.organizationId)
                     .single();
                 setOrganization(org);

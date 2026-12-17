@@ -5,13 +5,13 @@
 // and the three kinds of account cannot collide on a username. The address is a handle, not a
 // mailbox: nothing is ever sent to it.
 
-import { supabase } from '/js/config/supabaseClient.js?v=144';
-import { resolveCompany } from './api.js?v=144';
-import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=144';
+import { supabase } from '/js/config/supabaseClient.js?v=145';
+import { resolveCompany } from './api.js?v=145';
+import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=145';
 
 const EMPLOYER_EMAIL_DOMAIN = '@jobs.kuikar.com';
 
-const EMPLOYER_FIELDS = 'id, user_id, company_slug, username, company_name, contact_name, phone, email, website, city, state, industry, about, logo_url, status, is_demo, review_note, created_at';
+const EMPLOYER_FIELDS = 'id, user_id, business_id, company_slug, username, company_name, contact_name, phone, email, website, city, state, industry, about, logo_url, status, is_demo, review_note, created_at';
 
 export async function currentEmployer() {
     const { data: { session } } = await supabase.auth.getSession();

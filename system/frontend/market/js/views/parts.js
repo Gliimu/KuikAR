@@ -2,16 +2,16 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=144';
-import { icon } from '../icons.js?v=144';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=144';
-import { isSaved, shortlistCount } from '../shortlist.js?v=144';
-import { businessesOf, accountShopOf } from '../account.js?v=144';
-import { openChat, openOrderChat } from '../api.js?v=144';
-import { go } from '../nav.js?v=144';
-import { productOrigin } from '/js/utils/env.js?v=144';
-import { PRODUCTS } from '/landing/product-list.js?v=144';
-import { isVideoUrl } from '../player.js?v=144';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=145';
+import { icon } from '../icons.js?v=145';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=145';
+import { isSaved, shortlistCount } from '../shortlist.js?v=145';
+import { businessesOf, accountShopOf } from '../account.js?v=145';
+import { openChat, openOrderChat } from '../api.js?v=145';
+import { go } from '../nav.js?v=145';
+import { productOrigin } from '/js/utils/env.js?v=145';
+import { PRODUCTS } from '/landing/product-list.js?v=145';
+import { isVideoUrl } from '../player.js?v=145';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -829,5 +829,19 @@ export function safetyStrip() {
             ${icon('shield-check')}
             <span><strong>KuikAR does not take payment here.</strong> Agree the price with the shop,
             see the item, then pay the shop directly.</span>
+        </p>`;
+}
+
+/* The pictures of a surface that belongs to a business are copies of the brand set once at
+   kuikar.com/account, which is mirrored onto the till, this board and the hiring page together. The chooser
+   therefore lives there: a picker left here would put a picture on this one surface, and the owner would be
+   back to uploading the same logo three times to see it in one place. A surface with no business behind it —
+   a shop that applied to the board directly — keeps its own editor, because nothing else has it. */
+export function hubBrandNote(what = 'picture') {
+    return `
+        <p class="small muted brand-hub-note">
+            ${icon('external-link', { class: 'mk-ico-sm' })}Your ${what} is set once for all your KuikAR tools on
+            your account page, which is also what a phone shows when a buyer adds this to a Home Screen.
+            <a href="https://kuikar.com/account">Change it there</a>.
         </p>`;
 }

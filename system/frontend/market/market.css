@@ -1305,13 +1305,59 @@ select.input {
 
 .carousel-dot.is-active { width: 20px; background: var(--accent); }
 
-/* ---------- A shop's own header ---------- */
+/* ---------- A shop's own page ---------- */
 
+/* Kept for the job board's company page, which loads this sheet: the same mark-and-names row without a
+   cover band over it. */
 .shop-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.shop-names { flex: 1 1 260px; min-width: 0; }
+
+/* One card whose top band is the shop's own picture: a cover, its mark cut into the band's lower edge,
+   then the words on plain paper. Nothing is written over the band. A vendor's art is whatever it turns out
+   to be — a screenshot, a dark garage, a logo on white — and the board's contrast rule is measured rather
+   than hoped for, so the picture carries no words and every word sits on the white face below it. */
+.shop-plate {
+    --plate-pad: 20px;
+    background: var(--face);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-2);
+    padding: 0 var(--plate-pad) 18px;
+}
+
+.shop-banner {
+    /* Height follows the width, so the band is a cover rather than a strip on a phone and a letterbox
+       on a desktop, without a second number to keep in step at every breakpoint. */
+    height: clamp(104px, 21vw, 240px);
+    margin-inline: calc(-1 * var(--plate-pad));
+    overflow: hidden;
+    border-radius: calc(var(--r-2) - 1px) calc(var(--r-2) - 1px) 0 0;
+    /* No picture: the band is painted from the board's own amber wash, so an empty cover still reads as
+       a designed one rather than as a hole left in the card. */
+    background: linear-gradient(112deg, var(--accent-3), var(--paper-2) 54%, var(--face-2));
+}
+
+.shop-banner.has-art { background: var(--paper-3); }
+.shop-banner img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* The row rides up into the band by half the mark, so the mark belongs to the cover and the name
+   belongs to the paper at the same moment. The children start at that lifted line rather than
+   ending at it: aligned by their bottoms, a two-line name would push the mark down and the overlap
+   would become whatever the text happened to measure, which is the opposite of a design decision. */
+.shop-id {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px 16px;
+    flex-wrap: wrap;
+    margin-top: -34px;
+}
+
+/* The basis is the narrowest the name block may be before it drops under the mark. At 260px it wrapped on a
+   390px phone, which left the mark alone in the band and the name on the paper — two rows where the design
+   asks for one. */
+.shop-names { flex: 1 1 200px; min-width: 0; }
 .shop-names h1 { margin-bottom: 6px; }
 
-/* A shop logo is a square in a hairline frame; without one, its initials. */
+/* A shop logo is a square in a hairline frame; without one, its initials. The ring is the card's own
+   white, which is what makes it read as lifted off the cover rather than as a picture that ran out of room. */
 .shop-mark {
     display: grid;
     place-items: center;
@@ -1322,6 +1368,7 @@ select.input {
     border: 1px solid var(--rule);
     border-radius: var(--r);
     background: var(--paper-3);
+    box-shadow: 0 0 0 4px var(--face);
     font-family: var(--font-display);
     font-size: var(--fs-20);
     font-weight: 600;
@@ -1330,6 +1377,49 @@ select.input {
 
 .shop-mark img { width: 100%; height: 100%; object-fit: cover; }
 .shop-marks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+
+/* Where a shop is, what it sells, how long it has been on the board: three facts on one hairline row,
+   which is what a buyer weighs before deciding to message. */
+.shop-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-13);
+    color: var(--ink-3);
+}
+
+.shop-stats li { display: inline-flex; align-items: center; gap: 5px; padding: 0 12px; }
+.shop-stats li:first-child { padding-left: 0; }
+.shop-stats li + li { border-left: 1px solid var(--rule); }
+
+.shop-about {
+    max-width: 74ch;
+    margin: 12px 0 0;
+    color: var(--ink-2);
+    line-height: 1.55;
+}
+
+/* The one amber fill on this card is the message door; the install door sits under it as an outline,
+   because asking a buyer to keep the shop is a second decision, not the same one twice. */
+.shop-doors {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.install-door { display: inline-flex; align-items: center; gap: 6px; }
+
+.install-note {
+    max-width: 46ch;
+    margin: 6px 0 0;
+    font-size: var(--fs-13);
+    color: var(--ink-3);
+}
 
 .section-head {
     display: flex;
@@ -2956,10 +3046,13 @@ button.acct-link {
 .thumb-remove:hover { border-color: var(--warn); color: var(--warn); }
 .thumb-remove .mk-ico { width: 12px; height: 12px; }
 
-/* A shop's own logo, shown before it is saved. */
+/* A shop's own logo, shown before it is saved. Flex rather than grid: an image sized `height: 100%` inside a
+   grid whose own height came from `aspect-ratio` can fall back to its own ratio instead, so the picture grows
+   past the box and the border ends up cutting it rather than `object-fit` doing the cropping. */
 .logo-preview {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 96px;
     height: 96px;
     margin-bottom: 12px;
@@ -2970,6 +3063,33 @@ button.acct-link {
 }
 
 .logo-preview img { width: 100%; height: 100%; object-fit: contain; }
+
+/* The cover band, seen the way a buyer will see it: the width of the card, cropped, with no words laid over
+   it. The ratio holds the empty box open so a shop with no picture still sees the shape it is filling. */
+.cover-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 1;
+    min-height: 72px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper-3);
+}
+
+.cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Two pictures are edited in one card, and a heading that follows a field needs to break the run rather
+   than read as part of the note above it. */
+.pic-next { margin-top: 22px; }
+
+/* The sentence that replaces a picker when a business sets its brand once for every tool. */
+.brand-hub-note { display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
+.brand-hub-note .mk-ico-sm { margin-top: 2px; flex: none; }
+.brand-hub-note a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+.brand-hub-note a:hover { color: var(--accent-ink-2); }
 
 /* Below the grid of results, where "show more" lives. */
 .feed-more { margin-top: 24px; }
@@ -3977,6 +4097,34 @@ select.input { background-position: right 12px center; }
     .footer { background: var(--head-tint); }
 }
 
+/* The last line of the foot: the copyright at one end and the door to the Home Screen at the other, so
+   the install ask sits where a person looks for the app's own identity rather than among its links. */
+.footer-foot {
+    /* The foot is a flex row, so a line of its own has to ask for the whole width the way the trust list
+       above it does — otherwise the two ends of the row sit beside each other at nothing but their own
+       length and the copyright stops lining up with the links under it. */
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    /* The footer already spaces its rows, so this one adds nothing of its own. */
+    margin: 0;
+    font-size: var(--fs-13);
+    color: var(--ink-3);
+}
+.footer-foot .install-door {
+    border: 1px solid var(--rule-2);
+    border-radius: 999px;
+    background: var(--face);
+    color: var(--ink-2);
+    padding: 7px 13px;
+    font: inherit;
+    cursor: pointer;
+}
+.footer-foot .install-door:hover { color: var(--accent-ink); border-color: var(--accent-ink); }
+
 .gallery-nav { width: 38px; height: 38px; background-color: var(--face); border-color: var(--rule-2); box-shadow: var(--sh-1); opacity: 0.96; }
 .gallery-nav:hover { opacity: 1; border-color: var(--accent-ink); color: var(--accent-ink); }
 
@@ -3995,6 +4143,9 @@ select.input { background-position: right 12px center; }
     .btn { min-height: var(--tap); font-size: var(--fs-15); }
     .btn-sm { min-height: var(--tap-sm); font-size: var(--fs-14); }
     .chip { min-height: var(--tap-sm); }
+    /* The footer's install pill is not one of the .btn family, so it is given the same landing pad here
+       rather than staying the height of a line of text. */
+    .footer-foot .install-door { min-height: var(--tap-sm); }
     .input, .search-input, select.input, textarea.input { font-size: 16px; }
     .save-btn { width: 40px; height: 40px; }
     .gallery-nav { width: var(--tap); height: var(--tap); margin-top: -22px; }
@@ -4022,6 +4173,16 @@ select.input { background-position: right 12px center; }
        full-width one reads as what you do next. */
     .seller-card .btn-primary,
     .door-row .btn-primary { width: 100%; }
+    /* The shop's plate keeps its own padding rather than the card's, because the cover has to reach the
+       edges of it. The mark shrinks and the row lifts by half of it again, so the band and the identity
+       stay one object, and the doors drop below the name at full width — the message is what a phone
+       visitor came here to do. */
+    .shop-plate { --plate-pad: 14px; padding-bottom: 14px; }
+    .shop-mark { width: 54px; height: 54px; }
+    .shop-id { margin-top: -27px; }
+    .shop-doors { width: 100%; margin-left: 0; align-items: stretch; }
+    .shop-doors .door-row { margin: 0; }
+    .shop-stats li { padding: 0 10px; }
     .row-actions { width: 100%; }
     .row-actions .btn { flex: 1 1 auto; }
     .row-side { width: 100%; align-items: stretch; }

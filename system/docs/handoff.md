@@ -1999,3 +1999,65 @@ Verified in same-origin iframes: 4 columns at 1120, 5 at 1280/1340/1400, 6 at 15
 never below 218px, and a seventh column is impossible because it would want 1,604px of room while the bar
 stops at 1,452. `pack.js` needed nothing — it reads the tracks it is given and packed spans of 54-57 at every
 band, with no horizontal overflow at 320/390.
+
+## 2026-12-17 — one brand set once on the account, a shop page with a cover band, and Market becomes installable (?v=145)
+
+**Why.** Three asks in one brief: make a seller's shop page look modern and give it a profile banner, make
+`shop.kuikar.com` downloadable the way `pos.kuikar.com` already is, and stop making the owner upload the same
+business logo again for the till, the shop, the hiring page and the ads tool. The last one is what made the
+other two cheap: once the pictures live on the *business* rather than on each product, a shop page can wear a
+banner the owner never has to re-choose per surface.
+
+**Two migrations, both pending — so this ships dark.** `049_market_shop_banner.sql` adds `banner_url` and
+`app_icon_url` to `marketplace_vendors`; `050_account_brand.sql` adds `logo_url`, `app_icon_url` and
+`banner_url` to `kuikar_businesses` and opens a `brand/<auth.uid()>/` prefix in the `item_images` bucket.
+`node tools/db.mjs status` reports 46 applied and 3 pending (048 sits with them). Nothing assumes the columns
+exist: every read of a new column goes through the tolerant path already used for `identity_status` (a select
+that fails is retried without it and the field comes back empty), and `saveShopDetails()` drops any column the
+database refuses and reports it as `skipped`, which the form says out loud instead of claiming a save. Apply
+with `node tools/db.mjs apply` when the owner approves the write; until then a shop plate wears the board's own
+wash and the hub tiles hold no picture.
+
+**The shop page.** `market/js/views/shop.js` used to draw a `card` with a name and a paragraph. It now draws one
+`section.shop-plate`: a `shop-banner` across the top (real cover art when the shop has it, otherwise a soft
+gradient — a square logo is never stretched into a wide strip, because cropping cuts the sides off the drawing),
+the shop's mark pulled up 27px into that band so it reads as a profile, the name with its verified shield beside
+it, the doors on the right, then a hairline row of three facts (where, what, how long on the board), the
+description, and the published contact. Verified at 360 and 430 in a same-origin iframe with real 1600x458 art:
+the band is 317x104 and 387x104, the image fills it exactly at `object-fit: cover` inside `overflow: hidden`, the
+mark is 54/53 with a 14px radius, and horizontal overflow is zero at both widths.
+
+**Installable, like POS.** `market/manifest.webmanifest` is the board's own static manifest; `market/js/brand.js`
+swaps in a per-shop one at `/api/shop/manifest?slug=` (served by `system/backend/server.js`), writes the shop's
+name into the title and the apple-touch/meta doors, and points the icon at `/api/shop/logo?slug=`, which answers
+the shop's square cut when it has one and a plain 192px tile when it does not. An example shop gets none of it:
+`is_demo` shops are invented, phone number included, so dressing the browser's install prompt in one is a lie a
+buyer would act on. `market/home.html` carries the head doors, and `assets/platform-market-{192,512,maskable}.png`
+came out of `tools/build-mark.mjs`.
+
+**One brand, set once.** `kuikar.com/account` has a picture chooser per business (`account.js` plus the
+`.biz-pick*` rules in `account.css`): a square face for the logo and a wide 168x84 face for the cover band, each a
+visually-hidden `<input type="file">` over its own tile so the picture *is* the button, with `:focus-within`
+putting the ring on the face rather than on a 1px box. Choosing a logo makes the square cut locally
+(`squareIconBlob`, the same code the till uses), and the writes fan out to the till, the shop and the hiring page
+through one `mirrorBrand()` call in `server.js`; a column that is not there yet is counted rather than fatal, and
+the card reads `Saved everywhere but the job board` instead of `Saved`.
+
+**The duplicate pickers are gone where the hub owns the picture.** `market/js/views/shop-details.js`,
+`jobs/js/views/company-details.js` and the POS `settings.js` branding card each read the row's `business_id`:
+set, and the card becomes previews plus a door to `kuikar.com/account`; unset, the original picker stays, because
+a shop that applied to the board directly has no business behind it and nothing else holds its logo. Both session
+field lists (`market/js/session.js`, `jobs/js/session.js`) and the POS branding select (`js/router.js`) now carry
+`business_id` so a view can tell the two apart. The sentence they share is `hubBrandNote()` in
+`market/js/views/parts.js`, which Jobs imports from Market so one module serves both boards.
+
+**A CSS lesson worth keeping.** `.biz-pick-face`, `.logo-preview` and `.cover-preview` are flex, not grid. An
+`<img width:100% height:100%>` inside a grid face whose own height came from `aspect-ratio` falls back to the
+image's intrinsic ratio: the wide tile measured 168x168 inside an 84px face, so the border was doing the cropping
+instead of `object-fit`. Five candidates were tested live; only flex and absolute positioning held. Related: a
+square mark now prefers `app_icon_url` over `logo_url` before falling back, so a wide wordmark never arrives with
+its own name sliced off.
+
+Checks before the bump: links resolve; CSS order clean across 8300 declarations; tokens 997 uses over 71 defined,
+zero undefined. After the push: the new markup, `brand.js`, both manifests and the head doors are byte-verified on
+`shop.kuikar.com`, and the local board renders a shop plate with no console errors.

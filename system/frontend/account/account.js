@@ -10,10 +10,11 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=144';
-import { BACKEND_URL } from '/js/config/backend.js?v=144';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=144';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=144';
+import { supabase } from '/js/config/supabaseClient.js?v=145';
+import { BACKEND_URL } from '/js/config/backend.js?v=145';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=145';
+import { squareIconBlob } from '/js/utils/appicon.js?v=145';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=145';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -200,6 +201,84 @@ async function uploadAvatar(file) {
     });
     if (error) throw new Error('That picture could not be uploaded. Try another one.');
     return supabase.storage.from('item_images').getPublicUrl(path).data.publicUrl;
+}
+
+/* A business wears one brand instead of uploading the same logo three times. What is chosen here is copied by
+   the backend onto the till, the shop page and the hiring page (POST /api/account/business/:id/brand), which
+   is also where an installed app gets its icon — so the square is cut here, from the same picture, exactly as
+   the terminal cuts one in appicon.js. Files land in brand/<this person's id>/, the one folder Storage lets
+   them write (050) and the only folder the backend will accept a link to. */
+const BRAND_MAX_BYTES = 3 * 1024 * 1024;
+
+async function uploadBrand(kind, file) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sign in first');
+    const ext = String(file.name?.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'png';
+    const path = `brand/${session.user.id}/${kind}-${Date.now().toString(36)}.${ext}`;
+    const { error } = await supabase.storage.from('item_images').upload(path, file, {
+        contentType: file.type || 'image/png',
+        upsert: false
+    });
+    if (error) throw new Error('That picture could not be uploaded. Try another one.');
+    return supabase.storage.from('item_images').getPublicUrl(path).data.publicUrl;
+}
+
+function brandNote(businessId, message) {
+    const note = hub.querySelector(`[data-brand-state="${businessId}"]`);
+    if (!note) return;
+    note.textContent = message || '';
+    note.hidden = !message;
+}
+
+async function saveBrandPicture(businessId, input, kind) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        return brandNote(businessId, 'Choose an image file.');
+    }
+    if (file.size > BRAND_MAX_BYTES) {
+        return brandNote(businessId, 'That picture is over 3 MB. A smaller one loads faster for everyone.');
+    }
+
+    brandNote(businessId, kind === 'logo' ? 'Uploading the logo and building its square icon…' : 'Uploading the cover…');
+    try {
+        const payload = {};
+        if (kind === 'logo') {
+            payload.logo_url = await uploadBrand('logo', file);
+            /* The square is a courtesy, not a condition: a file the canvas cannot read (an SVG or a HEIC)
+               still becomes the logo, and the installed app keeps whatever icon was last built. */
+            const square = await squareIconBlob(file, '#ffffff').catch(() => null);
+            if (square) payload.app_icon_url = await uploadBrand('icon', new File([square], 'app-icon.png', { type: 'image/png' }));
+        } else {
+            payload.banner_url = await uploadBrand('banner', file);
+        }
+        await hubCall(`/api/account/business/${businessId}/brand`, payload);
+        overview = await readOverview();
+        notice = kind === 'logo'
+            ? (payload.app_icon_url
+                ? 'Logo set. The till, the shop page and the hiring page now wear it, and so does the app icon when someone adds one of them to a Home Screen.'
+                : 'Logo set, but this browser could not cut a square icon from that file, so the app icon stays as it was.')
+            : 'Cover set — it is the band across the top of your shop page.';
+        paint();
+    } catch (error) {
+        brandNote(businessId, error.message);
+    }
+}
+
+async function clearBrand(businessId, button) {
+    setBusy(button, true, 'Removing…');
+    try {
+        await hubCall(`/api/account/business/${businessId}/brand`, {
+            logo_url: '', app_icon_url: '', banner_url: ''
+        });
+        overview = await readOverview();
+        notice = 'The brand is removed. Each product keeps working with its plain name.';
+        paint();
+    } catch (error) {
+        brandNote(businessId, error.message);
+        setBusy(button, false);
+    }
 }
 
 function paint() {
@@ -807,6 +886,39 @@ function companyDoor(business) {
         </div>`;
 }
 
+/* The two pictures a business wears everywhere. Both tiles are the file picker: a clay card that shows what is
+   set and opens the chooser when tapped. The logo is drawn square because a launcher crops it that way, and the
+   cover wide because that is the shape of the band it fills on the shop page.
+
+   The input is clipped rather than hidden. A `hidden` file input leaves the tab order, and a person at a
+   keyboard would find a picture on the card they cannot change — the label still opens the chooser for them,
+   and the ring below is what shows where they are standing. */
+function bizBrand(business) {
+    const brand = business.brand || {};
+    const letter = String(business.name || '?').trim().charAt(0).toUpperCase();
+    return `
+        <div class="biz-brand">
+            <p class="biz-brand-lead">Your brand. Set it once and the till, the shop page and the hiring page all wear it — including the icon a phone shows when someone adds one of them to a Home Screen.</p>
+            <div class="biz-brand-row">
+                <label class="biz-pick">
+                    <span class="biz-pick-face${brand.logo ? ' has-art' : ''}">${brand.logo
+                        ? `<img src="${esc(brand.logo)}" alt="Current logo">` : esc(letter)}</span>
+                    <span class="biz-pick-cap">${brand.logo ? 'Change logo' : 'Add a logo'}</span>
+                    <input class="biz-pick-file" type="file" accept="image/*" data-brand-logo="${esc(business.id)}">
+                </label>
+                <label class="biz-pick biz-pick-wide">
+                    <span class="biz-pick-face${brand.banner ? ' has-art' : ''}">${brand.banner
+                        ? `<img src="${esc(brand.banner)}" alt="Current cover">` : '<span class="biz-pick-hint">Cover band</span>'}</span>
+                    <span class="biz-pick-cap">${brand.banner ? 'Change cover' : 'Add a cover band'}</span>
+                    <input class="biz-pick-file" type="file" accept="image/*" data-brand-cover="${esc(business.id)}">
+                </label>
+                ${brand.logo || brand.banner
+                    ? `<button type="button" class="clay-btn clay-btn-sm biz-brand-clear" data-brand-clear="${esc(business.id)}">Remove</button>` : ''}
+            </div>
+            <p class="biz-brand-state" data-brand-state="${esc(business.id)}" role="status" hidden></p>
+        </div>`;
+}
+
 function bizCard(business) {
     const code = business.pos?.code;
     return `
@@ -819,6 +931,7 @@ function bizCard(business) {
                 </div>
                 ${business.pos ? `<button type="button" class="clay-btn clay-btn-sm" data-open-pos="${esc(business.id)}">Open point of sale</button>` : ''}
             </div>
+            ${bizBrand(business)}
             <div class="biz-doors">
                 ${shopDoor(business)}
                 ${companyDoor(business)}
@@ -969,6 +1082,16 @@ function paintSignedIn() {
     });
     hub.querySelectorAll('[data-open-pos]').forEach((button) => {
         button.addEventListener('click', () => openTool('pos', button.dataset.openPos, button));
+    });
+
+    hub.querySelectorAll('[data-brand-logo]').forEach((input) => {
+        input.addEventListener('change', () => saveBrandPicture(input.dataset.brandLogo, input, 'logo'));
+    });
+    hub.querySelectorAll('[data-brand-cover]').forEach((input) => {
+        input.addEventListener('change', () => saveBrandPicture(input.dataset.brandCover, input, 'cover'));
+    });
+    hub.querySelectorAll('[data-brand-clear]').forEach((button) => {
+        button.addEventListener('click', () => clearBrand(button.dataset.brandClear, button));
     });
 
     const sendApplication = (form, path, payload, success) => {

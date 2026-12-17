@@ -1,14 +1,14 @@
 // settings.js
-import { state, setOrganization, setAccountIdentity } from '../state.js?v=144';
-import { getSidebar } from '../layouts/sidebar.js?v=144';
-import { getTopbar } from '../layouts/topbar.js?v=144';
-import { supabase } from '../config/supabaseClient.js?v=144';
-import { showModal } from '../utils/modal.js?v=144';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=144';
-import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=144';
-import { pushAccountPrefs } from '../utils/accountPrefs.js?v=144';
-import { saveAccountIdentity } from '../utils/sessionBridge.js?v=144';
-import { getFooter } from '../layouts/footer.js?v=144';
+import { state, setOrganization, setAccountIdentity } from '../state.js?v=145';
+import { getSidebar } from '../layouts/sidebar.js?v=145';
+import { getTopbar } from '../layouts/topbar.js?v=145';
+import { supabase } from '../config/supabaseClient.js?v=145';
+import { showModal } from '../utils/modal.js?v=145';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=145';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=145';
+import { pushAccountPrefs } from '../utils/accountPrefs.js?v=145';
+import { saveAccountIdentity } from '../utils/sessionBridge.js?v=145';
+import { getFooter } from '../layouts/footer.js?v=145';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -19,6 +19,10 @@ export async function renderSettings(container) {
     // Branding belongs to the business owner (manager); staff admins keep their
     // other rights but cannot restyle the app.
     const canBrand = state.isPlatformAdmin || user.role === 'manager';
+    /* A till opened from kuikar.com/account belongs to a business whose logo is set once for every KuikAR tool,
+       so this card shows that picture and points at the account page rather than offering a second upload that
+       would repaint only the till. A tenant that signed up here keeps its own picker. */
+    const hubBrand = !!org?.business_id;
 
     const { data: { user: authUser } } = await supabase.auth.getUser();
     const { data: ownProfile } = await supabase
@@ -89,6 +93,19 @@ export async function renderSettings(container) {
                             <input type="text" id="brand-receipt-name" placeholder="Name printed on receipts" value="${esc(org?.receipt_name || '')}">
                             <input type="text" id="brand-address" placeholder="Address on receipts" value="${esc(brand.address)}">
                             <input type="text" id="brand-phone" placeholder="Phone on receipts" value="${esc(brand.phone)}">
+                            ${hubBrand ? `
+                            <label style="display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 14px; grid-column: 1 / -1; flex-wrap: wrap;">
+                                <img src="${esc(brand.logoUrl)}" alt="logo" style="height: 40px; max-width: 90px; object-fit: contain; background: white; border-radius: 6px; padding: 4px;">
+                                <img src="${esc(brand.appIconUrl || brand.logoUrl)}" alt="desktop app icon" title="Used for the installed desktop app and a phone home screen" style="width: 52px; height: 52px; border-radius: 12px; object-fit: contain; background: white; border: 1px solid var(--border); padding: 5px;">
+                            </label>
+                            <p class="muted small" style="grid-column: 1 / -1; margin: -6px 0 0;">
+                                This business is on your KuikAR account, so its logo is set once there and copied onto
+                                your till, your shop page and your hiring page — it is also the icon a phone shows when
+                                the app is added to a home screen.
+                                <a href="https://kuikar.com/account" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 600;">Change it in your account</a>.
+                                The rest of what is on this page — the name, colours, layout and receipts — belongs to
+                                the till alone.
+                            </p>` : `
                             <label style="display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 14px; grid-column: 1 / -1; flex-wrap: wrap;">
                                 <img id="brand-logo-preview" src="${esc(brand.logoUrl)}" alt="logo" style="height: 40px; max-width: 90px; object-fit: contain; background: white; border-radius: 6px; padding: 4px;">
                                 <img id="app-icon-preview" src="${esc(brand.appIconUrl || brand.logoUrl)}" alt="desktop app icon" title="Used for the installed desktop app and a phone home screen" style="width: 52px; height: 52px; border-radius: 12px; object-fit: contain; background: white; border: 1px solid var(--border); padding: 5px;">
@@ -97,7 +114,7 @@ export async function renderSettings(container) {
                             <p class="muted small" style="grid-column: 1 / -1; margin: -6px 0 0;">
                                 The first is your logo as it prints. The second is the square version built from it for
                                 the installed desktop app and a phone's home screen.
-                            </p>
+                            </p>`}
 
                             <div style="grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 15px;">
                                 <p style="color: var(--text-muted); font-size: 13px;">
@@ -246,7 +263,7 @@ export async function renderSettings(container) {
         // the same picture rather than two guesses.
         let pendingIcon = null;
 
-        document.getElementById('brand-logo').addEventListener('change', async (e) => {
+        document.getElementById('brand-logo')?.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
             document.getElementById('brand-logo-preview').src = URL.createObjectURL(file);
@@ -289,7 +306,7 @@ export async function renderSettings(container) {
                     phone: document.getElementById('brand-phone').value.trim() || null
                 };
 
-                const file = document.getElementById('brand-logo').files[0];
+                const file = document.getElementById('brand-logo')?.files[0];
                 if (file) {
                     if (!file.type.startsWith('image/')) throw new Error('Choose an image file for the logo');
                     const ext = (file.name.split('.').pop() || 'png').toLowerCase();
@@ -311,7 +328,7 @@ export async function renderSettings(container) {
                     .from('organizations')
                     .update(updates)
                     .eq('id', orgId)
-                    .select('name, app_name, receipt_name, app_icon_url, code, logo_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
+                    .select('name, app_name, receipt_name, app_icon_url, code, logo_url, business_id, primary_color, button_color, layout, receipt_design, address, phone, enabled_features')
                     .single();
                 if (error) throw error;
 

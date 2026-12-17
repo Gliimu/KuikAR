@@ -1,15 +1,61 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=144';
-import { uploadShopImage } from '../upload.js?v=144';
-import { go } from '../nav.js?v=144';
-import { esc, NIGERIAN_STATES } from '../format.js?v=144';
-import { tabs } from './tabs.js?v=144';
-import { icon } from '../icons.js?v=144';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=145';
+import { uploadShopImage } from '../upload.js?v=145';
+import { squareIconBlob } from '/js/utils/appicon.js?v=145';
+import { go } from '../nav.js?v=145';
+import { esc, NIGERIAN_STATES } from '../format.js?v=145';
+import { tabs } from './tabs.js?v=145';
+import { hubBrandNote } from './parts.js?v=145';
+import { icon } from '../icons.js?v=145';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);
+    /* A shop opened from kuikar.com/account belongs to a business, and a business has one brand: the logo, its
+       square cut and the cover band are copied onto the till, this board and the hiring page whenever the owner
+       changes them. So the chooser lives on the account page, and this card only shows what buyers will see.
+       A shop that applied to the board directly has no business behind it, and keeps its own pickers. */
+    const hubBrand = !!vendor.business_id;
+    const artCard = hubBrand ? `
+                <div class="card">
+                    <h3>${icon('image', { class: 'mk-ico-sm' })}Shop pictures</h3>
+                    <div class="cover-preview">
+                        ${vendor.banner_url
+                            ? `<img src="${esc(vendor.banner_url)}" alt="">`
+                            : '<span class="muted small">No cover band set.</span>'}
+                    </div>
+                    <div class="logo-preview">
+                        ${vendor.logo_url
+                            ? `<img src="${esc(vendor.logo_url)}" alt="">`
+                            : '<span class="muted small">No logo set.</span>'}
+                    </div>
+                    ${hubBrandNote('brand')}
+                </div>` : `
+                <div class="card">
+                    <h3>${icon('image', { class: 'mk-ico-sm' })}Cover band</h3>
+                    <p class="small muted">A wide picture across the top of your shop page. Roughly 3&times;1 works best —
+                        nothing is written over it, so a busy photo still reads.</p>
+                    <div id="cover-preview" class="cover-preview">
+                        ${vendor.banner_url
+                            ? `<img src="${esc(vendor.banner_url)}" alt="">`
+                            : '<span class="muted small">No cover yet — your page wears the board&rsquo;s own band.</span>'}
+                    </div>
+                    <input class="input" type="file" id="cover-file" accept="image/*">
+                    <p class="small muted" id="cover-state"></p>
+
+                    <h3 class="pic-next">${icon('camera', { class: 'mk-ico-sm' })}Shop logo</h3>
+                    <p class="small muted">Square pictures look best. It appears beside your shop name, and a square cut
+                        is made from it for the icon a buyer sees when they add your shop to their Home Screen.</p>
+                    <div id="logo-preview" class="logo-preview">
+                        ${vendor.logo_url
+                            ? `<img src="${esc(vendor.logo_url)}" alt="" width="80" height="80">`
+                            : '<span class="muted small">No logo yet.</span>'}
+                    </div>
+                    <input class="input" type="file" id="logo-file" accept="image/*">
+                    <p class="small muted" id="logo-state"></p>
+                </div>`;
+
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
@@ -66,17 +112,7 @@ export async function renderShopDetails(page, { vendor }) {
                     </div>
                 </form>
 
-                <div class="card">
-                    <h3>${icon('camera', { class: 'mk-ico-sm' })}Shop logo</h3>
-                    <p class="small muted">Square pictures look best. It appears beside your shop name.</p>
-                    <div id="logo-preview" class="logo-preview">
-                        ${vendor.logo_url
-                            ? `<img src="${esc(vendor.logo_url)}" alt="" width="80" height="80">`
-                            : '<span class="muted small">No logo yet.</span>'}
-                    </div>
-                    <input class="input" type="file" id="logo-file" accept="image/*">
-                    <p class="small muted" id="logo-state"></p>
-                </div>
+                ${artCard}
             </div>
         </div>`;
 
@@ -94,24 +130,63 @@ export async function renderShopDetails(page, { vendor }) {
             if ('hide_from_directory' in patch) {
                 patch.hide_from_directory = form.querySelector('[name="hide_from_directory"]').checked;
             }
-            await saveShopDetails(vendor.id, patch);
-            state.textContent = 'Saved.';
-            go('/dashboard/shop');
+            const { skipped } = await saveShopDetails(vendor.id, patch);
+            state.textContent = skipped.length
+                ? `Saved, except the ${skipped.join(' and ')} — this database does not have that yet.`
+                : 'Saved.';
+            if (!skipped.length) go('/dashboard/shop');
         } catch (error) {
             button.disabled = false;
             state.textContent = error.message || 'That did not save.';
         }
     });
 
-    const fileInput = document.getElementById('logo-file');
-    fileInput.addEventListener('change', async () => {
-        const file = fileInput.files?.[0];
+    /* Both pickers are gone on a business's shop, so nothing below has a control to attach to. */
+    if (hubBrand) return;
+
+    /* One pick, two stored pictures: the logo as it came, and a square version of it for the manifest a
+       browser reads when a buyer adds the shop to a Home Screen. A launcher crops whatever it is given, so
+       the wide version of a logo would arrive cut in half — this is the same cut Settings previews for the
+       terminal, done here so a shop owner never has to make two files. */
+    const logoInput = document.getElementById('logo-file');
+    logoInput.addEventListener('change', async () => {
+        const file = logoInput.files?.[0];
         if (!file) return;
         const note = document.getElementById('logo-state');
         note.textContent = 'Uploading...';
         try {
             const url = await uploadShopImage(vendor.id, file);
-            await saveShopDetails(vendor.id, { logo_url: url });
+            const patch = { logo_url: url };
+            const square = await squareIconBlob(file, '#ffffff').catch(() => null);
+            if (square) patch.app_icon_url = await uploadShopImage(vendor.id, new File([square], 'app-icon.png', { type: 'image/png' }));
+            const { skipped } = await saveShopDetails(vendor.id, patch);
+            // The manifest falls back to the plain logo when there is no square cut, so losing only
+            // this column costs an installed app its shaped icon, not the shop its picture.
+            if (skipped.includes('logo_url')) {
+                note.textContent = 'The picture is safely stored, but this board cannot show a shop logo yet.';
+                return;
+            }
+            go('/dashboard/shop');
+        } catch (error) {
+            note.textContent = error.message || 'That picture did not upload.';
+        }
+    });
+
+    /* An upload that the database cannot hold is said out loud rather than reported as a save, because a
+       shop owner who is told "saved" and sees nothing learns that the board lies. */
+    const coverInput = document.getElementById('cover-file');
+    coverInput.addEventListener('change', async () => {
+        const file = coverInput.files?.[0];
+        if (!file) return;
+        const note = document.getElementById('cover-state');
+        note.textContent = 'Uploading...';
+        try {
+            const url = await uploadShopImage(vendor.id, file);
+            const { skipped } = await saveShopDetails(vendor.id, { banner_url: url });
+            if (skipped.includes('banner_url')) {
+                note.textContent = 'The picture is safely stored, but this board cannot show a cover band yet.';
+                return;
+            }
             go('/dashboard/shop');
         } catch (error) {
             note.textContent = error.message || 'That picture did not upload.';

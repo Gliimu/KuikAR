@@ -10,9 +10,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KuikAR Market</title>
     <meta name="description" content="Buy and sell goods and services across Nigeria. Ask a shop inside the board instead of leaving your number, and a shop passes a one-time identity check before its first listing can post.">
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-market-favicon.png?v=144">
-    <link rel="icon" type="image/svg+xml" href="/assets/platform-market.svg?v=144">
-    <link rel="apple-touch-icon" href="/assets/platform-market-touch.png?v=144">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-market-favicon.png?v=145">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-market.svg?v=145">
+    <link rel="apple-touch-icon" href="/assets/platform-market-touch.png?v=145">
+    <!-- The board is installable exactly the way the terminal is: this file is the door a browser
+         reads, and market/js/brand.js swaps it for the shop's own name and picture while a
+         /shop/<handle> page is open, so a launcher can hold the shop instead of KuikAR Market. -->
+    <link rel="manifest" href="/market/manifest.webmanifest?v=145">
+    <!-- A board link travels through WhatsApp more than any other KuikAR link, so it gets the
+         same preview as kuikar.com: a title, a sentence and the shared card. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR">
+    <meta property="og:title" content="KuikAR Market — buy and sell across Nigeria">
+    <meta property="og:description" content="Open a shop for free, put goods and services on the board, and answer buyers inside the market. A seller passes a one-time identity check before a first listing can post.">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR Market — buy and sell across Nigeria">
+    <meta name="twitter:description" content="Open a shop for free, put goods and services on the board, and answer buyers inside the market.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
     <!-- The day value of the bar, opaque. setTheme() rewrites it from --head-tint as soon as the
          stylesheet is read, so a night visitor's chrome goes dark with the board. -->
     <meta name="theme-color" content="#f8f2e9">
@@ -29,13 +46,13 @@
             document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         })();
     </script>
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=144">
-    <link rel="stylesheet" href="/market/fonts.css?v=144">
-    <link rel="stylesheet" href="/market/market.css?v=144">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=145">
+    <link rel="stylesheet" href="/market/fonts.css?v=145">
+    <link rel="stylesheet" href="/market/market.css?v=145">
 </head>
 <body>
     <div id="market-root"></div>
 
-    <script type="module" src="/market/js/main.js?v=144"></script>
+    <script type="module" src="/market/js/main.js?v=145"></script>
 </body>
 </html>
