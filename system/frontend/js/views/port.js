@@ -2,14 +2,14 @@
 // The Port add-on page. Staff scan a QR code here to sign a phone or tablet
 // into the till; everyone can see which devices have connected, and managers
 // can change or end each device's access.
-import { state } from '../state.js?v=146';
-import { getSidebar } from '../layouts/sidebar.js?v=146';
-import { getTopbar } from '../layouts/topbar.js?v=146';
-import { supabase } from '../config/supabaseClient.js?v=146';
-import { getFooter } from '../layouts/footer.js?v=146';
-import { showModal } from '../utils/modal.js?v=146';
-import { cached } from '../utils/cache.js?v=146';
-import { brandingOf } from '../utils/theme.js?v=146';
+import { state } from '../state.js?v=147';
+import { getSidebar } from '../layouts/sidebar.js?v=147';
+import { getTopbar } from '../layouts/topbar.js?v=147';
+import { supabase } from '../config/supabaseClient.js?v=147';
+import { getFooter } from '../layouts/footer.js?v=147';
+import { showModal } from '../utils/modal.js?v=147';
+import { cached } from '../utils/cache.js?v=147';
+import { brandingOf } from '../utils/theme.js?v=147';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

@@ -1,12 +1,12 @@
 // shop.js
 // A vendor's own page on the board: its cover band, who it is, how to reach it, and what it has for sale.
 
-import { getShop } from '../api.js?v=146';
+import { getShop } from '../api.js?v=147';
 import { listingGrid, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=146';
-import { esc, initials } from '../format.js?v=146';
-import { icon } from '../icons.js?v=146';
-import { applyShopBrand, installDoor, wireInstallDoors } from '../brand.js?v=146';
+    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=147';
+import { esc, initials } from '../format.js?v=147';
+import { icon } from '../icons.js?v=147';
+import { applyShopBrand, installDoor, wireInstallDoors } from '../brand.js?v=147';
 
 // "Since Mar 2026" rather than a date: a shop's age is the fact, the day it was written is nobody's business.
 function since(iso) {

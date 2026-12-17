@@ -4848,7 +4848,7 @@ async function accountOverview(account) {
   if (ids.length) {
     const { data, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .select('id, business_id, code, plan, status, enabled_features')
+      .select('id, business_id, code, plan, status, enabled_features, name, app_name, receipt_name, address, phone, primary_color, button_color, layout, receipt_design')
       .in('business_id', ids);
     if (orgError) throw orgError;
     orgs = data || [];
@@ -4919,7 +4919,25 @@ async function accountOverview(account) {
           icon: b.app_icon_url || '',
           banner: b.banner_url || ''
         },
-        pos: org ? { code: org.code, plan: org.plan, status: org.status, features: org.enabled_features } : null,
+        pos: org ? {
+          code: org.code,
+          plan: org.plan,
+          status: org.status,
+          features: org.enabled_features,
+          // What the till is called, how it looks and what it prints. Read here so the
+          // account page can show a business's current answers instead of blanks.
+          till: {
+            name: org.name || '',
+            app_name: org.app_name || '',
+            receipt_name: org.receipt_name || '',
+            address: org.address || '',
+            phone: org.phone || '',
+            primary_color: org.primary_color || '',
+            button_color: org.button_color || '',
+            layout: org.layout || 'classic',
+            receipt_design: org.receipt_design || 'classic'
+          }
+        } : null,
         shop: shop ? {
           id: shop.id,
           slug: shop.shop_slug,
@@ -6107,6 +6125,96 @@ app.post('/api/account/business/:id/brand', async (req, res) => {
     console.error('Account brand error:', error);
     res.status(500).json({ error: 'The brand could not be saved. Try again.' });
   }
+});
+
+/* What a till looks like and how its receipts read: the names, the two accent
+   colours, the density, the receipt design and the address line. These live on the
+   organization row because that is the till.
+
+   They are written here rather than straight from the browser because the account page
+   signs a person in as *themselves*, and the till's row-level rules only recognise a
+   staff role on that till. Ownership of the business is the check that matters here, and
+   it is the same check every other door on this page already uses. */
+const TILL_TEXT = { name: 60, app_name: 40, receipt_name: 60, address: 160, phone: 40 };
+const TILL_COLOURS = ['primary_color', 'button_color'];
+const TILL_LAYOUTS = new Set(['classic', 'compact']);
+const TILL_RECEIPTS = new Set(['classic', 'minimal']);
+const accountTillAttempts = new Map();
+
+function cleanTill(input) {
+  const body = input && typeof input === 'object' ? input : {};
+  const patch = {};
+  for (const [field, max] of Object.entries(TILL_TEXT)) {
+    if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+    const raw = typeof body[field] === 'string' ? body[field].trim() : '';
+    patch[field] = raw.slice(0, max) || null;
+  }
+  for (const field of TILL_COLOURS) {
+    if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+    const raw = String(body[field] || '').trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(raw)) return { error: 'A colour has to be a hex like #0e5d52.' };
+    patch[field] = raw;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'layout')) {
+    if (!TILL_LAYOUTS.has(body.layout)) return { error: 'The layout is either classic or compact.' };
+    patch.layout = body.layout;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'receipt_design')) {
+    if (!TILL_RECEIPTS.has(body.receipt_design)) return { error: 'The receipt is either classic or minimal.' };
+    patch.receipt_design = body.receipt_design;
+  }
+  return { patch };
+}
+
+app.post('/api/account/business/:id/till', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(accountTillAttempts, ip, 10 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
+  const business = await ownedBusiness(account, req.params.id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+
+  const { patch, error: rejected } = cleanTill(req.body);
+  if (rejected) return res.status(400).json({ error: rejected });
+  if (!Object.keys(patch).length) return res.status(400).json({ error: 'Nothing to save was sent.' });
+
+  const { data: org, error: readError } = await supabaseAdmin
+    .from('organizations')
+    .select('id')
+    .eq('business_id', business.id)
+    .maybeSingle();
+  if (readError) {
+    console.error('Account till read error:', readError);
+    return res.status(500).json({ error: 'Could not read that till. Try again.' });
+  }
+  if (!org) return res.status(404).json({ error: 'That business has no till yet.' });
+
+  const { error: writeError } = await supabaseAdmin.from('organizations').update(patch).eq('id', org.id);
+  if (writeError) {
+    console.error('Account till error:', writeError);
+    return res.status(500).json({ error: 'The till settings could not be saved. Try again.' });
+  }
+
+  /* The name is the one field here that the account owns as much as the till does: the
+     business is listed by it on this page and printed on a bill. Renaming only the till
+     would leave the two disagreeing, so both rows take it and the sign-in handle is left
+     alone — it is built from the slug, which never changes. */
+  if (patch.name) {
+    const { error: renameError } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .update({ name: patch.name })
+      .eq('id', business.id);
+    if (renameError) console.warn('Account till rename did not reach the business row:', renameError.message);
+  }
+
+  const { data: fresh } = await supabaseAdmin
+    .from('organizations')
+    .select('id, name, app_name, receipt_name, address, phone, primary_color, button_color, layout, receipt_design')
+    .eq('id', org.id)
+    .maybeSingle();
+  res.json({ till: fresh || patch, businessName: patch.name || business.name });
 });
 
 const accountOpenAttempts = new Map();

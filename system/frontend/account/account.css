@@ -376,6 +376,76 @@ body > .footer { width: 100%; flex: none; }
 .biz-brand-clear { margin-left: auto; }
 .biz-brand-state { margin: 0; color: var(--ink-soft); font-size: 13.5px; font-weight: 700; }
 
+/* ---------- The till and its receipts ----------
+   Folded under the brand: nine settings a person chooses once and then leaves alone. The answers
+   ride on the fold, so closing it does not hide what the till currently prints. */
+.biz-till {
+    border-radius: 14px;
+    background: #fffdf9;
+    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
+}
+
+.biz-till-fold {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 15px 16px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.biz-till-fold::-webkit-details-marker { display: none; }
+.biz-till-fold:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; border-radius: 14px; }
+.biz-till-fold:hover .biz-till-title { color: var(--teal); }
+
+/* `display: grid` on a summary drops the disclosure triangle in WebKit, so the fold draws its own. */
+.biz-till-caret {
+    width: 8px;
+    height: 8px;
+    align-self: center;
+    border-right: 2px solid var(--ink-soft);
+    border-bottom: 2px solid var(--ink-soft);
+    transform: rotate(45deg);
+}
+
+.biz-till[open] .biz-till-caret { transform: rotate(-135deg); }
+
+.biz-till-title { font-weight: 900; letter-spacing: -0.01em; }
+.biz-till-sum {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.biz-till-body { display: grid; gap: 14px; padding: 2px 16px 16px; }
+.biz-till-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.biz-till-lead { margin: 0; color: var(--ink-soft); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+.biz-till-handle { color: var(--ink); word-break: break-all; }
+.biz-till-state { margin: 0; color: var(--teal); font-size: 13.5px; font-weight: 800; }
+.biz-till-state.is-bad { color: #8a2f12; }
+
+/* A text input is about 200px wide on its own, which is wider than a small phone's card: told to
+   shrink, the fields give the panel a real minimum instead of pushing it sideways. */
+.biz-till-grid .acc-field { min-width: 0; }
+.biz-till-grid input,
+.biz-till-grid select { width: 100%; min-width: 0; }
+
+/* Two swatches the width of a field, sunk into it the way a text input is. */
+.acc-field .biz-till-colour {
+    height: 50px;
+    padding: 6px;
+    cursor: pointer;
+}
+
+.biz-till-colour::-webkit-color-swatch-wrapper { padding: 0; }
+.biz-till-colour::-webkit-color-swatch { border: 0; border-radius: 10px; }
+.biz-till-colour::-moz-color-swatch { border: 0; border-radius: 10px; }
+
 .biz-setup { display: block; }
 .biz-setup summary {
     cursor: pointer;
@@ -505,5 +575,14 @@ body > .footer { width: 100%; flex: none; }
     .biz-head { align-items: flex-start; }
     .biz-doors,
     .biz-two { grid-template-columns: 1fr; }
+    .biz-till-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* A wrapped answer beside a bold title reads as two sentences fighting for one line,
+       so on a phone the answer takes the second line and stops being cut short. */
+    .biz-till-fold { grid-template-columns: minmax(0, 1fr) auto; }
+    .biz-till-sum { grid-row: 2; grid-column: 1 / -1; white-space: normal; }
     .acc-signed-head h1 { font-size: clamp(34px, 10vw, 46px); }
+}
+
+@media (max-width: 480px) {
+    .biz-till-grid { grid-template-columns: 1fr; }
 }

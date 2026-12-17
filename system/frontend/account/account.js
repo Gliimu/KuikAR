@@ -10,11 +10,11 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=146';
-import { BACKEND_URL } from '/js/config/backend.js?v=146';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=146';
-import { squareIconBlob } from '/js/utils/appicon.js?v=146';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=146';
+import { supabase } from '/js/config/supabaseClient.js?v=147';
+import { BACKEND_URL } from '/js/config/backend.js?v=147';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=147';
+import { squareIconBlob } from '/js/utils/appicon.js?v=147';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=147';
 
 /* The page talks to the API through its own address. worker.js hands /api/* to the
    service on every kuikar.com host, so a call here is same-origin: no preflight
@@ -719,6 +719,24 @@ function securityCard() {
             <p class="acc-notice" role="status">Recovery on this account is paused until ${esc(when(security.lockedUntil))} after too many wrong tries.</p>` : ''}
 
             <div class="acc-sec-block">
+                <h3 class="acc-h3">Password</h3>
+                <form id="acc-password-form" class="acc-form">
+                    <div class="biz-two">
+                        <label class="acc-field">New password
+                            <input name="next" type="password" autocomplete="new-password" minlength="6" maxlength="72" required>
+                        </label>
+                        <label class="acc-field">Type it again
+                            <input name="again" type="password" autocomplete="new-password" minlength="6" maxlength="72" required>
+                        </label>
+                    </div>
+                    <span class="acc-hint">Six characters at least. This opens the account itself — each business keeps its own sign-in, so changing it here does not lock a till.</span>
+                    <button class="clay-btn clay-btn-sm" type="submit">Change password</button>
+                    <p class="acc-notice" data-password-state role="status" hidden></p>
+                    <p class="acc-error" role="alert" hidden></p>
+                </form>
+            </div>
+
+            <div class="acc-sec-block">
                 <h3 class="acc-h3">Email contact</h3>
                 <p class="acc-sec-state">${contact ? esc(contact) : 'No email saved'} ${contactPill}</p>
                 <form id="acc-contact-form" class="acc-form acc-sec-inline">
@@ -925,19 +943,133 @@ function bizBrand(business) {
         </div>`;
 }
 
+/* What a till is called, how it looks and what it prints. These belong to the terminal alone:
+   a shop page and a hiring page take their own names, and the pictures a business wears
+   everywhere are on the brand above.
+
+   Folded, with the answers written on the fold. A person with three businesses would otherwise
+   find three nine-field forms stacked between the door they came for and the shops below it. */
+const TILL_DEFAULT_COLOUR = '#0E5D52';
+
+function tillSummary(till) {
+    const t = till || {};
+    const parts = [];
+    if (t.app_name) parts.push(`titled “${t.app_name}”`);
+    if (t.receipt_name) parts.push(`prints “${t.receipt_name}”`);
+    if (t.layout === 'compact') parts.push('compact');
+    if (t.receipt_design === 'minimal') parts.push('minimal paper');
+    if (t.address || t.phone) parts.push('footer set');
+    return parts.length ? parts.join(' · ') : 'Still the default look';
+}
+
+function bizTill(business) {
+    const till = business.pos?.till || {};
+    const id = esc(business.id);
+    const colour = (value) => /^#[0-9a-fA-F]{6}$/.test(value || '') ? value : TILL_DEFAULT_COLOUR;
+    const cell = (key, label, value, placeholder, max) => `
+        <label class="acc-field">
+            ${esc(label)}
+            <input data-till-field="${key}" type="text" value="${esc(value || '')}" placeholder="${esc(placeholder)}" maxlength="${max}">
+        </label>`;
+    return `
+        <details class="biz-till" data-till="${id}">
+            <summary class="biz-till-fold">
+                <span class="biz-till-title">Till and receipts</span>
+                <span class="biz-till-sum" data-till-sum="${id}">${esc(tillSummary(till))}</span>
+                <span class="biz-till-caret" aria-hidden="true"></span>
+            </summary>
+            <div class="biz-till-body">
+                <div class="biz-till-grid">
+                    ${cell('name', 'Business name', till.name, business.name, 60)}
+                    ${cell('app_name', 'Name across the top of the till', till.app_name, business.name, 40)}
+                    ${cell('receipt_name', 'Name printed on receipts', till.receipt_name, 'The business name', 60)}
+                    ${cell('address', 'Address on receipts', till.address, 'Shop address', 160)}
+                    ${cell('phone', 'Phone on receipts', till.phone, 'A number buyers call', 40)}
+                    <label class="acc-field">
+                        Till colour
+                        <input class="biz-till-colour" data-till-field="primary_color" type="color" value="${esc(colour(till.primary_color))}">
+                    </label>
+                    <label class="acc-field">
+                        Button colour
+                        <input class="biz-till-colour" data-till-field="button_color" type="color" value="${esc(colour(till.button_color))}">
+                    </label>
+                    <label class="acc-field">
+                        Till layout
+                        <select data-till-field="layout">
+                            <option value="classic"${till.layout === 'compact' ? '' : ' selected'}>Classic</option>
+                            <option value="compact"${till.layout === 'compact' ? ' selected' : ''}>Compact</option>
+                        </select>
+                    </label>
+                    <label class="acc-field">
+                        Receipt design
+                        <select data-till-field="receipt_design">
+                            <option value="classic"${till.receipt_design === 'minimal' ? '' : ' selected'}>Classic</option>
+                            <option value="minimal"${till.receipt_design === 'minimal' ? ' selected' : ''}>Minimal</option>
+                        </select>
+                    </label>
+                </div>
+                <p class="biz-till-lead">The two colours are what the till wears — the first on its headings, the second on its buttons. Leaving “Name printed on receipts” empty prints the business name. Nothing here changes what your team types at sign-in: that stays <span class="biz-till-handle">${esc(business.login)}</span>.</p>
+                <div class="biz-till-foot">
+                    <button type="button" class="clay-btn clay-btn-sm" data-till-save="${id}">Save till settings</button>
+                </div>
+                <p class="biz-till-state" data-till-state="${id}" role="status" hidden></p>
+            </div>
+        </details>`;
+}
+
+function tillNote(businessId, message, bad) {
+    const note = hub.querySelector(`[data-till-state="${businessId}"]`);
+    if (!note) return;
+    note.textContent = message || '';
+    note.hidden = !message;
+    note.classList.toggle('is-bad', !!bad);
+}
+
+async function saveTill(businessId, button) {
+    const panel = hub.querySelector(`[data-till="${businessId}"]`);
+    if (!panel) return;
+    const payload = {};
+    for (const field of panel.querySelectorAll('[data-till-field]')) {
+        payload[field.dataset.tillField] = field.value;
+    }
+    setBusy(button, true, 'Saving…');
+    tillNote(businessId, '');
+    try {
+        const body = await hubCall(`/api/account/business/${businessId}/till`, payload);
+        const saved = body.till || payload;
+        const business = (overview.businesses || []).find((item) => item.id === businessId);
+        if (business) {
+            if (business.pos) business.pos.till = saved;
+            if (body.businessName) business.name = body.businessName;
+        }
+        /* The page is not repainted: a fold would snap shut on someone who is still
+           working through the card. The two places a name shows are written instead. */
+        const sum = hub.querySelector(`[data-till-sum="${businessId}"]`);
+        if (sum) sum.textContent = tillSummary(saved);
+        const title = hub.querySelector(`[data-biz-name="${businessId}"]`);
+        if (title && body.businessName) title.textContent = body.businessName;
+        tillNote(businessId, 'Saved. The till picks it up the next time it opens.');
+    } catch (error) {
+        tillNote(businessId, error.message, true);
+    } finally {
+        setBusy(button, false);
+    }
+}
+
 function bizCard(business) {
     const code = business.pos?.code;
     return `
         <article class="biz-card">
             <div class="biz-head">
                 <div class="biz-copy">
-                    <h3>${esc(business.name)}</h3>
+                    <h3 data-biz-name="${esc(business.id)}">${esc(business.name)}</h3>
                     <p class="biz-meta">${business.pos ? `Point of sale · business code ${esc(code)}` : 'Point of sale not set up'}</p>
                     <p class="biz-login">${esc(business.login)}</p>
                 </div>
                 ${business.pos ? `<button type="button" class="clay-btn clay-btn-sm" data-open-pos="${esc(business.id)}">Open point of sale</button>` : ''}
             </div>
             ${bizBrand(business)}
+            ${business.pos ? bizTill(business) : ''}
             <div class="biz-doors">
                 ${shopDoor(business)}
                 ${companyDoor(business)}
@@ -1100,6 +1232,10 @@ function paintSignedIn() {
         button.addEventListener('click', () => clearBrand(button.dataset.brandClear, button));
     });
 
+    hub.querySelectorAll('[data-till-save]').forEach((button) => {
+        button.addEventListener('click', () => saveTill(button.dataset.tillSave, button));
+    });
+
     const sendApplication = (form, path, payload, success) => {
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -1187,6 +1323,35 @@ function paintSignedIn() {
             paint();
         } catch (error) {
             showError(prefsForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    const passwordForm = document.getElementById('acc-password-form');
+    passwordForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = passwordForm.querySelector('button[type="submit"]');
+        const note = passwordForm.querySelector('[data-password-state]');
+        const data = new FormData(passwordForm);
+        const next = String(data.get('next') || '');
+        const again = String(data.get('again') || '');
+        if (next !== again) {
+            showError(passwordForm, 'The two new passwords do not match.');
+            return;
+        }
+        setBusy(button, true, 'Changing…');
+        if (note) note.hidden = true;
+        try {
+            const { error } = await supabase.auth.updateUser({ password: next });
+            if (error) throw new Error('The password could not be changed. Try again, or sign out and back in first.');
+            passwordForm.reset();
+            if (note) {
+                note.textContent = 'Password changed. Every business keeps its own sign-in, so nothing else needs updating.';
+                note.hidden = false;
+            }
+        } catch (error) {
+            showError(passwordForm, error.message);
+        } finally {
             setBusy(button, false);
         }
     });

@@ -1,13 +1,13 @@
 // company-details.js
 // The company's own card: what candidates see at the top of its page.
 
-import { saveCompanyDetails } from '../api.js?v=146';
-import { uploadCompanyLogo } from '../upload.js?v=146';
-import { go } from '/market/js/nav.js?v=146';
-import { esc, NIGERIAN_STATES } from '../format.js?v=146';
-import { icon } from '/market/js/icons.js?v=146';
-import { dashTabs } from './parts.js?v=146';
-import { hubBrandNote } from '/market/js/views/parts.js?v=146';
+import { saveCompanyDetails } from '../api.js?v=147';
+import { uploadCompanyLogo } from '../upload.js?v=147';
+import { go } from '/market/js/nav.js?v=147';
+import { esc, NIGERIAN_STATES } from '../format.js?v=147';
+import { icon } from '/market/js/icons.js?v=147';
+import { dashTabs } from './parts.js?v=147';
+import { hubBrandNote } from '/market/js/views/parts.js?v=147';
 
 export async function renderCompanyDetails(page, { employer }) {
     /* A company opened from account.kuikar.com belongs to a business, and its logo is copied there from the one
