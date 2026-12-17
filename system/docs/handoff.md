@@ -2004,9 +2004,9 @@ band, with no horizontal overflow at 320/390.
 
 **Why.** Three asks in one brief: make a seller's shop page look modern and give it a profile banner, make
 `shop.kuikar.com` downloadable the way `pos.kuikar.com` already is, and stop making the owner upload the same
-business logo again for the till, the shop, the hiring page and the ads tool. The last one is what made the
-other two cheap: once the pictures live on the *business* rather than on each product, a shop page can wear a
-banner the owner never has to re-choose per surface.
+business logo again for the till, the shop page and the hiring page. Three doors for one picture is what
+made the rule obvious: once the pictures live on the *business* rather than on each product, a shop page can wear
+a banner the owner never has to re-choose per surface.
 
 **Two migrations, both pending — so this ships dark.** `049_market_shop_banner.sql` adds `banner_url` and
 `app_icon_url` to `marketplace_vendors`; `050_account_brand.sql` adds `logo_url`, `app_icon_url` and
@@ -2027,29 +2027,41 @@ description, and the published contact. Verified at 360 and 430 in a same-origin
 the band is 317x104 and 387x104, the image fills it exactly at `object-fit: cover` inside `overflow: hidden`, the
 mark is 54/53 with a 14px radius, and horizontal overflow is zero at both widths.
 
-**Installable, like POS.** `market/manifest.webmanifest` is the board's own static manifest; `market/js/brand.js`
-swaps in a per-shop one at `/api/shop/manifest?slug=` (served by `system/backend/server.js`), writes the shop's
-name into the title and the apple-touch/meta doors, and points the icon at `/api/shop/logo?slug=`, which answers
-the shop's square cut when it has one and a plain 192px tile when it does not. An example shop gets none of it:
-`is_demo` shops are invented, phone number included, so dressing the browser's install prompt in one is a lie a
-buyer would act on. `market/home.html` carries the head doors, and `assets/platform-market-{192,512,maskable}.png`
-came out of `tools/build-mark.mjs`.
+**Installable, like POS.** `market/home.html` carries the same four doors the terminal's own `index.html` does:
+`icon`, `apple-touch-icon`, `theme-color`, and now `manifest`, which points at `market/manifest.webmanifest`, so the
+board installs as "KuikAR Market" from any page. On a shop page `market/js/brand.js` takes that manifest over. It
+builds the shop's own JSON and points the link at a blob address, which is how `js/utils/theme.js` has always given
+each till its business name and picture, so there is no backend route to write and nothing to deploy. Leaving the shop
+puts the board's identity back, including the captured title and the two tab-icon hrefs, and a link is rewritten only
+when its href actually differs, because this runs on every route change and a repeated href makes a browser fetch the
+picture again. A shop's own mark is preferred for the icon in the order `app_icon_url, logo_url`, with the board's 192
+tile kept in the list behind it so a shop whose file goes missing is still installable. The three board icons came out
+of `tools/build-mark.mjs` as `platform-market-192.png`, `platform-market-512.png` and `platform-market-maskable.png`.
+An example shop is handed none of it: its name, logo and phone number are invented, so dressing an install prompt in
+one is a lie a buyer would act on.
 
-**One brand, set once.** `kuikar.com/account` has a picture chooser per business (`account.js` plus the
-`.biz-pick*` rules in `account.css`): a square face for the logo and a wide 168x84 face for the cover band, each a
-visually-hidden `<input type="file">` over its own tile so the picture *is* the button, with `:focus-within`
-putting the ring on the face rather than on a 1px box. Choosing a logo makes the square cut locally
-(`squareIconBlob`, the same code the till uses), and the writes fan out to the till, the shop and the hiring page
-through one `mirrorBrand()` call in `server.js`; a column that is not there yet is counted rather than fatal, and
-the card reads `Saved everywhere but the job board` instead of `Saved`.
+**One brand, set once.** `kuikar.com/account` has a picture chooser per business (`bizBrand()` in `account.js` plus
+the `.biz-pick*` rules in `account.css`): a square face for the logo and a wide 168x84 face for the cover band, each a
+visually-hidden `<input type="file">` layered over its own tile so the picture *is* the button, with `:focus-within`
+putting the ring on the face rather than on a 1px box. A pick is capped at 3 MB, the square cut is built locally with
+`squareIconBlob` (the same code the till uses) and treated as a courtesy rather than a condition, and one `POST
+/api/account/business/:id/brand` stores the links and fans them out: `copyBrandTo()` in `server.js` writes the logo
+onto `organizations`, `marketplace_vendors` and `job_employers` for that business, and the same helper runs when a
+shop or company is created from a business, so a linked surface wears the brand from its first moment instead of
+asking for the same file again. A column the database does not have yet is counted, not fatal. The sentence the card
+prints is the honest one: "Logo set. The till, the shop page and the hiring page now wear it, and so does the app icon
+when someone adds one of them to a Home Screen", and a browser that could not cut the square says so instead.
 
 **The duplicate pickers are gone where the hub owns the picture.** `market/js/views/shop-details.js`,
 `jobs/js/views/company-details.js` and the POS `settings.js` branding card each read the row's `business_id`:
 set, and the card becomes previews plus a door to `kuikar.com/account`; unset, the original picker stays, because
 a shop that applied to the board directly has no business behind it and nothing else holds its logo. Both session
-field lists (`market/js/session.js`, `jobs/js/session.js`) and the POS branding select (`js/router.js`) now carry
-`business_id` so a view can tell the two apart. The sentence they share is `hubBrandNote()` in
-`market/js/views/parts.js`, which Jobs imports from Market so one module serves both boards.
+field lists (`market/js/session.js`, `jobs/js/session.js`) and both POS selects that read branding (`js/router.js`,
+`js/views/settings.js`) now carry `business_id` so a view can tell the two apart. The POS card in that case shows the two
+two previews and the words "This business is on your KuikAR account, so its logo is set once there and copied onto your
+till, your shop page and your hiring page", with a door to the hub, while the name, colours, layout and receipts stay
+the till's own. The sentence they share is `hubBrandNote()` in `market/js/views/parts.js`, which Jobs imports from
+Market so one module serves both boards.
 
 **A CSS lesson worth keeping.** `.biz-pick-face`, `.logo-preview` and `.cover-preview` are flex, not grid. An
 `<img width:100% height:100%>` inside a grid face whose own height came from `aspect-ratio` falls back to the
@@ -2059,5 +2071,10 @@ square mark now prefers `app_icon_url` over `logo_url` before falling back, so a
 its own name sliced off.
 
 Checks before the bump: links resolve; CSS order clean across 8300 declarations; tokens 997 uses over 71 defined,
-zero undefined. After the push: the new markup, `brand.js`, both manifests and the head doors are byte-verified on
-`shop.kuikar.com`, and the local board renders a shop plate with no console errors.
+zero undefined. After the push, each file below was hashed and compared with its copy at HEAD, all identical: on
+`shop.kuikar.com` the board's own HTML (served at `/`) now carries the manifest door beside the icon, touch-icon and
+theme-color doors, plus `market/js/brand.js`, `market/js/views/shop.js`, `market/js/views/parts.js` and
+`market/market.css`; `market/manifest.webmanifest` and the terminal's `manifest.webmanifest` both serve as
+`application/manifest+json` and parse; and `account/account.js` on the apex. Locally a shop plate renders with no error
+coming from the app. `node tools/db.mjs status` after all this still reads 46 applied, 3 pending (048, 049, 050), which is
+why no shop picture renders yet on the live board.
