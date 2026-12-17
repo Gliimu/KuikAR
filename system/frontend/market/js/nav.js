@@ -12,7 +12,7 @@ export function go(url) {
    doors to reach a chat, so the page they came from has to come back with them — but only a
    path on this host is honoured, so a `?next=` in a shared link can never become a redirect
    to somebody else's site. */
-export function returnTo(query, fallback = 'https://kuikar.com/account') {
+export function returnTo(query, fallback = 'https://account.kuikar.com') {
     const raw = String(query.get('next') || '');
     return raw.startsWith('/') && !raw.startsWith('//') ? raw : fallback;
 }

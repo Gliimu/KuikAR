@@ -508,7 +508,7 @@ body.dark-mode .login-card {
     text-transform: none;
 }
 
-/* The face chosen at kuikar.com/account, beside the picker's greeting: the
+/* The face chosen at account.kuikar.com, beside the picker's greeting: the
    picture when one exists, the person's letter before that, nothing when empty. */
 .choose-face {
     display: block;

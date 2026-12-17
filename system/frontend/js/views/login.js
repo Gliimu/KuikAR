@@ -1,16 +1,16 @@
 // login.js
-import { setUser, setAccountIdentity } from '../state.js?v=145';
-import { showModal } from '../utils/modal.js?v=145';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=145';
-import { supabase } from '../config/supabaseClient.js?v=145';
-import { isAdminHost } from '../utils/env.js?v=145';
-import { loadSignInProfile } from '../utils/profile.js?v=145';
-import { accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=145';
+import { setUser, setAccountIdentity } from '../state.js?v=146';
+import { showModal } from '../utils/modal.js?v=146';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=146';
+import { supabase } from '../config/supabaseClient.js?v=146';
+import { isAdminHost } from '../utils/env.js?v=146';
+import { loadSignInProfile } from '../utils/profile.js?v=146';
+import { accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=146';
 
-import { BACKEND_URL } from '../config/backend.js?v=145';
+import { BACKEND_URL } from '../config/backend.js?v=146';
 
 export function renderLogin(container) {
-    // A sign-in handed over from kuikar.com/account leaves a note only when the
+    // A sign-in handed over from account.kuikar.com leaves a note only when the
     // one-time link had already expired, so the page never silently forgets it.
     let ssoExpired = false;
     try {
@@ -34,7 +34,7 @@ export function renderLogin(container) {
                     <div class="input-group">
                         <label>Business name or code</label>
                         <input type="text" id="business" class="login-input" placeholder="e.g. Gliimu Stores or 4821" value="${onConsole ? 'kuikar' : ''}" ${onConsole ? 'required' : ''}>
-                        ${onConsole ? '' : '<span class="login-hint">Leave it empty to sign in with your KuIKAR account — you then finish on kuikar.com/account.</span>'}
+                        ${onConsole ? '' : '<span class="login-hint">Leave it empty to sign in with your KuIKAR account — you then finish on account.kuikar.com.</span>'}
                     </div>
                     <div class="input-group">
                         <label>Username</label>
@@ -51,7 +51,7 @@ export function renderLogin(container) {
                     ${onConsole
                         ? 'Everything here applies to every business running on KuikAR.'
                         : 'Report to manager if you forget your password or want to sign in for the first time.'}
-                    ${onConsole ? '' : '<div style="margin-top: 12px;">New to KuikAR? <a href="https://kuikar.com/account#create" style="color: var(--primary);">Create a KuikAR account</a></div>'}
+                    ${onConsole ? '' : '<div style="margin-top: 12px;">New to KuikAR? <a href="https://account.kuikar.com#create" style="color: var(--primary);">Create a KuikAR account</a></div>'}
                     ${onConsole ? '' : '<div style="margin-top: 8px;">Shopping? <a href="/stores" style="color: var(--primary);">Browse the shops on KuikAR</a></div>'}
                     <div style="margin-top: 8px;">Need help? <a href="#" id="login-support" style="color: var(--primary);">Contact support</a></div>
                 </div>
@@ -60,7 +60,7 @@ export function renderLogin(container) {
     `;
 
     if (ssoExpired) {
-        showModal('That sign-in link had expired. Open the tool again from kuikar.com/account, or sign in here with your business name.');
+        showModal('That sign-in link had expired. Open the tool again from account.kuikar.com, or sign in here with your business name.');
     }
 
     document.getElementById('login-support').addEventListener('click', (e) => {
@@ -95,7 +95,7 @@ export function renderLogin(container) {
 
             // Staff sign in at the till namespace: <business>.<username>@pos.kuikar.com
             // (bare <username> for the default business). A business started from
-            // kuikar.com/account also has its own login at <business>.<their
+            // account.kuikar.com also has its own login at <business>.<their
             // username>@kuikar.com, so that is tried once as a fallback — the
             // manager may be using the handle they chose at the hub.
             const staffLocal = result.staff_prefix ? `${result.staff_prefix}.${rawUsername}` : rawUsername;
@@ -149,7 +149,7 @@ async function sessionToken() {
     return session?.access_token || '';
 }
 
-// The person's own login: every personal sign-in finishes on kuikar.com/account,
+// The person's own login: every personal sign-in finishes on account.kuikar.com,
 // where the account details are completed and any business is opened from there.
 // The shared cookie lands first, so the account page paints already signed in.
 async function enterAsAccount(username, password) {
@@ -172,7 +172,7 @@ async function enterAsAccount(username, password) {
     }
 
     await rememberSession();
-    window.location.assign('https://kuikar.com/account');
+    window.location.assign('https://account.kuikar.com');
 }
 
 // Public support form for people who cannot sign in yet.

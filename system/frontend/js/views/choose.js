@@ -4,14 +4,14 @@
 // password is asked and nothing about a till is faked.
 //
 // There is no sign-out door. This page only moves a person forward — into a
-// business, or to kuikar.com/account, which is where the account, its businesses
+// business, or to account.kuikar.com, which is where the account, its businesses
 // and its sign-out all live.
 
-import { supabase } from '../config/supabaseClient.js?v=145';
-import { BACKEND_URL } from '../config/backend.js?v=145';
-import { showModal } from '../utils/modal.js?v=145';
-import { esc } from '/market/js/format.js?v=145';
-import { personalProfile } from '../utils/sessionBridge.js?v=145';
+import { supabase } from '../config/supabaseClient.js?v=146';
+import { BACKEND_URL } from '../config/backend.js?v=146';
+import { showModal } from '../utils/modal.js?v=146';
+import { esc } from '/market/js/format.js?v=146';
+import { personalProfile } from '../utils/sessionBridge.js?v=146';
 
 // The same receipt drawing the landing pages use for this product, so the mark on
 // a tile is the thing the person is about to open.
@@ -27,7 +27,7 @@ export function renderChoose(container) {
         <div class="login-container choose-screen">
             <div class="login-card choose-card">
                 <div class="choose-brand">
-                    <img src="/assets/logo.png?v=145" alt="" width="30" height="30">
+                    <img src="/assets/logo.png?v=146" alt="" width="30" height="30">
                     <span>KuikAR</span>
                     <em>Point of sale</em>
                 </div>
@@ -46,7 +46,7 @@ export function renderChoose(container) {
                 <div id="choose-list" class="choose-list" hidden></div>
 
                 <div class="choose-foot">
-                    <a href="https://kuikar.com/account">Add or manage businesses</a>
+                    <a href="https://account.kuikar.com">Add or manage businesses</a>
                     <a href="#stores">Browse the shops on KuikAR</a>
                 </div>
             </div>
@@ -67,7 +67,7 @@ function tile(business) {
                     <span class="choose-item-name">${name}</span>
                     <span class="choose-meta">This business has no till yet.</span>
                 </span>
-                <a class="choose-go" href="https://kuikar.com/account">Set it up</a>
+                <a class="choose-go" href="https://account.kuikar.com">Set it up</a>
             </div>`;
     }
     const status = pos.status && pos.status !== 'active' ? ` · ${esc(pos.status)}` : '';
@@ -90,7 +90,7 @@ async function load(container) {
         return;
     }
 
-    // The picture chosen at kuikar.com/account is the face of this screen: the till
+    // The picture chosen at account.kuikar.com is the face of this screen: the till
     // a person opens belongs to a business, but the browser is still theirs.
     const me = await personalProfile().catch(() => null);
     if (me) {
@@ -131,7 +131,7 @@ async function load(container) {
     if (!businesses.length) {
         list.innerHTML = `
             <p class="choose-empty">No business runs on this account yet. Start one and it appears here.</p>
-            <a class="choose-start" href="https://kuikar.com/account#create">Start a business</a>
+            <a class="choose-start" href="https://account.kuikar.com#create">Start a business</a>
         `;
         return;
     }
@@ -157,7 +157,7 @@ async function load(container) {
             button.disabled = false;
             button.querySelector('.choose-go').textContent = 'Open';
             showModal(
-                `${error.message} You can still open ${business ? business.name : 'this business'} from kuikar.com/account.`,
+                `${error.message} You can still open ${business ? business.name : 'this business'} from account.kuikar.com.`,
                 'Could not open'
             );
         }

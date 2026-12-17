@@ -4,11 +4,11 @@
 // only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
 // wondering why the first field asked for a name they had not applied with.
 
-import { signInAccount } from '../account.js?v=145';
-import { signIn } from '../session.js?v=145';
-import { go, returnTo } from '../nav.js?v=145';
-import { esc } from '../format.js?v=145';
-import { icon } from '../icons.js?v=145';
+import { signInAccount } from '../account.js?v=146';
+import { signIn } from '../session.js?v=146';
+import { go, returnTo } from '../nav.js?v=146';
+import { esc } from '../format.js?v=146';
+import { icon } from '../icons.js?v=146';
 
 export async function renderSignIn(page, { query }) {
     const next = returnTo(query, '');
@@ -38,7 +38,7 @@ export async function renderSignIn(page, { query }) {
                         <button class="btn btn-primary" type="submit">Sign in</button>
                         <a class="btn btn-ghost" href="/join${next ? `?next=${encodeURIComponent(next)}` : ''}">${icon('user-plus', { class: 'mk-ico-sm' })}Open an account</a>
                     </div>
-                    <p class="small muted">Forgotten the password? <a href="https://kuikar.com/account#recover">The KuIKAR account page finds the way back in</a> — with the answers you set there, or a code to your verified email.</p>
+                    <p class="small muted">Forgotten the password? <a href="https://account.kuikar.com#recover">The KuIKAR account page finds the way back in</a> — with the answers you set there, or a code to your verified email.</p>
                     <p class="small muted" id="account-error"></p>
                 </form>
 

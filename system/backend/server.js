@@ -1207,7 +1207,7 @@ app.post('/api/paystack/collect', async (req, res) => {
 });
 
 // Delete user with password verification
-// A manager who arrived through kuikar.com/account holds a business session
+// A manager who arrived through account.kuikar.com holds a business session
 // made by a one-time link, so they may never type that login's password again.
 // Accept the password of the login this session belongs to, or of the personal
 // KuIKAR account that owns the business — whichever they actually remember.
@@ -1372,7 +1372,7 @@ app.post('/api/resolve-org', async (req, res) => {
 
     if (!org) return res.status(404).json({ error: 'No business found with that name or code' });
 
-    // A business started from kuikar.com/account has one login for every tool:
+    // A business started from account.kuikar.com has one login for every tool:
     // <business>.<their username>@kuikar.com. Saying so here means the terminal's
     // sign-in keeps working without a second namespace to remember. Organizations
     // that signed up at the terminal itself answer exactly as before.
@@ -2662,7 +2662,7 @@ app.post('/api/market/resolve-shop', async (req, res) => {
   if (!given) return res.status(400).json({ error: 'Type your shop name' });
 
   const bySlug = given.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
-  // A shop opened from kuikar.com/account is signed into with its business
+  // A shop opened from account.kuikar.com is signed into with its business
   // handle, so the namespace is the business hash and the domain is the
   // account's. `*` rather than a column list so this keeps answering before
   // migration 025 adds business_id (a named missing column would error).
@@ -4509,7 +4509,7 @@ app.post('/api/account/join', async (req, res) => {
 });
 
 // =========================================
-// THE KUIKAR ACCOUNT (kuikar.com/account)
+// THE KUIKAR ACCOUNT (account.kuikar.com)
 // =========================================
 // One page signs a person in once, then opens what that person owns: the market
 // as a buyer, and every business they started, without asking for the
@@ -5336,7 +5336,7 @@ async function mintCode(account, row) {
 It is good for 15 minutes, once.
 
 If you did not ask for this, ignore the email — and change your KuIKAR
-password at https://kuikar.com/account.
+password at https://account.kuikar.com.
 
 — KuIKAR`
   });
@@ -5783,7 +5783,7 @@ async function ownedBusiness(account, id) {
 
 const accountShopAttempts = new Map();
 
-// A shop opened from kuikar.com/account belongs to the business, so it carries
+// A shop opened from account.kuikar.com belongs to the business, so it carries
 // no login of its own: the row is attached to the business auth user and the
 // business handle opens it. A person still reads it before it appears, exactly
 // as for a shop that applied at the market directly.
@@ -7562,7 +7562,7 @@ app.post('/api/jobs/resolve-company', async (req, res) => {
   if (!given) return res.status(400).json({ error: 'Type your company name' });
 
   const bySlug = given.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
-  // A company registered from kuikar.com/account signs in with its business
+  // A company registered from account.kuikar.com signs in with its business
   // handle; `*` keeps this answering before migration 025 adds business_id.
   const { data: bySlugRow } = await supabaseAdmin
     .from('job_employers')

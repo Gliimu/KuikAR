@@ -1,14 +1,14 @@
 // team.js
-import { state } from '../state.js?v=145';
-import { getSidebar } from '../layouts/sidebar.js?v=145';
-import { getTopbar } from '../layouts/topbar.js?v=145';
-import { supabase } from '../config/supabaseClient.js?v=145';
-import { showModal, showConfirm } from '../utils/modal.js?v=145';
-import { getFooter } from '../layouts/footer.js?v=145';
-import { cached, invalidate } from '../utils/cache.js?v=145';
-import { invalidateCategories } from '../utils/categories.js?v=145';
+import { state } from '../state.js?v=146';
+import { getSidebar } from '../layouts/sidebar.js?v=146';
+import { getTopbar } from '../layouts/topbar.js?v=146';
+import { supabase } from '../config/supabaseClient.js?v=146';
+import { showModal, showConfirm } from '../utils/modal.js?v=146';
+import { getFooter } from '../layouts/footer.js?v=146';
+import { cached, invalidate } from '../utils/cache.js?v=146';
+import { invalidateCategories } from '../utils/categories.js?v=146';
 
-import { BACKEND_URL } from '../config/backend.js?v=145';
+import { BACKEND_URL } from '../config/backend.js?v=146';
 
 const TEAM_TTL = 5 * 60 * 1000;
 const teamKey = () => `kuikar:team:${state.organizationId || 'none'}`;
@@ -528,7 +528,7 @@ export async function renderTeam(container) {
             try {
                 // The backend re-checks the password against this business's
                 // login and against the owning KuIKAR account, so a session
-                // handed over from kuikar.com/account is not locked out.
+                // handed over from account.kuikar.com is not locked out.
                 const response = await fetch(`${BACKEND_URL}/api/delete-user`, {
                     method: 'POST',
                     headers: await backendHeaders(),

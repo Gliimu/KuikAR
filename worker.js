@@ -3,11 +3,18 @@
 // pos.kuikar.com (and admin.kuikar.com), the company site at kuikar.com — its landing page plus
 // the terms, privacy and contact documents — the marketplace at shop.kuikar.com, the job board
 // at jobs.kuikar.com, the ads brochure and management at ads.kuikar.com, the one shortener page
-// at shorten.kuikar.com, earnings at earn.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
+// at shorten.kuikar.com, earnings at earn.kuikar.com, the account hub at
+// account.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
 // Static files always win; a host's other paths fall back to that host's own entry page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
 const MARKET_HOSTS = new Set(['shop.kuikar.com']);
+// The one page holding everything a person sets about themselves and their
+// businesses, so no product needs a settings page of its own. It is a sign-in,
+// so nothing on it is worth indexing; the apex keeps answering its old path only
+// to move readers here.
+const ACCOUNT_HOSTS = new Set(['account.kuikar.com']);
+const ACCOUNT_ORIGIN = 'https://account.kuikar.com';
 // The ads product's hosts, each with one job:
 //   ads.kuikar.com      the brochure and company ad management — never the shortener
 //   shorten.kuikar.com  the ONE page where short links are made, plus My links
@@ -38,6 +45,7 @@ const PRODUCT_PAGE_HOSTS = new Map([
 // is an invitation to try passwords on it.
 const ADMIN_HOSTS = new Set(['admin.kuikar.com']);
 const LANDING_PAGE = '/landing/home';
+const ACCOUNT_PAGE = '/account/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
 const ADS_PAGE = '/ads/home';
@@ -55,11 +63,6 @@ const LANDING_DOCS = {
     '/terms': '/legal/terms',
     '/privacy': '/legal/privacy',
     '/contact': '/legal/contact',
-    // One sign-in for every tool, and the businesses the person owns. It is a
-    // document rather than the brochure, like the three above, but its own
-    // noindex page: a search result that says "Your KuikAR account" is a door
-    // into a page that only ever shows one person their own list.
-    '/account': '/account/home',
     // Where Paystack returns a payer. It is the apex's own card rather than a path
     // on the till so the address a payer keeps is kuikar.com's, and it carries the
     // look itself because the till's stylesheet is not served here.
@@ -85,6 +88,12 @@ const LANDING_DOCS = {
    bookmark, or an older build of another product is moved at the edge instead of waiting for
    script to notice: a legal URL that lands on a page the app no longer renders is a dead end. */
 const MOVED_TO_APEX = { '/terms': 'https://kuikar.com/terms', '/privacy': 'https://kuikar.com/privacy' };
+
+/* The hub used to be a path on the apex. Every product still carries links to that
+   address, and people have it written down, so the old page path is moved at the edge
+   rather than waiting for script. A fragment survives a redirect whose Location has
+   none, so kuikar.com/account#recover still lands on the recovery form. */
+const HUB_PAGE = /^\/account(\/home(\.html)?)?\/?$/;
 
 // Every marketplace route is extensionless (/search, /l/<id>, /shop/<slug>,
 // /dashboard/enquiries), so a path ending in a file name is one of the market's
@@ -113,13 +122,15 @@ const API_ORIGIN = 'https://kuikar.onrender.com';
 const originOf = (host) => (LANDING_HOSTS.has(host) ? 'https://kuikar.com' : `https://${host}`);
 
 function robots(host) {
-    if (ADMIN_HOSTS.has(host)) return text('User-agent: *\nDisallow: /\n');
+    if (ADMIN_HOSTS.has(host) || ACCOUNT_HOSTS.has(host)) return text('User-agent: *\nDisallow: /\n');
     const board = MARKET_HOSTS.has(host) || JOBS_HOSTS.has(host);
     const lines = ['User-agent: *'];
     // A vendor's own dashboard is not a page worth indexing; the board above it is.
     // Neither is a buyer's account page, which only ever shows one person their own list.
     if (board) lines.push('Allow: /', 'Disallow: /dashboard', 'Disallow: /account');
-    else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /account', 'Disallow: /successful');
+    // The apex's old /account path is deliberately crawlable: it is where a bookmark or
+    // an old link learns the hub has moved. A disallowed path never shows its redirect.
+    else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /successful');
     else if (SHORTEN_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /links');
     else lines.push('Allow: /');
     if (SHORT_HOSTS.has(host)) return text('User-agent: *\nDisallow: /\n');
@@ -130,14 +141,15 @@ function robots(host) {
 function sitemap(host) {
     const origin = originOf(host);
     // A buyer's account page belongs on the board's list and nowhere else: the job
-    // board has its own sign-up, and the console is not in any index at all.
+    // board has its own sign-up, and neither the console nor the account hub — both
+    // behind a login — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
         ? ['/', '/terms', '/privacy', '/contact', '/market', '/pos', '/shorten', '/jobs', '/ads', '/payments', '/delivery', '/team', '/blog', '/earn', '/nav', '/record']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
                 ? ['/', '/search']
-                : SHORT_HOSTS.has(host)
+                : SHORT_HOSTS.has(host) || ACCOUNT_HOSTS.has(host)
                     ? []
                     : ['/'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
@@ -185,6 +197,9 @@ export default {
         // hands the visitor there rather than serving a shell with no page in it.
         const moved = MOVED_TO_APEX[url.pathname];
         if (moved && !LANDING_HOSTS.has(url.hostname)) return Response.redirect(moved + url.search, 301);
+        if (LANDING_HOSTS.has(url.hostname) && HUB_PAGE.test(url.pathname)) {
+            return Response.redirect(ACCOUNT_ORIGIN + '/' + url.search, 301);
+        }
 
         if (LANDING_HOSTS.has(url.hostname)) {
             const doc = LANDING_DOCS[url.pathname];
@@ -193,10 +208,9 @@ export default {
                the apex shows the landing page. /js/config/backend.js is allowed through on
                its own — the contact form needs the backend hostname and must not repeat it,
                while opening the whole /js tree would hand the apex the app bundle and turn a
-               mistyped path into a script instead of the page a visitor expected. The
-               account page imports the market's shared formatter, which in turn imports the
-               preferences module, so that one subtree is let through — a missing module
-               there fails the whole page with a text/html MIME error. */
+               mistyped path into a script instead of the page a visitor expected. The hub's
+               own folder stays reachable here so a stale link to one of its modules gets the
+               file rather than the brochure wearing a .js address. */
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/landing/')
                 || url.pathname.startsWith('/legal/')
@@ -209,6 +223,30 @@ export default {
                 || url.pathname === '/js/config/supabaseClient.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(LANDING_PAGE, url), request));
+        }
+
+        if (ACCOUNT_HOSTS.has(url.hostname)) {
+            /* The hub is one page plus its own modules, and those reach into the shared
+               look (landing.css, the Products menu), the two config files, the utils the
+               session bridge needs and the market's text formatter. Anything else on this
+               host is the hub, so a mistyped path lands on a sign-in instead of a blank
+               tab — the same rule the apex follows for its own page. */
+            const passthrough = url.pathname.startsWith('/assets/')
+                || url.pathname.startsWith('/account/')
+                || url.pathname.startsWith('/landing/')
+                || url.pathname.startsWith('/market/js/')
+                || url.pathname.startsWith('/js/utils/')
+                || url.pathname === '/js/config/backend.js'
+                || url.pathname === '/js/config/supabaseClient.js';
+            if (passthrough) return env.ASSETS.fetch(request);
+            const page = await env.ASSETS.fetch(new Request(new URL(ACCOUNT_PAGE, url), request));
+            /* The page has its own meta tag, but the document is what a crawler reads
+               first and every section of the hub is drawn by script, so the header is the
+               only noindex that actually applies here. Rebuilt rather than patched: the
+               asset layer hands back immutable headers. */
+            const hidden = new Response(page.body, page);
+            hidden.headers.set('x-robots-tag', 'noindex');
+            return hidden;
         }
 
         if (ADS_HOSTS.has(url.hostname)) {

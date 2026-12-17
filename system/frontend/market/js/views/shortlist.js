@@ -3,11 +3,11 @@
 // this browser and nowhere else — which is the honest version of a cart on a board that takes no
 // payment, and it is written as one: no totals, no checkout, no promise that a shop is waiting.
 
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=145';
-import { icon } from '../icons.js?v=145';
-import { getListings } from '../api.js?v=145';
-import { isAccountList, savedEntries, savedSyncFailed } from '../shortlist.js?v=145';
-import { firstImage, emptyBox, errorBox, readError, safetyStrip } from './parts.js?v=145';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=146';
+import { icon } from '../icons.js?v=146';
+import { getListings } from '../api.js?v=146';
+import { isAccountList, savedEntries, savedSyncFailed } from '../shortlist.js?v=146';
+import { firstImage, emptyBox, errorBox, readError, safetyStrip } from './parts.js?v=146';
 
 function shell(body) {
     return `

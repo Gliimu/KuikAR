@@ -1,14 +1,14 @@
 // settings.js
-import { state, setOrganization, setAccountIdentity } from '../state.js?v=145';
-import { getSidebar } from '../layouts/sidebar.js?v=145';
-import { getTopbar } from '../layouts/topbar.js?v=145';
-import { supabase } from '../config/supabaseClient.js?v=145';
-import { showModal } from '../utils/modal.js?v=145';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=145';
-import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=145';
-import { pushAccountPrefs } from '../utils/accountPrefs.js?v=145';
-import { saveAccountIdentity } from '../utils/sessionBridge.js?v=145';
-import { getFooter } from '../layouts/footer.js?v=145';
+import { state, setOrganization, setAccountIdentity } from '../state.js?v=146';
+import { getSidebar } from '../layouts/sidebar.js?v=146';
+import { getTopbar } from '../layouts/topbar.js?v=146';
+import { supabase } from '../config/supabaseClient.js?v=146';
+import { showModal } from '../utils/modal.js?v=146';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=146';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=146';
+import { pushAccountPrefs } from '../utils/accountPrefs.js?v=146';
+import { saveAccountIdentity } from '../utils/sessionBridge.js?v=146';
+import { getFooter } from '../layouts/footer.js?v=146';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -19,7 +19,7 @@ export async function renderSettings(container) {
     // Branding belongs to the business owner (manager); staff admins keep their
     // other rights but cannot restyle the app.
     const canBrand = state.isPlatformAdmin || user.role === 'manager';
-    /* A till opened from kuikar.com/account belongs to a business whose logo is set once for every KuikAR tool,
+    /* A till opened from account.kuikar.com belongs to a business whose logo is set once for every KuikAR tool,
        so this card shows that picture and points at the account page rather than offering a second upload that
        would repaint only the till. A tenant that signed up here keeps its own picker. */
     const hubBrand = !!org?.business_id;
@@ -102,7 +102,7 @@ export async function renderSettings(container) {
                                 This business is on your KuikAR account, so its logo is set once there and copied onto
                                 your till, your shop page and your hiring page — it is also the icon a phone shows when
                                 the app is added to a home screen.
-                                <a href="https://kuikar.com/account" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 600;">Change it in your account</a>.
+                                <a href="https://account.kuikar.com" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 600;">Change it in your account</a>.
                                 The rest of what is on this page — the name, colours, layout and receipts — belongs to
                                 the till alone.
                             </p>` : `

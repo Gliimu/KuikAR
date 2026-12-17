@@ -5,9 +5,9 @@
 // and the three kinds of account cannot collide on a username. The address is a handle, not a
 // mailbox: nothing is ever sent to it.
 
-import { supabase } from '/js/config/supabaseClient.js?v=145';
-import { resolveCompany } from './api.js?v=145';
-import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=145';
+import { supabase } from '/js/config/supabaseClient.js?v=146';
+import { resolveCompany } from './api.js?v=146';
+import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=146';
 
 const EMPLOYER_EMAIL_DOMAIN = '@jobs.kuikar.com';
 
@@ -41,7 +41,7 @@ export async function signIn(company, username, password) {
     const rawName = String(username || '').toLowerCase().replace(/\s+/g, '');
     const resolved = await resolveCompany(company);
     const localPart = resolved.namespace ? `${resolved.namespace}.${rawName}` : rawName;
-    // A company registered from kuikar.com/account signs in with its business
+    // A company registered from account.kuikar.com signs in with its business
     // handle; a company that registered on this board keeps @jobs.kuikar.com.
     const domain = resolved.domain || EMPLOYER_EMAIL_DOMAIN;
 

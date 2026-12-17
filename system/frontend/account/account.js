@@ -1,20 +1,26 @@
-// account.js — the KuikAR account page at kuikar.com/account.
+// account.js — the KuikAR account page at account.kuikar.com.
 //
-// One personal account, opened once, that lists what the person can open: the
-// market as a buyer, and every business they started. The business is a
-// separate login (its own password) so it can carry staff and outlive a
-// personal password change; ownership is what lets this page open it without
-// asking for that password again.
+// One personal account, opened once, that holds every setting a person has and
+// lists what they can open: the market as a buyer, and every business they
+// started. The business is a separate login (its own password) so it can carry
+// staff and outlive a personal password change; ownership is what lets this page
+// open it without asking for that password again.
 //
 // Every call to the backend carries the Supabase access token. The backend
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=145';
-import { BACKEND_URL } from '/js/config/backend.js?v=145';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=145';
-import { squareIconBlob } from '/js/utils/appicon.js?v=145';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=145';
+import { supabase } from '/js/config/supabaseClient.js?v=146';
+import { BACKEND_URL } from '/js/config/backend.js?v=146';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=146';
+import { squareIconBlob } from '/js/utils/appicon.js?v=146';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=146';
+
+/* The page talks to the API through its own address. worker.js hands /api/* to the
+   service on every kuikar.com host, so a call here is same-origin: no preflight
+   before each save, and the shared sign-in cookie needs no cross-origin
+   permission. Only off kuikar.com — a local preview — is the apex named outright. */
+const API = location.hostname.endsWith('kuikar.com') ? '' : BACKEND_URL;
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 const hub = document.getElementById('hub');
@@ -64,7 +70,7 @@ async function sessionToken() {
 async function readOverview() {
     const token = await sessionToken();
     if (!token) return null;
-    const response = await fetch(`${BACKEND_URL}/api/account/overview`, {
+    const response = await fetch(`${API}/api/account/overview`, {
         headers: { Authorization: `Bearer ${token}` }
     });
     if (response.status === 401) {
@@ -79,7 +85,7 @@ async function readOverview() {
 async function hubCall(path, payload) {
     const token = await sessionToken();
     if (!token) throw new Error('Sign in first');
-    const response = await fetch(`${BACKEND_URL}${path}`, {
+    const response = await fetch(`${API}${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload)
@@ -95,7 +101,7 @@ async function hubCall(path, payload) {
 async function readPrefs() {
     const token = await sessionToken();
     if (!token) return;
-    const response = await fetch(`${BACKEND_URL}/api/account/prefs`, {
+    const response = await fetch(`${API}/api/account/prefs`, {
         headers: { Authorization: `Bearer ${token}` }
     });
     const body = await response.json().catch(() => ({}));
@@ -106,7 +112,7 @@ async function readPrefs() {
 async function savePrefs(patch) {
     const token = await sessionToken();
     if (!token) throw new Error('Sign in first');
-    const response = await fetch(`${BACKEND_URL}/api/account/prefs`, {
+    const response = await fetch(`${API}/api/account/prefs`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(patch)
@@ -141,7 +147,7 @@ async function signInPersonal(username, password) {
 async function readSecurity() {
     const token = await sessionToken();
     if (!token) return null;
-    const response = await fetch(`${BACKEND_URL}/api/account/security`, {
+    const response = await fetch(`${API}/api/account/security`, {
         headers: { Authorization: `Bearer ${token}` }
     });
     const body = await response.json().catch(() => ({}));
@@ -151,7 +157,7 @@ async function readSecurity() {
 
 // The way back in is walked signed out, so it carries no token.
 async function publicCall(path, payload) {
-    const response = await fetch(`${BACKEND_URL}${path}`, {
+    const response = await fetch(`${API}${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -481,7 +487,7 @@ function paintSignedOut(message) {
         const username = String(data.get('username') || '').toLowerCase().replace(/\s+/g, '');
         const password = String(data.get('password') || '');
         try {
-            const response = await fetch(`${BACKEND_URL}/api/account/join`, {
+            const response = await fetch(`${API}/api/account/join`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

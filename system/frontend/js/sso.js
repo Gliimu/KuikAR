@@ -1,5 +1,5 @@
 // sso.js
-// A sign-in handed over from kuikar.com/account: the account page mints a
+// A sign-in handed over from account.kuikar.com: the account page mints a
 // one-time token for the business this person owns and sends it in the address
 // fragment, so it never travels to a server. Exchange it before the router runs,
 // then take it out of the address. A failed exchange is remembered for the
@@ -7,8 +7,8 @@
 //
 // This module is imported before router.js in app.js on purpose: module
 // evaluation is ordered, so the session is in place before the first route.
-import { supabase } from './config/supabaseClient.js?v=145';
-import { rememberSession } from './utils/sessionBridge.js?v=145';
+import { supabase } from './config/supabaseClient.js?v=146';
+import { rememberSession } from './utils/sessionBridge.js?v=146';
 
 const match = /(?:^#|[#&])sso=([A-Za-z0-9._-]+)/.exec(window.location.hash);
 if (match) {

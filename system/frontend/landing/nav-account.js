@@ -6,6 +6,10 @@
 // API; a signed-out visitor keeps the plain person glyph untouched.
 
 const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
+/* The hub is a page on its own host, so its door is always written out in full:
+   a root-relative /account would be read against whichever product drew the bar
+   and land on that product's own page instead. */
+const HUB = 'https://account.kuikar.com';
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -32,7 +36,7 @@ function paint(profile) {
     }
     link.setAttribute('aria-label', `Signed in as ${name} — open your KuIKAR account`);
     link.setAttribute('title', name);
-    link.setAttribute('href', `${API}/account`);
+    link.setAttribute('href', HUB);
 }
 
 (async () => {

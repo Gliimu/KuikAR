@@ -5,39 +5,39 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=145';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=145';
-import { supabase } from '/js/config/supabaseClient.js?v=145';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=145';
-import { esc, initials } from './format.js?v=145';
-import { packBoard, watchBoard } from './pack.js?v=145';
-import { icon } from './icons.js?v=145';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=145';
-import { renderHome } from './views/home.js?v=145';
-import { renderResults } from './views/results.js?v=145';
-import { renderListing } from './views/listing.js?v=145';
-import { renderShop } from './views/shop.js?v=145';
-import { renderApply } from './views/apply.js?v=145';
-import { renderSignIn } from './views/sign-in.js?v=145';
-import { renderJoin } from './views/join.js?v=145';
-import { renderAccount } from './views/account.js?v=145';
-import { renderDashboard } from './views/dashboard.js?v=145';
-import { renderEnquiries } from './views/enquiries.js?v=145';
-import { renderShopDetails } from './views/shop-details.js?v=145';
-import { renderPlan } from './views/plan.js?v=145';
-import { renderListingForm } from './views/listing-form.js?v=145';
-import { renderVerify } from './views/verify.js?v=145';
-import { renderSupport } from './views/support.js?v=145';
-import { renderShortlist } from './views/shortlist.js?v=145';
-import { renderCheckout } from './views/checkout.js?v=145';
-import { renderOrders } from './views/orders.js?v=145';
-import { renderVendorOrders } from './views/vendor-orders.js?v=145';
-import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=145';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=145';
-import { askForStrip, hideStrip, paintStrip } from './promo.js?v=145';
-import { applyShopBrand, installDoor, wireInstallDoors } from './brand.js?v=145';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=145';
-import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=145';
+import { currentVendor } from './session.js?v=146';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=146';
+import { supabase } from '/js/config/supabaseClient.js?v=146';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=146';
+import { esc, initials } from './format.js?v=146';
+import { packBoard, watchBoard } from './pack.js?v=146';
+import { icon } from './icons.js?v=146';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=146';
+import { renderHome } from './views/home.js?v=146';
+import { renderResults } from './views/results.js?v=146';
+import { renderListing } from './views/listing.js?v=146';
+import { renderShop } from './views/shop.js?v=146';
+import { renderApply } from './views/apply.js?v=146';
+import { renderSignIn } from './views/sign-in.js?v=146';
+import { renderJoin } from './views/join.js?v=146';
+import { renderAccount } from './views/account.js?v=146';
+import { renderDashboard } from './views/dashboard.js?v=146';
+import { renderEnquiries } from './views/enquiries.js?v=146';
+import { renderShopDetails } from './views/shop-details.js?v=146';
+import { renderPlan } from './views/plan.js?v=146';
+import { renderListingForm } from './views/listing-form.js?v=146';
+import { renderVerify } from './views/verify.js?v=146';
+import { renderSupport } from './views/support.js?v=146';
+import { renderShortlist } from './views/shortlist.js?v=146';
+import { renderCheckout } from './views/checkout.js?v=146';
+import { renderOrders } from './views/orders.js?v=146';
+import { renderVendorOrders } from './views/vendor-orders.js?v=146';
+import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=146';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=146';
+import { askForStrip, hideStrip, paintStrip } from './promo.js?v=146';
+import { applyShopBrand, installDoor, wireInstallDoors } from './brand.js?v=146';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=146';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=146';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -407,7 +407,7 @@ function header(vendor, account) {
        and the tooltip. */
     const who = esc(vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '');
     const name = vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '';
-    // The picture the person chose at kuikar.com/account is the same face here,
+    // The picture the person chose at account.kuikar.com is the same face here,
     // because it is the same account; a shop or a stranger keeps the letters.
     const face = account?.avatar_url
         ? `<img src="${esc(account.avatar_url)}" alt="">`
@@ -428,7 +428,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=145" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=146" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -1096,7 +1096,7 @@ if (accountPrefs?.theme === 'dark' || accountPrefs?.theme === 'light') {
 // makes the request.
 if (getCurrency() !== 'NGN') loadRates().then(ok => { if (ok) render(); });
 
-// A sign-in handed over from kuikar.com/account: the account page signs the
+// A sign-in handed over from account.kuikar.com: the account page signs the
 // buyer's own KuIKAR account in here without a second password. The token sits
 // in the address fragment, so no server ever sees it; it is spent once, then
 // taken out of the address. An expired one lands on the sign-in page rather

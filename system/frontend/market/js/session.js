@@ -6,9 +6,9 @@
 // address is a handle, not a mailbox: the business app signs people in from
 // @pos.kuikar.com, and nothing is ever sent to either.
 
-import { supabase } from '/js/config/supabaseClient.js?v=145';
-import { resolveShop } from './api.js?v=145';
-import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=145';
+import { supabase } from '/js/config/supabaseClient.js?v=146';
+import { resolveShop } from './api.js?v=146';
+import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=146';
 
 const VENDOR_EMAIL_DOMAIN = '@shop.kuikar.com';
 
@@ -53,7 +53,7 @@ export async function signIn(shop, username, password) {
     const rawName = String(username || '').toLowerCase().replace(/\s+/g, '');
     const resolved = await resolveShop(shop);
     const localPart = resolved.namespace ? `${resolved.namespace}.${rawName}` : rawName;
-    // A shop opened from kuikar.com/account is part of a business, and its login
+    // A shop opened from account.kuikar.com is part of a business, and its login
     // is that business handle (<slug>.<username>@kuikar.com). resolveShop says
     // which; a shop that applied here directly keeps the @shop.kuikar.com one.
     const domain = resolved.domain || VENDOR_EMAIL_DOMAIN;

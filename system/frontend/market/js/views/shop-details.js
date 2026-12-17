@@ -1,18 +1,18 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=145';
-import { uploadShopImage } from '../upload.js?v=145';
-import { squareIconBlob } from '/js/utils/appicon.js?v=145';
-import { go } from '../nav.js?v=145';
-import { esc, NIGERIAN_STATES } from '../format.js?v=145';
-import { tabs } from './tabs.js?v=145';
-import { hubBrandNote } from './parts.js?v=145';
-import { icon } from '../icons.js?v=145';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=146';
+import { uploadShopImage } from '../upload.js?v=146';
+import { squareIconBlob } from '/js/utils/appicon.js?v=146';
+import { go } from '../nav.js?v=146';
+import { esc, NIGERIAN_STATES } from '../format.js?v=146';
+import { tabs } from './tabs.js?v=146';
+import { hubBrandNote } from './parts.js?v=146';
+import { icon } from '../icons.js?v=146';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);
-    /* A shop opened from kuikar.com/account belongs to a business, and a business has one brand: the logo, its
+    /* A shop opened from account.kuikar.com belongs to a business, and a business has one brand: the logo, its
        square cut and the cover band are copied onto the till, this board and the hiring page whenever the owner
        changes them. So the chooser lives on the account page, and this card only shows what buyers will see.
        A shop that applied to the board directly has no business behind it, and keeps its own pickers. */

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<!-- account/home.html — the KuikAR account page, served at kuikar.com/account.
-     One sign-in here opens the market and every business the person owns;
-     account.js draws either the signed-out forms or the signed-in list. Every
-     URL below is root-absolute because the Worker answers /account with this
-     file while the address bar keeps /account. -->
+<!-- account/home.html — the KuikAR account page, served at account.kuikar.com.
+     One sign-in here opens every product and holds every setting a person has:
+     their own details, each business they own and its picture. account.js draws
+     either the signed-out forms or the signed-in list. Every URL below is
+     root-absolute because the Worker answers any path on this host with the file
+     at /account/home while the address bar keeps whatever was typed. -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -11,12 +12,12 @@
     <title>Your KuikAR account</title>
     <meta name="description" content="Sign in once to KuikAR, then open the market and any business you run from one page.">
     <meta name="robots" content="noindex">
-    <link rel="canonical" href="https://kuikar.com/account">
-    <link rel="icon" type="image/png" href="/assets/favicon.png?v=145">
-    <link rel="apple-touch-icon" href="/assets/logo.png?v=145">
+    <link rel="canonical" href="https://account.kuikar.com/">
+    <link rel="icon" type="image/png" href="/assets/favicon.png?v=146">
+    <link rel="apple-touch-icon" href="/assets/logo.png?v=146">
     <meta name="theme-color" content="#fbf3ea">
-    <link rel="stylesheet" href="/landing/landing.css?v=145">
-    <link rel="stylesheet" href="/account/account.css?v=145">
+    <link rel="stylesheet" href="/landing/landing.css?v=146">
+    <link rel="stylesheet" href="/account/account.css?v=146">
 </head>
 <body>
     <div class="clay-blobs" aria-hidden="true">
@@ -27,11 +28,11 @@
 
     <header class="nav">
         <a class="brand" href="https://kuikar.com/">
-            <img src="/assets/logo.png?v=145" alt="" width="36" height="36">
+            <img src="/assets/logo.png?v=146" alt="" width="36" height="36">
             <span>KuikAR</span>
         </a>
         <nav class="nav-links">
-            <a class="nav-login" href="https://kuikar.com/account" aria-label="Log in or create an account" title="Log in">
+            <a class="nav-login" href="https://account.kuikar.com" aria-label="Log in or create an account" title="Log in">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"></circle><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"></path></svg>
             </a>
         </nav>
@@ -45,16 +46,15 @@
 
     <footer class="footer">
         <nav class="footer-links">
-            <a href="/account">Account</a>
-            <a href="/terms">Terms</a>
-            <a href="/privacy">Privacy</a>
-            <a href="/contact">Contact</a>
+            <a href="https://kuikar.com/terms">Terms</a>
+            <a href="https://kuikar.com/privacy">Privacy</a>
+            <a href="https://kuikar.com/contact">Contact</a>
         </nav>
         <p>&copy; 2026 KuikAR. All rights reserved.</p>
     </footer>
 
-    <script type="module" src="/account/account.js?v=145"></script>
-    <script type="module" src="/landing/nav-account.js?v=145"></script>
-    <script type="module" src="/landing/nav-menu.js?v=145"></script>
+    <script type="module" src="/account/account.js?v=146"></script>
+    <script type="module" src="/landing/nav-account.js?v=146"></script>
+    <script type="module" src="/landing/nav-menu.js?v=146"></script>
 </body>
 </html>

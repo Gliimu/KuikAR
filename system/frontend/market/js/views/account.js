@@ -3,10 +3,10 @@
 // forgotten password is a nuisance or the end of the list. Nothing here is a profile other people
 // read — the board shows a shop, never a buyer.
 
-import { updateAccount } from '../account.js?v=145';
-import { esc } from '../format.js?v=145';
-import { icon } from '../icons.js?v=145';
-import { isAccountList, shortlistCount } from '../shortlist.js?v=145';
+import { updateAccount } from '../account.js?v=146';
+import { esc } from '../format.js?v=146';
+import { icon } from '../icons.js?v=146';
+import { isAccountList, shortlistCount } from '../shortlist.js?v=146';
 
 function day(value) {
     const date = new Date(value);
@@ -45,7 +45,7 @@ export async function renderAccount(page, { account }) {
                         ? `A recovery contact is saved: ${esc(account.recovery_contact)}.`
                         : 'Nothing is saved that could prove this account yours if the password went.'}
                         Whether the contact is verified, and the two private questions, are managed on the
-                        <a href="https://kuikar.com/account#recover">KuIKAR account page</a> — the same sign-in as this board.</p>
+                        <a href="https://account.kuikar.com#recover">KuIKAR account page</a> — the same sign-in as this board.</p>
                     <label class="field">Name to show
                         <input class="input" name="display_name" maxlength="60"
                             placeholder="Whatever you prefer above your own name"

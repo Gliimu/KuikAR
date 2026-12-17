@@ -1,7 +1,7 @@
 // sessionBridge.js
 // One personal KuikAR account, one sign-in across every product.
 //
-// Supabase keeps a session per origin, so signing in at kuikar.com/account
+// Supabase keeps a session per origin, so signing in at account.kuikar.com
 // leaves pos., shop. and jobs. looking signed out. The backend holds the one
 // fact they can share: an HttpOnly cookie on .kuikar.com naming the personal
 // account. This module is what each product calls at boot:
@@ -20,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=145';
-import { BACKEND_URL } from '../config/backend.js?v=145';
+import { supabase } from '../config/supabaseClient.js?v=146';
+import { BACKEND_URL } from '../config/backend.js?v=146';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.

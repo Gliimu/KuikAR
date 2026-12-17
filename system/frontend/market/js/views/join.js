@@ -4,9 +4,9 @@
 // that a buyer can be typing a username and looking at their saved list thirty seconds later.
 // It is also the door in front of shop chat, so it asks for nothing but a name: no email, no phone.
 
-import { joinAccount } from '../account.js?v=145';
-import { go, returnTo } from '../nav.js?v=145';
-import { icon } from '../icons.js?v=145';
+import { joinAccount } from '../account.js?v=146';
+import { go, returnTo } from '../nav.js?v=146';
+import { icon } from '../icons.js?v=146';
 
 export async function renderJoin(page, { query }) {
     const next = returnTo(query);
@@ -41,7 +41,7 @@ export async function renderJoin(page, { query }) {
 
                     <div class="form-actions">
                         <button class="btn btn-primary" type="submit">${icon('user-plus', { class: 'mk-ico-sm' })}Open my account</button>
-                        <a class="btn btn-ghost" href="/sign-in${next === 'https://kuikar.com/account' ? '' : `?next=${encodeURIComponent(next)}`}">I already have one</a>
+                        <a class="btn btn-ghost" href="/sign-in${next === 'https://account.kuikar.com' ? '' : `?next=${encodeURIComponent(next)}`}">I already have one</a>
                     </div>
                     <p class="small muted" id="join-error"></p>
                 </form>

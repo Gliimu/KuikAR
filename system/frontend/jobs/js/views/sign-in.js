@@ -3,11 +3,11 @@
 // to learn a second habit for a third board. The second card takes the person's own KuikAR account,
 // which opens any company they run without a second password — the company's staff login stays.
 
-import { signIn } from '../session.js?v=145';
-import { signInAccount } from '../account.js?v=145';
-import { go } from '/market/js/nav.js?v=145';
-import { esc } from '../format.js?v=145';
-import { icon } from '/market/js/icons.js?v=145';
+import { signIn } from '../session.js?v=146';
+import { signInAccount } from '../account.js?v=146';
+import { go } from '/market/js/nav.js?v=146';
+import { esc } from '../format.js?v=146';
+import { icon } from '/market/js/icons.js?v=146';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';
@@ -15,7 +15,7 @@ export async function renderSignIn(page, { query }) {
     page.innerHTML = `
         <div class="wrap">
             <div class="card card-narrow">
-                <img class="signin-mark" src="/assets/platform-jobs-glyph.svg?v=145" width="44" height="44" alt="">
+                <img class="signin-mark" src="/assets/platform-jobs-glyph.svg?v=146" width="44" height="44" alt="">
                 <h2>Sign in to your company</h2>
                 <p class="small muted">Use the company name you registered with, your username and the password you
                     chose. No company yet? The second button below registers one free, in one form.</p>
@@ -44,7 +44,7 @@ export async function renderSignIn(page, { query }) {
             <div class="card card-narrow" style="margin-top: 18px;">
                 <h2>Or use your KuikAR account</h2>
                 <p class="small muted">The same username and password that opens the market and the terminal.
-                    Signing in finishes on kuikar.com/account, where any company you run is listed and opens without a second password.</p>
+                    Signing in finishes on account.kuikar.com, where any company you run is listed and opens without a second password.</p>
                 <form id="account-signin" class="form-grid">
                     <label class="field">Username
                         <input class="input" name="username" required autocomplete="username" autocapitalize="none"
@@ -93,11 +93,11 @@ export async function renderSignIn(page, { query }) {
 
         try {
             await signInAccount(fields.get('username'), fields.get('password'));
-            window.location.assign('https://kuikar.com/account');
+            window.location.assign('https://account.kuikar.com');
         } catch (error) {
             button.disabled = false;
             accountError.textContent = error.message
-                || 'That sign-in was refused. Creating an account takes a minute at kuikar.com/account.';
+                || 'That sign-in was refused. Creating an account takes a minute at account.kuikar.com.';
         }
     });
 }

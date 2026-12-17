@@ -1,16 +1,16 @@
 // company-details.js
 // The company's own card: what candidates see at the top of its page.
 
-import { saveCompanyDetails } from '../api.js?v=145';
-import { uploadCompanyLogo } from '../upload.js?v=145';
-import { go } from '/market/js/nav.js?v=145';
-import { esc, NIGERIAN_STATES } from '../format.js?v=145';
-import { icon } from '/market/js/icons.js?v=145';
-import { dashTabs } from './parts.js?v=145';
-import { hubBrandNote } from '/market/js/views/parts.js?v=145';
+import { saveCompanyDetails } from '../api.js?v=146';
+import { uploadCompanyLogo } from '../upload.js?v=146';
+import { go } from '/market/js/nav.js?v=146';
+import { esc, NIGERIAN_STATES } from '../format.js?v=146';
+import { icon } from '/market/js/icons.js?v=146';
+import { dashTabs } from './parts.js?v=146';
+import { hubBrandNote } from '/market/js/views/parts.js?v=146';
 
 export async function renderCompanyDetails(page, { employer }) {
-    /* A company opened from kuikar.com/account belongs to a business, and its logo is copied there from the one
+    /* A company opened from account.kuikar.com belongs to a business, and its logo is copied there from the one
        brand the owner sets across every KuikAR tool — so the chooser lives on the account page instead of
        offering a second upload that only repaints this board. */
     const hubBrand = !!employer.business_id;
