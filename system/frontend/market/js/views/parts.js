@@ -2,16 +2,16 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=142';
-import { icon } from '../icons.js?v=142';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=142';
-import { isSaved, shortlistCount } from '../shortlist.js?v=142';
-import { businessesOf, accountShopOf } from '../account.js?v=142';
-import { openChat, openOrderChat } from '../api.js?v=142';
-import { go } from '../nav.js?v=142';
-import { productOrigin } from '/js/utils/env.js?v=142';
-import { PRODUCTS } from '/landing/product-list.js?v=142';
-import { isVideoUrl } from '../player.js?v=142';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=143';
+import { icon } from '../icons.js?v=143';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=143';
+import { isSaved, shortlistCount } from '../shortlist.js?v=143';
+import { businessesOf, accountShopOf } from '../account.js?v=143';
+import { openChat, openOrderChat } from '../api.js?v=143';
+import { go } from '../nav.js?v=143';
+import { productOrigin } from '/js/utils/env.js?v=143';
+import { PRODUCTS } from '/landing/product-list.js?v=143';
+import { isVideoUrl } from '../player.js?v=143';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -210,9 +210,9 @@ export function subPanel(slug, name) {
 /* Jumia keeps an account row of icon-and-word links whose hover panel is mostly help
    centre. This panel offers only the shop's own work — or, for a visitor, the doors to a
    shop. Support is not repeated here: the footer already carries it. Nothing here repeats
-   what the page already gives: the board is searched from the field under the banner and
-   kept from the round bookmark tab, so a "browse everything" row and a "your shortlist"
-   row were extra ways to reach two places already one tap away. */
+   what the page already gives: the board is searched from the field under the banner, and what you kept
+   opens from the avatar on a phone — so the kept list is a row here rather than a fourth glyph in the
+   bar, and the round tab on a wide screen needs no second mention. */
 
 export function accountMenu(vendor, account) {
     const theme = document.documentElement.dataset.theme;
@@ -223,7 +223,7 @@ export function accountMenu(vendor, account) {
     /* Three states, because a buyer with an account is not the same visitor as a shop or a stranger:
        the shop's column is its work, the buyer's is the two things an account is actually for, and a
        stranger gets the doors. No row repeats what the bar already holds — the board is searched from
-       the strip and the shortlist is the round tab, so neither is a link here. A buyer who runs shops
+       the strip, so that is not a link here either. A buyer who runs shops
        gets those as buttons first: one account is enough to walk into any of them. */
     const title = vendor ? 'Your shop' : account ? 'Your account' : 'Your visit';
     // The shop that hangs off the account itself is opened by the same session, so its door is a
@@ -256,12 +256,12 @@ export function accountMenu(vendor, account) {
                     ['/orders', 'Your orders', 'package'],
                     ['/messages', 'Your messages', 'message-square'],
                     ['/account', 'Your account', 'user'],
-                    ['/start-selling', 'Open a shop — free today', 'sparkles']
+                    ['/start-selling', 'Open a shop', 'sparkles']
                 ])
             : [
-                ['/join', 'Create an account — free', 'user-plus'],
+                ['/join', 'Create an account', 'user-plus'],
                 ['/sign-in', 'Sign in', 'user'],
-                ['/start-selling', 'Open a shop — free today', 'sparkles']
+                ['/start-selling', 'Open a shop', 'sparkles']
             ];
     // The bar's own product doors live in productsMenu(), not here: an account panel is the list of
     // things you can do as this shop or this person, and a switcher between the platform's tools is a
@@ -270,6 +270,15 @@ export function accountMenu(vendor, account) {
         businessId
             ? `<button class="acct-link" type="button" data-open-shop="${esc(businessId)}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></button>`
             : `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
+
+    /* The kept listings, which a phone reaches from here because the bar below 760px has three seats and
+       the bookmark took one of them until now. The count is repeated from the avatar's bubble rather than
+       invented here, so the two can never disagree; on the shortlist page itself the row is not drawn, for
+       the same reason the round tab is not: a door to the room you are standing in reads as a bug. */
+    const kept = shortlistCount();
+    const onShortlist = window.location.pathname.replace(/\/+$/, '') === '/shortlist';
+    const savedRow = onShortlist ? '' : `<a class="acct-link" href="/shortlist">${icon('bookmark', { class: 'mk-ico-sm' })}<span>Saved</span>${
+        kept ? `<span class="acct-note">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
 
     // A signed-in person sees their own face, name and handle at the top of the panel, the
     // same identity every KuIKAR product shows.
@@ -297,7 +306,7 @@ export function accountMenu(vendor, account) {
             <div class="acct-col">
                 ${who}
                 <p class="acct-title">${title}</p>
-                ${shop.map(row).join('')}
+                ${shop.map(row).join('')}${savedRow}
             </div>
             <div class="theme-set">
                 <p class="theme-set-label">Lights</p>
@@ -331,14 +340,16 @@ const PRODUCT_TILES = { 'POS / Terminal': 'POS' };
 /* The switch that opens productsMenu(). Nine dots, which is the mark every clay header already uses for
    the same list, so the thing that says "the rest of KuikAR" looks the same on the four pages that offer
    it. Its `aria-expanded` starts from the class on <html>, which is the same answer the other bar
-   switches give when the header is rebuilt around a panel that was left open. */
+   switches give when the header is rebuilt around a panel that was left open.
+   It carries no word: the row it sits in has three controls, two of them glyphs, and the dots already mean
+   "the other KuikAR tools" wherever they appear. The name stays in the label and the tooltip. */
 export function productsToggle(id = 'market-products') {
     const dots = [5, 12, 19].flatMap(y => [5, 12, 19].map(x => `<circle cx="${x}" cy="${y}" r="1.85"/>`)).join('');
     return `<button class="icon-btn prods-btn" type="button" data-products-toggle
             aria-expanded="${document.documentElement.classList.contains('show-products')}"
             aria-controls="${id}"
-            aria-label="KuikAR products"><svg class="prods-glyph" viewBox="0 0 24 24" fill="currentColor"
-            aria-hidden="true">${dots}</svg><span class="btn-label">Products</span></button>`;
+            aria-label="KuikAR products" title="KuikAR products"><svg class="prods-glyph" viewBox="0 0 24 24" fill="currentColor"
+            aria-hidden="true">${dots}</svg></button>`;
 }
 
 export function productsMenu(here, id = 'market-products') {

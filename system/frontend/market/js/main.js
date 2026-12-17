@@ -5,37 +5,38 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=142';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=142';
-import { supabase } from '/js/config/supabaseClient.js?v=142';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=142';
-import { esc, initials } from './format.js?v=142';
-import { packBoard, watchBoard } from './pack.js?v=142';
-import { icon } from './icons.js?v=142';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=142';
-import { renderHome } from './views/home.js?v=142';
-import { renderResults } from './views/results.js?v=142';
-import { renderListing } from './views/listing.js?v=142';
-import { renderShop } from './views/shop.js?v=142';
-import { renderApply } from './views/apply.js?v=142';
-import { renderSignIn } from './views/sign-in.js?v=142';
-import { renderJoin } from './views/join.js?v=142';
-import { renderAccount } from './views/account.js?v=142';
-import { renderDashboard } from './views/dashboard.js?v=142';
-import { renderEnquiries } from './views/enquiries.js?v=142';
-import { renderShopDetails } from './views/shop-details.js?v=142';
-import { renderPlan } from './views/plan.js?v=142';
-import { renderListingForm } from './views/listing-form.js?v=142';
-import { renderVerify } from './views/verify.js?v=142';
-import { renderSupport } from './views/support.js?v=142';
-import { renderShortlist } from './views/shortlist.js?v=142';
-import { renderCheckout } from './views/checkout.js?v=142';
-import { renderOrders } from './views/orders.js?v=142';
-import { renderVendorOrders } from './views/vendor-orders.js?v=142';
-import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=142';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=142';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=142';
-import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=142';
+import { currentVendor } from './session.js?v=143';
+import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=143';
+import { supabase } from '/js/config/supabaseClient.js?v=143';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=143';
+import { esc, initials } from './format.js?v=143';
+import { packBoard, watchBoard } from './pack.js?v=143';
+import { icon } from './icons.js?v=143';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=143';
+import { renderHome } from './views/home.js?v=143';
+import { renderResults } from './views/results.js?v=143';
+import { renderListing } from './views/listing.js?v=143';
+import { renderShop } from './views/shop.js?v=143';
+import { renderApply } from './views/apply.js?v=143';
+import { renderSignIn } from './views/sign-in.js?v=143';
+import { renderJoin } from './views/join.js?v=143';
+import { renderAccount } from './views/account.js?v=143';
+import { renderDashboard } from './views/dashboard.js?v=143';
+import { renderEnquiries } from './views/enquiries.js?v=143';
+import { renderShopDetails } from './views/shop-details.js?v=143';
+import { renderPlan } from './views/plan.js?v=143';
+import { renderListingForm } from './views/listing-form.js?v=143';
+import { renderVerify } from './views/verify.js?v=143';
+import { renderSupport } from './views/support.js?v=143';
+import { renderShortlist } from './views/shortlist.js?v=143';
+import { renderCheckout } from './views/checkout.js?v=143';
+import { renderOrders } from './views/orders.js?v=143';
+import { renderVendorOrders } from './views/vendor-orders.js?v=143';
+import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=143';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=143';
+import { askForStrip, hideStrip, paintStrip } from './promo.js?v=143';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=143';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=143';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -112,8 +113,9 @@ setTheme(document.documentElement.dataset.theme || 'light', false);
 // `viewport-fit=cover`, so the home indicator stays outside the viewport and `bottom: 0` already clears
 // it; an `env(safe-area-inset-bottom)` here would be zero on every device and a lie in the CSS.
 // The switches strip is the other band: on a phone it leaves the bar and pins to the top instead, so the
-// page is pushed down by its height rather than by the bar's. Both are measured, not guessed, because
-// each is whatever its words add up to.
+// page is pushed down by its height rather than by the bar's. The announcement band sits above both and
+// is the only one that may not exist, so its number is zero when it does not. Each is measured rather
+// than guessed, because each is whatever its words add up to.
 let headWatch = null;
 
 function measureHead() {
@@ -124,6 +126,14 @@ function measureHead() {
         const style = document.documentElement.style;
         style.setProperty('--head-h', `${Math.round(bar.offsetHeight)}px`);
         style.setProperty('--find-h', `${Math.round(find ? find.offsetHeight : 0)}px`);
+        // The announcement band is the third band and the only optional one: no notice, or one that was
+        // closed, measures nothing, which is what lets the switches sit back at the top edge.
+        const promo = root.querySelector('.promo');
+        style.setProperty('--promo-h', `${Math.round(promo ? promo.offsetHeight : 0)}px`);
+        // The home banner is measured off the same row so its edges can be asked to line up with the mark
+        // and the avatar; 100vw would be the viewport including the scrollbar, which is wider than the bar.
+        const row = root.querySelector('.head-row');
+        if (row) style.setProperty('--hero-w', `${Math.round(row.offsetWidth)}px`);
     };
     write();
     if (headWatch) headWatch.disconnect();
@@ -373,7 +383,7 @@ function openReport(ctx) {
 
 function header(vendor, account) {
     // The bar is the name, then the two switches that change what the board holds, then — at the far end —
-    // the platform, the search, what you kept, and yourself. On a phone the last four drop to the bottom of
+    // the search, the platform, and yourself. On a phone the last three drop to the bottom of
     // the screen as a nav and the two switches pin to the top, which is where a thumb is
     // already away from rather than on top of.
 
@@ -382,14 +392,12 @@ function header(vendor, account) {
                 aria-controls="market-find"
                 aria-label="Search the market">${icon('search')}<span class="btn-label">Search</span></button>`;
 
-    // The same door the round tab is on the desktop, wearing the same bookmark. Only one of the two is
-    // ever painted: the tab would sit behind the bottom bar on a phone, and a wordless glyph would be a
-    // mystery at the end of a wide row that already says what it holds.
+    /* What you kept no longer has a place of its own in the row: the round tab is that door on a wide
+       screen and the panel under the avatar is it on a phone, so the bar was holding a third way to one
+       page. The count moves onto the avatar — where the list is opened from below 760px — because a face
+       wearing a number says "something is waiting here" without asking for a fourth glyph to read. */
     const kept = shortlistCount();
-    const savedBtn = `<a class="icon-btn saved-btn" href="/shortlist" title="Your shortlist"
-                aria-label="Your shortlist${kept ? `, ${kept} kept` : ''}"${(window.location.pathname.replace(/\/+$/, '') || '/') === '/shortlist' ? ' aria-current="page"' : ''}>
-                ${icon('bookmark')}<span class="btn-label">Shortlist</span>${kept
-                    ? `<span class="btn-count" aria-hidden="true">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
+    const count = `<span class="avatar-count" aria-hidden="true"${kept ? '' : ' hidden'}>${kept > 99 ? '99+' : kept}</span>`;
 
     /* The account is a face, not a word: a disc wearing the shop's initials, or the buyer's own, or the
        person mark before anyone is signed in — with the same caret the labelled button used to carry so the
@@ -406,24 +414,26 @@ function header(vendor, account) {
     const accountBtn = `<button class="avatar-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="market-account"
-                aria-label="${who || 'Account'}"${name ? ` title="${who}"` : ''}>
+                aria-label="${who || 'Account'}${kept ? `, ${kept} saved` : ''}"${name ? ` title="${who}"` : ''}
+                data-label="${who || 'Account'}">
                 <span class="avatar-disc" aria-hidden="true">${face}</span>
+                ${count}
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
 
-    // The dots lead out of the board, the disc leads into what you are. The departments and the filter sit
-    // beside the name with a hairline between them, and the lights are inside the account drop.
+    // The search is the thing a buyer comes to do, so it takes the first seat of the right group; the dots
+    // lead out of the board and the disc into what you are. The departments and the filter sit beside the
+    // name with a hairline between them, and the lights are inside the account drop.
     return `
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=142" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=143" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
-                    ${productsToggle()}
                     ${searchBtn}
-                    ${savedBtn}
+                    ${productsToggle()}
                     ${accountBtn}
                 </nav>
                 ${productsMenu('Market')}
@@ -602,6 +612,9 @@ async function render(keepOverlays) {
     const isShortlist = path === '/shortlist';
     root.innerHTML = header(vendor, account) + '<div id="market-page"></div>'
         + (isShortlist ? '' : cartFab()) + footer();
+    // The band is put back over from the sentence already read, not asked for again: a route change
+    // rebuilds the bar, and a notice that reappeared with its own request each time would arrive late.
+    paintStrip(root);
     // A term in the address is shown by the field, which the buyer opens when they want it: a dialog
     // sprung over the results it belongs to would hide the very thing the link was sent for.
     measureHead();
@@ -784,6 +797,13 @@ document.addEventListener('submit', async event => {
 document.addEventListener('click', event => {
     const opened = document.documentElement.classList;
 
+    // The cross is the one control that removes the row it lives in, so it is answered here rather than
+    // by a view that may not exist: on a phone the band is a fixed band, and the page has to be told the
+    // top edge moved back up.
+    if (event.target.closest('[data-promo-close]')) {
+        if (hideStrip(root)) measureHead();
+        return;
+    }
     if (event.target.closest('[data-drawer-toggle]')) {
         const open = !opened.contains(DRAWER_CLASS);
         closeOthers(DRAWER_CLASS);
@@ -897,6 +917,18 @@ document.addEventListener('click', event => {
         }
         const tab = root.querySelector('.cart-fab');
         if (tab) tab.outerHTML = cartFab();
+        // The avatar's bubble is the same number on the other door, so it is written here rather than by
+        // rebuilding the bar around a click that changes nothing else on the page.
+        const mark = root.querySelector('.avatar-btn');
+        if (mark) {
+            const left = shortlistCount();
+            const bubble = mark.querySelector('.avatar-count');
+            if (bubble) {
+                bubble.textContent = left > 99 ? '99+' : left;
+                bubble.hidden = left === 0;
+            }
+            mark.setAttribute('aria-label', `${mark.dataset.label || 'Account'}${left ? `, ${left} saved` : ''}`);
+        }
         if (window.location.pathname === '/shortlist') render();
         return;
     }
@@ -1082,3 +1114,7 @@ if (landed) {
 // route is about to paint is already being measured when it appears.
 watchBoard();
 render();
+
+// The announcement is read once per load and lands above the bar when it answers. A platform with
+// nothing to say answers with an empty line, so the page keeps its shape and no band is drawn.
+askForStrip().then(() => { if (paintStrip(root)) measureHead(); });

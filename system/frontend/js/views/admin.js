@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=142';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=142';
-import { getTopbar } from '../layouts/topbar.js?v=142';
-import { supabase } from '../config/supabaseClient.js?v=142';
-import { showModal, showConfirm } from '../utils/modal.js?v=142';
-import { getFooter } from '../layouts/footer.js?v=142';
-import { invalidate } from '../utils/cache.js?v=142';
-import { avatarDisc } from '../utils/avatar.js?v=142';
+import { state } from '../state.js?v=143';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=143';
+import { getTopbar } from '../layouts/topbar.js?v=143';
+import { supabase } from '../config/supabaseClient.js?v=143';
+import { showModal, showConfirm } from '../utils/modal.js?v=143';
+import { getFooter } from '../layouts/footer.js?v=143';
+import { invalidate } from '../utils/cache.js?v=143';
+import { avatarDisc } from '../utils/avatar.js?v=143';
 
-import { BACKEND_URL } from '../config/backend.js?v=142';
+import { BACKEND_URL } from '../config/backend.js?v=143';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -302,6 +302,31 @@ export async function renderAdmin(container) {
                             </label>
                             <button type="submit" class="btn primary">Save pricing</button>
                         </form>
+                    </div>
+                    <div class="card" style="margin-top: 18px;">
+                        <h3 style="margin-bottom: 8px;">The board's announcement</h3>
+                        <p class="muted" style="font-size: 13px; margin-bottom: 14px;">
+                            One line that appears above the header on shop.kuikar.com, for everybody. A promotion,
+                            a seasonal greeting, or a fact like "Open a shop for free now". A visitor can dismiss it,
+                            and it returns the day you write a different line.
+                        </p>
+                        <form id="strip-form" class="stack-form">
+                            <label>What it says
+                                <input type="text" id="strip-text" maxlength="160" placeholder="e.g. New year, new sellers — rent space free">
+                            </label>
+                            <label>Where it goes (optional)
+                                <input type="text" id="strip-href" placeholder="e.g. /start-selling">
+                            </label>
+                            <label style="flex-direction: row; align-items: center; gap: 8px;">
+                                <input type="checkbox" id="strip-on" style="width: auto;"> Show this line on the board
+                            </label>
+                            <button type="submit" class="btn primary">Save announcement</button>
+                        </form>
+                        <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                            The link is a page of our own only, written the way this board's paths are written
+                            (<code>/start-selling</code>, <code>/c/electronics</code>) — a banner cannot send a buyer
+                            off KuikAR. A board can also say nothing: leave it switched off and the line is gone.
+                        </p>
                     </div>
                 </section>
 
@@ -1356,6 +1381,10 @@ export async function renderAdmin(container) {
             document.getElementById('min-monthly').value = settings.min_monthly;
             document.getElementById('trial-days').value = settings.trial_days;
             document.getElementById('market-pro-monthly').value = settings.market_pro_monthly;
+            // The same row carries the board's announcement (migration 048), so one read fills both forms.
+            document.getElementById('strip-text').value = settings.banner_text || '';
+            document.getElementById('strip-href').value = settings.banner_href || '';
+            document.getElementById('strip-on').checked = settings.banner_on === true;
         } catch (error) {
             await showModal(error.message);
         }
@@ -1375,6 +1404,26 @@ export async function renderAdmin(container) {
                 })
             });
             await showModal('Pricing saved');
+        } catch (error) {
+            await showModal(error.message);
+        }
+    });
+
+    // Saved on its own form so a campaign edit cannot reach a billing number, and the other way round.
+    // Switching a line off keeps its words: the platform may decide to say the same thing again next
+    // season, and retyping a greeting is not what an off switch should cost.
+    document.getElementById('strip-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            await api('/api/admin/strip', {
+                method: 'POST',
+                body: JSON.stringify({
+                    text: document.getElementById('strip-text').value,
+                    href: document.getElementById('strip-href').value,
+                    on: document.getElementById('strip-on').checked
+                })
+            });
+            await showModal('Announcement saved');
         } catch (error) {
             await showModal(error.message);
         }

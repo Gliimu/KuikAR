@@ -11,11 +11,11 @@
 // already signed in is simply pointed back at its dashboard. Everyone else
 // gets the original form and mints the shop's own login.
 
-import { applyAsVendor } from '../api.js?v=142';
-import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=142';
-import { go } from '../nav.js?v=142';
-import { esc, NIGERIAN_STATES } from '../format.js?v=142';
-import { icon } from '../icons.js?v=142';
+import { applyAsVendor } from '../api.js?v=143';
+import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=143';
+import { go } from '../nav.js?v=143';
+import { esc, NIGERIAN_STATES } from '../format.js?v=143';
+import { icon } from '../icons.js?v=143';
 
 const STATUS_WORD = {
     pending: 'under review',
@@ -244,8 +244,8 @@ function renderGuestApply(page) {
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
-                <h1>Rent space on the market</h1>
-                <p class="muted">Space is free while KuIKAR is filling the board. You keep your own prices and your
+                <h1>Open a shop</h1>
+                <p class="muted">No rent and no commission. You keep your own prices and your
                     own customers. The shop opens as soon as you write it; an identity check comes before the first
                     listing, not before the shop.</p>
                 <p class="small muted">Already have a KuIKAR account? <a href="/sign-in?next=/start-selling">Sign in

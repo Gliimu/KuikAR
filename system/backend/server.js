@@ -1807,10 +1807,50 @@ app.get('/api/pricing', async (req, res) => {
   }
 });
 
+// The one sentence the market board puts above its header: a promotion, a seasonal greeting, a fact
+// worth noticing once. Written at admin.kuikar.com (migration 048), read by anyone looking at the board.
+const BANNER_MAX = 160;
+
+// A banner may only open a page of our own. Root-relative and nothing else: no scheme, no "//host" that
+// a browser quietly resolves to somebody else's site. null means "not a page here"; '' means "none asked
+// for", which is a different answer — one is a mistake to refuse, the other is a sentence with no door.
+function stripHref(value) {
+  const href = String(value || '').trim();
+  if (!href) return '';
+  return /^\/[A-Za-z0-9/_#?.=&%-]{0,200}$/.test(href) ? href : null;
+}
+
+async function getBanner() {
+  const { data, error } = await supabaseAdmin
+    .from('platform_settings')
+    .select('banner_on, banner_text, banner_href')
+    .eq('id', 1)
+    .maybeSingle();
+  // Until migration 048 lands there is nothing to read, and a board with nothing to announce is the
+  // same page as one whose announcement was switched off.
+  if (error || !data?.banner_on) return { text: '', href: '' };
+  const text = String(data.banner_text || '').replace(/\s+/g, ' ').trim().slice(0, BANNER_MAX);
+  if (!text) return { text: '', href: '' };
+  const href = stripHref(data.banner_href);
+  return { text, href: href || '' };
+}
+
 // The landing's "Served — N clients" badge. One number and no rows: the count
 // of KuikAR accounts (one per person who joined). Cached for a minute so a busy
 // landing page cannot hammer the database for the same integer.
 let clientCount = { at: 0, value: null };
+// What the board has to announce, for the band above the market header. One small read every visitor
+// makes, so the answer is held for a minute: a campaign change shows up within a minute, and a busy
+// board does not put a settings read in front of every page view.
+app.get('/api/board/strip', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(await getBanner());
+  } catch (error) {
+    return serverError(req, res, error);
+  }
+});
+
 app.get('/api/stats', async (req, res) => {
   try {
     if (clientCount.value === null || Date.now() - clientCount.at > 60 * 1000) {
@@ -1878,6 +1918,41 @@ app.post('/api/admin/settings', async (req, res) => {
     .single();
   if (error) return serverError(req, res, error);
   res.json(data);
+});
+
+// The announcement the market board wears above its header. Kept apart from /api/admin/settings on
+// purpose: that endpoint bills, and its validation is five whole numbers. This one holds prose and a
+// link, which are the two things a database row cannot be trusted with on their own.
+app.post('/api/admin/strip', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const text = String(req.body?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, BANNER_MAX);
+  const href = stripHref(req.body?.href);
+  if (href === null) {
+    return res.status(400).json({ error: 'The link has to be a page of our own, like /start-selling' });
+  }
+  const wanted = req.body?.on === true || req.body?.on === 'true';
+  if (wanted && !text) return res.status(400).json({ error: 'Write the sentence before switching it on' });
+
+  try {
+    const { error } = await supabaseAdmin
+      .from('platform_settings')
+      .update({
+        banner_on: wanted && !!text,
+        banner_text: text || null,
+        banner_href: href || null,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', 1);
+    if (error) return serverError(req, res, error);
+    res.json({ ok: true, strip: { text, href: href || '' } });
+  } catch (error) {
+    return serverError(req, res, error);
+  }
 });
 
 app.get('/api/admin/pages', async (req, res) => {

@@ -4,11 +4,11 @@
 // only the shop door, which left a buyer looking for a sign-up that did not exist and a shop
 // wondering why the first field asked for a name they had not applied with.
 
-import { signInAccount } from '../account.js?v=142';
-import { signIn } from '../session.js?v=142';
-import { go, returnTo } from '../nav.js?v=142';
-import { esc } from '../format.js?v=142';
-import { icon } from '../icons.js?v=142';
+import { signInAccount } from '../account.js?v=143';
+import { signIn } from '../session.js?v=143';
+import { go, returnTo } from '../nav.js?v=143';
+import { esc } from '../format.js?v=143';
+import { icon } from '../icons.js?v=143';
 
 export async function renderSignIn(page, { query }) {
     const next = returnTo(query, '');
@@ -66,7 +66,7 @@ export async function renderSignIn(page, { query }) {
             <p class="notice notice-trust notice-final">
                 ${icon('shield-check', { class: 'mk-ico-sm' })}One login at a time in a browser: the shop and the
                 buyer account are separate, so signing in as one puts the other away. KuikAR never asks a shop for
-                bank details or a payment to stay open — space on the board is free while it is growing.
+                bank details or a payment to sign in.
             </p>
         </div>`;
 

@@ -1,44 +1,56 @@
 // home.js
-// The front page: what is on the board right now, and the way in for a seller.
+// The front page: what is on the board right now, under the campaign banners.
 
-import { browseListings } from '../api.js?v=142';
-import { esc } from '../format.js?v=142';
-import { getRegion } from '../prefs.js?v=142';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=142';
-import { icon } from '../icons.js?v=142';
+import { browseListings } from '../api.js?v=143';
+import { esc } from '../format.js?v=143';
+import { getRegion } from '../prefs.js?v=143';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox } from './parts.js?v=143';
+import { icon } from '../icons.js?v=143';
 
-// Three things a stranger needs to believe before they hand over a phone number,
-// each one already true of the board. Nothing here invents stock or prices.
 // Each slide is one printed banner: the words are part of the artwork, so there is nothing here to lay
 // out and the panel is simply a link. A phone gets a taller banner rather than a different one — the
-// same two groups of words, the same flat colour, in a 2:1 picture instead of a 3:1 one, because a
-// strip that is 130px tall on a pocket is too thin to read as a campaign at all.
+// same words, the same flat colour, in a 2:1 picture instead of a 3:1 one, because a strip that is
+// 130px tall on a pocket is too thin to read as a campaign at all.
 const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=142',
-        imgM: '/market/img/carousel-selling-m.jpg?v=142',
+        img: '/market/img/carousel-selling.jpg?v=143',
+        imgM: '/market/img/carousel-selling-m.jpg?v=143',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=142',
-        imgM: '/market/img/carousel-verified-m.jpg?v=142',
+        img: '/market/img/carousel-verified.jpg?v=143',
+        imgM: '/market/img/carousel-verified-m.jpg?v=143',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
+    },
+    {
+        tone: 'plum',
+        href: 'https://ads.kuikar.com',
+        img: '/market/img/carousel-ads.jpg?v=143',
+        imgM: '/market/img/carousel-ads-m.jpg?v=143',
+        alt: 'Ads that reach buyers nearby — see KuikAR Ads. A woman in a green dress holding a blender of fruit and a man beside her holding up a phone, on an amber ground.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=142',
-        imgM: '/market/img/carousel-services-m.jpg?v=142',
+        img: '/market/img/carousel-services.jpg?v=143',
+        imgM: '/market/img/carousel-services-m.jpg?v=143',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
+    },
+    {
+        tone: 'ink',
+        href: 'https://shorten.kuikar.com',
+        img: '/market/img/carousel-links.jpg?v=143',
+        imgM: '/market/img/carousel-links-m.jpg?v=143',
+        alt: 'Shorten a link, keep your word — open KuikAR Short Links. Two people beside a chain link, an empty address bar, a paper plane and a stack of coins, on a green ground.'
     }
 ];
 
 function board() {
-    // The first slide is what the board opens on, so it is fetched at once; the other two are off
+    // The first slide is what the board opens on, so it is fetched at once; the rest are off
     // the edge of the track and can wait until a swipe brings them near.
     const slides = SLIDES.map((slide, n) => `
         <article class="carousel-slide slide-${slide.tone}">
@@ -53,7 +65,7 @@ function board() {
         </article>`).join('');
 
     return `
-        <section class="carousel" aria-label="Working the board" aria-roledescription="carousel">
+        <section class="carousel" aria-label="Campaign banners" aria-roledescription="carousel">
             <div class="carousel-track" tabindex="0">
                 ${slides}
             </div>
@@ -122,7 +134,6 @@ export async function renderHome(page) {
     const area = getRegion();
     page.innerHTML = `
         <div class="wrap">
-            <p class="board-summary">Open a free stall and sell goods or services nearby.</p>
             ${board()}
             <div class="section-head">
                 <h2>Fresh on the board${area ? ` in ${esc(area)}` : ''}</h2>
@@ -131,22 +142,6 @@ export async function renderHome(page) {
                     : ''}
             </div>
             <div id="home-grid">${loadingGrid(8)}</div>
-            <div class="card card-gap">
-                <h2>Selling? Rent space free</h2>
-                <p class="muted">Opening a shop costs nothing. One identity check, then post goods and services.</p>
-                <ul class="point-list">
-                    <li>${icon('banknote', { class: 'mk-ico-sm' })}<span><strong>No commission.</strong>
-                        The buyer pays you.</span></li>
-                    <li>${icon('shield-check', { class: 'mk-ico-sm' })}<span><strong>One identity check</strong>
-                        before your first listing.</span></li>
-                    <li>${icon('message-square', { class: 'mk-ico-sm' })}<span><strong>Buyers chat with you</strong>
-                        without giving you their number.</span></li>
-                </ul>
-                <div class="form-actions">
-                    <a class="btn btn-primary" href="/start-selling">${icon('plus', { class: 'mk-ico-sm' })}Start selling</a>
-                    <a class="link-more" href="/sign-in">I already have a shop</a>
-                </div>
-            </div>
         </div>`;
 
     turnWheel(page.querySelector('.carousel'));
@@ -155,15 +150,14 @@ export async function renderHome(page) {
     try {
         const { items } = await browseListings({ state: area });
         if (items.length) {
-            target.innerHTML = listingGrid(items) + safetyStrip();
+            target.innerHTML = listingGrid(items);
         } else if (area) {
             target.innerHTML = emptyBox(`Nothing posted in ${area} yet`,
-                'No approved shop has listed from there. The rest of the board is open to you now, and you can post what you sell yourself.',
-                `<button class="btn btn-primary" type="button" data-region-clear>${icon('globe', { class: 'mk-ico-sm' })}Show all of Nigeria</button>
-                 <a class="btn" href="/start-selling">Open a shop</a>`, 'map-pin');
+                'No approved seller has listed from there. The rest of the board is open to you now.',
+                `<button class="btn btn-primary" type="button" data-region-clear>${icon('globe', { class: 'mk-ico-sm' })}Show all of Nigeria</button>`, 'map-pin');
         } else {
-            target.innerHTML = emptyBox('The board is being hung', 'No shop has posted a listing yet. Sellers can start today from the card below.',
-                '<a class="btn btn-primary" href="/start-selling">Be the first to sell</a>', 'package');
+            target.innerHTML = emptyBox('The board is being hung', 'Nothing is posted yet. Check back soon.',
+                '<a class="link-more" href="/start-selling">Open a shop</a>', 'package');
         }
     } catch (error) {
         target.innerHTML = errorBox(readError(error, 'The listings could not be loaded.'));
