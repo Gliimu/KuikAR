@@ -1885,3 +1885,72 @@ Every band is `grid-auto-rows: 6px` with `is-packed` on the grid, cards of two d
 board without either being cut to the other, and no `.listing-flags`, `.pill-video`, `.pill-service` or
 `.pill-demo` element exists in any grid. `jobs.kuikar.com` serves `market.css?v=142`, renders real vacancies
 and has no `.pill-demo` anywhere in its document.
+
+## 2026-12-17 — One sentence instead of six; the banner is the width of the bar (?v=143, commit `75b5ae6`)
+
+The board asked a visitor to open a shop in six places on one page. That is the register of a stall
+shouting for custom rather than a marketplace that already has trade on it, so the invitation now has one
+home above the listings and one face in the campaign art.
+
+**Deleted.** The line above the hero ("Rent space free…"), and the two blocks under the listing cards — the
+"why sellers stay" panel and the closing call-to-action band. `views/home.js` now ends at the board itself.
+Every remaining door says **Open a shop**, not "open a free shop": the price answer stays on `/plan` and in
+the shop-opening page's own body, where a person who is deciding goes to read it. `home.html`'s meta
+description lost the pitch too. A fresh board at 529 px contains zero occurrences of the word "free" in its
+visible text — the first banner says it in baked art, which is one place, and that is the whole count.
+
+**The announcement band.** `market/js/promo.js` asks `GET /api/board/strip` once per page load (module-level
+promise, so a route change repaints from the same answer), and paints `.promo` *before* `.topbar` — never
+inside `header()`, because the bar is rebuilt on every route change and the answer arrives some time after
+the first one, so a single insertion point is the only way to guarantee one copy of the sentence. The
+console writes it: `POST /api/admin/strip` (manager only) into `public.kuikar_banner`, one row, 160 characters,
+`system/docs/migrations/048_platform_banner.sql`. Its cross calls `hideStrip()`, which stores the *sentence
+itself* under `localStorage['market-promo-off']` rather than a boolean — so the notice stays away on the
+device that closed it and returns by itself the day the words change. A band with no `href` renders the same
+row with the arrow left off. `stripHref()` refuses anything that is not a same-origin path or a
+`kuikar.com`-family absolute URL, so an admin cannot point the board at a stranger's site by accident, and
+the text goes through `esc()` on both the sentence and the href.
+
+**Migration 048 is NOT applied to the live database yet.** That is deliberate and already proven: with the
+table absent, `kuikar.com/api/board/strip` and `shop.kuikar.com/api/board/strip` both answer
+`200 {"text":"","href":""}`, `--promo-h` stays `0px` and no band is drawn. The pass ships dark. Applying it
+is the owner's call (`node tools/db.mjs apply`), after which the console's "The board's announcement" card
+writes the first sentence.
+
+**The band is the third measured band.** `measureHead()` writes `--head-h`, `--find-h` and now `--promo-h`;
+`:root` declares all three plus `--hero-w` so a page whose script never runs still lays out (the token check
+was failing on `--hero-w` precisely because it had no declaration, unlike its siblings). On a phone the band
+is fixed to the top edge and the switches strip starts where it ends (`.head-find { top: var(--promo-h) }`),
+`body` padding and `[id]` scroll-margin both add it, and the close target is 34 px of circle over a 46 px
+hit area (`::after { inset: -6px }`) so a thumb is not asked to be precise. The band is *not* glass — the bar
+under it is — and it wears #743505 on #fdead0 by day (7.92:1) and #ffcf90 on #3a2b12 by night (9.52:1).
+
+**The banner is the width of the bar, not the width of the board.** `--hero-w` is `.head-row.offsetWidth`,
+and at ≥1120 px `.wrap > .carousel` takes `width: var(--hero-w)` with
+`margin-left: calc(50% - var(--hero-w) / 2)`, which centres it on the same axis the bar is centred on.
+Measured live at 1400 px, once the page has settled: bar row `54..1336`, brand `54..161`, avatar `1016..1336`,
+banner `54..1336` — the left edge is the mark and the right edge is the disc, exactly. At 320/529 px the
+banner is inside the column (16..294 at 320) and the document has zero horizontal scroll.
+
+One limit, stated rather than hidden: the first `measureHead()` runs before the listings make the page
+taller, so on a desktop whose scrollbar takes ~10 px the token is momentarily 10 px wide (1292 against a
+1282 row) until the `ResizeObserver` on the bar re-runs it. This browser surface never delivers that
+callback, so the correction was read rather than exercised — the observer watches `.topbar`, whose width is
+the thing that changes, and it is the same binding that already keeps `--head-h` true. Forcing a real route
+change in the same frame re-measured to `1282px` and the edges lined up exactly.
+
+**Two more banners, and both sell something that exists.** The carousel is five slides now: open a shop
+(amber, `/start-selling`), verified shops (teal, `/search`), **Ads that reach buyers nearby** (plum,
+`https://ads.kuikar.com`), services (ink, `/c/services`), **Shorten a link, keep your word** (ink,
+`https://shorten.kuikar.com`). The two new JPEG pairs are `carousel-ads`/`carousel-links` at 1600×533 with
+`-m` siblings at 1400×700, all four byte-verified live. Nothing in the artwork promises payment:
+`earn.kuikar.com` says plainly that sharing ads and links for pay is not open yet, so the fifth slide sells
+the free short-link tool that works today instead. `tools/serve.mjs` cannot answer `/api/board/strip`, so the
+band was exercised through the real module against a stubbed `fetch`, and the click path was exercised
+through `main.js` — band removed, `--promo-h` → `0px`, switches back to top `0`, `body` padding back to 53 px,
+and the sentence recorded in storage.
+
+Checks before the bump: links resolve, CSS order clean across 8078 declarations, tokens 966 uses over 70
+defined and zero undefined. After the push, `promo.js`, `market.css`, `views/home.js` and all four new JPEGs
+byte-match `git cat-file` on `shop.kuikar.com`, and the live board renders five slides with the two new
+absolute doors intact and no band.
