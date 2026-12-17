@@ -2078,3 +2078,77 @@ theme-color doors, plus `market/js/brand.js`, `market/js/views/shop.js`, `market
 `application/manifest+json` and parse; and `account/account.js` on the apex. Locally a shop plate renders with no error
 coming from the app. `node tools/db.mjs status` after all this still reads 46 applied, 3 pending (048, 049, 050), which is
 why no shop picture renders yet on the live board.
+
+
+## 2026-12-17 -- the account hub moves onto its own host and joins the Products list (?v=146)
+
+Owner: "Add account to the list of products so that all their account settings are done in one
+page, account.kuikar.com. There is no settings on any page aside theme toggle, sign in/out and
+relevant links that the page absolutely needs eg. saved, open shop (in marketplace)." Two answers
+shaped where things go: the till's own options (receipt design and name, classic/compact layout,
+accent colours, address, phone) move to the account page and **POS keeps no settings page at all**;
+and money -- subscriptions, bills, adding funds -- belongs to **pay.kuikar.com**, the payments
+product, not earn.kuikar.com, which stays the ad-and-link earnings page. That second answer
+corrected an earlier reading of the same brief, so nothing in this pass sends money to Earn.
+
+**This step is the host and the doors only.** No setting has moved yet: POS still draws its
+Settings page, the hub still has no till section, and billing still lives on the POS Usage page and
+Market's plan page. Those are the tasks that follow this one.
+
+- `worker.js`: `ACCOUNT_HOSTS` / `ACCOUNT_ORIGIN` / `ACCOUNT_PAGE`, and a branch that serves
+  `/account/home` for any path on the host while letting through only what the hub's scripts import
+  -- `/account/`, `/landing/`, `/assets/`, `/market/js/`, `/js/utils/` and the two
+  `/js/config/` files. The list is not a guess: the whole reachable module graph from the hub is
+  eight files (account.js, the two configs, appicon.js, sessionBridge.js, format.js, nav-account.js,
+  nav-menu.js) and those five prefixes cover every one of them. Each page response is rebuilt with
+  `X-Robots-Tag: noindex`, because the hub's sections are drawn by script and a meta tag in an empty
+  `<body>` proves nothing to a crawler.
+- `kuikar.com/account` is now `HUB_PAGE` (`/account`, `/account/home`, `/account/home.html`) and
+  answers `301 -> https://account.kuikar.com/`. A fragment survives a redirect whose Location has
+  none, so `kuikar.com/account#recover` still reaches the recovery form -- which is why
+  `LANDING_DOCS` lost its `/account` entry and `robots()` on the apex **stopped disallowing it**:
+  a disallowed path never shows a crawler its redirect. The board hosts keep `Disallow: /account`,
+  because that is Market's own buyer page, not the hub. `sitemap()` lists nothing on the hub host.
+- `account/home.html` keeps a noindex meta, points its canonical at `https://account.kuikar.com/`,
+  and its footer legal links became absolute -- `/terms` on this host is the hub, not the document.
+- `tools/serve.mjs` gains `--account` and mirrors the apex forward, so local preview matches the
+  Worker instead of quietly serving the hub at the old apex path.
+- Links: 45 files swept from `kuikar.com/account` to `account.kuikar.com` -- every door in POS
+  login/choose/settings, Market and Jobs sign-in, all eleven product pages, the ads tools, legal
+  pages, and the seven server.js comments and message strings.
+- **A real bug the sweep found:** `landing/nav-account.js` painted the signed-in avatar's link as
+  `${API}/account` where `API` is empty on *any* kuikar.com host, so on ads.kuikar.com,
+  shorten.kuikar.com and earn.kuikar.com the face pointed at that product's own page instead of the
+  account. It now always writes the hub's origin.
+- `account.js` calls the API through its own address when the host ends in kuikar.com: the Worker
+  proxies `/api/*` on every host, so a save is same-origin -- no CORS preflight before each write,
+  and no third-party cookie question. Off kuikar.com (a local preview) it still names the apex.
+- Account joins `landing/product-list.js` as the thirteenth tile (person drawing, chevrons
+  top-right, `icon-account` in landing.css wearing the platform's graphite rather than another
+  product's hue) and `PRODUCT_HOSTS.Account = 'account'` so the menu builds the live host instead of
+  falling through to a brochure. This reverses the owner's ?v=131 request to remove the tile -- that
+  removal was right then, while the account was only a path on the apex and the bar's own avatar
+  already reached it. It has a host now, and the owner asked for it back in the list.
+
+**What did NOT need changing:** the shared session. `ssoCookieOptions()` in server.js already scopes
+`kuikar_sso` to `.kuikar.com` for any `*.kuikar.com` host, `firstParty()` and the `APP_ORIGIN`
+CORS regex already accept one, and the hub's calls carry a Bearer token rather than relying on the
+cookie. Nothing in the backend was touched for this move.
+
+**The hostname was already attached.** A probe of `https://account.kuikar.com/` before this change
+answered 200 from Cloudflare with the POS shell (1,286 bytes, `?v=145`), which is the Worker's
+default branch -- so no dashboard step was needed, only the routing. Supabase was probed with a
+wrong-password request carrying `Origin: https://account.kuikar.com`: it answers
+`Access-Control-Allow-Origin: *`, so sign-in from the new origin is not blocked. No credential was
+used or read for that check.
+
+**Checks:** `node -e "import('./worker.js')"` and `node --check tools/serve.mjs` parse; check-links
+(all links resolve), check-order (8,302 declarations, no collisions), check-tokens (997 uses, 71
+tokens); `node tools/bump.mjs 146` rewrote 126 files and no `v=145` remains in code. `--account` on
+a free port (4395 -- an older preview still holds 4391, which is how the first probe lied and had to
+be re-run) served `/`, `/shop/abc` and `/account/home.html` all as the 2,770-byte hub shell with
+`<title>Your KuikAR account</title>`, and `/account/account.js`, `/landing/product-list.js`,
+`/market/js/format.js`, `/js/utils/sessionBridge.js` and both configs each with their own
+`text/javascript`. `--apex` on 4392 answered 301 to `https://account.kuikar.com/` for `/account`,
+`/account/home`, `/account/home.html` and `/account#recover`, while `/account/account.js` still
+served the file and `/terms` the document.

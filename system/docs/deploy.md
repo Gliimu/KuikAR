@@ -659,11 +659,22 @@ own content type. Same trick as the landing page: every extensionless path gets 
 shell, and a path with a file extension goes to the asset layer, which is how `/market/market.css`
 and `/market/js/*.js` load. Marketplace routes never contain a dot, so the rule cannot swallow one.
 
-`jobs.kuikar.com` is the job board (`system/frontend/jobs/home.html`). The Worker already routes it:
-`JOBS_HOSTS` sends every extensionless path to the `/jobs/home` shell, the same rule the marketplace uses,
-so no code is waiting. **What is missing is the hostname itself** — no DNS record and no Cloudflare custom
-domain — which is a dashboard action and cannot be done from the repo. Until it is attached,
-`kuikar.com/jobs/…` is not a thing either: the landing page has no door to a board nobody can reach.
+`jobs.kuikar.com` is the job board (`system/frontend/jobs/home.html`). `JOBS_HOSTS` sends every
+extensionless path to the `/jobs/home` shell, the same rule the marketplace uses, and the hostname was
+attached and verified live on 2026-12-05.
+
+`account.kuikar.com` is the account hub (`system/frontend/account/home.html`) — the one page holding a
+person's own details, every business they own and every setting that belongs to the account rather than
+to a product. `ACCOUNT_HOSTS` serves the hub for any path on it, letting through only the folders its
+scripts import (`/account/`, `/landing/`, `/assets/`, `/market/js/`, `/js/utils/` and the two
+`/js/config/` files), and every response carries `X-Robots-Tag: noindex` on top of the page's own meta
+tag because the sections are drawn by script. `kuikar.com/account` is no longer the page: it answers
+`301 → https://account.kuikar.com/`, and a fragment survives that redirect, so an old bookmark of
+`kuikar.com/account#recover` still reaches the recovery form. The apex's `robots.txt` therefore no
+longer disallows `/account` — a disallowed path never shows its redirect. The sign-in itself needed no
+new setting anywhere: the shared cookie is scoped to `.kuikar.com`, the API's origin check already
+accepts any `*.kuikar.com` host, and Supabase answers with `Access-Control-Allow-Origin: *`, which was
+probed against the new hostname before the move.
 
 **`/robots.txt` and `/sitemap.xml` are answered by the Worker, not by files in `frontend/`.** They
 cannot be files, because on every host an unmatched path deliberately returns a *page* — so a
