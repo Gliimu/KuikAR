@@ -168,6 +168,30 @@
     --t-2: 200ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
+/* ---------- More cards as the screen grows ----------
+   The board never counts its own columns: `repeat(auto-fill, minmax(212px, 1fr))` fits as many cards as the
+   column can hold at a readable width, so the only lever is how wide the column is allowed to become. Each
+   step below is the bar's own inner box at that viewport plus the column's gutters — which is what keeps the
+   banner, the cards and the footer sharing one left edge and one right edge instead of three — and the count
+   it produces is four, five, five, six, six. A seventh column would want 1,604px of room, wider than the bar
+   ever gets, so the board stops where the platform's own row stops rather than thinning a card until its
+   price and name no longer fit. */
+@media (min-width: 1280px) {
+    :root { --page-max: 1224px; }
+}
+
+@media (min-width: 1400px) {
+    :root { --page-max: 1334px; }
+}
+
+@media (min-width: 1520px) {
+    :root { --page-max: 1464px; }
+}
+
+@media (min-width: 1600px) {
+    :root { --page-max: 1504px; }
+}
+
 /* ---------- Night ---------- */
 
 /* The toggle in the bar writes data-theme on <html>; every colour below is a
@@ -626,6 +650,7 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .avatar-disc {
     display: grid;
     place-items: center;
+    position: relative;
     width: 34px;
     height: 34px;
     border-radius: 999px;
@@ -652,14 +677,15 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 .avatar-btn[aria-expanded="true"] .avatar-disc { box-shadow: 0 0 0 2px var(--head-ink); }
 .avatar-btn[aria-expanded="true"] .avatar-caret { color: var(--head-accent); }
 
-/* The kept count wears the corner of the face. It is the bar's only amber fill again — the filter count
-   left the row when the switches moved beside the name — and a number riding the control that opens the
-   list beats a fifth glyph that says "some list, somewhere". Placed at the trailing corner above the caret
-   rather than over it: the chevron is lower, and the two never touch. */
+/* The kept count rides the corner of the face, the same way the sticky round tab wears its own badge: the
+   number belongs to the disc, so it is placed against the disc and overlaps it rather than floating clear
+   of the row. It is the bar's only amber fill again — the filter count left when the switches moved beside
+   the name — and a number sitting on the control that opens the list beats a fifth glyph that says
+   "some list, somewhere". */
 .avatar-count {
     position: absolute;
-    top: -2px;
-    right: -8px;
+    top: -4px;
+    right: -4px;
     display: inline-grid;
     place-items: center;
     min-width: 16px;
@@ -1216,11 +1242,11 @@ select.input {
 /* ---------- A campaign you can read on a phone ----------
    The picture keeps its own shape at every width, because a word that is part of the art cannot be
    cropped away the way a caption can. A phone gets a second, taller file rather than a crop of the
-   wide one: the headline sits at the left edge, so a 2:1 window cut from a 3:1 picture loses the
-   the extra height is free. The colour behind the art is only what shows while the JPEG is still
-   arriving, and it is measured from the flat end of the art rather than from the brand sheet: the two
-   are a hair apart, and that difference is a line you can see. Every colour here is a literal because
-   the picture is a fixed file that does not know which theme the board is in. */
+   wide one: both are drawn for their own frame, so the headline keeps its room instead of being
+   sliced. The colour behind the art is only what shows while the JPEG is still arriving, and it is
+   measured from the flat end of the art rather than from the brand sheet: the two are a hair apart,
+   and that difference is a line you can see. Every colour here is a literal because the picture is a
+   fixed file that does not know which theme the board is in. */
 .carousel-slide {
     position: relative;
     flex: 0 0 100%;
@@ -1232,6 +1258,9 @@ select.input {
 .slide-teal { --slide-a: #0f5f52; }
 .slide-ink { --slide-a: #191c1d; }
 .slide-plum { --slide-a: #4a2a72; }
+/* The cohort banner is printed on Gliimu's own black, which is a step deeper than the ink used by the
+   KuikAR slides — sampled off its flat end, since a placeholder a shade off reads as a seam. */
+.slide-coal { --slide-a: #0b0b0c; }
 
 /* The banner is one destination, so the picture itself is the link — the only stop a keyboard or a
    screen reader meets, with the campaign's words carried in its `alt`. */
@@ -3450,10 +3479,11 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 }
 
 /* The taller half of the banner. A strip that is 130px deep on a pocket is too thin to read as a
-   campaign, so the phone asks for the 2:1 file and the box is told to match it: 195px at 390px wide,
-   half as deep again. The dots lift a pixel off the bottom edge because the art now runs to it. */
+   campaign, so the phone asks for its own file and the box is told to match it: 168px at 390px wide,
+   half as deep again as the wide frame comes to at the same width. The dots lift a pixel off the bottom
+   edge because the art now runs to it. */
 @media (max-width: 760px) {
-    .slide-art { aspect-ratio: 2 / 1; }
+    .slide-art { aspect-ratio: 1400 / 602; }
     .carousel-nav { bottom: 13px; }
 }
 

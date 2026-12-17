@@ -1,51 +1,58 @@
 // home.js
 // The front page: what is on the board right now, under the campaign banners.
 
-import { browseListings } from '../api.js?v=143';
-import { esc } from '../format.js?v=143';
-import { getRegion } from '../prefs.js?v=143';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox } from './parts.js?v=143';
-import { icon } from '../icons.js?v=143';
+import { browseListings } from '../api.js?v=144';
+import { esc } from '../format.js?v=144';
+import { getRegion } from '../prefs.js?v=144';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox } from './parts.js?v=144';
+import { icon } from '../icons.js?v=144';
 
 // Each slide is one printed banner: the words are part of the artwork, so there is nothing here to lay
 // out and the panel is simply a link. A phone gets a taller banner rather than a different one — the
-// same words, the same flat colour, in a 2:1 picture instead of a 3:1 one, because a strip that is
+// same words, the same flat colour, in a 2.3:1 picture instead of a 3.5:1 one, because a strip that is
 // 130px tall on a pocket is too thin to read as a campaign at all.
 const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=143',
-        imgM: '/market/img/carousel-selling-m.jpg?v=143',
+        img: '/market/img/carousel-selling.jpg?v=144',
+        imgM: '/market/img/carousel-selling-m.jpg?v=144',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=143',
-        imgM: '/market/img/carousel-verified-m.jpg?v=143',
+        img: '/market/img/carousel-verified.jpg?v=144',
+        imgM: '/market/img/carousel-verified-m.jpg?v=144',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
     },
     {
         tone: 'plum',
         href: 'https://ads.kuikar.com',
-        img: '/market/img/carousel-ads.jpg?v=143',
-        imgM: '/market/img/carousel-ads-m.jpg?v=143',
+        img: '/market/img/carousel-ads.jpg?v=144',
+        imgM: '/market/img/carousel-ads-m.jpg?v=144',
         alt: 'Ads that reach buyers nearby — see KuikAR Ads. A woman in a green dress holding a blender of fruit and a man beside her holding up a phone, on an amber ground.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=143',
-        imgM: '/market/img/carousel-services-m.jpg?v=143',
+        img: '/market/img/carousel-services.jpg?v=144',
+        imgM: '/market/img/carousel-services-m.jpg?v=144',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
     },
     {
         tone: 'ink',
         href: 'https://shorten.kuikar.com',
-        img: '/market/img/carousel-links.jpg?v=143',
-        imgM: '/market/img/carousel-links-m.jpg?v=143',
+        img: '/market/img/carousel-links.jpg?v=144',
+        imgM: '/market/img/carousel-links-m.jpg?v=144',
         alt: 'Shorten a link, keep your word — open KuikAR Short Links. Two people beside a chain link, an empty address bar, a paper plane and a stack of coins, on a green ground.'
+    },
+    {
+        tone: 'coal',
+        href: 'https://gliimu.com',
+        img: '/market/img/carousel-gliimu.jpg?v=144',
+        imgM: '/market/img/carousel-gliimu-m.jpg?v=144',
+        alt: 'Gliimu Cohort 2026/2027 on Full-Stack Media Architecture — onboarding December 23, classes December 26. A tutor at a wall screen of layouts while students at laptops look on.'
     }
 ];
 
@@ -56,9 +63,9 @@ function board() {
         <article class="carousel-slide slide-${slide.tone}">
             <a class="slide-link" href="${esc(slide.href)}">
                 <picture>
-                    <source media="(max-width: 760px)" srcset="${esc(slide.imgM)}" width="1400" height="700">
+                    <source media="(max-width: 760px)" srcset="${esc(slide.imgM)}" width="1400" height="602">
                     <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}"
-                        width="1600" height="533" loading="${n === 0 ? 'eager' : 'lazy'}"
+                        width="1600" height="458" loading="${n === 0 ? 'eager' : 'lazy'}"
                         ${n === 0 ? 'fetchpriority="high"' : ''}>
                 </picture>
             </a>

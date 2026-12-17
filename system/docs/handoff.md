@@ -1954,3 +1954,48 @@ Checks before the bump: links resolve, CSS order clean across 8078 declarations,
 defined and zero undefined. After the push, `promo.js`, `market.css`, `views/home.js` and all four new JPEGs
 byte-match `git cat-file` on `shop.kuikar.com`, and the live board renders five slides with the two new
 absolute doors intact and no band.
+
+## 2026-12-17 — market carousel: the Gliimu cohort slide, a 14% shorter band, the saved bubble on the face, six columns (?v=144)
+
+**Why.** Four asks from the owner in one pass: advertise Gliimu's 2026/2027 cohort on the board's carousel,
+make the saved-items bubble overlap the avatar the way the sticky round tab's badge does, cut the carousel's
+height by 14%, and let more cards show as the screen gets wider, up to six columns.
+
+**What Gliimu is (research, not guesswork).** `gliimu.com` is a client-rendered single-page app whose only
+public signal is its title, "Gliimu - Ideas that Inspire", and its real design system: near-black `#0B0B0C`
+on off-white `#F7F7F5`, Inter throughout, no decorative colour. `facebook.com/gliimu` renders nothing
+crawlable (`"ssrEnabled": false`), so it contributed a URL and no facts. The substance came from GitHub:
+**GLIIMU LTD**, Gwarinpa (Abuja), bio "AI prompt Engineering, UiUx/Front-End Development and Media
+Architecture.", repos `KuikAR` and `miraculous`. There is no public record of the cohort itself, so the
+banner's copy comes only from the owner's brief: Cohort 2026/2027, Full-Stack Media Architecture, onboarding
+on the 23rd, lessons on the 26th — printed as "Onboarding Dec 23 — Classes Dec 26", which is the only
+unambiguous way to say two dates that fall this month.
+
+**The slide.** `market/js/views/home.js` now carries six `SLIDES`. The new one is `tone: 'coal'`,
+`href: 'https://gliimu.com'`, and points at `img/carousel-gliimu.jpg` (1600x458) with
+`carousel-gliimu-m.jpg` (1400x602) under 760px. It is baked art like the rest — no HTML copy layer — and the
+words were drawn into the picture, then read back off both files to confirm the spelling before shipping.
+`.slide-coal { --slide-a: #0b0b0c }` is a fifth tint because the placeholder colour is sampled off the flat
+end of the art: the existing `ink` (`#191c1d`) is a visible step from this banner's black, and a seam shows.
+
+**14% shorter, in the files.** The JPEGs were re-cropped rather than squashed with `object-fit`, so nothing
+hidden gets downloaded: 1600x533 -> 1600x458 and 1400x700 -> 1400x602 for all ten served banners. Each crop
+was placed by measuring the headline's own rows in the flat left panel and centring that band in the shorter
+window, which is why the offsets differ per file (36/36/75/36/75 wide, 43/44/98/43/73 mobile). The markup
+attributes in `board()` and the mobile `aspect-ratio` in `market.css` both state the new shapes; a phone's
+box is now 209px at 487px wide instead of 243px.
+
+**The bubble.** `.avatar-count` moved inside `.avatar-disc`, which gained `position: relative`, and the
+offset went from `top:-2px; right:-8px` (clear of the caret) to `top:-4px; right:-4px` — the same recipe the
+sticky `.cart-count` uses on its 54px FAB. Measured on the face of it: 12px of the 16px bubble rides inside
+the disc and 4px outside, at 34px desktop and 40px phone, and the chevron's nearest ink stays 2.7px clear.
+The refresh path in `main.js` queries `.avatar-count` as a descendant, so it needed no change.
+
+**Up to six columns.** The board never counts its own columns — `repeat(auto-fill, minmax(212px, 1fr))` fits
+what the container allows — so the whole change is a width ladder on `--page-max`: 1080 base, 1224 at 1280,
+1334 at 1400, 1464 at 1520, 1504 at 1600. Each step is the bar's own inner box at that viewport plus the
+column's gutters, which keeps the banner, the cards and the footer on one pair of edges instead of three.
+Verified in same-origin iframes: 4 columns at 1120, 5 at 1280/1340/1400, 6 at 1520/1600/1680, card width
+never below 218px, and a seventh column is impossible because it would want 1,604px of room while the bar
+stops at 1,452. `pack.js` needed nothing — it reads the tracks it is given and packed spans of 54-57 at every
+band, with no horizontal overflow at 320/390.

@@ -2,16 +2,16 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=143';
-import { icon } from '../icons.js?v=143';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=143';
-import { isSaved, shortlistCount } from '../shortlist.js?v=143';
-import { businessesOf, accountShopOf } from '../account.js?v=143';
-import { openChat, openOrderChat } from '../api.js?v=143';
-import { go } from '../nav.js?v=143';
-import { productOrigin } from '/js/utils/env.js?v=143';
-import { PRODUCTS } from '/landing/product-list.js?v=143';
-import { isVideoUrl } from '../player.js?v=143';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=144';
+import { icon } from '../icons.js?v=144';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=144';
+import { isSaved, shortlistCount } from '../shortlist.js?v=144';
+import { businessesOf, accountShopOf } from '../account.js?v=144';
+import { openChat, openOrderChat } from '../api.js?v=144';
+import { go } from '../nav.js?v=144';
+import { productOrigin } from '/js/utils/env.js?v=144';
+import { PRODUCTS } from '/landing/product-list.js?v=144';
+import { isVideoUrl } from '../player.js?v=144';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader

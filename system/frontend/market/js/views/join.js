@@ -4,9 +4,9 @@
 // that a buyer can be typing a username and looking at their saved list thirty seconds later.
 // It is also the door in front of shop chat, so it asks for nothing but a name: no email, no phone.
 
-import { joinAccount } from '../account.js?v=143';
-import { go, returnTo } from '../nav.js?v=143';
-import { icon } from '../icons.js?v=143';
+import { joinAccount } from '../account.js?v=144';
+import { go, returnTo } from '../nav.js?v=144';
+import { icon } from '../icons.js?v=144';
 
 export async function renderJoin(page, { query }) {
     const next = returnTo(query);
