@@ -94,6 +94,16 @@ const BUILT_PRODUCTS = {
 // Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
 const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
 
+/* A brochure used to be reachable at its own file name too, and a file that is gone
+   is not a 404 here: the asset layer answers a miss with index.html at 200, so
+   kuikar.com/products/market.html is now the till's shell wearing a page's address.
+   The same move is applied to those names, and only to the six whose product answers
+   on its own host - /products/payments and the rest are still real files. */
+const brochureMoved = (pathname) => {
+    const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
+    return name ? BUILT_PRODUCTS['/' + name] : '';
+};
+
 /* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
    bookmark, or an older build of another product is moved at the edge instead of waiting for
    script to notice: a legal URL that lands on a page the app no longer renders is a dead end. */
@@ -212,7 +222,7 @@ export default {
         }
 
         if (LANDING_HOSTS.has(url.hostname)) {
-            const product = builtProduct(url.pathname);
+            const product = builtProduct(url.pathname) || brochureMoved(url.pathname);
             if (product) return Response.redirect(product + url.search, 301);
             const doc = LANDING_DOCS[url.pathname];
             if (doc) return env.ASSETS.fetch(new Request(new URL(doc, url), request));

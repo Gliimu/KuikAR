@@ -47,6 +47,13 @@ const BUILT_PRODUCTS = {
     '/ads': 'https://ads.kuikar.com/',
     '/earn': 'https://earn.kuikar.com/'
 };
+/* A deleted brochure's own file name moves with it: here a missing file is a 404, but the
+   Worker's asset layer answers a miss with index.html, and the preview has to model the
+   redirect the Worker makes rather than the 404 this server can afford to give. */
+const brochureMoved = (pathname) => {
+    const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
+    return name ? BUILT_PRODUCTS['/' + name] : '';
+};
 /* The ads product mirrors worker.js: --ads is the brochure (its old /shorten and
    /links move to shorten.kuikar.com), --shorten is the one shortener page plus
    /links, --short is a door host (every non-file path shows the ad door), and
@@ -91,7 +98,7 @@ createServer((req, res) => {
         res.end();
         return;
     }
-    const built = MODE === '--apex' ? BUILT_PRODUCTS[path.replace(/\/+$/, '')] : '';
+    const built = MODE === '--apex' ? (BUILT_PRODUCTS[path.replace(/\/+$/, '')] || brochureMoved(path)) : '';
     if (built) {
         res.writeHead(301, { Location: built + query });
         res.end();
