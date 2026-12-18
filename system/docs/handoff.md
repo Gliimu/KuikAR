@@ -2222,3 +2222,84 @@ their own password is that page, and this hub card changes the *personal* accoun
 a theme toggle outside Settings and solve staff self-service password change before `#settings` is removed
 from `js/router.js`, `js/utils/access.js`, `js/layouts/sidebar.js`, `js/layouts/topbar.js`, the fallbacks
 in `router.js:389` and `js/views/port.js:74`, `js/views/profile.js:95` and the training copy.
+
+
+## 2026-12-18 -- a built product has no brochure, and Market has no made-up shops (?v=148)
+
+The owner asked for two things at once: "for all platforms that have been built, delete their
+landing pages (kuikar.com/...)", and "remove all example accounts and posts from the market". Both
+are done. What follows is the split that decides what "built" meant, because guessing it would have
+deleted pages people still read.
+
+**"Built" was measured, not assumed.** Each apex path was fetched and each candidate hostname
+checked: shop / pos / jobs / ads / shorten / earn / account / admin answer real apps, while
+pay.kuikar.com, ship.kuikar.com, team.kuikar.com and blog.kuikar.com answer *with the brochure*
+(`PRODUCT_PAGE_HOSTS` has no page of its own yet) and record.kuikar.com / nav.kuikar.com do not
+resolve at all. So six brochures were deleted and six were kept. A product that a person can already
+use has nothing left to explain about itself.
+
+**Code (`worker.js`).** `BUILT_PRODUCTS` maps the six freed apex paths to their hosts and the apex
+branch consults it before `LANDING_DOCS`: `builtProduct(pathname)` trims trailing slashes so
+`/market/` moves, and matches only the bare path so `/market/js/format.js` is still the module the
+apex's own pages import - the passthrough list already carries `/market/js/`. `LANDING_DOCS` lost
+those six entries and keeps the planned three legal docs plus six product pages; `/earn` was left in
+it by the first edit and removed in a second one, which is the kind of thing the live check catches
+and a code read does not. `sitemap()` for the apex no longer lists a moved path - a crawler sent to
+a 301 learns the new address, but a sitemap that still names the dead one keeps serving the old page
+in search results. `robots.txt` needed no change: only `/successful` was ever disallowed on the apex.
+
+**Code (`tools/serve.mjs`).** The preview carries its own copy of both maps, with a comment saying
+so. `--apex` now answers the six with the same 301, and the copy strips trailing slashes too, after
+the first version matched exactly and disagreed with the Worker on `/market/`.
+
+**Deleted files.** `system/frontend/products/{market,pos,shorten,jobs,ads,earn}.html` (blog,
+delivery, nav, payments, record and team stay) and `system/frontend/market/img/listings/` - fourteen
+baked JPGs that migration 017 pointed the fabricated listings at. `017_demo_listing_photos.sql` was
+**not** edited: `tools/db.mjs` keeps a checksummed ledger in `public.kuikar_migrations`, so rewriting
+an applied file breaks its own record. It stays in `migrations/` as history, describing rows and
+files that no longer exist. `landing/product-list.js` - the one catalogue behind the hero grid, the
+Products launcher on every clay page and the console - now gives the six built products their own
+hosts, and `nav-menu.js` / `hero-products.js` lost the comments that said a tile opens a brochure.
+
+**The purge was read before it was run.** `marketplace_vendors.is_demo` is the flag, and the query
+for it returned exactly two shops (both `plan = free`), fourteen `marketplace_listings`, two
+`market_saved` rows, zero chats, zero messages, zero moderation log rows and two `auth` users. The
+one real shop - Gliimu Merch, `plan = pro`, its listing "shoe", two chats and four messages, its plan
+payment - and the three personal accounts were named as out of scope before anything was deleted.
+There were no orders, reports, identity checks or Storage objects depending on the demo rows. A
+restore copy of every row was written to the OS temp folder first (the Supabase free plan has no
+backups, and the file holds seller names and phone numbers so it must never land in a public repo),
+then the deletes ran in dependency order through `--apply`, each one reporting how many rows the
+database returned rather than trusting the request. After: one shop on the board, one listing, one
+saved row, no shop flagged `is_demo`, both demo user ids answering 404 to the admin API, and zero
+`@shop.kuikar.com` accounts left in `auth.users`.
+
+**How the database was reached, since `db.mjs` could not.** `tools/db.mjs exec` failed with "Invalid
+access token": the `SUPABASE_ACCESS_TOKEN` in the project's own `.env` is refused by api.supabase.com
+and there is no `SUPABASE_DB_URL`, so the owner must renew that PAT before migrations 048, 049 and 050
+can be applied. For the audit and the purge this used `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
+already in that gitignored `.env`, called straight against PostgREST and `/auth/v1/admin/users` from a
+throwaway script kept outside the repository, which printed counts and masked addresses and never
+printed a key. No credential was recovered from a transcript, a log or a browser.
+
+**PostgREST traps paid here.** an `in.` filter needs parentheses (`vendor_id=in.(a,b)`); a bare
+`in.a,b` is a syntax error. `not.<col>=in.(...)` is refused outright with PGRST108 - read the ids
+and subtract in the caller instead. A total without the rows comes from `?limit=0` with
+`prefer: count=exact`, read off `content-range`.
+
+**Verified.** `node --check` parses `worker.js` and `tools/serve.mjs`; the local `--apex` preview
+returns 200 for `/` and `/terms`, the six 301s to their hosts, 200 with a real body for `/payments`,
+`/nav` and `/record`, and 200 for `/market/js/format.js`. `bump.mjs 148` rewrote 120 files with no
+`v=147` survivor in code, and check-links resolves every file link, check-order clears 8,302
+declarations, check-tokens reports 997 uses against 71 tokens. A repo-wide grep for
+`products/market|pos|jobs|ads|earn|shorten` matches only the historical paragraph above.
+
+**What is still example data, deliberately.** The job board still seeds two example companies and
+their vacancies, so `is_demo` stays live on both boards and `marketplace_vendors.is_demo` is not dead
+code. Clearing Jobs was not asked for; it is a one-line query away if the owner wants the same
+treatment.
+
+**Do this after the push.** `curl -I https://kuikar.com/market` (and the other five) must show 301 to
+the product host - inside the two-minute Cloudflare window a stale answer means nothing, so re-fetch
+before believing a mismatch. `/payments /delivery /team /blog /record /nav` must still be 200,
+`/sitemap.xml` must not name a moved path, and `shop.kuikar.com` must show Gliimu Merch alone.

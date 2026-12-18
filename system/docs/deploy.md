@@ -252,13 +252,18 @@ Several looks live in this folder, deliberately:
   many there are. No slide promises a discount or a price, because none can: no money moves through the
   board.
   The listing
-  cards read `images` from the row. A real seller's pictures go to the `item_images` bucket under
-  `market/<vendor id>/` through `js/upload.js`; the two demo shops' photos are static files in
-  `market/img/listings/` instead, wired in by `migrations/017_demo_listing_photos.sql`, because
-  those rows were created as data and have no seller session behind them.
-  **Those two shops are ours, and the board now says so.** `marketplace_vendors.is_demo`
-  (migration 021) turns the approval pill into *Example shop*, the listing flag into *Example*, and
-  swaps a listing's enquiry form for a card that says nobody is selling. The word is `Example`, not
+  cards read `images` from the row, and a seller's pictures go to the `item_images` bucket under
+  `market/<vendor id>/` through `js/upload.js`. **2026-12-18: the board stopped being padded out.**
+  The two shops KuikAR fabricated for it — 14 listings, the two shortlist rows pointing at them,
+  and the two `@shop.kuikar.com` logins they were created with — were deleted from the
+  live database, and the baked photos those listings used were removed from the repo along with the
+  folder that held them, `market/img/listings/`. `migrations/017_demo_listing_photos.sql` stays in
+  `migrations/` unread: that folder is history, and rewriting an applied file would break the
+  checksum ledger `tools/db.mjs` keeps, so the file was deliberately left alone.
+  **`marketplace_vendors.is_demo` (migration 021) is still the flag**, because the job board seeds
+  example companies too and `jobs/js/api.js` reads the same column off `job_employers`. Where a row
+  carries it, the approval pill becomes *Example shop*, the listing flag *Example*, and a listing's
+  enquiry form is swapped for a card that says nobody is selling. The word is `Example`, not
   `Demo`: a buyer who cannot guess what made the row amber will not trust the next row either. On a
   listing page the report door is a quiet text button in `.listing-actions` — same family as
   `.share-btn`, and deliberately not a `.btn ghost`, which in the card body has to read as "nothing
@@ -677,9 +682,25 @@ answers every request with the landing page, except `/assets/` and `/landing/`, 
 through so the page can load its own files. It asks the asset layer for **`/landing/home`**,
 the extensionless page key, because a request for `landing/home.html` or a directory index
 returns a canonicalizing redirect and would move the address bar off `kuikar.com`. Every
-reference inside the page is root-absolute, so it renders correctly at the bare apex. Three paths on the apex are
+reference inside the page is root-absolute, so it renders correctly at the bare apex. **Three paths on the apex are
 **not** the landing page: `/terms`, `/privacy` and `/contact` come from `frontend/legal/` (`LANDING_DOCS`), and
 `/legal/` and `/assets/` are the folders those documents load their own files from.
+
+**A product that answers on its own host has no brochure at the apex.** On 2026-12-18 the six
+`system/frontend/products/*.html` pages written while Market, POS, the shortener, Jobs, Ads and Earn
+were still being built were deleted, and every Products tile — the landing hero grid, the clay
+header's launcher, the console — now links straight to the host a person would work on. The addresses
+themselves were kept and moved at the edge: `BUILT_PRODUCTS` in `worker.js` answers
+`kuikar.com/market`, `/pos`, `/shorten`, `/jobs`, `/ads` and `/earn` with a **301 to the product**,
+because those URLs are in Google's index, were printed on cards and are written in other people's
+notes; a 404 there would be a dead end dressed up as a deleted file. Only the bare path moves
+(`builtProduct` trims trailing slashes), so `kuikar.com/market/js/format.js` is still the asset the
+apex's own pages import. `tools/serve.mjs` carries the same map — a preview that disagrees with the
+Worker is worse than no preview — and `--apex` answers those six with the redirect. The six products
+that are still only *planned* keep their brochures (`/payments`, `/delivery`, `/team`, `/blog`,
+`/record`, `/nav`), since those pages are the only place they are explained; `pay.`, `ship.`, `team.`
+and `blog.` still serve them today, and `record.` and `nav.` are reserved in `PRODUCT_PAGE_HOSTS`
+before their hostnames exist.
 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
 once per hostname.
@@ -812,7 +833,7 @@ next file. New numbered files stay plain SQL: the tool feeds them verbatim and w
 | Supabase → SQL Editor | ~~run `migrations/014_first_login_password_change.sql`~~ **done, verified 2026-12-11** | `must_change_password` reads back on `profiles` for the `authenticated` role, so a created member is sent to `#set-password` on their first sign-in |
 | Supabase → SQL Editor | ~~run `migrations/015_marketplace.sql`~~ **done** | the board has served real listings since 2026-12-03, which is only possible with these tables present |
 | Supabase → SQL Editor | ~~run `migrations/016_email_namespaces.sql`~~ **done** | every live sign-in handle is `@pos.kuikar.com` or `@shop.kuikar.com`, which is what this file rewrites. Sessions that were already open were unaffected |
-| Supabase → SQL Editor | ~~run `migrations/017_demo_listing_photos.sql`~~ **done, verified 2026-12-04** | all 14 live listings now return an `images` path and the demo cards show their photographs |
+| Supabase → SQL Editor | ~~run `migrations/017_demo_listing_photos.sql`~~ **done, verified 2026-12-04; obsolete since 2026-12-18** | it stamped an `images` path onto the 14 fabricated listings so their cards showed photographs. Those shops and listings were deleted from the live database on 2026-12-18 and the `market/img/listings/` folder was removed from the repo, so the file now describes rows that no longer exist. It is kept unread: `tools/db.mjs` checksums every applied migration, so editing an applied file would break its own ledger |
 | Supabase → SQL Editor | ~~run `migrations/021_market_trust.sql`~~ **done, verified 2026-12-07** | `is_demo` answers on `marketplace_vendors` and both shops read back `true`, and `marketplace_reports` / `marketplace_moderation_log` return empty rather than 404. Before it ran, every board page died with 42703 because `api.js` selects the column in the shop embed |
 | Supabase → SQL Editor | ~~run `migrations/022_job_board.sql`~~ **done, verified 2026-12-07** | all six tables answer (`job_categories`, `job_employers`, `job_postings`, `job_applications`, `job_reports`, `job_moderation_log`) and the 14 seeded categories are in. `jobs/js/api.js` reads `job_postings` and the `job_employers` embed. The board has been live at `jobs.kuikar.com` since 2026-12-05 |
 | Supabase → SQL Editor | ~~run `migrations/023_buyer_accounts.sql`~~ **done, verified 2026-12-07** | `kuikar_accounts` and `market_saved` exist, `current_kuikar_account_id()` answers `null` for a signed-out caller, and an anonymous insert into either table is refused with `42501` — so the row-level security is live, not merely declared. Because each file is one `begin`/`commit`, the tables and policies being present proves the whole file ran, including the 200-item trigger |
@@ -941,16 +962,24 @@ already treats any non-OK answer here as "do nothing".
 3. `https://kuikar.com` shows the landing page, not the sign-in screen. `https://kuikar.com/robots.txt`
    answers plain text (an HTML body here means the Worker did not run), `admin.kuikar.com` answers
    `X-Robots-Tag: noindex`, and pasting the kuikar.com address into WhatsApp produces a card with
-   the share picture on it.
+   the share picture on it. Each built product's old apex address must still move rather than 404:
+   `curl -I` on `/market`, `/pos`, `/shorten`, `/jobs`, `/ads` and `/earn` gives **301 → that
+   product's own host**, while `/payments`, `/delivery`, `/team`, `/blog`, `/record` and `/nav` give
+   200 with their brochures, and `/market/js/format.js` is still the file rather than a redirect.
+   `kuikar.com/sitemap.xml` names only the apex's own pages — a moved path stays out, or a crawler
+   would keep filing the brochure that was deleted.
 4. `https://admin.kuikar.com` signs a platform admin into the console and signs out anybody else.
    The console's **Marketplace** section has five subtabs — Shops, Listings, Reports, Categories,
    History. A shop row shows an `example` badge and an open-report count; taking a listing down
    refuses to run without a reason; closing a report refuses to run without a decision written down.
    Anything that happened to the board but has no line in **History** was not done from here.
 5. `https://shop.kuikar.com` shows the marketplace board, `/start-selling` takes an application,
-   and a signed-in shop sees its own dashboard. The two seeded shops read *Example shop* rather than
-   wearing an approval tick, every listing card and shop page ends with a **Report** line, and that
-   sheet posts to `/api/market/report` and appears in the console's Reports tab within a second.
+   and a signed-in shop sees its own dashboard. **No row on the board is ours any more** — the shops
+   KuikAR seeded to prove the layout were deleted on 2026-12-18, so every shop there belongs to
+   someone who applied and a real listing wears its own approval state. The *Example* labelling is
+   still wired (it reads `is_demo` off the shop row, which is what the job board's example companies
+   still use), and every listing card and shop page ends with a **Report**
+   line that posts to `/api/market/report` and appears in the console's Reports tab within a second.
    A buyer's own door is on the same host: the avatar disc opens *Create an account — free*, `/join`
    opens the account in the browser without waiting for anyone, and `/sign-in` asks which of the two
    you are before it asks for a password. Sign in as that buyer on a second device and the shortlist
