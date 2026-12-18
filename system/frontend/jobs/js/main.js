@@ -311,14 +311,12 @@ function header(employer, person) {
                 aria-controls="jobs-find"
                 aria-label="Search the job board">${icon('search')}<span class="btn-label">Search</span></button>`;
 
-    // The same door the floating tab is on a wide screen, wearing the same bookmark. Only one of the
-    // two is ever painted, and a bookmark is the honest icon here: a shortlist of vacancies you mean
-    // to apply to is held on this device and reserves nothing.
+    /* The shortlist keeps no seat of its own, exactly as it does on the shop: the round tab is that door
+       on a wide screen and the panel under the face is it on a phone, so the row is three controls here too
+       and the number rides the disc, because a face wearing a count says something is waiting without
+       asking for a fourth glyph to read. */
     const kept = shortlistCount();
-    const savedBtn = `<a class="icon-btn saved-btn" href="/saved" title="Your shortlist"
-                aria-label="Your shortlist${kept ? `, ${kept} kept` : ''}"${(window.location.pathname.replace(/\/+$/, '') || '/') === '/saved' ? ' aria-current="page"' : ''}>
-                ${icon('bookmark')}<span class="btn-label">Shortlist</span>${kept
-                    ? `<span class="btn-count" aria-hidden="true">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
+    const count = `<span class="avatar-count" aria-hidden="true"${kept ? '' : ' hidden'}>${kept > 99 ? '99+' : kept}</span>`;
 
     /* The account is a face, not a word: a disc wearing the company's initials, the picture the
        person chose at account.kuikar.com when a personal account is signed in, the person's
@@ -331,22 +329,24 @@ function header(employer, person) {
     const accountBtn = `<button class="avatar-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
                 aria-controls="jobs-account"
-                aria-label="${who}" title="${who}">
-                <span class="avatar-disc" aria-hidden="true">${face}</span>
+                aria-label="${who}${kept ? `, ${kept} kept` : ''}" title="${who}"
+                data-label="${who}">
+                <span class="avatar-disc" aria-hidden="true">${face}${count}</span>
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
 
+    // Searching is what a candidate comes here to do, so it takes the first seat of the right group and the
+    // dots lead out of the board — the same order the shop's row uses, so one bar reads the same on both.
     return `
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=148" width="30" height="30" alt=""><span>KuikAR</span><span class="head-tag">Jobs</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=148" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
-                    ${productsToggle('jobs-products')}
                     ${searchBtn}
-                    ${savedBtn}
+                    ${productsToggle('jobs-products')}
                     ${accountBtn}
                 </nav>
                 ${productsMenu('Job board', 'jobs-products')}
@@ -742,6 +742,18 @@ document.addEventListener('click', event => {
         }
         const tab = root.querySelector('.cart-fab');
         if (tab) tab.outerHTML = savedFab();
+        // The disc wears the same number as the tab, so it is written here rather than by rebuilding the
+        // bar around a click that changes nothing else on the page.
+        const mark = root.querySelector('.avatar-btn');
+        if (mark) {
+            const left = shortlistCount();
+            const bubble = mark.querySelector('.avatar-count');
+            if (bubble) {
+                bubble.textContent = left > 99 ? '99+' : left;
+                bubble.hidden = left === 0;
+            }
+            mark.setAttribute('aria-label', `${mark.dataset.label || 'Account'}${left ? `, ${left} kept` : ''}`);
+        }
         if (window.location.pathname === '/saved') render();
         return;
     }

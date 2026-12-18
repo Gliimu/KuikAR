@@ -11,20 +11,6 @@
    appears that is not carrying a meaning — so the amber stays on assurance and on the thing you are
    hovering, and a deadline is set in ink rather than in red. */
 
-/* ---------- The bar: which of the two boards this is ---------- */
-
-.head-tag {
-    padding: 1px 5px;
-    border: 1px solid var(--head-line);
-    border-radius: var(--r-sm);
-    color: var(--head-ink-2);
-    font-family: var(--font-ui);
-    font-size: var(--fs-11);
-    font-weight: 600;
-    letter-spacing: var(--label-space);
-    text-transform: uppercase;
-}
-
 /* ---------- The front page ---------- */
 
 /* The sign-in card carries the board's own mark: a reader who arrived from a link should recognise
@@ -304,10 +290,4 @@
     .jp-row:has(> .save-btn) { flex-wrap: wrap; }
     .jp-row .save-btn { position: static; width: 34px; height: 34px; }
     .field-chips { gap: 6px; }
-}
-
-@media (max-width: 360px) {
-    /* The narrowest phone the bar is measured against. The tag is the one thing on it that a reader
-       can do without: the address, the title and the hero all say which board this is. */
-    .head-tag { display: none; }
 }

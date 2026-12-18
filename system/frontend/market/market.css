@@ -479,14 +479,6 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
 .search-btn { flex: none; }
 
-/* The job board's bar still carries its shortlist as a glyph in this row, hidden on a wide screen where
-   the round tab further down the page is the door and shown below 760px where that tab would sit behind
-   the nav. One node per door, each hidden where the other is shown, because the same link twice in one tab
-   order is a keyboard user walking through the same destination twice.
-   The marketplace stopped drawing this node: its list opens from the panel under the avatar, and the
-   bubble on the avatar's corner is the number that used to ride the glyph. */
-.head-nav .saved-btn { display: none; }
-
 /* Departments first, then the filter, divided by a hairline: two switches doing one job, which is saying
    what the board should be holding. They are bar controls, so they take the bar's ink and the bar's single
    hover, and neither wears a frame — a bordered switch on a dark band reads as a chip, not as a way in.
@@ -595,14 +587,9 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 
     .head-nav { gap: 7px; margin-left: auto; }
     .head-nav > * { position: relative; flex: none; height: 44px; }
-    .head-nav .saved-btn { display: inline-flex; }
     .head-nav .btn-label { display: none; }
     .head-nav .icon-btn { padding: 0 9px; }
     .head-nav .icon-btn .mk-ico { width: 21px; height: 21px; }
-    /* A kept count rides the bookmark here the way it rides the tab further down the page on a desktop,
-       and the page you are standing on is marked in the bar's own amber rather than by moving anything. */
-    .head-nav .saved-btn .btn-count { margin-left: -1px; }
-    .head-nav [aria-current="page"] { color: var(--head-accent); }
 
     /* The same hairline the desktop group lost, drawn between glyphs instead of between words: a bottom
        nav with five marks and nothing between them reads as one control. */

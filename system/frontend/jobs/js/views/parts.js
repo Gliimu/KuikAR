@@ -197,6 +197,15 @@ export function accountMenu(employer, person) {
     const row = ([href, label, glyph]) =>
         `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
+    /* The shortlist needs a door in here now that the row has only three controls: below 760px the round
+       tab is gone, and a phone would otherwise have no way to what it kept. The count is repeated from the
+       disc's bubble rather than invented, so the two can never disagree, and on the shortlist page itself
+       the row is not drawn — a door to the room you are standing in reads as a bug. */
+    const kept = shortlistCount();
+    const savedRow = window.location.pathname.replace(/\/+$/, '') === '/saved' ? ''
+        : `<a class="acct-link" href="/saved">${icon('bookmark', { class: 'mk-ico-sm' })}<span>Shortlist</span>${
+            kept ? `<span class="acct-note">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
+
     // A signed-in person sees their own face, name and handle at the top of the panel, the
     // same identity every KuIKAR product shows.
     const who = person ? `
@@ -220,7 +229,7 @@ export function accountMenu(employer, person) {
             <div class="acct-col">
                 ${who}
                 <p class="acct-title">${employer ? 'Your company' : person ? 'Your account' : 'Your visit'}</p>
-                ${doors.map(row).join('')}
+                ${doors.map(row).join('')}${savedRow}
             </div>
             <div class="theme-set">
                 <p class="theme-set-label">Lights</p>
