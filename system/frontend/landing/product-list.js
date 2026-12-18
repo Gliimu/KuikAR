@@ -2,6 +2,9 @@
 // The one catalogue of KuikAR products: the header's Products menu on other clay
 // pages and the grid shown in the landing hero both read this list, so a name,
 // icon or link changes in one place.
+//
+// A product that answers on its own host is opened there. The six still only
+// planned link to their brochure on kuikar.com, which says what they will be.
 
 const ICON = (body) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -12,7 +15,7 @@ const CHEVRONS = (x, y, scale) =>
 export const PRODUCTS = [
     {
         name: 'Market',
-        href: 'https://kuikar.com/market',
+        href: 'https://shop.kuikar.com',
         icon: 'icon-market',
         svg: ICON(
             '<path d="M4.4 3.3h15.2l1.6 5.2H2.8Z"></path>' +
@@ -23,7 +26,7 @@ export const PRODUCTS = [
     },
     {
         name: 'POS / Terminal',
-        href: 'https://kuikar.com/pos',
+        href: 'https://pos.kuikar.com',
         icon: 'icon-pos',
         svg: ICON(
             '<path d="M6.6 3.6h10.8v15.6l-1.8-1.15-1.8 1.15-1.8-1.15-1.8 1.15-1.8-1.15-1.8 1.15V3.6Z"></path>' +
@@ -32,7 +35,7 @@ export const PRODUCTS = [
     },
     {
         name: 'Shorten',
-        href: 'https://kuikar.com/shorten',
+        href: 'https://shorten.kuikar.com',
         icon: 'icon-shorten',
         svg: ICON(
             '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>' +
@@ -42,7 +45,7 @@ export const PRODUCTS = [
     },
     {
         name: 'Job board',
-        href: 'https://kuikar.com/jobs',
+        href: 'https://jobs.kuikar.com',
         icon: 'icon-jobs',
         svg: ICON(
             '<circle cx="8.6" cy="6.5" r="3"></circle>' +
@@ -54,7 +57,7 @@ export const PRODUCTS = [
     },
     {
         name: 'Advertising',
-        href: 'https://kuikar.com/ads',
+        href: 'https://ads.kuikar.com',
         icon: 'icon-ads',
         svg: ICON(
             '<path d="M14 6.6v10.8L5.9 13.8a1.6 1.6 0 0 1 0-3.2L14 6.6Z"></path>' +
@@ -113,7 +116,7 @@ export const PRODUCTS = [
     },
     {
         name: 'Earn',
-        href: 'https://kuikar.com/earn',
+        href: 'https://earn.kuikar.com',
         icon: 'icon-earn',
         svg: ICON(
             '<path d="M3.4 17.8l4.8-4.3 3.4 2.7 5.2-5.9"></path>' +
@@ -145,9 +148,8 @@ export const PRODUCTS = [
         )
     },
     {
-        // The one tile that is not a tool: it is where the person, their
-        // businesses and every setting they own live. It links to the hub
-        // directly rather than to a brochure, because the hub is the page.
+        // Not a tool: this is where the person, their businesses and every setting
+        // they own live, so the tile opens the hub itself rather than a page about it.
         name: 'Account',
         href: 'https://account.kuikar.com',
         icon: 'icon-account',

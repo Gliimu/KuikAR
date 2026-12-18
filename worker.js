@@ -67,22 +67,32 @@ const LANDING_DOCS = {
     // on the till so the address a payer keeps is kuikar.com's, and it carries the
     // look itself because the till's stylesheet is not served here.
     '/successful': '/success/home',
-    // One landing page per product, each saying what the product is and whether
-    // it is live or coming soon, so every tile in the Products menu lands on an
-    // explanation rather than a dead end.
-    '/market': '/products/market',
-    '/pos': '/products/pos',
-    '/shorten': '/products/shorten',
-    '/jobs': '/products/jobs',
-    '/ads': '/products/ads',
+    // One landing page per product that is still only planned, each saying what the
+    // product will be, so every tile in the Products menu lands on an explanation
+    // rather than a dead end. A product that answers on its own host is not here:
+    // it is opened there, see BUILT_PRODUCTS below.
     '/payments': '/products/payments',
     '/delivery': '/products/delivery',
     '/team': '/products/team',
     '/blog': '/products/blog',
-    '/earn': '/products/earn',
     '/record': '/products/record',
     '/nav': '/products/nav'
 };
+
+/* Six products are built and answer on their own host, so the apex's brochure for
+   them is a step that only repeats what the product already shows. The files are
+   gone; the addresses stay, moved at the edge, because they were indexed, printed
+   on cards and written into other people's notes while the product was being made. */
+const BUILT_PRODUCTS = {
+    '/market': 'https://shop.kuikar.com/',
+    '/pos': 'https://pos.kuikar.com/',
+    '/shorten': 'https://shorten.kuikar.com/',
+    '/jobs': 'https://jobs.kuikar.com/',
+    '/ads': 'https://ads.kuikar.com/',
+    '/earn': 'https://earn.kuikar.com/'
+};
+// Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
+const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
 
 /* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
    bookmark, or an older build of another product is moved at the edge instead of waiting for
@@ -144,7 +154,7 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console nor the account hub — both
     // behind a login — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/market', '/pos', '/shorten', '/jobs', '/ads', '/payments', '/delivery', '/team', '/blog', '/earn', '/nav', '/record']
+        ? ['/', '/terms', '/privacy', '/contact', '/payments', '/delivery', '/team', '/blog', '/nav', '/record']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
@@ -202,6 +212,8 @@ export default {
         }
 
         if (LANDING_HOSTS.has(url.hostname)) {
+            const product = builtProduct(url.pathname);
+            if (product) return Response.redirect(product + url.search, 301);
             const doc = LANDING_DOCS[url.pathname];
             if (doc) return env.ASSETS.fetch(new Request(new URL(doc, url), request));
             /* The landing page's own files keep their addresses; everything else on

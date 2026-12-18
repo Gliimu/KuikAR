@@ -24,23 +24,28 @@ const SHELLS = {
 /* kuikar.com owns three extensionless documents of its own. Without this map the
    preview answers the landing page for /terms, so a link check passes for the
    wrong reason. The account hub is not in it: the apex only forwards that path
-   to account.kuikar.com now, and the preview mirrors the forward below. */
+   to account.kuikar.com now, and the preview mirrors the forward below. Neither
+   are the six built products: their brochure is deleted, and the apex forwards
+   each path to the host that answers it, as BUILT_PRODUCTS says. */
 const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
     '/contact': '/legal/contact.html',
-    '/market': '/products/market.html',
-    '/pos': '/products/pos.html',
-    '/shorten': '/products/shorten.html',
-    '/jobs': '/products/jobs.html',
-    '/ads': '/products/ads.html',
     '/payments': '/products/payments.html',
     '/delivery': '/products/delivery.html',
     '/team': '/products/team.html',
     '/blog': '/products/blog.html',
-    '/earn': '/products/earn.html',
     '/record': '/products/record.html',
     '/nav': '/products/nav.html'
+};
+// Copied from worker.js — the preview that disagrees with the Worker is worse than no preview.
+const BUILT_PRODUCTS = {
+    '/market': 'https://shop.kuikar.com/',
+    '/pos': 'https://pos.kuikar.com/',
+    '/shorten': 'https://shorten.kuikar.com/',
+    '/jobs': 'https://jobs.kuikar.com/',
+    '/ads': 'https://ads.kuikar.com/',
+    '/earn': 'https://earn.kuikar.com/'
 };
 /* The ads product mirrors worker.js: --ads is the brochure (its old /shorten and
    /links move to shorten.kuikar.com), --shorten is the one shortener page plus
@@ -83,6 +88,12 @@ createServer((req, res) => {
     }
     if (MODE === '--ads' && (path === '/shorten' || path === '/links')) {
         res.writeHead(301, { Location: `https://shorten.kuikar.com${path}${query}` });
+        res.end();
+        return;
+    }
+    const built = MODE === '--apex' ? BUILT_PRODUCTS[path.replace(/\/+$/, '')] : '';
+    if (built) {
+        res.writeHead(301, { Location: built + query });
         res.end();
         return;
     }
