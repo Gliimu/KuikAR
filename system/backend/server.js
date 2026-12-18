@@ -347,6 +347,15 @@ async function getPlatformSettings() {
     min_monthly: 5000,
     trial_days: 3,
     market_pro_monthly: 900,
+    // Migration 051 owns these on the row; repeating them here only keeps a price list
+    // readable on a database that has not been migrated yet.
+    ads_popup_per_mille: 600,
+    ads_sponsor_per_mille: 1500,
+    ads_min_budget: 1500,
+    ads_week_minimum: 3000,
+    ads_partner_share: 70,
+    ads_founding_left: 20,
+    ads_founding_rate_pct: 50,
     ...(data || {})
   };
 }
@@ -419,6 +428,36 @@ async function getBill(organizationId) {
       .eq('id', organizationId);
   }
 
+  // Advertising spend (051) rides this same bill rather than getting one of its own.
+  // ads_usage holds one row per campaign per day, written by the same statement that
+  // counted the view, so the naira here is a sum of doors that were actually painted.
+  // A window that has not opened yet means the business is still on its trial, and a
+  // trial is free software rather than free advertising — so in that case everything
+  // spent so far rides the first bill instead of falling before its lower bound.
+  let adsNaira = 0;
+  let adsViews = 0;
+  let adsUnread = false;
+  const { data: spend, error: spendError } = await supabaseAdmin
+    .from('ads_usage')
+    .select('views, naira')
+    .eq('organization_id', organizationId)
+    .lte('day', utcDay(accrualEnd || today).toISOString().slice(0, 10))
+    .gte('day', windowStart > today ? '1970-01-01' : utcDay(windowStart).toISOString().slice(0, 10));
+  if (spendError) {
+    // No ads tables at all is the ordinary state of a database that has not run 051.
+    // Anything else is a read that failed, and a failed read must not silently bill
+    // zero — the page is told the figure is unavailable instead.
+    if (!['42P01', 'PGRST205', '42883'].includes(spendError.code)) {
+      adsUnread = true;
+      console.error('Could not read advertising spend for the bill:', spendError.message);
+    }
+  } else {
+    for (const row of spend || []) {
+      adsNaira += row.naira || 0;
+      adsViews += row.views || 0;
+    }
+  }
+
   return {
     org,
     features,
@@ -433,6 +472,9 @@ async function getBill(organizationId) {
     min_monthly: settings.min_monthly,
     monthly_total: monthlyTotal,
     per_member: perMember,
+    ads_naira: adsNaira,
+    ads_views: adsViews,
+    ads_unread: adsUnread,
     suspended: org?.status === 'suspended',
     bill: {
       window_start: windowStart.toISOString(),
@@ -442,7 +484,11 @@ async function getBill(organizationId) {
       days_used: daysUsed,
       days_per_month: DAYS_PER_MONTH,
       grace_days: BILL_GRACE_DAYS,
-      amount_due: Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH),
+      subscription_naira: Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH),
+      ads_naira: adsNaira,
+      ads_views: adsViews,
+      ads_unread: adsUnread,
+      amount_due: Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH) + adsNaira,
       settled_through: paidThrough,
       state
     }
@@ -7408,11 +7454,19 @@ app.get('/api/ads/link/:slug', async (req, res) => {
   }
   if (!target) return res.status(404).json({ error: 'That link is not here.' });
 
-  const { data: ads } = await supabaseAdmin
-    .from('ads_creatives')
-    .select('brand, headline, body, cta, href, tone')
-    .eq('active', true);
-  const creative = ads && ads.length ? ads[crypto.randomInt(0, ads.length)] : null;
+  // An intercepted door is a surface somebody can buy (051). When a sponsor holds it,
+  // their ad shows and the painted door is the view they are billed for; when nobody
+  // does, or advertising is not switched on, the platform's own creative runs instead.
+  const sponsor = await adSpotCreative('intercept_door', adVisitorKey(req));
+
+  let creative = sponsor ? sponsor.creative : null;
+  if (!creative) {
+    const { data: ads } = await supabaseAdmin
+      .from('ads_creatives')
+      .select('brand, headline, body, cta, href, tone')
+      .eq('active', true);
+    creative = ads && ads.length ? ads[crypto.randomInt(0, ads.length)] : null;
+  }
 
   // The destination is shown as its site name, not its path: the visitor is
   // told where the door leads before the ad is counted, and a scraper cannot
@@ -7421,7 +7475,10 @@ app.get('/api/ads/link/:slug', async (req, res) => {
   res.json({
     slug,
     destination: new URL(target).hostname,
-    creative
+    creative,
+    // The door page beacons the click to the campaign as well, so the advertiser's
+    // count of people who went through matches the one they are billed from.
+    campaign: sponsor ? sponsor.slug : null
   });
 });
 
@@ -7499,6 +7556,888 @@ app.post('/api/ads/link/:slug/report', async (req, res) => {
 
   res.set('cache-control', 'no-store');
   res.json({ reported: true });
+});
+
+// =========================================
+// CAMPAIGNS: buying eyes on an ad
+// =========================================
+// Migration 051. The brief was: a member brings a creative and a budget, the domain is
+// checked, and they are handed a short link that shows the ad as it will look. Two
+// families came out of that, and they differ in one thing only — whose surface the ad
+// sits on:
+//
+//   popup   — the advertiser's OWN short link. Its door shows their creative, and every
+//     door painted is a view they bought.
+//   sponsor — somebody else's surface: an intercepted short-link door, a market carousel
+//     slide, or a partner's page. One advertiser holds a placement at a time.
+//
+// Nothing here holds money. There is no balance, no card and nothing to refund, because
+// spend rides the business's one post-paid bill and a campaign can only be charged for
+// doors that were actually painted — up to the number the advertiser typed themselves.
+// ads_campaign_bill() writes the view, its naira and its day row together, so the number
+// an advertiser is billed from cannot disagree with the history behind it.
+
+const AD_FAMILIES = new Set(['popup', 'sponsor']);
+const AD_TONES = new Set(['amber', 'teal', 'ink', 'purple']);
+// A family may only be sold a surface it is allowed to occupy, so nobody can buy
+// "pop-up" and end up on a stranger's door.
+const AD_PLACEMENTS = {
+  popup: ['own_door'],
+  sponsor: ['intercept_door', 'market_carousel', 'partner_site']
+};
+const AD_PLACEMENT_NAMES = {
+  own_door: 'your own short link',
+  intercept_door: 'the short-link doors',
+  market_carousel: 'the market carousel',
+  partner_site: 'partner sites'
+};
+const AD_CAMPAIGN_COLUMNS = 'id, organization_id, owner_user_id, name, slug, target_url, family, placement, brand, headline, body, cta, tone, image_url, rate_per_mille, budget_naira, cost_naira, founding, partner_share_pct, views, clicks, state, screen_result, screened_at, reject_reason, starts_at, ends_at, created_at, updated_at';
+const AD_DOOR_CREATIVE = 'id, slug, name, brand, headline, body, cta, tone, image_url, target_url';
+const AD_CAMPAIGN_CAP = 10;
+
+const adCampaignAttempts = new Map();
+const adDoorAttempts = new Map();
+const adSpotAttempts = new Map();
+const adCampaignClickAttempts = new Map();
+
+// Drawn once per process and never stored. Its only job is to keep one visitor's hour
+// stable so a refresh is not billed twice: the table holds a digest, not a name, no
+// cookie is set, and the privacy page needs no new clause. A deploy resets it, which can
+// cost an advertiser at most one duplicate view and can never mislabel a person.
+const AD_VISIT_SALT = crypto.randomBytes(32).toString('hex');
+
+// 64 hex characters, which is the widest value ads_seen accepts.
+function adVisitorKey(req) {
+  const day = new Date().toISOString().slice(0, 10);
+  const agent = String(req.headers['user-agent'] || '').slice(0, 200);
+  return crypto.createHash('sha256')
+    .update(`${AD_VISIT_SALT}|${day}|${clientIp(req)}|${agent}`)
+    .digest('hex');
+}
+
+// The published price list, with 051's own numbers as the defaults so a database that has
+// not been migrated yet still quotes a price rather than undefined.
+function adPriceList(settings) {
+  return {
+    currency: 'NGN',
+    popup_per_mille: settings.ads_popup_per_mille,
+    sponsor_per_mille: settings.ads_sponsor_per_mille,
+    min_budget: settings.ads_min_budget,
+    week_minimum: settings.ads_week_minimum,
+    partner_share_pct: settings.ads_partner_share,
+    founding_seats_left: settings.ads_founding_left,
+    founding_rate_pct: settings.ads_founding_rate_pct,
+    families: { popup: AD_PLACEMENTS.popup, sponsor: AD_PLACEMENTS.sponsor },
+    placements: AD_PLACEMENT_NAMES,
+    cap: AD_CAMPAIGN_CAP
+  };
+}
+
+function adRateFor(settings, family, founding) {
+  const base = family === 'sponsor' ? settings.ads_sponsor_per_mille : settings.ads_popup_per_mille;
+  if (!founding) return base;
+  return Math.max(1, Math.round(base * settings.ads_founding_rate_pct / 100));
+}
+
+// A budget is the advertiser's own ceiling, so it is only ever checked against the floor
+// for its family: a pop-up needs enough to be worth counting, a sponsorship needs to be
+// worth holding a surface out of everybody else's hands for a week.
+function adBudgetProblem(family, budget, settings) {
+  if (!Number.isInteger(budget)) return 'A budget must be a whole number of naira.';
+  const floor = family === 'sponsor' ? settings.ads_week_minimum : settings.ads_min_budget;
+  if (budget < floor) {
+    return family === 'sponsor'
+      ? `A sponsorship starts at ₦${floor.toLocaleString()}, which is a week of holding the spot.`
+      : `The smallest campaign is ₦${floor.toLocaleString()}.`;
+  }
+  if (budget > 10000000) return 'Talk to us about a budget above ₦10,000,000.';
+  return null;
+}
+
+// Copy is clipped to what the columns take rather than refused, so a long headline typed
+// in good faith still saves. The name and the door word are chosen deliberately, so those
+// are validated instead.
+function adClip(value, max) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+// An ad KuikAR itself renders must not depend on a picture kept on somebody else's host,
+// which could go down or change under a visitor. Only the advertiser's own folder in the
+// platform's public bucket is accepted — the folder migration 051 lets their browser write
+// to, and the only place a file can come from that is genuinely theirs.
+function adImageProblem(value, account) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  if (raw.length > 400) return 'That picture address is too long.';
+  const origin = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const mine = `${origin}/storage/v1/object/public/item_images/ads/${account.sealed}/`;
+  if (raw.startsWith(mine)) return null;
+  return 'Upload the picture here, rather than pointing at one kept somewhere else.';
+}
+
+function adSiteName(href) {
+  try { return new URL(href).hostname; } catch { return ''; }
+}
+
+function adCampaignView(row) {
+  const budget = row.budget_naira || 0;
+  const spent = row.cost_naira || 0;
+  const left = Math.max(0, budget - spent);
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    url: row.target_url,
+    site: adSiteName(row.target_url),
+    family: row.family,
+    placement: row.placement,
+    placement_name: AD_PLACEMENT_NAMES[row.placement] || row.placement,
+    state: row.state,
+    creative: {
+      brand: row.brand,
+      headline: row.headline,
+      body: row.body,
+      cta: row.cta,
+      tone: AD_TONES.has(row.tone) ? row.tone : 'amber',
+      image_url: row.image_url || ''
+    },
+    rate_per_mille: row.rate_per_mille,
+    budget_naira: budget,
+    cost_naira: spent,
+    naira_left: left,
+    views: row.views || 0,
+    clicks: row.clicks || 0,
+    views_left: row.rate_per_mille > 0 ? Math.floor((left / row.rate_per_mille) * 1000) : 0,
+    founding: Boolean(row.founding),
+    partner_share_pct: row.partner_share_pct || 0,
+    screen: row.screen_result || 'unchecked',
+    screened_at: row.screened_at,
+    reject_reason: row.reject_reason || '',
+    door_url: `https://ads.kuikar.com/c/${row.slug}`,
+    starts_at: row.starts_at,
+    ends_at: row.ends_at,
+    created_at: row.created_at,
+    updated_at: row.updated_at
+  };
+}
+
+// A database without 051 applied is an advertising product that is not switched on yet,
+// said plainly rather than as a 500. PGRST202/42883 are the two ways Postgres answers
+// "that function is not there", 42P01/PGRST205 the two ways it answers "that table is not
+// there". Every other error goes through serverError so the raw upstream message never
+// reaches a browser.
+function adCampaignUnavailable(req, res, error) {
+  if (['42P01', 'PGRST205', '42883', 'PGRST202'].includes(error.code)) {
+    res.status(503).json({ error: 'Advertising is not switched on yet.' });
+    return;
+  }
+  serverError(req, res, error);
+}
+
+// Ads sign in with the shared seal, like short links do (no second password). The seal
+// carries the auth user id; the account row behind it is what owns businesses, so it is
+// looked up once per request and carried through the campaign routes.
+async function adAccount(req) {
+  const userId = adSignedIn(req);
+  if (!userId) return null;
+  const { data } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('id, user_id, username, display_name')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return data ? { ...data, sealed: userId } : null;
+}
+
+// Which of a person's businesses can carry a bill. A campaign is billed to an
+// organization because that is the row the post-paid bill is written against; a business
+// with no organization behind it has nothing to bill, so it is reported as such instead of
+// being quietly swapped for another. A read that failed is answered as a failure, because
+// "you have no businesses" would send an advertiser to create a second one.
+async function adBillableBusinesses(account) {
+  const { data: businesses, error } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('id, name, slug')
+    .eq('owner_account_id', account.id)
+    .order('created_at', { ascending: true });
+  if (error) return { error };
+
+  const { data: orgs, error: orgsError } = await supabaseAdmin
+    .from('organizations')
+    .select('id, business_id, name, slug, code, status')
+    .in('business_id', (businesses || []).map(b => b.id));
+  if (orgsError) return { error: orgsError };
+  const byBusiness = new Map((orgs || []).map(o => [o.business_id, o]));
+
+  return {
+    businesses: (businesses || []).map(b => {
+      const org = byBusiness.get(b.id) || null;
+      return {
+        business_id: b.id,
+        name: b.name,
+        slug: b.slug,
+        organization_id: org ? org.id : null,
+        organization_code: org ? org.code : null,
+        billable: Boolean(org)
+      };
+    })
+  };
+}
+
+// One of the caller's campaigns, found by its word — which is what they are shown
+// everywhere — or null with the response already sent.
+async function adOwnCampaign(req, res, account, rawSlug) {
+  const slug = String(rawSlug || '');
+  if (!adSlugValid(slug)) {
+    res.status(404).json({ error: 'That campaign is not here.' });
+    return null;
+  }
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .select(AD_CAMPAIGN_COLUMNS)
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error) {
+    adCampaignUnavailable(req, res, error);
+    return null;
+  }
+  if (!data || data.owner_user_id !== account.sealed) {
+    res.status(404).json({ error: 'That campaign is not here.' });
+    return null;
+  }
+  return data;
+}
+
+// The three things every campaign change needs — the person, a throttle and a campaign
+// they own — gathered once so no route forgets one.
+async function adCampaignOwned(req, res, hourly) {
+  const account = await adAccount(req);
+  if (!account) {
+    res.status(401).json({ error: 'Sign in to change your ads.' });
+    return null;
+  }
+  if (limited(adCampaignAttempts, `u:${account.sealed}`, 60 * 60 * 1000, hourly)) {
+    res.status(429).json({ error: 'Too many changes in an hour. Try again later.' });
+    return null;
+  }
+  return adOwnCampaign(req, res, account, req.params.slug);
+}
+
+// What an ad costs is public: nobody should be asked for a budget before they can read the
+// price, and the landing page quotes the same numbers from the same place.
+app.get('/api/ads/rates', async (req, res) => {
+  const settings = await getPlatformSettings();
+  res.set('cache-control', 'public, max-age=300');
+  res.json(adPriceList(settings));
+});
+
+app.get('/api/ads/businesses', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to see your businesses.' });
+  const owned = await adBillableBusinesses(account);
+  if (owned.error) return adCampaignUnavailable(req, res, owned.error);
+  const businesses = owned.businesses;
+  res.set('cache-control', 'no-store');
+  res.json({
+    businesses,
+    needs_business: !businesses.some(b => b.billable),
+    hub_url: 'https://account.kuikar.com'
+  });
+});
+
+app.get('/api/ads/campaigns', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to see your campaigns.' });
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .select(AD_CAMPAIGN_COLUMNS)
+    .eq('owner_user_id', account.sealed)
+    .order('created_at', { ascending: false });
+  if (error) return adCampaignUnavailable(req, res, error);
+
+  const rows = data || [];
+  res.set('cache-control', 'no-store');
+  res.json({
+    running: rows.filter(r => r.state === 'live').map(adCampaignView),
+    resting: rows.filter(r => ['draft', 'paused', 'spent', 'ended', 'rejected'].includes(r.state)).map(adCampaignView),
+    bin: rows.filter(r => r.state === 'binned').map(adCampaignView),
+    cap: AD_CAMPAIGN_CAP
+  });
+});
+
+// Creating one does not spend anything: it makes a draft the advertiser can look at, and
+// publish is the door money walks through. That split is what lets the app show a preview
+// link before a naira is owed.
+app.post('/api/ads/campaigns', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to run an ad.' });
+  if (limited(adCampaignAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'Too many campaigns in an hour. Try again later.' });
+  }
+
+  const settings = await getPlatformSettings();
+  const family = String(req.body?.family || '');
+  if (!AD_FAMILIES.has(family)) return res.status(400).json({ error: 'Choose a pop-up or a sponsorship.' });
+  const placement = String(req.body?.placement || '');
+  if (!AD_PLACEMENTS[family].includes(placement)) {
+    return res.status(400).json({ error: 'That surface is not part of the ad type you chose.' });
+  }
+
+  const name = adClip(req.body?.name, 60);
+  if (name.length < 2) return res.status(400).json({ error: 'Give the campaign a name of at least two characters.' });
+
+  const raw = String(req.body?.url || '').trim();
+  const urlProblem = adTargetProblem(raw);
+  if (urlProblem) return res.status(400).json({ error: urlProblem });
+  const href = new URL(raw).href;
+
+  const budget = Number(req.body?.budget_naira);
+  const budgetProblem = adBudgetProblem(family, budget, settings);
+  if (budgetProblem) return res.status(400).json({ error: budgetProblem });
+
+  const image = String(req.body?.image_url || '').trim();
+  if (image) {
+    const imageProblem = adImageProblem(image, account);
+    if (imageProblem) return res.status(400).json({ error: imageProblem });
+  }
+
+  // The word for their door is optional, and the same rules a link word obeys apply, so no
+  // campaign can name itself after a path the platform answers for.
+  const word = String(req.body?.slug || '').trim();
+  if (word) {
+    const wordProblem = adWordProblem(word);
+    if (wordProblem) return res.status(400).json({ error: wordProblem });
+  }
+
+  // Whichever business carries the bill is settled before the campaign count is read: an
+  // account with nothing to bill is told that, which is more useful than a database message.
+  const owned = await adBillableBusinesses(account);
+  if (owned.error) return adCampaignUnavailable(req, res, owned.error);
+  const businesses = owned.businesses.filter(b => b.billable);
+  const wanted = String(req.body?.business_id || '');
+  if (wanted && !businesses.some(b => b.business_id === wanted)) {
+    return res.status(400).json({ error: 'That business is not on this account, or has no terminal to bill yet.' });
+  }
+  if (!businesses.length) {
+    return res.status(400).json({
+      error: 'Advertising is billed to a business, and this account has none yet.',
+      hub_url: 'https://account.kuikar.com'
+    });
+  }
+  const chosen = businesses.find(b => b.business_id === wanted) || businesses[0];
+
+  const { count, error: countError } = await supabaseAdmin
+    .from('ads_campaigns')
+    .select('id', { count: 'exact', head: true })
+    .eq('owner_user_id', account.sealed)
+    .neq('state', 'binned');
+  if (countError) return adCampaignUnavailable(req, res, countError);
+  if ((count || 0) >= AD_CAMPAIGN_CAP) {
+    return res.status(400).json({ error: `${AD_CAMPAIGN_CAP} campaigns is one account's limit. Bin one first.` });
+  }
+
+  const standard = adRateFor(settings, family, false);
+  const foundingRate = adRateFor(settings, family, true);
+
+  let lastError = null;
+  for (let attempt = 0; attempt < (word ? 1 : 6); attempt += 1) {
+    const slug = word || newAdSlug();
+    const { data, error } = await supabaseAdmin
+      .from('ads_campaigns')
+      .insert({
+        organization_id: chosen.organization_id,
+        owner_user_id: account.sealed,
+        name,
+        slug,
+        target_url: href,
+        family,
+        placement,
+        brand: adClip(req.body?.brand, 60) || 'KuikAR advertiser',
+        headline: adClip(req.body?.headline, 90) || name,
+        body: adClip(req.body?.body, 160),
+        cta: adClip(req.body?.cta, 24) || 'Open',
+        tone: AD_TONES.has(req.body?.tone) ? req.body.tone : 'amber',
+        image_url: image || null,
+        budget_naira: budget,
+        rate_per_mille: standard
+      })
+      .select(AD_CAMPAIGN_COLUMNS)
+      .single();
+    if (!error) {
+      res.set('cache-control', 'no-store');
+      return res.json({
+        campaign: adCampaignView(data),
+        business: chosen.name,
+        // Quoted, not promised: a launch seat is only won when the campaign goes live, so
+        // the two prices are shown now rather than one being discovered later.
+        quote: {
+          standard,
+          founding: foundingRate,
+          seats_left: settings.ads_founding_left,
+          note: settings.ads_founding_left > 0
+            ? `₦${foundingRate.toLocaleString()} per 1,000 while ${settings.ads_founding_left} launch seat${settings.ads_founding_left === 1 ? '' : 's'} last${settings.ads_founding_left === 1 ? 's' : ''}.`
+            : 'The launch price has been taken up.'
+        }
+      });
+    }
+    if (error.code === '23505') {
+      lastError = error;
+      if (word) return res.status(409).json({ error: 'That word is already an ad. Try another.' });
+      continue;
+    }
+    return adCampaignUnavailable(req, res, error);
+  }
+  return res.status(lastError ? 409 : 503).json({ error: 'Could not name the campaign. Try once more.' });
+});
+
+app.patch('/api/ads/campaigns/:slug', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to change your ads.' });
+  if (limited(adCampaignAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'Too many changes in an hour. Try again later.' });
+  }
+
+  const row = await adOwnCampaign(req, res, account, req.params.slug);
+  if (!row) return null;
+
+  const settings = await getPlatformSettings();
+  const patch = {};
+
+  if (req.body?.name !== undefined) {
+    const name = adClip(req.body.name, 60);
+    if (name.length < 2) return res.status(400).json({ error: 'Give the campaign a name of at least two characters.' });
+    patch.name = name;
+  }
+
+  // A bought placement is a bought placement. Family and surface move only while the
+  // campaign is still a draft, so what somebody paid for cannot drift afterwards.
+  if (req.body?.placement !== undefined || req.body?.family !== undefined) {
+    if (row.state !== 'draft') {
+      return res.status(400).json({ error: 'The ad type and its surface are fixed once a campaign has run. Start a new one.' });
+    }
+    const family = req.body?.family === undefined ? row.family : String(req.body.family);
+    const placement = req.body?.placement === undefined ? row.placement : String(req.body.placement);
+    if (!AD_FAMILIES.has(family) || !AD_PLACEMENTS[family]?.includes(placement)) {
+      return res.status(400).json({ error: 'That surface is not part of the ad type you chose.' });
+    }
+    patch.family = family;
+    patch.placement = placement;
+    if (family !== row.family) patch.rate_per_mille = adRateFor(settings, family, Boolean(row.founding));
+  }
+
+  if (req.body?.url !== undefined) {
+    const raw = String(req.body.url || '').trim();
+    const problem = adTargetProblem(raw);
+    if (problem) return res.status(400).json({ error: problem });
+    const href = new URL(raw).href;
+    if (href !== row.target_url) {
+      // Where the money goes is the one thing that must never quietly differ from what
+      // was approved, so a new destination is screened before the row is touched.
+      const screen = await screenAdTarget(href);
+      if (screen.result === 'flagged') return res.status(400).json({ error: screen.message });
+      patch.target_url = href;
+      patch.screen_result = screen.result;
+      patch.screened_at = new Date().toISOString();
+      patch.reject_reason = screen.message || null;
+    }
+  }
+
+  if (req.body?.budget_naira !== undefined) {
+    const budget = Number(req.body.budget_naira);
+    const problem = adBudgetProblem(patch.family || row.family, budget, settings);
+    if (problem) return res.status(400).json({ error: problem });
+    if (budget < (row.cost_naira || 0)) {
+      return res.status(400).json({ error: `You cannot set it below the ₦${(row.cost_naira || 0).toLocaleString()} already spent.` });
+    }
+    patch.budget_naira = budget;
+  }
+
+  for (const [key, max] of [['brand', 60], ['headline', 90], ['body', 160], ['cta', 24]]) {
+    if (req.body?.[key] !== undefined) patch[key] = adClip(req.body[key], max);
+  }
+  if (req.body?.tone !== undefined) {
+    if (!AD_TONES.has(req.body.tone)) return res.status(400).json({ error: 'Choose one of the four colours.' });
+    patch.tone = req.body.tone;
+  }
+  if (req.body?.image_url !== undefined) {
+    const problem = adImageProblem(req.body.image_url, account);
+    if (problem) return res.status(400).json({ error: problem });
+    patch.image_url = String(req.body.image_url || '').trim() || null;
+  }
+
+  if (req.body?.ends_at !== undefined) {
+    if (req.body.ends_at === null || req.body.ends_at === '') patch.ends_at = null;
+    else {
+      const when = new Date(req.body.ends_at);
+      if (Number.isNaN(when.getTime())) return res.status(400).json({ error: 'That end date could not be read.' });
+      patch.ends_at = when.toISOString();
+    }
+  }
+
+  if (!Object.keys(patch).length) return res.status(400).json({ error: 'Nothing to change.' });
+  patch.updated_at = new Date().toISOString();
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .update(patch)
+    .eq('id', row.id)
+    .select(AD_CAMPAIGN_COLUMNS)
+    .single();
+  if (error) return adCampaignUnavailable(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ campaign: adCampaignView(data) });
+});
+
+// Publish is the only moment money can start, so it is where the three promises are kept:
+// the destination was checked and came back clean, the rate is one the advertiser was
+// shown, and the surface is still free.
+app.post('/api/ads/campaigns/:slug/publish', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to run an ad.' });
+  if (limited(adCampaignAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'Too many attempts in an hour. Try again later.' });
+  }
+
+  const row = await adOwnCampaign(req, res, account, req.params.slug);
+  if (!row) return null;
+  if (row.state === 'live') return res.json({ campaign: adCampaignView(row), already: true });
+  if (['binned', 'spent', 'ended'].includes(row.state)) {
+    return res.status(400).json({ error: 'That campaign has finished. Start a new one.' });
+  }
+  if ((row.cost_naira || 0) >= row.budget_naira) {
+    return res.status(400).json({ error: 'The budget is already spent. Raise it, or start a new campaign.' });
+  }
+
+  const settings = await getPlatformSettings();
+  const budgetProblem = adBudgetProblem(row.family, row.budget_naira, settings);
+  if (budgetProblem) return res.status(400).json({ error: budgetProblem });
+
+  // Rule 5 of 051: only a clean destination may go live, and a paid placement gets the
+  // whole check rather than the best effort a free short link settles for. "unchecked"
+  // here means the check never finished, so it is run again on the spot.
+  const screen = row.screen_result === 'clean' ? { result: 'clean' } : await screenAdTarget(row.target_url);
+  if (screen.result === 'flagged') {
+    await supabaseAdmin
+      .from('ads_campaigns')
+      .update({ screen_result: 'flagged', screened_at: new Date().toISOString(), reject_reason: screen.message || 'refused' })
+      .eq('id', row.id);
+    return res.status(400).json({ error: screen.message || 'That destination failed our check.' });
+  }
+  if (screen.result !== 'clean') {
+    return res.status(409).json({ error: 'We could not finish checking that site. Try once more in a minute.' });
+  }
+
+  const payload = {
+    state: 'live',
+    screen_result: 'clean',
+    screened_at: new Date().toISOString(),
+    reject_reason: null,
+    starts_at: row.starts_at || new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  // The launch price is for a fixed number of advertisers, once each. The seat is taken
+  // with one conditional statement inside the database (ads_founding_claim), so twenty
+  // people reaching the last seat at once leaves exactly one of them with it.
+  const { data: alreadyFounded } = await supabaseAdmin
+    .from('ads_campaigns')
+    .select('id')
+    .eq('owner_user_id', account.sealed)
+    .eq('founding', true)
+    .limit(1);
+  if (!(alreadyFounded || []).length) {
+    const { data: seat, error: seatError } = await supabaseAdmin.rpc('ads_founding_claim');
+    if (!seatError && seat === true) {
+      payload.founding = true;
+      payload.rate_per_mille = adRateFor(settings, row.family, true);
+    }
+  }
+
+  if (row.placement === 'partner_site') payload.partner_share_pct = settings.ads_partner_share;
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .update(payload)
+    .eq('id', row.id)
+    .select(AD_CAMPAIGN_COLUMNS)
+    .single();
+  // 23505 here is the partial unique index from 051: that surface has a sponsor already.
+  if (error && error.code === '23505') {
+    return res.status(409).json({ error: `Somebody is sponsoring ${AD_PLACEMENT_NAMES[row.placement] || 'that surface'} right now. Try again when it turns over.` });
+  }
+  if (error) return adCampaignUnavailable(req, res, error);
+
+  res.set('cache-control', 'no-store');
+  res.json({
+    campaign: adCampaignView(data),
+    rate_note: `₦${data.rate_per_mille.toLocaleString()} per 1,000 views${data.founding ? ' — launch price' : ''}.`
+  });
+});
+
+app.post('/api/ads/campaigns/:slug/pause', async (req, res) => {
+  const row = await adCampaignOwned(req, res, 60);
+  if (!row) return null;
+  if (row.state !== 'live') return res.status(400).json({ error: 'That campaign is not running.' });
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .update({ state: 'paused', updated_at: new Date().toISOString() })
+    .eq('id', row.id)
+    .select(AD_CAMPAIGN_COLUMNS)
+    .single();
+  if (error) return adCampaignUnavailable(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ campaign: adCampaignView(data) });
+});
+
+// Resuming is a publish in all but name, so the destination is checked again: a site that
+// was safe last month is not promised to be safe now.
+app.post('/api/ads/campaigns/:slug/start', async (req, res) => {
+  const row = await adCampaignOwned(req, res, 60);
+  if (!row) return null;
+  if (!['paused', 'rejected', 'binned', 'draft'].includes(row.state)) {
+    return res.status(400).json({ error: 'That campaign is already running.' });
+  }
+  if ((row.cost_naira || 0) >= row.budget_naira) {
+    return res.status(400).json({ error: 'That campaign has spent its budget. Raise it or start a new one.' });
+  }
+
+  const screen = await screenAdTarget(row.target_url);
+  if (screen.result !== 'clean') {
+    return res.status(409).json({ error: screen.message || 'That destination no longer passes our check.' });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .update({ state: 'live', screen_result: 'clean', screened_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq('id', row.id)
+    .select(AD_CAMPAIGN_COLUMNS)
+    .single();
+  if (error && error.code === '23505') {
+    return res.status(409).json({ error: `That spot has a sponsor now. Choose a different surface.` });
+  }
+  if (error) return adCampaignUnavailable(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ campaign: adCampaignView(data) });
+});
+
+// Deleting never touches what has already been spent: the row goes to the bin with its
+// counts, because a bill has to be able to explain itself a month later.
+app.delete('/api/ads/campaigns/:slug', async (req, res) => {
+  const row = await adCampaignOwned(req, res, 60);
+  if (!row) return null;
+  if (row.state === 'binned') return res.status(400).json({ error: 'That campaign is already in the Bin.' });
+
+  const { error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .update({ state: 'binned', updated_at: new Date().toISOString() })
+    .eq('id', row.id);
+  if (error) return adCampaignUnavailable(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ binned: true, spent_naira: row.cost_naira || 0 });
+});
+
+app.post('/api/ads/campaigns/:slug/restore', async (req, res) => {
+  const row = await adCampaignOwned(req, res, 60);
+  if (!row) return null;
+  if (row.state !== 'binned') return res.status(400).json({ error: 'Only a binned campaign can be restored.' });
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .update({ state: 'draft', updated_at: new Date().toISOString() })
+    .eq('id', row.id)
+    .select(AD_CAMPAIGN_COLUMNS)
+    .single();
+  if (error) return adCampaignUnavailable(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ campaign: adCampaignView(data), note: 'It comes back as a draft, so you see it before anyone else does.' });
+});
+
+// The shape ads_creatives already answers with, so the door page renders one object
+// whether the ad is the platform's own or a member's bought campaign.
+function adDoorCreative(row) {
+  return {
+    brand: adClip(row.brand, 60) || 'KuikAR advertiser',
+    headline: adClip(row.headline, 90) || adClip(row.name, 60),
+    body: adClip(row.body, 160),
+    cta: adClip(row.cta, 24) || 'Open',
+    href: row.target_url,
+    tone: AD_TONES.has(row.tone) ? row.tone : 'amber',
+    image_url: row.image_url || ''
+  };
+}
+
+// The advertiser's own door: ads.kuikar.com/c/<word>. One call sweeps the clock, decides
+// whether the campaign is still serving, dedupes the visitor and bills the view, so
+// nothing about what is charged depends on what a browser says.
+app.get('/api/ads/campaign/:slug', async (req, res) => {
+  const slug = String(req.params.slug || '');
+  if (!adSlugValid(slug)) return res.status(404).json({ error: 'That ad is not here.' });
+  if (limited(adDoorAttempts, clientIp(req), 60 * 60 * 1000, 600)) {
+    return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
+  }
+
+  const { data: served, error } = await supabaseAdmin.rpc('ads_campaign_open', { p_slug: slug, p_visitor: adVisitorKey(req) });
+  if (error) return adCampaignUnavailable(req, res, error);
+  if (!served || !served.length) return res.status(404).json({ error: 'That ad has stopped.' });
+
+  const { data: row, error: readError } = await supabaseAdmin
+    .from('ads_campaigns')
+    .select(AD_DOOR_CREATIVE)
+    .eq('id', served[0].out_campaign)
+    .maybeSingle();
+  if (readError) return adCampaignUnavailable(req, res, readError);
+  if (!row) return res.status(404).json({ error: 'That ad has stopped.' });
+
+  res.set('cache-control', 'no-store');
+  res.json({
+    slug: row.slug,
+    destination: adSiteName(row.target_url),
+    creative: adDoorCreative(row),
+    billed: Boolean(served[0].out_billed)
+  });
+});
+
+// A sponsored surface, asked for by the page that hosts it. Null means "nobody is
+// holding this spot", which also covers a database without 051 — a short link and a
+// market board must still open when advertising is switched off.
+async function adSpotCreative(placement, visitor) {
+  const { data: served, error } = await supabaseAdmin.rpc('ads_campaign_spot', { p_placement: placement, p_visitor: visitor });
+  if (error) {
+    if (!['42P01', 'PGRST205', '42883', 'PGRST202'].includes(error.code)) console.error('Could not read the sponsored spot:', error.message);
+    return null;
+  }
+  if (!served || !served.length) return null;
+
+  const { data: row } = await supabaseAdmin
+    .from('ads_campaigns')
+    .select(AD_DOOR_CREATIVE)
+    .eq('id', served[0].out_campaign)
+    .maybeSingle();
+  if (!row) return null;
+  return { slug: row.slug, billed: Boolean(served[0].out_billed), creative: adDoorCreative(row) };
+}
+
+// A sponsored surface. shop.kuikar.com asks for its carousel slide and a partner page asks
+// for what to carry; the billing door is the same one, reached by placement instead of word.
+app.get('/api/ads/spot/:placement', async (req, res) => {
+  const placement = String(req.params.placement || '');
+  if (!AD_PLACEMENTS.sponsor.includes(placement)) {
+    return res.status(404).json({ error: 'Nothing is sponsored there.' });
+  }
+  if (limited(adSpotAttempts, clientIp(req), 60 * 60 * 1000, 1200)) {
+    return res.status(429).json({ error: 'Too many requests. Try again in a while.' });
+  }
+
+  const spot = await adSpotCreative(placement, adVisitorKey(req));
+  if (!spot) return res.status(404).json({ error: 'This spot is open.' });
+
+  res.set('cache-control', 'no-store');
+  res.json({ placement, ...spot });
+});
+
+// A click proves the ad worked. It is recorded and never billed: a click can be made by
+// anyone with a script, while a painted door can only be caused by a real visitor.
+app.post('/api/ads/campaign/:slug/click', async (req, res) => {
+  const slug = String(req.params.slug || '');
+  if (!adSlugValid(slug)) return res.status(404).json({ error: 'That ad is not here.' });
+  if (limited(adCampaignClickAttempts, clientIp(req), 60 * 60 * 1000, 600)) {
+    return res.status(429).json({ error: 'Too many openings. Try again in a while.' });
+  }
+
+  const { error } = await supabaseAdmin.rpc('ads_campaign_click', { p_slug: slug });
+  if (error) return adCampaignUnavailable(req, res, error);
+  res.set('cache-control', 'no-store');
+  res.json({ counted: true });
+});
+
+// The console's view of what is running and what it has cost.
+app.get('/api/admin/ads/campaigns', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Platform admins only' });
+
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .select(`${AD_CAMPAIGN_COLUMNS}, organizations(name, slug, code)`)
+    .order('created_at', { ascending: false })
+    .limit(300);
+  if (error) return adCampaignUnavailable(req, res, error);
+
+  res.set('cache-control', 'no-store');
+  res.json({
+    campaigns: (data || []).map(row => ({
+      ...adCampaignView(row),
+      business: row.organizations?.name || row.organizations?.slug || '',
+      organization_code: row.organizations?.code || null
+    }))
+  });
+});
+
+// Taking an ad down. screen_result goes to 'off' as well, so the CHECK from 051 keeps the
+// campaign un-startable until a person has looked at it again.
+app.post('/api/admin/ads/campaigns/:slug/block', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Platform admins only' });
+
+  const slug = String(req.params.slug || '');
+  if (!adSlugValid(slug)) return res.status(404).json({ error: 'That campaign is not here.' });
+
+  const reason = adClip(req.body?.reason, 240) || 'Taken down by KuikAR.';
+  const { data, error } = await supabaseAdmin
+    .from('ads_campaigns')
+    .update({ state: 'rejected', screen_result: 'off', reject_reason: reason, updated_at: new Date().toISOString() })
+    .eq('slug', slug)
+    .select(AD_CAMPAIGN_COLUMNS)
+    .maybeSingle();
+  if (error) return adCampaignUnavailable(req, res, error);
+  if (!data) return res.status(404).json({ error: 'That campaign is not here.' });
+
+  res.set('cache-control', 'no-store');
+  res.json({ campaign: adCampaignView(data) });
+});
+
+// What ads cost, edited here rather than in a migration — the same reason 012 and 038 put
+// their prices on this row. The bounds are the database's too, so a typo cannot sell a
+// thousand views for one naira.
+app.post('/api/admin/ads/prices', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) return res.status(403).json({ error: 'Platform admins only' });
+
+  const keys = ['ads_popup_per_mille', 'ads_sponsor_per_mille', 'ads_min_budget', 'ads_week_minimum', 'ads_partner_share', 'ads_founding_left', 'ads_founding_rate_pct'];
+  const values = {};
+  for (const key of keys) {
+    if (req.body?.[key] === undefined) continue;
+    const value = Number(req.body[key]);
+    if (!Number.isInteger(value) || value < 0) {
+      return res.status(400).json({ error: `${key.replace('ads_', '')} must be a whole number.` });
+    }
+    values[key] = value;
+  }
+  if (!Object.keys(values).length) return res.status(400).json({ error: 'Nothing to change.' });
+  for (const key of ['ads_popup_per_mille', 'ads_sponsor_per_mille']) {
+    if (values[key] !== undefined && (values[key] < 100 || values[key] > 100000)) {
+      return res.status(400).json({ error: 'A per-thousand price must be between ₦100 and ₦100,000.' });
+    }
+  }
+  if (values.ads_partner_share !== undefined && values.ads_partner_share > 100) {
+    return res.status(400).json({ error: 'A partner share is a percentage.' });
+  }
+  if (values.ads_founding_rate_pct !== undefined && (values.ads_founding_rate_pct < 1 || values.ads_founding_rate_pct > 100)) {
+    return res.status(400).json({ error: 'The launch rate must be between 1% and 100% of the price.' });
+  }
+
+  const { error } = await supabaseAdmin
+    .from('platform_settings')
+    .update({ ...values, updated_at: new Date().toISOString() })
+    .eq('id', 1);
+  if (error) return serverError(req, res, error);
+
+  const settings = await getPlatformSettings();
+  res.set('cache-control', 'no-store');
+  res.json({ prices: adPriceList(settings) });
 });
 
 // Admin console: every link with where it points, who owns it, its screening

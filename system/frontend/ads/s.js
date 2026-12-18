@@ -18,6 +18,7 @@ const slug = (
 )[1];
 
 const card = document.getElementById('door');
+const pic = document.getElementById('door-pic');
 const badge = document.getElementById('door-badge');
 const headline = document.getElementById('door-headline');
 const body = document.getElementById('door-body');
@@ -36,6 +37,7 @@ function stop(message) {
     msg.hidden = false;
     headline.textContent = 'This link is not here.';
     badge.hidden = true;
+    pic.hidden = true;
     body.textContent = '';
     cta.hidden = true;
     go.hidden = true;
@@ -95,6 +97,14 @@ async function start() {
     if (ad) {
         card.classList.add(`door-tone-${['amber', 'teal', 'ink', 'purple'].includes(ad.tone) ? ad.tone : 'ink'}`);
         badge.textContent = ad.brand;
+        // A campaign can bring its own picture. The address is the platform's own
+        // storage, but https is still checked here rather than trusted from the API.
+        const image = typeof ad.image_url === 'string' ? ad.image_url : '';
+        if (/^https:\/\/\S+$/i.test(image)) {
+            pic.src = image;
+            pic.alt = ad.brand ? `${ad.brand} advertisement` : 'Advertisement';
+            pic.hidden = false;
+        }
         headline.textContent = ad.headline;
         body.textContent = ad.body || '';
         if (typeof ad.cta === 'string' && /^https:\/\//.test(ad.href || '')) {
@@ -137,6 +147,15 @@ async function start() {
     go.addEventListener('click', async () => {
         go.disabled = true;
         go.textContent = 'Opening…';
+        // When the surface was bought, the click also credits the campaign that paid
+        // for this door — not only the link the visitor happened to come through.
+        const credited = data.campaign
+            ? fetch(`${API}/api/ads/campaign/${encodeURIComponent(data.campaign)}/click`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: '{}'
+            }).catch(() => {})
+            : null;
         try {
             const response = await fetch(`${API}/api/ads/link/${encodeURIComponent(slug)}/click${hostQuery}`, {
                 method: 'POST',
@@ -153,6 +172,7 @@ async function start() {
                 stop('That link is not a web page.');
                 return;
             }
+            if (credited) await credited;
             location.replace(target.href);
         } catch {
             stop('The network did not answer. Try again.');
