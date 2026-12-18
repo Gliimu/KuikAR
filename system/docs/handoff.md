@@ -2303,3 +2303,17 @@ treatment.
 the product host - inside the two-minute Cloudflare window a stale answer means nothing, so re-fetch
 before believing a mismatch. `/payments /delivery /team /blog /record /nav` must still be 200,
 `/sitemap.xml` must not name a moved path, and `shop.kuikar.com` must show Gliimu Merch alone.
+
+**One thing the live check caught that the code read did not.** `kuikar.com/products/market.html`
+answered **200** after the deploy, and the body was the POS `index.html` shell: the asset layer does
+not 404 a missing file, it serves the app. So `brochureMoved()` was added to `worker.js` - the same
+six `BUILT_PRODUCTS` entries, keyed off `/products/<name>` with an optional `.html` - and `tools/serve.mjs`
+mirrors it, which matters because the preview *does* return a real 404 and would otherwise have hidden
+the problem rather than reproducing it. The planned six are untouched by it: `/products/payments` and
+`/products/payments.html` resolve to `BUILT_PRODUCTS['/payments']`, which is undefined, so they still
+fall through to the file. Local `--apex` on 4401 proved all eight shapes before the second push.
+
+**Preview processes on this machine outlive the command that started them.** `pkill` is not in this
+bash, so a backgrounded `node tools/serve.mjs` keeps its port; find the pid with
+`netstat -ano | grep LISTENING` and stop it with `taskkill //PID <pid> //F`. 4399 and 4401 were both
+still held at the end of this pass.
