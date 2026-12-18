@@ -1,0 +1,239 @@
+/* tool.css — what a single-purpose KuikAR tool adds on top of the marketplace's stylesheet.
+
+   Shorten, the links manager, the ads seller and the money host are not boards: they have no departments, no
+   filter sheet and no grid of cards to pack. market.css already owns the bar, the buttons, the fields, the
+   account panel and every colour token, so this file carries only what a one-job page adds — a reading
+   column, the line that reports a finished link, a list of saved things — and corrects the two places where
+   the shop's phone layout assumes a board. No colour is set here that market.css does not already name. */
+
+/* ---------- The bar on a phone ---------- */
+
+/* Below 760px the shop lifts its row to the bottom edge, because a buyer working through a grid wants the
+   exits under a thumb and the two switches along the top. A tool has neither switch nor grid: it has one
+   form the reader is already looking at, so the bar keeps the top edge like a header should, and both panels
+   fall from it exactly as they do on a desktop. The marker sits on <html> rather than <body> so these rules
+   can also out-specify the shop's own open-state rules, which key off :root. */
+@media (max-width: 760px) {
+    html[data-tool] .topbar {
+        position: sticky;
+        top: 0;
+        bottom: auto;
+        padding: 0 var(--gut);
+        background: var(--head-bg);
+        -webkit-backdrop-filter: var(--head-blur);
+        backdrop-filter: var(--head-blur);
+        border-top: 0;
+        border-bottom: 1px solid var(--head-line);
+        box-shadow: none;
+    }
+
+    /* The shop paints its frost on the bar's ::only-child pseudo-element because the bar itself cannot blur
+       without becoming the box its fixed strip is measured against. There is no fixed strip here, so the
+       frost goes back on the bar and the pseudo-element is dropped. */
+    html[data-tool] .topbar::before { content: none; }
+
+    /* The shop holds the board clear of two bands pinned to the viewport. Nothing here is pinned, so the page
+       keeps its own margins instead of paying for furniture it does not have. */
+    html[data-tool] body { padding-top: 0; padding-bottom: 0; }
+
+    html[data-tool] .prods,
+    html[data-tool] .acct {
+        top: calc(100% + 8px);
+        right: var(--gut);
+        bottom: auto;
+        left: auto;
+        width: min(354px, calc(100% - 26px));
+        transform: translateY(-6px);
+    }
+
+    html[data-tool].show-products .prods,
+    html[data-tool].show-account .acct { transform: none; }
+}
+
+/* ---------- One reading column ---------- */
+
+/* A tool does one thing, so it gets one column narrower than a board page: the field, the button and the
+   answer should be readable without the eye travelling. */
+.tool-main {
+    max-width: 730px;
+    margin: 0 auto;
+    padding: 8px var(--gut) 72px;
+}
+
+.tool-main > * + * { margin-top: var(--gap); }
+.tool-stack { display: grid; gap: 14px; align-content: start; }
+
+/* ---------- The panel's quiet tail ---------- */
+
+/* The account panel's amber bubble means "something is waiting here", so a price or a status that only
+   informs cannot wear it. The same trailing seat, in the panel's own grey. */
+.acct-quiet {
+    margin: 6px 0 0;
+    color: var(--ink-3);
+    font-size: var(--fs-12);
+    line-height: 1.5;
+}
+
+.acct-link .acct-quiet { margin: 0 0 0 auto; }
+
+/* ---------- The answer line ---------- */
+
+/* What the tool says back. It holds its own height before it holds a sentence, so pressing the button does
+   not shove the form around the page. */
+.tool-state {
+    min-height: 21px;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--fs-13);
+}
+
+.tool-state.is-ok { color: var(--accent-ink); }
+.tool-state.is-error { color: var(--warn); }
+
+/* ---------- The finished link ---------- */
+
+/* The short address is the result of the work, so it is the one line on the page set in the display face and
+   sized to be read across a room — a person is about to type it somewhere or send it to somebody. */
+.short-out {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--face);
+}
+
+.short-url {
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: clamp(18px, 4.4vw, var(--fs-26));
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.short-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* ---------- A list of saved things ---------- */
+
+/* Rows, not cards: this is a list being worked through, the same reason the shortlist uses them. The name is
+   the door, the long address sits under it in the panel's grey, and what you can do to the row waits at the
+   trailing edge so it never competes with the name. */
+.tool-list { border-top: 1px solid var(--rule); }
+
+.tool-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    align-items: start;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.tool-row-name {
+    grid-column: 1;
+    min-width: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--fs-17);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.tool-row-name:hover { color: var(--accent-ink); text-decoration: none; }
+
+.tool-row-meta {
+    grid-column: 1;
+    min-width: 0;
+    color: var(--ink-3);
+    font-size: var(--fs-12);
+    overflow-wrap: anywhere;
+}
+
+.tool-row-actions {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/* Two sets of rows on one page, so the strip that decides which set you are reading sits where the list
+   begins. It does not stick: the shop pins its strip under a bar whose height it measures, and a tool page
+   has nothing scrolling underneath to need pinning. */
+.chips.tool-tabs { position: static; margin-bottom: 4px; }
+.chips.tool-tabs .chip { font-weight: 700; }
+.chips.tool-tabs .chip span { color: var(--ink-3); font-size: var(--fs-12); font-weight: 600; }
+.chips.tool-tabs .chip.is-active span { color: inherit; }
+
+/* A row that is stopped, killed or waiting reads as different before it reads as the same shape: the name
+   loses its weight rather than gaining a colour, because amber already means "this is the one to act on". */
+.tool-row.is-off .tool-row-name { color: var(--ink-3); font-weight: 700; }
+.tool-row.is-blocked .tool-row-meta { color: var(--warn); }
+
+/* The in-row editor takes the whole line, because a destination is long and a field cut to half of it cannot
+   be read while being corrected. */
+.tool-row-form {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.tool-row-form .input { flex: 1 1 260px; }
+
+/* ---------- Money ---------- */
+
+/* A figure is read, not skimmed: one big number, its label above it in the panel's small caps, and the
+   money in the display face so it holds together as a price rather than a sentence. */
+.figure-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--gap);
+}
+
+.figure {
+    padding: 15px 16px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--face);
+}
+
+.figure-label {
+    margin: 0 0 3px;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+.figure-value {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 4.6vw, var(--fs-26));
+    font-weight: 800;
+    letter-spacing: -0.022em;
+    color: var(--ink);
+}
+
+.figure-note { margin: 2px 0 0; color: var(--ink-3); font-size: var(--fs-12); }
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 560px) {
+    .tool-main { padding: 4px var(--gut-narrow) 60px; }
+    /* The actions drop under the words instead of squeezing the name into three letters a line. */
+    .tool-row { grid-template-columns: minmax(0, 1fr); }
+    .tool-row-actions {
+        grid-row: auto;
+        grid-column: 1;
+        justify-content: flex-start;
+        margin-top: 8px;
+    }
+}

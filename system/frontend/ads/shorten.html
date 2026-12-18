@@ -3,84 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shorten a link — KuikAR Short Links</title>
+    <title>Shorten a link — KuikAR Shorten</title>
     <meta name="description" content="Shorten any link. The visitor sees one KuikAR ad, then lands on your page.">
     <link rel="canonical" href="https://shorten.kuikar.com/">
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-link-favicon.png?v=148">
     <link rel="icon" type="image/svg+xml" href="/assets/platform-link.svg?v=148">
     <link rel="apple-touch-icon" href="/assets/platform-link-touch.png?v=148">
-    <meta name="theme-color" content="#fbf3ea">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="KuikAR Short Links">
-    <meta property="og:title" content="Shorten a link — KuikAR Short Links">
+    <meta property="og:site_name" content="KuikAR Shorten">
+    <meta property="og:title" content="Shorten a link — KuikAR Shorten">
     <meta property="og:description" content="One KuikAR ad shows first, then your page opens.">
     <meta property="og:url" content="https://shorten.kuikar.com/">
     <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="/landing/landing.css?v=148">
+    <!-- The day value of the bar, opaque. setTheme() rewrites it from --head-tint once the stylesheet is
+         read, so a night visitor's chrome goes dark with the page. -->
+    <meta name="theme-color" content="#f8f2e9">
+    <script>
+        /* The saved choice goes on <html> before the stylesheet is requested, so a night reader never sees
+           the white page first. Its own key: a person may read the shop in one light and a tool in another. */
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('shorten-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=148">
+    <link rel="stylesheet" href="/market/fonts.css?v=148">
+    <link rel="stylesheet" href="/market/market.css?v=148">
+    <link rel="stylesheet" href="/tool/tool.css?v=148">
 </head>
 <body>
-    <div class="clay-blobs" aria-hidden="true">
-        <span class="blob blob-a"></span>
-        <span class="blob blob-b"></span>
-        <span class="blob blob-c"></span>
-    </div>
+    <div id="tool-bar"></div>
 
-    <header class="nav">
-        <nav class="nav-links">
-            <a class="nav-login" href="https://account.kuikar.com" aria-label="Log in or create an account" title="Log in">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"></circle><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"></path></svg>
-            </a>
-        </nav>
-    </header>
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Shorten a link.</h1>
+            <p>Turn a long link into a short one that fits anywhere. One KuikAR ad shows first, then the page
+                opens.</p>
+        </div>
 
-    <main class="tool">
-        <p class="eyebrow">KuikAR Short Links</p>
-        <h1>Shorten a link.</h1>
-        <p class="lede">Turn long links into short ones that fit anywhere. One KuikAR ad shows first, then your page opens.</p>
-
-        <div class="tool-card">
-            <form class="tool-form" id="link-form" novalidate autocomplete="off">
-                <input class="tool-field" id="link-url" name="url" type="url" inputmode="url"
-                    placeholder="https://your-site.com/page" aria-label="The link to shorten"
-                    autocomplete="off" required>
-                <div class="tool-word" id="word-wrap" hidden>
-                    <label class="tool-word-label" for="link-word">Your own word <span>(optional)</span></label>
-                    <div class="tool-word-row">
-                        <input class="tool-field tool-word-field" id="link-word" name="word" type="text"
-                            placeholder="my-word" maxlength="24" autocomplete="off"
-                            spellcheck="false" autocapitalize="none" aria-label="Your own word for the link">
+        <section class="card">
+            <form id="link-form" novalidate autocomplete="off">
+                <div class="tool-stack">
+                    <label class="field" for="link-url">
+                        The link to shorten
+                        <input class="input" id="link-url" name="url" type="url" inputmode="url"
+                            placeholder="https://your-site.com/page" autocomplete="off" required>
+                    </label>
+                    <label class="field" id="word-wrap" for="link-word" hidden>
+                        Your own word
+                        <input class="input" id="link-word" name="word" type="text" placeholder="my-word"
+                            maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="none">
+                        <span class="hint">3–24 letters, numbers or hyphens. It appears on s., l. or
+                            sl.kuikar.com.</span>
+                    </label>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" id="link-go" type="submit">Shorten</button>
+                        <a class="link-more" id="links-door" href="/links" hidden>Your links</a>
                     </div>
-                    <p class="tool-note">3–24 letters, numbers or hyphens. It appears on s., l. or sl.kuikar.com.</p>
+                    <p class="tool-state" id="link-state" role="status" aria-live="polite"></p>
                 </div>
-                <button class="clay-btn clay-btn-primary" id="link-go" type="submit">Shorten</button>
             </form>
-            <p class="tool-note">Works on any http or https page. Free. Destinations are checked for harmful content.</p>
-            <p class="tool-note" id="signin-note" hidden>Want your own word, edits and a 30-day bin? <a href="https://account.kuikar.com">Sign in</a>.</p>
-            <p class="tool-state" id="link-state" role="status" aria-live="polite"></p>
+            <p class="hint" id="guest-note">Works on any http or https page, and it is free. Destinations are
+                checked for harmful content. Want your own word, edits and a 30-day bin?
+                <a href="https://account.kuikar.com">Sign in</a>.</p>
 
-            <div class="tool-result" id="link-result">
-                <div class="tool-short">
-                    <output id="link-out"></output>
-                    <button class="clay-btn clay-btn-sm" id="link-copy" type="button">Copy</button>
-                    <a class="hero-link" id="link-open" href="/" rel="noopener">Open it</a>
+            <div class="short-out" id="link-result" hidden>
+                <output class="short-url" id="link-out" for="link-url"></output>
+                <div class="short-actions">
+                    <button class="btn btn-sm" id="link-copy" type="button">Copy</button>
+                    <a class="link-more" id="link-open" href="/" rel="noopener">Open it</a>
                 </div>
             </div>
-        </div>
+        </section>
     </main>
 
-    <footer class="footer">
-        <nav class="footer-links">
-            <a href="https://account.kuikar.com">Account</a>
-            <a href="https://kuikar.com/terms">Terms</a>
-            <a href="https://kuikar.com/privacy">Privacy</a>
-            <a href="https://kuikar.com/contact">Contact</a>
-        </nav>
-        <p>&copy; 2026 KuikAR. All rights reserved.</p>
-    </footer>
+    <div id="tool-foot"></div>
 
     <script type="module" src="/ads/shorten.js?v=148"></script>
-<script type="module" src="/landing/nav-account.js?v=148"></script>
-<script type="module" src="/landing/nav-menu.js?v=148"></script>
 </body>
 </html>

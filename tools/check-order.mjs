@@ -15,7 +15,10 @@ const GROUPS = {
     'system/frontend/market': ['fonts.css', 'market.css'],
     /* The job board loads the marketplace's sheet first, so a collision between the two is a real
        override rather than a typo — which is exactly what this tool exists to catch. */
-    'system/frontend/jobs': ['../market/fonts.css', '../market/market.css', 'jobs.css']
+    'system/frontend/jobs': ['../market/fonts.css', '../market/market.css', 'jobs.css'],
+    /* A tool page is the marketplace's sheet plus the few rules that pull the board's mobile bar back to
+       the top, so the same collision rule applies: whatever tool.css repeats must be the thing that wins. */
+    'system/frontend/tool': ['../market/fonts.css', '../market/market.css', 'tool.css']
 };
 
 const QUERY = /^@(media|supports)/;

@@ -302,15 +302,14 @@ export default {
 
         if (SHORTEN_HOSTS.has(url.hostname)) {
             /* shorten.kuikar.com is the one page where links are made, and My
-               links lives beside it. Its own folder and the shared assets keep
-               their addresses; anything else is the shortener. */
+               links lives beside it. The page wears the marketplace's bar, so the
+               shared stylesheet, the shell module and the fonts are files of
+               their own — anything with an extension is served, as on the two
+               boards, and everything else is the shortener. */
             if (url.pathname === '/links') {
                 return env.ASSETS.fetch(new Request(new URL('/ads/links', url), request));
             }
-            const passthrough = url.pathname.startsWith('/assets/')
-                || url.pathname.startsWith('/ads/')
-                || url.pathname.startsWith('/landing/');
-            if (passthrough) return env.ASSETS.fetch(request);
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL('/ads/shorten', url), request));
         }
 

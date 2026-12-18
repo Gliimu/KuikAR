@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const FRONTEND = resolve(fileURLToPath(import.meta.url), '../../system/frontend');
 /* The job board loads the marketplace's stylesheet, so its tokens are one system: audit both trees
    together, or a `var(--head-ink)` written in jobs/js is mistaken for a typo. */
-const ROOTS = [join(FRONTEND, 'market'), join(FRONTEND, 'jobs')];
+const ROOTS = [join(FRONTEND, 'market'), join(FRONTEND, 'jobs'), join(FRONTEND, 'tool')];
 
 const files = [];
 const walk = (dir) => {

@@ -3,74 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your links — KuikAR Short Links</title>
-    <meta name="description" content="The short links you made on KuikAR Short Links, and the Bin.">
+    <title>Your links — KuikAR Shorten</title>
+    <meta name="description" content="The short links you made on KuikAR Shorten, and the Bin.">
     <link rel="canonical" href="https://shorten.kuikar.com/links">
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-link-favicon.png?v=148">
     <link rel="icon" type="image/svg+xml" href="/assets/platform-link.svg?v=148">
     <link rel="apple-touch-icon" href="/assets/platform-link-touch.png?v=148">
-    <meta name="theme-color" content="#fbf3ea">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="KuikAR Short Links">
-    <meta property="og:title" content="Your links — KuikAR Short Links">
+    <meta property="og:site_name" content="KuikAR Shorten">
+    <meta property="og:title" content="Your links — KuikAR Shorten">
     <meta property="og:description" content="Your short links, and the Bin.">
     <meta property="og:url" content="https://shorten.kuikar.com/links">
     <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="stylesheet" href="/landing/landing.css?v=148">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f8f2e9">
+    <script>
+        /* The same key the shortening page uses: one tool, one light, whichever of its two pages you open. */
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('shorten-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=148">
+    <link rel="stylesheet" href="/market/fonts.css?v=148">
+    <link rel="stylesheet" href="/market/market.css?v=148">
+    <link rel="stylesheet" href="/tool/tool.css?v=148">
 </head>
 <body>
-    <div class="clay-blobs" aria-hidden="true">
-        <span class="blob blob-a"></span>
-        <span class="blob blob-b"></span>
-        <span class="blob blob-c"></span>
-    </div>
+    <div id="tool-bar"></div>
 
-    <header class="nav">
-        <nav class="nav-links">
-            <a class="nav-login" href="https://account.kuikar.com" aria-label="Log in or create an account" title="Log in">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"></circle><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"></path></svg>
-            </a>
-        </nav>
-    </header>
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Your links.</h1>
+            <p>Everything you shortened here, and the Bin.</p>
+        </div>
 
-    <main class="tool">
-        <p class="eyebrow">KuikAR Short Links</p>
-        <h1>Your links.</h1>
-        <p class="lede">Everything you shortened, and the Bin.</p>
-
-        <div class="tool-card">
+        <section class="card">
             <p class="tool-state" id="links-state" role="status" aria-live="polite"></p>
 
             <div id="links-gate" hidden>
-                <p class="tool-note">Sign in with your KuikAR account to see and manage your links.</p>
-                <p class="tool-gate-go"><a class="clay-btn clay-btn-primary" href="https://account.kuikar.com">Sign in</a></p>
+                <p class="muted">Sign in with your KuikAR account to see and manage your links.</p>
+                <div class="form-actions">
+                    <a class="btn btn-primary" href="https://account.kuikar.com">Sign in</a>
+                    <a class="link-more" href="/">Shorten a link instead</a>
+                </div>
+            </div>
+
+            <div id="links-retry" hidden>
+                <div class="form-actions">
+                    <button class="btn btn-primary" id="links-retry-btn" type="button">Try again</button>
+                </div>
             </div>
 
             <div id="links-body" hidden>
-                <div class="tool-tabs" role="tablist">
-                    <button class="tool-tab is-active" id="tab-links" type="button" role="tab" aria-selected="true">Links <span id="count-links">0</span></button>
-                    <button class="tool-tab" id="tab-bin" type="button" role="tab" aria-selected="false">Bin <span id="count-bin">0</span></button>
+                <div class="chips tool-tabs" role="tablist" aria-label="Which links">
+                    <button class="chip is-active" id="tab-links" type="button" role="tab"
+                        aria-selected="true" aria-controls="pane-links">Links <span id="count-links">0</span></button>
+                    <button class="chip" id="tab-bin" type="button" role="tab"
+                        aria-selected="false" aria-controls="pane-bin">Bin <span id="count-bin">0</span></button>
                 </div>
-                <div class="link-list" id="pane-links"></div>
-                <div class="link-list" id="pane-bin" hidden></div>
-                <p class="tool-note" id="links-cap"></p>
+                <div class="tool-list" id="pane-links" role="tabpanel"></div>
+                <div class="tool-list" id="pane-bin" role="tabpanel" hidden></div>
+                <p class="hint" id="links-cap"></p>
             </div>
-        </div>
+        </section>
     </main>
 
-    <footer class="footer">
-        <nav class="footer-links">
-            <a href="https://account.kuikar.com">Account</a>
-            <a href="https://kuikar.com/terms">Terms</a>
-            <a href="https://kuikar.com/privacy">Privacy</a>
-            <a href="https://kuikar.com/contact">Contact</a>
-        </nav>
-        <p>&copy; 2026 KuikAR. All rights reserved.</p>
-    </footer>
+    <div id="tool-foot"></div>
 
     <script type="module" src="/ads/links.js?v=148"></script>
-<script type="module" src="/landing/nav-account.js?v=148"></script>
-<script type="module" src="/landing/nav-menu.js?v=148"></script>
 </body>
 </html>

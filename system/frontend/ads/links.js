@@ -1,10 +1,9 @@
 // links.js — the member's own short links and their 30-day Bin.
 //
-// The list comes from /api/ads/links, which reads the shared sign-in cookie.
-// Everything the server sends is written with textContent: a destination is a
-// stranger's address and must never be parsed as markup.
+// The list comes from /api/ads/links, which reads the shared sign-in cookie. Everything the server sends is
+// written with textContent: a destination is a stranger's address and must never be parsed as markup.
 
-const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=148';
 
 const stateLine = document.getElementById('links-state');
 const gate = document.getElementById('links-gate');
@@ -16,16 +15,27 @@ const countBin = document.getElementById('count-bin');
 const paneLinks = document.getElementById('pane-links');
 const paneBin = document.getElementById('pane-bin');
 const capNote = document.getElementById('links-cap');
+const retryWrap = document.getElementById('links-retry');
+const retryBtn = document.getElementById('links-retry-btn');
 
-function say(message, ok = false) {
+function say(message, kind = '') {
     stateLine.textContent = message || '';
-    stateLine.classList.toggle('is-ok', ok);
+    stateLine.classList.toggle('is-ok', kind === 'ok');
+    stateLine.classList.toggle('is-error', kind === 'error');
 }
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+}
+
+// A control that finishes the row's one job is filled; everything else on the row stays a plain outline, so
+// fifty rows do not turn the page into fifty amber buttons.
+function button(label, { primary = false, type = 'button' } = {}) {
+    const node = el('button', `btn btn-sm${primary ? ' btn-primary' : ''}`, label);
+    node.type = type;
     return node;
 }
 
@@ -37,6 +47,32 @@ async function call(path, options = {}) {
     });
     const data = await response.json().catch(() => ({}));
     return { response, data };
+}
+
+async function shell() {
+    const person = await currentPerson();
+    mountShell({
+        here: 'Shorten',
+        product: 'Shorten',
+        tool: 'shorten',
+        glyph: '/assets/platform-link-glyph.svg?v=148',
+        person,
+        doors: [['/', 'Shorten a link', 'scissors']],
+        trust: [['clock', 'A binned link stays restorable for 30 days'],
+            ['shield-check', 'Destinations are re-checked when you move one']],
+        links: [['/', 'Shorten a link'], ['/links', 'Your links']]
+    });
+    return person;
+}
+
+let member = null;
+
+/* Three states, not two: the list, the door that signs you in, and a way to try again. A member whose call
+   merely failed gets the retry, never a Sign in button for the account they already used. */
+function show(which) {
+    gate.hidden = which !== 'out';
+    retryWrap.hidden = which !== 'retry';
+    body.hidden = which !== 'list';
 }
 
 function showTab(which) {
@@ -58,46 +94,41 @@ function screenWord(value) {
     return 'Checked';
 }
 
-function rowHead(item) {
-    const top = el('div', 'link-top');
-    const link = el('a', 'link-short', item.short_url.replace(/^https?:\/\//, ''));
-    link.href = item.short_url;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    top.append(link);
-    const meta = el('span', 'link-meta', `${item.clicks} ${item.clicks === 1 ? 'click' : 'clicks'}`);
-    top.append(meta);
-    return top;
+// One row: the short address is the door, everything else is a line under it, and what you can do to it
+// waits at the trailing edge.
+function rowStart(item, { off = false } = {}) {
+    const row = el('article', `tool-row${off ? ' is-off' : ''}`);
+    const name = el('a', 'tool-row-name', item.short_url.replace(/^https?:\/\//, ''));
+    name.href = item.short_url;
+    name.target = '_blank';
+    name.rel = 'noopener';
+    row.append(name);
+    return row;
 }
 
 function renderLive(item) {
-    const card = el('article', 'link-item');
-    card.append(rowHead(item));
-    card.append(el('p', 'link-target', `Points to ${item.target}`));
-    const flags = [`${item.custom ? 'Your word' : 'Random word'}`, screenWord(item.screen)];
-    card.append(el('p', 'link-flags', flags.join(' · ')));
+    const row = rowStart(item);
+    const clicks = `${item.clicks} ${item.clicks === 1 ? 'click' : 'clicks'}`;
+    const flags = [item.custom ? 'Your word' : 'Random word', screenWord(item.screen)];
+    row.append(el('p', 'tool-row-meta', `Points to ${item.target} · ${clicks} · ${flags.join(' · ')}`));
 
-    const actions = el('div', 'link-actions');
-    const editBtn = el('button', 'clay-btn clay-btn-sm', 'Edit');
-    editBtn.type = 'button';
-    const delBtn = el('button', 'clay-btn clay-btn-sm', 'Delete');
-    delBtn.type = 'button';
+    const actions = el('div', 'tool-row-actions');
+    const editBtn = button('Edit');
+    const delBtn = button('Delete');
     actions.append(editBtn, delBtn);
-    card.append(actions);
+    row.append(actions);
 
-    const editForm = el('form', 'link-edit');
+    const editForm = el('form', 'tool-row-form');
     editForm.hidden = true;
-    const editField = el('input', 'tool-field');
+    const editField = el('input', 'input');
     editField.type = 'url';
     editField.value = item.target;
     editField.required = true;
     editField.setAttribute('aria-label', 'New destination');
-    const saveBtn = el('button', 'clay-btn clay-btn-primary clay-btn-sm', 'Save');
-    saveBtn.type = 'submit';
-    const cancelBtn = el('button', 'clay-btn clay-btn-sm', 'Cancel');
-    cancelBtn.type = 'button';
+    const saveBtn = button('Save', { primary: true, type: 'submit' });
+    const cancelBtn = button('Cancel');
     editForm.append(editField, saveBtn, cancelBtn);
-    card.append(editForm);
+    row.append(editForm);
 
     editBtn.addEventListener('click', () => {
         editForm.hidden = !editForm.hidden;
@@ -118,13 +149,13 @@ function renderLive(item) {
                 body: JSON.stringify({ url: editField.value.trim(), host: item.short_host })
             });
             if (!response.ok) {
-                say(data.error || 'That could not be saved.');
+                say(data.error || 'That could not be saved.', 'error');
                 return;
             }
-            say('Destination updated.', true);
+            say('Destination updated.', 'ok');
             await load();
         } catch {
-            say('The network did not answer. Try again.');
+            say('The network did not answer. Try again.', 'error');
         } finally {
             saveBtn.disabled = false;
             saveBtn.textContent = 'Save';
@@ -136,52 +167,51 @@ function renderLive(item) {
         delBtn.disabled = true;
         say('');
         try {
-            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}?host=${encodeURIComponent(item.short_host || '')}`, { method: 'DELETE' });
+            const { response, data } = await call(
+                `/api/ads/links/${encodeURIComponent(item.slug)}?host=${encodeURIComponent(item.short_host || '')}`,
+                { method: 'DELETE' });
             if (!response.ok) {
-                say(data.error || 'That could not be removed.');
+                say(data.error || 'That could not be removed.', 'error');
                 return;
             }
-            say('Moved to the Bin. It stays restorable for 30 days.', true);
+            say('Moved to the Bin. It stays restorable for 30 days.', 'ok');
             await load();
         } catch {
-            say('The network did not answer. Try again.');
+            say('The network did not answer. Try again.', 'error');
         } finally {
             delBtn.disabled = false;
         }
     });
 
-    return card;
+    return row;
 }
 
 function renderBinned(item) {
-    const card = el('article', 'link-item');
-    card.append(rowHead(item));
-    card.append(el('p', 'link-target', `Points to ${item.target}`));
+    const row = rowStart(item, { off: true });
     const days = Number(item.days_left);
     const left = days === 1 ? '1 day left' : `${days} days left`;
-    card.append(el('p', 'link-flags', `In the Bin · ${left}`));
+    row.append(el('p', 'tool-row-meta', `Points to ${item.target} · In the Bin · ${left}`));
 
-    const actions = el('div', 'link-actions');
-    const restoreBtn = el('button', 'clay-btn clay-btn-primary clay-btn-sm', 'Restore');
-    restoreBtn.type = 'button';
-    const purgeBtn = el('button', 'clay-btn clay-btn-sm', 'Delete forever');
-    purgeBtn.type = 'button';
+    const actions = el('div', 'tool-row-actions');
+    const restoreBtn = button('Restore', { primary: true });
+    const purgeBtn = button('Delete forever');
     actions.append(restoreBtn, purgeBtn);
-    card.append(actions);
+    row.append(actions);
 
     restoreBtn.addEventListener('click', async () => {
         restoreBtn.disabled = true;
         say('');
         try {
-            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}/restore`, { method: 'POST', body: JSON.stringify({ host: item.short_host }) });
+            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}/restore`,
+                { method: 'POST', body: JSON.stringify({ host: item.short_host }) });
             if (!response.ok) {
-                say(data.error || 'That could not be restored.');
+                say(data.error || 'That could not be restored.', 'error');
                 return;
             }
-            say('Link restored.', true);
+            say('Link restored.', 'ok');
             await load();
         } catch {
-            say('The network did not answer. Try again.');
+            say('The network did not answer. Try again.', 'error');
         } finally {
             restoreBtn.disabled = false;
         }
@@ -192,21 +222,23 @@ function renderBinned(item) {
         purgeBtn.disabled = true;
         say('');
         try {
-            const { response, data } = await call(`/api/ads/links/${encodeURIComponent(item.slug)}?host=${encodeURIComponent(item.short_host || '')}`, { method: 'DELETE' });
+            const { response, data } = await call(
+                `/api/ads/links/${encodeURIComponent(item.slug)}?host=${encodeURIComponent(item.short_host || '')}`,
+                { method: 'DELETE' });
             if (!response.ok) {
-                say(data.error || 'That could not be deleted.');
+                say(data.error || 'That could not be deleted.', 'error');
                 return;
             }
-            say('Deleted for good.', true);
+            say('Deleted for good.', 'ok');
             await load();
         } catch {
-            say('The network did not answer. Try again.');
+            say('The network did not answer. Try again.', 'error');
         } finally {
             purgeBtn.disabled = false;
         }
     });
 
-    return card;
+    return row;
 }
 
 function render(data) {
@@ -217,7 +249,7 @@ function render(data) {
 
     paneLinks.replaceChildren();
     if (!live.length) {
-        const empty = el('p', 'link-note');
+        const empty = el('p', 'hint');
         empty.append('No links yet. ');
         const a = el('a', '', 'Shorten one');
         a.href = '/';
@@ -229,7 +261,7 @@ function render(data) {
 
     paneBin.replaceChildren();
     if (!bin.length) {
-        paneBin.append(el('p', 'link-note', 'The Bin is empty. Deleted links stay here for 30 days.'));
+        paneBin.append(el('p', 'hint', 'The Bin is empty. Deleted links stay here for 30 days.'));
     } else {
         bin.forEach(item => paneBin.append(renderBinned(item)));
     }
@@ -243,20 +275,27 @@ async function load() {
     try {
         const { response, data } = await call('/api/ads/links', { method: 'GET' });
         if (response.status === 401) {
-            gate.hidden = false;
-            body.hidden = true;
+            show('out');
             return;
         }
         if (!response.ok) {
-            say(data.error || 'Your links could not be loaded.');
+            say(data.error || 'Your links could not be loaded.', 'error');
+            show(member ? 'retry' : 'out');
             return;
         }
-        gate.hidden = true;
-        body.hidden = false;
+        show('list');
         render(data);
+        setPanelNote(`${countLinks.textContent} live · ${countBin.textContent} in the Bin`);
     } catch {
-        say('The network did not answer. Try again.');
+        say('The network did not answer. Try again.', 'error');
+        show(member ? 'retry' : 'out');
     }
 }
 
-load();
+retryBtn.addEventListener('click', () => load());
+
+// The bar is painted from the session call, and the list needs the same cookie, so one fetch answers both.
+(async () => {
+    member = await shell();
+    await load();
+})();

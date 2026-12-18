@@ -921,6 +921,20 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 }
 .door-reason:hover { color: var(--teal); }
 
+/* The door shows someone else's ad, so the platform signs its own page: a visitor who lands here with no
+   warning should be able to see, without scrolling, whose link brought them. */
+.door-by {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 18px 0 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+}
+.door-by a { color: var(--teal); font-weight: 900; }
+
 
 /* ---------- Small screens ---------- */
 
