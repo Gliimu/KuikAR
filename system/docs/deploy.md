@@ -1085,10 +1085,15 @@ already treats any non-OK answer here as "do nothing".
     `/sitemap.xml` is empty.
 13. `https://ads.kuikar.com`: the *Buy views* page reads its prices from `/api/ads/rates` and a live
     **404** there means the backend has not been deployed — the page must then say *the numbers you
-    see are the published ones, not an estimate* rather than invent a figure. The review queue is the
-    owner's door: `fetch('/api/ads/review?status=pending')` from that host **in your own console**
-    answers **403** for a non-admin (a 404 means the route did not ship). Approving needs a second
-    press and an on-screen reason.
+    see are the published ones, not an estimate* rather than invent a figure. **There is no
+    `/api/ads/review` route** — a 2026-12-19 probe of it returns Express's `Cannot GET` 404 page, so
+    never write a check against that path. The queue the owner actually reads is
+    `GET /api/ads/campaigns` (unsigned → **401** "Sign in to see your campaigns") and the admin one is
+    `GET /api/admin/ads/campaigns` (unsigned → **401**, signed in but not a platform admin → **403**).
+    **Neither has a console button yet**: the Ads console tab moderates *links* only
+    (`js/views/admin.js:2547-2615`), so a campaign takedown — `POST /api/admin/ads/campaigns/:slug/block`
+    — and a price change — `POST /api/admin/ads/prices` — are direct requests for now. Approving a bill
+    needs a second press and an on-screen reason.
 14. `https://shorten.kuikar.com` and `https://short.kuikar.com`: the first is the tool, the second is
     the link host — and as of 2026-12-19 **`short.kuikar.com` has no DNS record**, so nothing a member
     has saved as a short link can resolve yet. Attaching it is the owner's step; only after that does

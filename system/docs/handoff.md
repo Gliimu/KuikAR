@@ -2327,11 +2327,15 @@ now in `worker.js`, and the same pass produced the advertising cost answer the o
 
 ### What the pages are
 
-- **`ads.kuikar.com`** -- buy views. Three doors (sponsored listing, pop-up, sponsored story), a live
-  count-up of what an order costs, a destination check, and a preview of the ad on the exact surface
-  it will run on. `/campaigns` shows state, not a number the owner has to interpret: pending review
-  and the published link once the review passes. A campaign's one ad is decided by priority
-  (sponsored page > pop-up > story), not by showing a person all three.
+- **`ads.kuikar.com`** -- buy views. **Two families, not three**: *pop-up* (the advertiser's own short
+  link door) and *sponsorship* (the short-link intercept doors, the market carousel, a partner site).
+  A live count-up of what an order costs, a destination check, and a preview of the ad on the exact
+  surface it will run on. `/campaigns` shows the campaign's **state** -- draft, live, paused, spent,
+  ended, rejected -- rather than a number the owner has to interpret. There is no third tier and no
+  "sponsored story": a campaign carries one `family` and one `placement`, and the rates page quotes
+  exactly two lines (measured live off the DOM, each with the naira sign): "600 per 1,000 views, on
+  your own short link. From 1,500" and "1,500 per 1,000 views, on KuikAR and partner sites. From
+  3,000 a week").
 - **`shorten.kuikar.com`** -- the branded tool at the address the product is named for: a custom
   suffix, links with a label or a colour, a 30-day click chart, a CSV, a copyable share image,
   QR, an expiry, and a link that becomes a paid ad once it is earning. `/campaigns` here is
@@ -2345,10 +2349,16 @@ now in `worker.js`, and the same pass produced the advertising cost answer the o
 
 ### Advertising: what it costs and why that is the number
 
-Per 1,000 impressions: **pop-up 600 / sponsored placement 900 / sponsored story 1,500**, a
-**1,500 naira minimum per order**, a **30,000-impression weekly cap per advertiser** (a floor of
-18,000 naira for the whole week), **70/30 revenue share** with a partner, and **500 naira** to create
-a branded link.
+**Two rates only**, both per 1,000 views: **pop-up 600** and **sponsorship 1,500**. Then a **1,500
+naira floor on any order** (`ads_min_budget`), a **3,000 naira floor on a
+sponsorship** (`ads_week_minimum` -- the route picks the floor by family at `server.js:7651`), a **70% share** to a partner
+(`ads_partner_share`), **20 founding seats at half rate** for one campaign each (`ads_founding_left`
+/ `ads_founding_rate_pct`), and a cap of **10 live campaigns** (`AD_CAMPAIGN_CAP`, `server.js:7596`)
+plus **50 short links** per account (`AD_LINK_CAP`, `server.js:6786`). All seven prices are columns
+on `platform_settings`, so the console can reprice without a deploy. **A branded short link costs
+nothing** -- there is no link fee in the API, the price list or the page. An earlier draft of this
+section listed a 900 middle rate, a 30,000-impression weekly cap and a 500-naira link: none of those
+three exists in the code, so none of them is true.
 
 The reasoning that produced them, in the order it was checked:
 
@@ -2359,44 +2369,77 @@ The reasoning that produced them, in the order it was checked:
    Kano and the going rate for a single poster; 600 is a meal. So the whole ask for a first campaign
    reads as "a poster's price for three weeks of shop windows".
 3. **CPM must be far below a self-serve Meta CPM** (150-400 naira there) because the inventory is
-   *unsold* -- it carries no competitive pressure. KuikAR's first 600/900 is the same shape of bargain,
-   and its defence against looking worthless is a 30-second slot and one ad per person per day.
-4. **Scarcity is priced at the top.** A story on the biggest vendor's shop page is the only
-   guaranteed-attention item on the platform, so it is 2.5x the pop-up.
+   *unsold* -- it carries no competitive pressure. KuikAR's 600/1,500 is the same shape of bargain,
+   and its defence against looking worthless is that `ads_seen` bills one view per person per
+   campaign per hour, so an advertiser never pays twice for the same pair of eyes.
+4. **The paid-for surface, not the format, sets the second rate.** A pop-up runs on the advertiser's
+   own door -- traffic they already own -- while a sponsorship interrupts an intercept door, sits in
+   the market carousel, or rides a partner's page. That reach is KuikAR's and the partner's, so it is
+   2.5x the pop-up and the partner keeps 70% of it.
 5. **The partner gets 70%.** A blog or WhatsApp creator brings their own traffic and their trust is
    what makes the ad watchable; anything less than a clear majority is an invitation to stop sending.
    A partner at 50% brings nothing.
-6. **The minimum and the cap are the same control seen from both sides**: 1,500 makes the smallest
-   order worth routing, 30,000 guarantees no single advertiser owns the board and is the honest reason
-   a first campaign cannot spend 60,000 naira in a week.
-7. **A link at 500 is the same number as a seat on purpose.** A link is cheap to make and expensive to
-   keep (a year of storage and a host reserved), so a first free link is a trial of a habit, not a gift
-   that has to be clawed back later.
+6. **The two floors are one control seen from both families**: 1,500 makes the smallest pop-up order
+   worth routing at all, and 3,000 keeps a sponsorship -- which costs a partner real attention --
+   above the size where the revenue share means anything. A budget is also the cap: `cost_naira` is
+   written only by `ads_campaign_bill()` and the table cannot hold cost above budget, so an advertiser
+   cannot be billed past the number they typed.
+7. **The link stays free on purpose.** Ads are the charge, not the address: 50 links per account, no
+   fee anywhere. A paid link would tax the habit the ad product depends on -- the advertiser's own
+   door is where their pop-up runs, so making it cost money would shrink the ad inventory.
 
 No rate was invented for a competitor: the CPM floor was set from those four anchors and stated in the
 UI as the platform's own rule rather than as "market price".
 
-### The moderation state machine (and why the first version was wrong twice)
+### The moderation state machine, and what actually refuses a destination
 
-`ads_pending` is the only column that holds a decision. A campaign can be live only with
-`ads_state='approved'` AND `status='active'` AND a destination that passed and is not blocked AND
-`ads_approved_by` is **not null**. Two things had to be caught before this was safe:
+Everything below is the shipped truth, read from `051_ads_campaigns.sql` and `server.js:6912-6990`.
 
-- **A page cannot be the gate.** `ads.js` sent `ads_state:'approved'` from the browser and the route
-  trusted it, so anybody could approve their own ad. `approve` is now absent from the writable field
-  list, the status patch sets state and `ads_approved_by` **server-side from the admin identity**, and
-  a review needs a reason the same way a market action does.
-- **`ads_pending` is a list, not a domain.** It is matched as a *label* (empty = no filter), and an
-  empty `ads_domains` is a **no-destination ad that is not blocked** -- so it is treated as
-  "unknown, needs a human" with an explicit pending reason, never as a pass.
+A campaign is **one row** with two decision columns and one reason: `state` (`draft` -> `live` ->
+`paused` | `spent` | `ended`, plus `rejected` and `binned` from the console) and `screen_result`
+(`unchecked` | `clean` | `flagged` | `off`), with `reject_reason` carrying the sentence a member reads.
+The database itself refuses the dangerous combination:
 
-`051_ads_blocklist.sql` adds the one column that lets the list grow **without a deploy**: a registry of
-malicious domains, consulted at review time and on every click, with seed rows for typosquats of
-KuikAR itself and a shortlist of real scam families. **Read 051 before repeating a sentence that says
-it does not exist.** Its limitation is on the product page too, in the same words: this is a
-blocklist, not a scan. **A malicious page on a domain nobody has reported yet passes.** A human sees
-every destination before money moves, which is the only protection a URL can honestly offer, so the
-queue is a feature rather than a stopgap -- the same reason the console has a Market Reports tab.
+```sql
+constraint ads_campaign_live_needs_clean check (state <> 'live' or screen_result = 'clean')
+```
+
+so a destination that never passed a check cannot be live even if a route is written badly. `POST
+/api/ads/campaigns/:slug/publish` then does, in order: proves the caller owns the campaign, refuses a
+finished or already-spent one, checks the budget against the family's floor, re-runs the screen if the
+stored answer is not `clean` (Rule 5 -- **a paid placement gets the whole check, where a free short
+link settles for the best-effort one**), and only then writes `state: 'live'` and freezes
+`rate_per_mille` so nothing reprices a campaign already running. A `flagged` answer is a 400 with the
+reason and a `reject_reason` on the row; a screen that did not finish is a 409 "try again in a minute",
+never a silent pass. The founding seat is claimed inside the database (`ads_founding_claim`), so twenty
+people reaching the last seat at once leaves exactly one of them with it.
+
+**The malicious-destination defence is code, not a table.** Four steps run in `screenAdTarget()`: the
+host must resolve to a **public** address (no localhost, no private ranges); Cloudflare's free family
+resolver `family.cloudflare-dns.com` must not answer `0.0.0.0` (its malware + adult blocklists, no key
+needed); Google Safe Browsing runs only if `SAFE_BROWSING_KEY` is set; and the page is fetched
+(64 KB, `KuikAR-LinkCheck/1.0`, redirects re-checked a few hops) and its title/meta/text scanned
+against `AD_ADULT_RE`. **A resolver outage fails open** -- the fetch and the human review are what
+stand behind it -- and a page that is malicious on a domain nobody has reported yet passes. That is
+stated on the product page in the same words rather than hidden: this is a best-effort gate, and the
+real controls after it are a visitor report and `POST /api/admin/ads/campaigns/:slug/block` (or
+`/api/admin/ads/links/:slug/status` for a link), which write the reason and stop the spend.
+
+There is **no blocklist table and no `ads_pending` / `ads_domains` / `ads_approved_by` column** --
+those names appear in no migration and nowhere in `server.js`. An earlier draft of this section
+described a `051_ads_blocklist.sql` that does not exist; the file is `051_ads_campaigns.sql`, and what
+it added is three tables (`ads_campaigns`, `ads_usage`, `ads_seen`) plus the seven price columns on
+`platform_settings`. What "grows without a deploy" is therefore the **price list** and the
+per-link block -- not a domain registry.
+
+**The console half is only partly built, and this is the open door.** `js/views/admin.js:2547-2615`
+calls `/api/admin/ads/links`, `/api/admin/ads/links/:slug/status` and the DELETE, so a platform admin can
+block or delete a **link** today. Nothing in the console yet calls `POST /api/admin/ads/prices` (the seven
+columns are editable only with a direct request) or `POST /api/admin/ads/campaigns/:slug/block`, so
+**campaign-level takedown has an API but no button**. The board-wide blocklist a real ad product eventually
+needs -- a table of refused domains an admin edits -- is likewise not built; the routes and the schema have
+no room for it yet, which is why the honest copy on the product page says a human sees every destination
+rather than claiming a registry exists.
 
 ### The bug that decided the architecture: two seals, one login
 
@@ -2519,13 +2562,18 @@ of showing a count the Worker cannot have produced.
   (`?a=b&c=d` survives) because an intercepted click must still be able to carry its own parameter.
 - Token walk after the bump: no `?v=14x` survivor in `system/frontend`, `tools/`, `worker.js` or the
   READMEs; the only `148` left is that dated comment.
-- Browser (computed-style geometry only, no rendering frame here): ads signed-in -- four rate lines,
-  the 500 naira minimum restated in two places, 9,000 naira for 10,000 sponsored views, no horizontal
-  overflow; campaigns empty state -- one "nothing waiting" phrase and a *Choose a format* CTA; pay
-  signed-out -- gate visible, **the three glance tiles absent**, no-account copy correct, the Sign in
-  chip self-navigation; shorten links -- 10 rows, 10 tiles, the blocked row in `--warn` and its
-  reason on one line. **Zero console messages on every page.** The *Pay this bill* two-tap and the
-  blocklist's *empty means no filter* guard were re-driven from the DOM, not trusted from a read.
+- Browser (computed-style geometry only, no rendering frame here): ads.kuikar.com -- **two rate lines,
+  not four**, read straight off the live DOM (each line carries the naira sign): "600 / per 1,000
+  views, on your own short link. From 1,500" and "1,500 / per 1,000 views, on KuikAR and partner
+  sites. From 3,000 a week" -- served from `ads/home.js?v=149`, which re-fills them from
+  `GET /api/ads/rates` when the call answers (`home.js:114`); no horizontal overflow; campaigns
+  empty state (**local preview**, since the page needs a session) -- one "nothing waiting" phrase and a
+  *Choose a format* CTA; pay signed-out -- gate
+  visible, **the three glance tiles absent**, no-account copy correct, the Sign in chip
+  self-navigation. The **links list was driven from the local preview, not production**: 10 rows,
+  10 tiles, the blocked row in `--warn` and its reason on one line, because
+  `GET /api/ads/links` answers **401 unsigned**, so a signed-out browser can only ever see the gate. **Zero console messages on every page.** The *Pay this bill* two-tap and the
+  family's floor (`adBudgetProblem`) were read from the code and the live API, not assumed.
 
 ### The owner's half
 
@@ -2535,7 +2583,9 @@ of showing a count the Worker cannot have produced.
    the Worker environment** (and the same value on the backend, which signs) -- without it
    `short.kuikar.com` answers 404 for links by design, because it refuses to sign with a guessed value.
 2. **`SUPABASE_ACCESS_TOKEN` has expired**, which is why `tools/db.mjs` cannot apply pending
-   migrations **048/049/050/051**. 051 is the domain registry the ads product reads.
+   migrations **048/049/050/051**. 051 is the ads product's own schema -- `ads_campaigns`, `ads_usage`,
+   `ads_seen` and the seven price columns -- so **the ads pages work and quote prices, but no campaign can be
+   saved or published until it is applied**.
 3. Ads and Pay need no deploy at all: both already shipped with the push. **No checkout has ever
    completed on any of these hosts**, in test or live, so nothing here has moved money -- the first
    real payment is still task #261.
