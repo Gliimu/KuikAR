@@ -666,26 +666,38 @@ staff a door of their own. That is task **#369**.
 
 ### The paid products opened their own doors (2026-12-19)
 
-Four hosts came up in one pass: **`ads.kuikar.com`** (buy views), **`shorten.kuikar.com`** (the
-branded tool), **`short.kuikar.com`** (the *link* host) and **`pay.kuikar.com`** (the money page).
-None of them needed a Cloudflare record — a subdomain is addressable the moment it is attached to the
-Worker, and this network dropping TLS to Render's edge has nothing to do with DNS. The apex addresses
-already printed in the legal pages (`/ads`, `/shorten`, `/payments`) 301 to their hosts, so
-nothing that was quoted had to be re-quoted.
+Four hosts were given routes in one pass: **`ads.kuikar.com`** (buy views), **`shorten.kuikar.com`**
+(the branded tool), **`short.kuikar.com`** (the *link* host) and **`pay.kuikar.com`** (the money page).
+The apex addresses already printed in the legal pages (`/ads`, `/shorten`, `/payments`) 301 to their
+hosts, so nothing that was quoted had to be re-quoted.
 
-Two conditions the release notes must repeat:
+**Checked live at `?v=149` (`fe7a719`), the same hour as the push.** Both deploys are automatic —
+Cloudflare built the Worker and Render rebuilt the backend from the push. `ads.`, `shorten.` and `pay.`
+resolve and serve their own shells; `kuikar.com/api/ads/rates` answers the real price list, and
+`/api/pay/summary`, `/api/pay/history`, `/api/ads/links`, `/api/ads/businesses` each answer
+**API-shaped JSON with a 401 sign-in sentence** rather than the app shell — which is the only proof
+that a route shipped instead of falling through.
 
-- **Ads and Pay render; a purchase is not yet completable from production.** Both read the bill
-  through the account seal, which is signed by `SSO_SECRET`, and the API behind them is on Render.
-  If the Worker's secret and Render's secret differ, a handover answers **503** rather than letting
-  anyone through — that is the failure to look for. Re-check `kuikar.com/api/ads/rates` after the
-  backend deploys (it 404s until then).
-- **`short.kuikar.com` must not serve the app before `KUIKAR_LINK_SECRET` exists in the Worker
-  environment.** `/l/<id>` and `/<code>` resolve a short link with a *stateless* HMAC signature and
-  no database read — that is the only reason a click stays fast — so the key is the whole mechanism.
-  Without it, `adsIntercepted()` **answers 404 for every short link** instead of signing with a
-  guessed value. A link already sent to someone then reads as dead until the secret is set and the
-  Worker redeployed; the code is not lost, because it is recomputed from the same row.
+**One host is still missing, and it is a Cloudflare step, not a code one.** `short.kuikar.com` has
+**no DNS record at all** (`resolve4` → `ENOTFOUND`, the connection resets), so the links the branded
+tool hands out cannot be clicked yet. Three things have to be true before that host is pointed at, in
+this order:
+
+1. **Add the hostname to the Worker** in Cloudflare (exact match, no wildcard) — the record and the
+   certificate come with it.
+2. **`KUIKAR_LINK_SECRET` must exist in the Worker environment** (and, for signing, on the backend).
+   `/l/<id>` and `/<code>` are resolved with a *stateless* HMAC signature and no database read — that
+   is the only reason a click stays fast — so the key *is* the mechanism. Without it
+   `adsIntercepted()` **answers 404 for every short link** rather than signing with a guessed value.
+3. **The same value on both edges.** A secret that differs between the Worker and Render is a link that
+   one edge signs and the other refuses.
+
+The `SSO_SECRET` rule bites here too: Ads and Pay read the bill through the shared seal, and if the
+Worker's value and Render's value differ a handover answers **503** rather than letting anyone through.
+That is the failure to look for if a signed-in hub still shows an ad or pay page as signed out.
+
+**A purchase has never been completed on any of these hosts**, in production or test, so nothing here
+has moved money; the first real payment is still the owner's verification step (task #261).
 
 The branded tool's page states its own rule rather than a price invented for a release: creating a
 link costs **₦500**. Renewing one at year end, and the click volume a link includes, are written on
@@ -1078,9 +1090,11 @@ already treats any non-OK answer here as "do nothing".
     answers **403** for a non-admin (a 404 means the route did not ship). Approving needs a second
     press and an on-screen reason.
 14. `https://shorten.kuikar.com` and `https://short.kuikar.com`: the first is the tool, the second is
-    the link host. With `KUIKAR_LINK_SECRET` unset, a short link answers **404** — that is correct and
-    must be written in the release notes rather than presented as a working redirect. Every link
-    created before that key existed has no signature, so it can only ever go to the original
+    the link host — and as of 2026-12-19 **`short.kuikar.com` has no DNS record**, so nothing a member
+    has saved as a short link can resolve yet. Attaching it is the owner's step; only after that does
+    the next rule matter. With `KUIKAR_LINK_SECRET` unset, a short link answers **404** — that is
+    correct and must be written in the release notes rather than presented as a working redirect. Every
+    link created before that key existed has no signature, so it can only ever go to the original
     destination and the campaign page must say so instead of showing a number of intercepted clicks
     that the Worker cannot have counted.
 15. The Products panel on any host must send every **built** product to its own subdomain — including

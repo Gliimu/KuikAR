@@ -2529,12 +2529,16 @@ of showing a count the Worker cannot have produced.
 
 ### The owner's half
 
-1. **`KUIKAR_LINK_SECRET` in the Worker environment** (and as a backend secret for signing). Until it
-   is set, `short.kuikar.com` answers 404 for links -- by design, it refuses to sign with a guessed
-   value. Ads and Pay purchases also need the backend deployed; `kuikar.com/api/ads/rates` 404s today.
+1. **`short.kuikar.com` does not exist in DNS yet** (`resolve4` -> ENOTFOUND, the connection resets),
+   so a short link a member saved cannot be clicked yet. The owner adds the hostname to the Worker
+   (exact match, no wildcard; the record and certificate come with it). Then **`KUIKAR_LINK_SECRET` in
+   the Worker environment** (and the same value on the backend, which signs) -- without it
+   `short.kuikar.com` answers 404 for links by design, because it refuses to sign with a guessed value.
 2. **`SUPABASE_ACCESS_TOKEN` has expired**, which is why `tools/db.mjs` cannot apply pending
    migrations **048/049/050/051**. 051 is the domain registry the ads product reads.
-3. Cloudflare: no DNS step is needed for these four hosts -- attaching them to the Worker is enough.
+3. Ads and Pay need no deploy at all: both already shipped with the push. **No checkout has ever
+   completed on any of these hosts**, in test or live, so nothing here has moved money -- the first
+   real payment is still task #261.
 4. The Jobs board still seeds example companies, which is the only reason `is_demo` is still live on
    the market tables.
 
