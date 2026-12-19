@@ -664,6 +664,35 @@ signs in with its own `<slug>.<user>@pos.kuikar.com` credential.
 password from POS Settings, so that page cannot be deleted before the hub (or POS's profile) offers
 staff a door of their own. That is task **#369**.
 
+### The paid products opened their own doors (2026-12-19)
+
+Four hosts came up in one pass: **`ads.kuikar.com`** (buy views), **`shorten.kuikar.com`** (the
+branded tool), **`short.kuikar.com`** (the *link* host) and **`pay.kuikar.com`** (the money page).
+None of them needed a Cloudflare record — a subdomain is addressable the moment it is attached to the
+Worker, and this network dropping TLS to Render's edge has nothing to do with DNS. The apex addresses
+already printed in the legal pages (`/ads`, `/shorten`, `/payments`) 301 to their hosts, so
+nothing that was quoted had to be re-quoted.
+
+Two conditions the release notes must repeat:
+
+- **Ads and Pay render; a purchase is not yet completable from production.** Both read the bill
+  through the account seal, which is signed by `SSO_SECRET`, and the API behind them is on Render.
+  If the Worker's secret and Render's secret differ, a handover answers **503** rather than letting
+  anyone through — that is the failure to look for. Re-check `kuikar.com/api/ads/rates` after the
+  backend deploys (it 404s until then).
+- **`short.kuikar.com` must not serve the app before `KUIKAR_LINK_SECRET` exists in the Worker
+  environment.** `/l/<id>` and `/<code>` resolve a short link with a *stateless* HMAC signature and
+  no database read — that is the only reason a click stays fast — so the key is the whole mechanism.
+  Without it, `adsIntercepted()` **answers 404 for every short link** instead of signing with a
+  guessed value. A link already sent to someone then reads as dead until the secret is set and the
+  Worker redeployed; the code is not lost, because it is recomputed from the same row.
+
+The branded tool's page states its own rule rather than a price invented for a release: creating a
+link costs **₦500**. Renewing one at year end, and the click volume a link includes, are written on
+the page as **Not priced**. The Paystack reference prefix is what separates kinds of charge —
+`bil` a bill, `sub` a plan, `lnk` a link — so a future purchase must get its own prefix rather than
+reuse one, because the verification path already reads that prefix back off the transaction.
+
 ## Hostnames
 
 Custom domains need an **exact** hostname match (no wildcards), and Cloudflare creates the
@@ -1034,3 +1063,28 @@ already treats any non-OK answer here as "do nothing".
     next time it loads. An unauthenticated `POST /api/account/business/anything/till` answers
     **401**, not 404 (a 404 means the route did not ship). The Password block under *Security* changes
     the personal account only; a till keeps its own sign-in.
+12. `https://pay.kuikar.com`: signed out, the gate offers *See what I owe* and the three glance tiles
+    are **absent** from the page (they appear only with the figures that fill them — three dashes over
+    a sign-in form reads as a broken page). The no-account copy must say *businesses on your account*
+    and the *Sign in* chip must leave you on this page. Signed in with a bill, the *Check for a
+    payment* button needs **two presses**, the second ringed in `--accent-2` (visible on both themes —
+    the pale `--accent-3` tint disappears into the paper by day). Pay a bill and the row must read
+    *Paid through* with the window the money bought. `robots.txt` disallows this host entirely and
+    `/sitemap.xml` is empty.
+13. `https://ads.kuikar.com`: the *Buy views* page reads its prices from `/api/ads/rates` and a live
+    **404** there means the backend has not been deployed — the page must then say *the numbers you
+    see are the published ones, not an estimate* rather than invent a figure. The review queue is the
+    owner's door: `fetch('/api/ads/review?status=pending')` from that host **in your own console**
+    answers **403** for a non-admin (a 404 means the route did not ship). Approving needs a second
+    press and an on-screen reason.
+14. `https://shorten.kuikar.com` and `https://short.kuikar.com`: the first is the tool, the second is
+    the link host. With `KUIKAR_LINK_SECRET` unset, a short link answers **404** — that is correct and
+    must be written in the release notes rather than presented as a working redirect. Every link
+    created before that key existed has no signature, so it can only ever go to the original
+    destination and the campaign page must say so instead of showing a number of intercepted clicks
+    that the Worker cannot have counted.
+15. The Products panel on any host must send every **built** product to its own subdomain — including
+    Advertising, Shorten, Payments and Account, whose brochure at `kuikar.com/products/<name>.html`
+    was deleted precisely so nobody reads a plan as a product. A planned tool (Record, Nav) keeps its
+    brochure link; `nav.kuikar.com` has **no DNS record**, so a tile pointing there is a bug, not a
+    door.

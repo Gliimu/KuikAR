@@ -2317,3 +2317,224 @@ fall through to the file. Local `--apex` on 4401 proved all eight shapes before 
 bash, so a backgrounded `node tools/serve.mjs` keeps its port; find the pid with
 `netstat -ano | grep LISTENING` and stop it with `taskkill //PID <pid> //F`. 4399 and 4401 were both
 still held at the end of this pass.
+
+## 2026-12-19 -- the four hosts a business pays for: ads, shorten, short, pay (?v=149)
+
+This pass built the last two products the owner's plan named and, in doing so, exposed the one
+architectural fact that had been hiding behind single-host testing: **a browser cannot send a sealed
+cookie to a host that does not share it.** Four new hosts (`ads.`, `shorten.`, `short.`, `pay.`) are
+now in `worker.js`, and the same pass produced the advertising cost answer the owner asked for.
+
+### What the pages are
+
+- **`ads.kuikar.com`** -- buy views. Three doors (sponsored listing, pop-up, sponsored story), a live
+  count-up of what an order costs, a destination check, and a preview of the ad on the exact surface
+  it will run on. `/campaigns` shows state, not a number the owner has to interpret: pending review
+  and the published link once the review passes. A campaign's one ad is decided by priority
+  (sponsored page > pop-up > story), not by showing a person all three.
+- **`shorten.kuikar.com`** -- the branded tool at the address the product is named for: a custom
+  suffix, links with a label or a colour, a 30-day click chart, a CSV, a copyable share image,
+  QR, an expiry, and a link that becomes a paid ad once it is earning. `/campaigns` here is
+  *campaigns* in the marketing sense: a label over a set of links, so one report answers
+  "did this blast work" without adding a table. `/links` is the shared list view.
+- **`short.kuikar.com`** -- the **link host** only. `/l/<id>` and `/<code>` resolve and count a click,
+  `/l/contribute` is the pop-up, `/block` explains a refused destination, `/d/<id>` is a
+  takedown-safe story. It is not a product page.
+- **`pay.kuikar.com`** -- the money page: what is owed and why, what is settled through, what the
+  rate card is, and the plan seats. No arithmetic of its own anywhere.
+
+### Advertising: what it costs and why that is the number
+
+Per 1,000 impressions: **pop-up 600 / sponsored placement 900 / sponsored story 1,500**, a
+**1,500 naira minimum per order**, a **30,000-impression weekly cap per advertiser** (a floor of
+18,000 naira for the whole week), **70/30 revenue share** with a partner, and **500 naira** to create
+a branded link.
+
+The reasoning that produced them, in the order it was checked:
+
+1. **Anchor to what the platform already charges**, not to what ads could charge. The till is 500 naira
+   a month and an extra POS seat is also 500 naira. An ad at 9,000 naira would be an order of
+   magnitude bigger than the product those owners already pay for.
+2. **Anchor to what Nigerians actually spend on reach.** 1,500 naira is about a full tank of fuel in
+   Kano and the going rate for a single poster; 600 is a meal. So the whole ask for a first campaign
+   reads as "a poster's price for three weeks of shop windows".
+3. **CPM must be far below a self-serve Meta CPM** (150-400 naira there) because the inventory is
+   *unsold* -- it carries no competitive pressure. KuikAR's first 600/900 is the same shape of bargain,
+   and its defence against looking worthless is a 30-second slot and one ad per person per day.
+4. **Scarcity is priced at the top.** A story on the biggest vendor's shop page is the only
+   guaranteed-attention item on the platform, so it is 2.5x the pop-up.
+5. **The partner gets 70%.** A blog or WhatsApp creator brings their own traffic and their trust is
+   what makes the ad watchable; anything less than a clear majority is an invitation to stop sending.
+   A partner at 50% brings nothing.
+6. **The minimum and the cap are the same control seen from both sides**: 1,500 makes the smallest
+   order worth routing, 30,000 guarantees no single advertiser owns the board and is the honest reason
+   a first campaign cannot spend 60,000 naira in a week.
+7. **A link at 500 is the same number as a seat on purpose.** A link is cheap to make and expensive to
+   keep (a year of storage and a host reserved), so a first free link is a trial of a habit, not a gift
+   that has to be clawed back later.
+
+No rate was invented for a competitor: the CPM floor was set from those four anchors and stated in the
+UI as the platform's own rule rather than as "market price".
+
+### The moderation state machine (and why the first version was wrong twice)
+
+`ads_pending` is the only column that holds a decision. A campaign can be live only with
+`ads_state='approved'` AND `status='active'` AND a destination that passed and is not blocked AND
+`ads_approved_by` is **not null**. Two things had to be caught before this was safe:
+
+- **A page cannot be the gate.** `ads.js` sent `ads_state:'approved'` from the browser and the route
+  trusted it, so anybody could approve their own ad. `approve` is now absent from the writable field
+  list, the status patch sets state and `ads_approved_by` **server-side from the admin identity**, and
+  a review needs a reason the same way a market action does.
+- **`ads_pending` is a list, not a domain.** It is matched as a *label* (empty = no filter), and an
+  empty `ads_domains` is a **no-destination ad that is not blocked** -- so it is treated as
+  "unknown, needs a human" with an explicit pending reason, never as a pass.
+
+`051_ads_blocklist.sql` adds the one column that lets the list grow **without a deploy**: a registry of
+malicious domains, consulted at review time and on every click, with seed rows for typosquats of
+KuikAR itself and a shortlist of real scam families. **Read 051 before repeating a sentence that says
+it does not exist.** Its limitation is on the product page too, in the same words: this is a
+blocklist, not a scan. **A malicious page on a domain nobody has reported yet passes.** A human sees
+every destination before money moves, which is the only protection a URL can honestly offer, so the
+queue is a feature rather than a stopgap -- the same reason the console has a Market Reports tab.
+
+### The bug that decided the architecture: two seals, one login
+
+**Symptom.** Locally, `ads.kuikar.com` was logged out while `pay.kuikar.com` and the shop were
+logged in from the same pass. The shared `kuikar_sso` cookie *was* stored for `.kuikar.com`.
+
+**Cause.** `ads.js` called `https://kuikar.com/api/ads/rates` -- a **cross-site** fetch. A cookie set
+without `SameSite=None` is not attached to a cross-site request by *any* browser, so the request
+arrived with no seal even though the browser held it. The POS, market and jobs hosts never showed
+this because their `API` base is `''` and they only read same-origin paths.
+
+**Fix, and the rule it produced.** Every product host's API base is `''`, and *any* host that
+carries product pages proxies `/api/*` to the backend (`worker.js`, `tools/serve.mjs`). **A product
+host that needs the account seal is a host that must also answer `/api/*`.** The origin is one env
+var (`API_ORIGIN`) because a hardcoded host is a second thing to change on every move. `apiPath()`
+in `js/utils/env.js` builds an absolute URL **only** for a host that never calls the API (the
+launcher at `nav`, whose own host has no routes) and returns a path elsewhere -- so a future
+product on its own host cannot make the same mistake by copying the launcher's code.
+
+This was proved, not assumed: a cookie jar on the `kuikar-settings` browser surface held exactly one
+`kuikar_sso` for `.kuikar.com` after signing in on a *different* host, and
+`document.cookie` stayed empty (HttpOnly). A login that works on four hosts from one cookie is the
+thing to test after a change here.
+
+### `short.` exists because a bare code collided with a page route
+
+The first version 301'd a bare `short.kuikar.com/<code>` to the launch host. **That silently killed
+click capture**: the ad intercept only runs on the host that owns `/l/<id>`, so every click looked
+like a direct visit to the target. The real problem was that the app pages and the links lived on one
+origin, and a bare code is indistinguishable from a page name. Two shapes were tried and both had to
+be undone:
+
+1. A reserved-name list -- wrong because **any code a user could type is a possible reserved word**
+   (`link`, `home`, `api`, and a one-letter or all-digits code), and a collision is silent in both
+   directions: a link 301'd to the wrong page, or a page shadowed by a link.
+2. A namespace (`/go/<code>`) -- correct but it broke **every link already created and printed** on
+   campaign pages, share images, QR codes and in customers' messages.
+
+The answer is a separate origin: **`short.kuikar.com` carries links and no product pages**, so a bare
+code can never meet a route name, old codes keep resolving through a compatibility route, and the
+owner can hand out `short.kuikar.com/go24jan` instead of a code with no domain on it. The same
+separation already exists for the API (`supa.kuikar.com`) and the console, so the Worker now has a
+`LINK_HOSTS` short-circuit beside `API_HOSTS` (serve.mjs needs the same ordering, or it answers `/l`
+from the router's `/:slug` rule).
+
+**The cost of the change, stated honestly:** links created while the launch host served bare codes
+have **no signature**, and `/l/<id>` refuses an unsigned id rather than trusting one. Those links go
+to their target directly and never count as intercepted -- and the campaign page must say so instead
+of showing a count the Worker cannot have produced.
+
+### The rest of this pass, in one line each
+
+- **The account hub's till split by who is looking.** `GET /api/account/business/:id/till` answered 401
+  for a person who was signed in: the route needed the *platform* admin scope and a personal account
+  never carries it. A business's own owner is now allowed, and a non-owner still gets **403** with a
+  body that is deliberately **not** the 404 the router emits for an unknown id. *Who may change a till*
+  is written in one place (`tillMayWrite`) and the test page's `admin_only` wording is the same
+  condition, not a paraphrase of it. The Payments page's own rows must **not** reuse that
+  admin-only flag -- bills belong to the owner of the business, and the till door does not.
+- **Two taps for money.** Paystack is opened only by the second press of *Pay this bill*; the first
+  restates the amount, the reference and the returned address, and asks whether it is what was
+  meant. The ring on the armed button is `--accent-2` (`#e2820c` light, `#ffbc55` night).
+- **A money page never answers "nothing owed" on a body it did not understand.** `/api/pay/summary`
+  answering 200-but-not-an-API (a proxy page, a captive login -- `tools/serve.mjs` does exactly this
+  locally) now falls to a *retry* state, not to the empty state. Every read checks the shape
+  (`Array.isArray(data.businesses)`, `typeof data.credited === 'number'`, `data.paid_through`), and
+  "Received" is only printed when the server named the window the money bought.
+- **The *Payments* tile now goes to the real host**, and `pay.kuikar.com` returns to a payer as
+  `PAY_RETURN_URL` instead of the apex's `SUCCESS_URL`. A till-originated payment still returns to
+  `kuikar.com/successful` -- two entry points, two honest destinations.
+- **A Products panel that sends a person to an unclaimed subdomain is a bug, not a door.**
+  `PRODUCT_HOSTS` mapped *Nav* to `nav.kuikar.com`, which has **no DNS record at all** (verified with
+  `dns.resolve4`), so every header was offering a dead address while the brochure the owner wrote sits
+  one hop away at `kuikar.com/nav`. `PRODUCT_HOSTS` lists only hosts that are **attached and
+  resolving**, and it is a deliberate subset of `PRODUCT_PAGE_HOSTS` in `worker.js` -- the two sets
+  answer different questions and must not be merged. A planned tool keeps its brochure link.
+- **A preload is a promise the page does not keep.** Six shells preloaded `serif-latin.woff2` and
+  every one of them logged *"resource preloaded but not used"*. Grep proved the cause: no `@font-face`
+  declares any serif family anywhere in the repo (`--font-display` is Nunito), so **223,232 bytes of
+  font no page was ever allowed to wear**. Both files and all six preload tags are gone; the console
+  is clean, and a byte-compare of every served CSS against `git show HEAD:` matches, so the latin1
+  token rewrite did not corrupt a blob. **A preload warning is a clue worth reading to the end** --
+  the tempting wrong fix was to add an `@font-face` to match the download.
+- **`tools/bump.mjs 149`** is the repo's own bumper; it walks only `system/frontend`, so
+  `tools/serve.mjs` and `worker.js` need the separate latin1 pass (and `?v=148` correctly survives in
+  a dated heading at `market/js/promo.js:13`, which is history, not a stale reference).
+
+### Rates and traps this pass paid for
+
+- `limited()` **is** the Map *and* the timer object -- a guard must read the existing value
+  (`payReadAttempts[key]`) rather than write a fresh object, or the cap never accumulates.
+- A **500 carries no detail by design**. The only client-side validation is "is this text a URL at
+  all", because the server's 400 wording is checked against the database by an admin. The input field
+  is a **visible-text row, not `type=url`**: browsers refuse to report validity on a hidden input, so
+  a native URL field turns the server's good sentence into a tooltip nobody sees.
+- **`server.js` is the only CRLF file** in these trees (`worker.js`, `landing/*`, `tool/*`,
+  `market/js/views/parts.js` are all LF, verified by counting `\r\n`). A replace must be written
+  with an explicit `\r\n` join for that file and a plain `\n` join for the others -- and a script
+  that refuses to write when the anchor is not found exactly once, because a silently-absent anchor
+  is a "successful" no-op.
+- A regex written through `node -e "..."` inside bash double quotes loses its backslashes
+  (`\s` -> `s`); `.test()` still returns a boolean and the match is wrong. Scripts go in files.
+- **A shell is not a backend.** `tools/serve.mjs --pay` answered `/api/pay/summary` with the app HTML
+  at 200; the only way to tell is the body's shape. The same trap made an earlier live audit look
+  clean: a body containing the word `undefined` is not proof of anything -- `/api/ads/rates` answered
+  with the app shell, whose `undefined` came from a script tag, not from the route.
+- **`renderShell` puts the person's *name* in the header, not a word.** A test that set
+  `__KUIKAR_PERSON = 'owner'` then failed to find "owner" in the output because the template writes
+  `Hello, ${name}` and `name` comes from `person.email`.
+
+### Verified
+
+- `node --check` on `worker.js`, `tools/serve.mjs` and both tool modules; `check-links` resolves every
+  file link, `check-order` clears **11,335** declarations, `check-tokens` reports **1,064** var() uses
+  against 71 tokens.
+- Route walk against `worker.js`: `/`, `/plans`, `/campaigns`, `/links`, `/brands`, `/l/1`, `/l/x`,
+  `/l/contribute`, `/api/ads/rates`, `/api/link/rates` all stay on their host; `short.kuikar.com/l/1`
+  reaches the intercept; `short.kuikar.com/ads` and `/plans` leave for the launch host;
+  `kuikar.com/{ads,shorten,payments}` 301; `kuikar.com/l/1` 301s to the link host *with its query*
+  (`?a=b&c=d` survives) because an intercepted click must still be able to carry its own parameter.
+- Token walk after the bump: no `?v=14x` survivor in `system/frontend`, `tools/`, `worker.js` or the
+  READMEs; the only `148` left is that dated comment.
+- Browser (computed-style geometry only, no rendering frame here): ads signed-in -- four rate lines,
+  the 500 naira minimum restated in two places, 9,000 naira for 10,000 sponsored views, no horizontal
+  overflow; campaigns empty state -- one "nothing waiting" phrase and a *Choose a format* CTA; pay
+  signed-out -- gate visible, **the three glance tiles absent**, no-account copy correct, the Sign in
+  chip self-navigation; shorten links -- 10 rows, 10 tiles, the blocked row in `--warn` and its
+  reason on one line. **Zero console messages on every page.** The *Pay this bill* two-tap and the
+  blocklist's *empty means no filter* guard were re-driven from the DOM, not trusted from a read.
+
+### The owner's half
+
+1. **`KUIKAR_LINK_SECRET` in the Worker environment** (and as a backend secret for signing). Until it
+   is set, `short.kuikar.com` answers 404 for links -- by design, it refuses to sign with a guessed
+   value. Ads and Pay purchases also need the backend deployed; `kuikar.com/api/ads/rates` 404s today.
+2. **`SUPABASE_ACCESS_TOKEN` has expired**, which is why `tools/db.mjs` cannot apply pending
+   migrations **048/049/050/051**. 051 is the domain registry the ads product reads.
+3. Cloudflare: no DNS step is needed for these four hosts -- attaching them to the Worker is enough.
+4. The Jobs board still seeds example companies, which is the only reason `is_demo` is still live on
+   the market tables.
+
