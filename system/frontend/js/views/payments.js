@@ -231,6 +231,8 @@ export async function renderPayments(container) {
                         <p class="muted small" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
                             The rates this amount is made of are listed just below. The terms behind them are in the
                             <a href="https://kuikar.com/terms#pricing" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 600;">KuikAR terms of usage</a>.
+                            Every business on your account, with what each owes and what has been paid, sits on
+                            <a href="https://pay.kuikar.com" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 600;">pay.kuikar.com</a>.
                         </p>
                     ` : `<p class="muted">Bill unavailable right now. Reload this page in a moment.</p>`}
                 </div>

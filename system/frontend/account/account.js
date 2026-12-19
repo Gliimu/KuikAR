@@ -1144,6 +1144,11 @@ function paintSignedIn() {
                     <p>Find work from companies that passed an identity check before posting.</p>
                     <a class="clay-btn clay-btn-sm" href="https://jobs.kuikar.com">Browse jobs</a>
                 </article>
+                <article class="tool-card">
+                    <h3>Payments</h3>
+                    <p>What each business owes, when it is due, your shop plan and what you have paid.</p>
+                    <a class="clay-btn clay-btn-sm" href="https://pay.kuikar.com">Open the bill page</a>
+                </article>
             </div>
         </section>
 

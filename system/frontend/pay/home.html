@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KuikAR Payments — every bill and subscription in one place</title>
+    <meta name="description" content="See what each of your businesses owes KuikAR, pay a bill by card, and keep every subscription you have on one page. The figures are the same ones your till shows.">
+    <link rel="canonical" href="https://pay.kuikar.com/">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-pay-favicon.png?v=148">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-pay.svg?v=148">
+    <link rel="apple-touch-icon" href="/assets/platform-pay-touch.png?v=148">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Payments">
+    <meta property="og:title" content="KuikAR Payments — every bill and subscription in one place">
+    <meta property="og:description" content="What each business owes, when it is due, and everything you have paid KuikAR for.">
+    <meta property="og:url" content="https://pay.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR Payments — every bill and subscription in one place">
+    <meta name="twitter:description" content="Bills, due dates and subscriptions for every business on your KuikAR account.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="theme-color" content="#f8f2e9">
+    <script>
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('pay-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=148">
+    <link rel="stylesheet" href="/market/fonts.css?v=148">
+    <link rel="stylesheet" href="/market/market.css?v=148">
+    <link rel="stylesheet" href="/tool/tool.css?v=148">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Payments.</h1>
+            <p>Every business on your account, what it owes and when the bill is due — on one page. This is not a
+                second account and no card details are stored here: the figures are the same ones your till
+                shows, and a card payment goes to Paystack and back.</p>
+        </div>
+
+        <section class="figure-row" aria-label="Your money at a glance">
+            <div class="figure">
+                <p class="figure-label">Due now</p>
+                <p class="figure-value" id="sum-total">—</p>
+                <p class="figure-note" id="sum-total-note"></p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">Pay by</p>
+                <p class="figure-value" id="sum-due">—</p>
+                <p class="figure-note" id="sum-due-note"></p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">On ads</p>
+                <p class="figure-value" id="sum-ads">—</p>
+                <p class="figure-note" id="sum-ads-note"></p>
+            </div>
+        </section>
+
+        <p class="tool-state" id="pay-state" role="status" aria-live="polite"></p>
+
+        <section class="card" id="pay-return" hidden>
+            <h2>Your payment</h2>
+            <p class="tool-state" id="pay-return-line">Checking with Paystack…</p>
+            <div class="form-actions">
+                <button class="btn btn-sm btn-primary" id="pay-return-btn" type="button">Check again</button>
+            </div>
+        </section>
+
+        <section class="card" id="pay-gate" hidden>
+            <h2>Sign in to see your bills</h2>
+            <p class="muted">This is your KuikAR account — the same sign-in for the till, the market and the job
+                board. Signing in costs nothing and charges nothing.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Sign in</a>
+                <a class="link-more" href="https://kuikar.com/terms">Read the billing rules</a>
+            </div>
+        </section>
+
+        <section class="card" id="pay-retry" hidden>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="pay-retry-btn" type="button">Try again</button>
+            </div>
+        </section>
+
+        <section class="card" id="pay-none" hidden>
+            <h2>Nothing to pay yet</h2>
+            <p class="muted">A bill only starts once a business is running features or members on KuikAR, and a
+                bill is written against a manager inside that business. Add a business on your account, or open it
+                in the till once, then come back.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Open your account</a>
+                <a class="link-more" href="https://pos.kuikar.com">Open the till</a>
+            </div>
+        </section>
+
+        <section class="card" id="pay-bills" hidden>
+            <h2>Bills</h2>
+            <div class="tool-list" id="bill-list"></div>
+            <p class="hint" id="bills-foot"></p>
+        </section>
+
+        <section class="card" id="pay-plans" hidden>
+            <h2>Subscriptions</h2>
+            <div class="tool-list" id="plan-list"></div>
+            <p class="hint" id="plans-foot"></p>
+        </section>
+
+        <section class="card" id="pay-history" hidden>
+            <h2>Paid so far</h2>
+            <div class="tool-list" id="history-list"></div>
+            <p class="hint" id="history-foot"></p>
+        </section>
+
+        <section class="card">
+            <h2>How a bill is worked out</h2>
+            <ul class="why-list">
+                <li id="why-members"></li>
+                <li id="why-min"></li>
+                <li>Every ninth member on a plan is free, and the till's Usage page shows which features are
+                    counted.</li>
+                <li><span id="why-ads"></span> Rates are at
+                    <a href="https://ads.kuikar.com">ads.kuikar.com</a>.</li>
+                <li>A bill unpaid past its grace days locks the till until it settles. Paying releases it
+                    straight away.</li>
+                <li>The full rules sit at <a href="https://kuikar.com/terms">kuikar.com/terms</a>.</li>
+            </ul>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+
+    <script type="module" src="/pay/home.js?v=148"></script>
+</body>
+</html>

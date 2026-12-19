@@ -332,9 +332,13 @@ const PRODUCT_HOSTS = {
     Advertising: 'ads',
     Shorten: 'shorten',
     Earn: 'earn',
-    Nav: 'nav',
-    Account: 'account'
+    Account: 'account',
+    Payments: 'pay'
 };
+
+/* Every name above has a hostname that answers. Nav and Record do not — the Worker is ready for them but
+   Cloudflare has no address for those subdomains yet — so their tiles keep pointing at the brochure at
+   kuikar.com, which is the only place a planned product can be read today. */
 
 const PRODUCT_TILES = { 'POS / Terminal': 'POS' };
 

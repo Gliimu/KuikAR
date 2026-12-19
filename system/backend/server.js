@@ -8655,6 +8655,327 @@ app.delete('/api/admin/ads/links/:slug', async (req, res) => {
 });
 
 // =========================================
+// PAYMENTS HOST (pay.kuikar.com)
+// =========================================
+//
+// One page where a person sees what every business of theirs owes and pays it. No second billing
+// system is added: the figures come from getBill(), which is the same computation the till's own
+// Payments page reads, and a payment settles through recordBillPayment() and the collector. A bill
+// paid here closes the very same window and releases the very same overdue hold as one paid from
+// pos.kuikar.com — there is only one answer to "what do I owe", and two doors to it.
+//
+// What differs is who is asking. The till answers to one staff session, so it can only ever bill
+// its own organization. This answers to the sealed personal account, so every route names a
+// business and proves the signer-in owns it before a number is read or a charge is made. An
+// organization id is never taken on trust from the browser.
+//
+// Market Pro is listed here and paid on the board. Its checkout, its confirmation and the trigger
+// that lifts a shop's photo cap all answer to a shop session, and a second door that credited a
+// plan would be a second way for the same month to be bought. So this page shows the price and the
+// expiry and hands the click to the shop's own plan page.
+
+const payReadAttempts = new Map();
+const payWriteAttempts = new Map();
+
+// Paystack returns the payer to the page the charge started from, because that is the page that has
+// to show the bill as settled. The apex card stays for payments begun at the till.
+const PAY_RETURN_URL = 'https://pay.kuikar.com';
+
+// subscriptions.user_id points at a profile, and the settlement looks the payer's organization up
+// from that row, so a bill paid from the account hub is still written against someone inside the
+// business — its manager. Nothing about who clicked is invented here; the reference is what the
+// console reads.
+async function payPayer(organizationId) {
+  const { data } = await supabaseAdmin
+    .from('profiles')
+    .select('id, email')
+    .eq('organization_id', organizationId)
+    .eq('role', 'manager')
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return data || null;
+}
+
+// Each business this person owns, with the bill it is carrying right now. getBill writes the
+// overdue hold as it reads, which is the same side effect the till page already has, so a bill seen
+// here is as true as one seen there. A business with no organization behind it is reported as such
+// rather than quietly skipped: it has nothing to bill, and saying so beats sending the owner to
+// create a second business.
+async function payBills(account) {
+  const owned = await adBillableBusinesses(account);
+  if (owned.error) return owned;
+
+  const businesses = [];
+  for (const row of owned.businesses) {
+    if (!row.billable) {
+      businesses.push({ ...row, has_pos: false, bill: null });
+      continue;
+    }
+    const { org, bill, features, ...money } = await getBill(row.organization_id);
+    businesses.push({
+      business_id: row.business_id,
+      name: row.name,
+      slug: row.slug,
+      organization_id: row.organization_id,
+      organization_code: row.organization_code,
+      has_pos: true,
+      suspended: money.suspended,
+      member_count: money.member_count,
+      free_members: money.free_members,
+      billed_members: money.billed_members,
+      feature_keys: features,
+      feature_count: money.feature_count,
+      addon_count: money.addon_count,
+      per_member: money.per_member,
+      monthly_total: money.monthly_total,
+      bill
+    });
+  }
+  return { businesses };
+}
+
+// The shops whose Pro plan falls to this person, whether the shop hangs off one of their businesses
+// or was opened by the account directly.
+async function payPlans(account, businesses) {
+  const settings = await getPlatformSettings();
+  const ids = businesses.map(b => b.business_id).filter(Boolean);
+  const query = supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, shop_name, shop_slug, plan, plan_expires_at, user_id, business_id');
+  const { data } = await (ids.length
+    ? query.or(`user_id.eq.${account.user_id},business_id.in.(${ids.join(',')})`)
+    : query.eq('user_id', account.user_id));
+
+  return (data || []).map((shop) => ({
+    vendor_id: shop.id,
+    shop_name: shop.shop_name,
+    shop_slug: shop.shop_slug,
+    plan: planIsActive(shop) ? 'pro' : 'free',
+    expires_at: shop.plan_expires_at || null,
+    price_monthly: settings.market_pro_monthly,
+    months: PLAN_MONTHS,
+    renew_url: `${MARKET_URL}/dashboard/plan`
+  }));
+}
+
+app.get('/api/pay/summary', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to see what you owe.' });
+  if (limited(payReadAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 240)) {
+    return res.status(429).json({ error: 'That is enough refreshing for one hour. Try again shortly.' });
+  }
+
+  try {
+    const settings = await getPlatformSettings();
+    const bills = await payBills(account);
+    if (bills.error) return serverError(req, res, bills.error);
+    const plans = await payPlans(account, bills.businesses);
+    const total = bills.businesses.reduce((sum, b) => sum + (b.bill?.amount_due || 0), 0);
+
+    res.set('cache-control', 'no-store');
+    res.json({
+      signed_in: true,
+      username: account.username,
+      currency: 'NGN',
+      total_due: total,
+      // A card that cannot reach Paystack is shown as such, because a person who cannot pay is
+      // entitled to know that before they hunt for the button.
+      card_open: paystackReadable(),
+      rates: {
+        per_feature_member: settings.price_per_feature_member,
+        per_addon_member: settings.price_per_addon_member,
+        min_monthly: settings.min_monthly,
+        market_pro_monthly: settings.market_pro_monthly,
+        due_day: BILL_DUE_DAY,
+        grace_days: BILL_GRACE_DAYS
+      },
+      businesses: bills.businesses,
+      plans
+    });
+  } catch (error) {
+    return serverError(req, res, error);
+  }
+});
+
+// Everything paid for, in one list: bills from every business of theirs and the months of Pro from
+// every shop. Two ledgers merged newest first, because they are two products that people buy
+// separately and remember as one money story.
+app.get('/api/pay/history', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to see your payments.' });
+  if (limited(payReadAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 240)) {
+    return res.status(429).json({ error: 'That is enough refreshing for one hour. Try again shortly.' });
+  }
+
+  try {
+    const owned = await adBillableBusinesses(account);
+    if (owned.error) return serverError(req, res, owned.error);
+    const billable = owned.businesses.filter(b => b.billable);
+    const orgNames = new Map(billable.map(b => [b.organization_id, b.name]));
+
+    const { data: tillRows, error: tillError } = billable.length
+      ? await supabaseAdmin
+        .from('subscriptions')
+        .select('organization_id, amount_paid, created_at, subscription_end_date, paystack_reference')
+        .in('organization_id', billable.map(b => b.organization_id))
+        .eq('status', 'paid')
+        .order('created_at', { ascending: false })
+        .limit(30)
+      : { data: [], error: null };
+    if (tillError) return serverError(req, res, tillError);
+
+    const plans = await payPlans(account, owned.businesses);
+    const shopNames = new Map(plans.map(p => [p.vendor_id, p.shop_name]));
+    const vendorIds = plans.map(p => p.vendor_id);
+    const { data: planRows, error: planError } = vendorIds.length
+      ? await supabaseAdmin
+        .from('market_plan_payments')
+        .select('vendor_id, months, amount, source, paid_at, reference')
+        .in('vendor_id', vendorIds)
+        .order('paid_at', { ascending: false })
+        .limit(30)
+      : { data: [], error: null };
+    if (planError) return serverError(req, res, planError);
+
+    const payments = [
+      ...(tillRows || []).map(row => ({
+        kind: 'till',
+        what: orgNames.get(row.organization_id) || 'Business',
+        detail: 'Till and add-ons',
+        at: row.created_at,
+        amount: row.amount_paid || 0,
+        through: row.subscription_end_date || null
+      })),
+      ...(planRows || []).map(row => ({
+        kind: 'plan',
+        what: shopNames.get(row.vendor_id) || 'Shop',
+        detail: row.source === 'admin'
+          ? 'Pro, included by KuikAR'
+          : `Pro for ${row.months} ${row.months === 1 ? 'month' : 'months'}`,
+        at: row.paid_at,
+        amount: row.source === 'admin' ? 0 : (row.amount || 0),
+        through: null
+      }))
+    ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30);
+
+    res.set('cache-control', 'no-store');
+    res.json({ payments, currency: 'NGN' });
+  } catch (error) {
+    return serverError(req, res, error);
+  }
+});
+
+// Start a card payment for one named business. The body carries a business id and nothing else:
+// whose business it is, what it owes and what window closes are all read from the database here,
+// so the amount a payer is charged cannot be typed by the payer.
+app.post('/api/pay/bill/initialize', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to pay a bill.' });
+  if (!paystackReadable()) {
+    return res.status(503).json({ error: 'Card payment is not switched on here yet.' });
+  }
+  if (limited(payWriteAttempts, `u:${account.sealed}`, 10 * 60 * 1000, 6)) {
+    return res.status(429).json({ error: 'Too many checkout attempts. Try again in a few minutes.' });
+  }
+
+  const wanted = String(req.body?.business_id || '');
+  try {
+    const bills = await payBills(account);
+    if (bills.error) return serverError(req, res, bills.error);
+    const business = bills.businesses.find(b => b.has_pos && b.business_id === wanted);
+    if (!business) return res.status(404).json({ error: 'That is not one of your businesses.' });
+    if (!business.bill.amount_due) {
+      return res.status(400).json({ error: 'Nothing is due for that business yet.' });
+    }
+
+    const payer = await payPayer(business.organization_id);
+    if (!payer) {
+      return res.status(409).json({
+        error: 'Open this business in the till once, then come back — a bill is written against its manager.'
+      });
+    }
+
+    const amount = business.bill.amount_due;
+    const paystackResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/initialize`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        email: checkoutEmail(payer.email, {
+          id: business.organization_id,
+          slug: business.slug,
+          name: business.name,
+          code: business.organization_code
+        }),
+        amount: amount * 100,
+        callback_url: PAY_RETURN_URL,
+        metadata: {
+          user_id: payer.id,
+          organization_id: business.organization_id,
+          plan: 'postpaid',
+          amount,
+          bill_window_start: business.bill.window_start,
+          bill_coverage_end: business.bill.coverage_end,
+          duration_days: business.bill.days_used,
+          account_email: payer.email,
+          paid_from: 'pay.kuikar.com',
+          custom_fields: [
+            { display_name: 'Business', variable_name: 'business', value: business.name },
+            { display_name: 'Bill window', variable_name: 'bill_window', value: `${business.bill.window_start.slice(0, 10)} to ${business.bill.coverage_end.slice(0, 10)}` }
+          ]
+        }
+      })
+    });
+
+    const paystackData = await paystackResponse.json();
+    if (!paystackResponse.ok) throw new Error(paystackData.message || 'Card payment could not start');
+
+    res.set('cache-control', 'no-store');
+    res.json({
+      authorization_url: paystackData.data.authorization_url,
+      reference: paystackData.data.reference,
+      amount,
+      business: { business_id: business.business_id, name: business.name }
+    });
+  } catch (error) {
+    console.error('Pay host bill initialize error:', error);
+    return serverError(req, res, error);
+  }
+});
+
+// "I paid and it still shows here." The same collector the till's button runs, asked for a business
+// this account owns, followed by a fresh read so the page answers with the settled figure rather
+// than the one it started with.
+app.post('/api/pay/bill/collect', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to check a payment.' });
+  if (!paystackReadable()) {
+    return res.status(503).json({ error: 'Payments cannot be checked right now.' });
+  }
+  if (limited(payWriteAttempts, `u:${account.sealed}`, 10 * 60 * 1000, 12)) {
+    return res.status(429).json({ error: 'Too many checks in a few minutes. Try again shortly.' });
+  }
+
+  const wanted = String(req.body?.business_id || '');
+  try {
+    const owned = await adBillableBusinesses(account);
+    if (owned.error) return serverError(req, res, owned.error);
+    const business = owned.businesses.find(b => b.billable && b.business_id === wanted);
+    if (!business) return res.status(404).json({ error: 'That is not one of your businesses.' });
+
+    const found = await collectPaidBills(business.organization_id, { force: true });
+    const { bill } = await getBill(business.organization_id);
+    res.set('cache-control', 'no-store');
+    res.json({ ...found, bill });
+  } catch (error) {
+    return serverError(req, res, error);
+  }
+});
+
+// =========================================
 // JOB BOARD (jobs.kuikar.com)
 // =========================================
 

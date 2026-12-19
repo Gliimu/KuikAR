@@ -3,8 +3,8 @@
 // pos.kuikar.com (and admin.kuikar.com), the company site at kuikar.com — its landing page plus
 // the terms, privacy and contact documents — the marketplace at shop.kuikar.com, the job board
 // at jobs.kuikar.com, the ad seller at ads.kuikar.com, the one shortener page
-// at shorten.kuikar.com, earnings at earn.kuikar.com, the account hub at
-// account.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
+// at shorten.kuikar.com, earnings at earn.kuikar.com, the money page at pay.kuikar.com,
+// the account hub at account.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
 // Static files always win; a host's other paths fall back to that host's own entry page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
@@ -15,6 +15,10 @@ const MARKET_HOSTS = new Set(['shop.kuikar.com']);
 // to move readers here.
 const ACCOUNT_HOSTS = new Set(['account.kuikar.com']);
 const ACCOUNT_ORIGIN = 'https://account.kuikar.com';
+// What every business on an account owes, when it is due and what has been paid:
+// one page, one door to Paystack. Like the hub, it only ever speaks about the
+// reader's own money, so there is nothing here for an index to hold.
+const PAY_HOSTS = new Set(['pay.kuikar.com']);
 // The ads product's hosts, each with one job:
 //   ads.kuikar.com      the ad seller: the campaign form, the member's ads, and /c/<word> ad pages
 //   shorten.kuikar.com  the ONE page where short links are made, plus My links
@@ -31,9 +35,9 @@ const SHORTEN_ORIGIN = 'https://shorten.kuikar.com';
 const JOBS_HOSTS = new Set(['jobs.kuikar.com']);
 // Reserved before each hostname is attached in Cloudflare, like jobs above: a
 // product that is not open yet still answers on its future host with the same
-// explaining landing page the Products menu links to.
+// explaining landing page the Products menu links to. Payments is not in it: it
+// opened on its own host, so its brochure moved with the rest (BUILT_PRODUCTS).
 const PRODUCT_PAGE_HOSTS = new Map([
-    ['pay.kuikar.com', '/products/payments'],
     ['ship.kuikar.com', '/products/delivery'],
     ['team.kuikar.com', '/products/team'],
     ['blog.kuikar.com', '/products/blog'],
@@ -49,6 +53,7 @@ const ACCOUNT_PAGE = '/account/home';
 const MARKET_PAGE = '/market/home';
 const JOBS_PAGE = '/jobs/home';
 const ADS_PAGE = '/ads/home';
+const PAY_PAGE = '/pay/home';
 const EARN_PAGE = '/earn/home';
 // s.kuikar.com/<word> (or l./sl.) is a short link's public address: one path
 // segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
@@ -75,7 +80,6 @@ const LANDING_DOCS = {
     // product will be, so every tile in the Products menu lands on an explanation
     // rather than a dead end. A product that answers on its own host is not here:
     // it is opened there, see BUILT_PRODUCTS below.
-    '/payments': '/products/payments',
     '/delivery': '/products/delivery',
     '/team': '/products/team',
     '/blog': '/products/blog',
@@ -83,7 +87,7 @@ const LANDING_DOCS = {
     '/nav': '/products/nav'
 };
 
-/* Six products are built and answer on their own host, so the apex's brochure for
+/* Seven products are built and answer on their own host, so the apex's brochure for
    them is a step that only repeats what the product already shows. The files are
    gone; the addresses stay, moved at the edge, because they were indexed, printed
    on cards and written into other people's notes while the product was being made. */
@@ -93,7 +97,9 @@ const BUILT_PRODUCTS = {
     '/shorten': 'https://shorten.kuikar.com/',
     '/jobs': 'https://jobs.kuikar.com/',
     '/ads': 'https://ads.kuikar.com/',
-    '/earn': 'https://earn.kuikar.com/'
+    '/earn': 'https://earn.kuikar.com/',
+    // The apex's brochure said what a payments page would be; pay.kuikar.com now is it.
+    '/payments': 'https://pay.kuikar.com/'
 };
 // Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
 const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
@@ -101,8 +107,8 @@ const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] 
 /* A brochure used to be reachable at its own file name too, and a file that is gone
    is not a 404 here: the asset layer answers a miss with index.html at 200, so
    kuikar.com/products/market.html is now the till's shell wearing a page's address.
-   The same move is applied to those names, and only to the six whose product answers
-   on its own host - /products/payments and the rest are still real files. */
+   The same move is applied to those names, and only to the seven whose product answers
+   on its own host - /products/delivery and the rest are still real files. */
 const brochureMoved = (pathname) => {
     const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
     return name ? BUILT_PRODUCTS['/' + name] : '';
@@ -146,7 +152,11 @@ const API_ORIGIN = 'https://kuikar.onrender.com';
 const originOf = (host) => (LANDING_HOSTS.has(host) ? 'https://kuikar.com' : `https://${host}`);
 
 function robots(host) {
-    if (ADMIN_HOSTS.has(host) || ACCOUNT_HOSTS.has(host)) return text('User-agent: *\nDisallow: /\n');
+    // The console is a staff door, the hub is a sign-in and the money page only ever speaks one
+    // person's own figures: none of them is a result a stranger could use.
+    if (ADMIN_HOSTS.has(host) || ACCOUNT_HOSTS.has(host) || PAY_HOSTS.has(host)) {
+        return text('User-agent: *\nDisallow: /\n');
+    }
     const board = MARKET_HOSTS.has(host) || JOBS_HOSTS.has(host);
     const lines = ['User-agent: *'];
     // A vendor's own dashboard is not a page worth indexing; the board above it is.
@@ -167,15 +177,15 @@ function robots(host) {
 function sitemap(host) {
     const origin = originOf(host);
     // A buyer's account page belongs on the board's list and nowhere else: the job
-    // board has its own sign-up, and neither the console nor the account hub — both
-    // behind a login — is in any index at all.
+    // board has its own sign-up, and neither the console, the account hub nor the money
+    // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/payments', '/delivery', '/team', '/blog', '/nav', '/record']
+        ? ['/', '/terms', '/privacy', '/contact', '/delivery', '/team', '/blog', '/nav', '/record']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
                 ? ['/', '/search']
-                : SHORT_HOSTS.has(host) || ACCOUNT_HOSTS.has(host)
+                : SHORT_HOSTS.has(host) || ACCOUNT_HOSTS.has(host) || PAY_HOSTS.has(host)
                     ? []
                     : ['/'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
@@ -272,6 +282,18 @@ export default {
                first and every section of the hub is drawn by script, so the header is the
                only noindex that actually applies here. Rebuilt rather than patched: the
                asset layer hands back immutable headers. */
+            const hidden = new Response(page.body, page);
+            hidden.headers.set('x-robots-tag', 'noindex');
+            return hidden;
+        }
+
+        if (PAY_HOSTS.has(url.hostname)) {
+            /* pay.kuikar.com is one page: what every business on the account owes, what is
+               subscribed, and the door to Paystack. Its own files are served, everything else
+               shows the page, and the document stays out of indexes as the hub does — there is
+               nothing on it that is not one reader's own money. */
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
+            const page = await env.ASSETS.fetch(new Request(new URL(PAY_PAGE, url), request));
             const hidden = new Response(page.body, page);
             hidden.headers.set('x-robots-tag', 'noindex');
             return hidden;

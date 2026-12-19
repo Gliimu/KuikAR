@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--account] [port]  →  http://127.0.0.1:4173
+/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--pay|--account] [port]  →  http://127.0.0.1:4173
    Dev only. Mirrors worker.js closely enough to catch the two things that are
    invisible when opening files in a browser: a wrong Content-Type on a module,
    and a path that the Worker would have sent to a shell instead of a file. */
@@ -19,19 +19,19 @@ const SHELLS = {
     '--shorten': '/ads/shorten.html',
     '--short': '/ads/s.html',
     '--earn': '/earn/home.html',
+    '--pay': '/pay/home.html',
     '--account': '/account/home.html'
 };
 /* kuikar.com owns three extensionless documents of its own. Without this map the
    preview answers the landing page for /terms, so a link check passes for the
    wrong reason. The account hub is not in it: the apex only forwards that path
    to account.kuikar.com now, and the preview mirrors the forward below. Neither
-   are the six built products: their brochure is deleted, and the apex forwards
+   are the seven built products: their brochure is deleted, and the apex forwards
    each path to the host that answers it, as BUILT_PRODUCTS says. */
 const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
     '/contact': '/legal/contact.html',
-    '/payments': '/products/payments.html',
     '/delivery': '/products/delivery.html',
     '/team': '/products/team.html',
     '/blog': '/products/blog.html',
@@ -45,7 +45,8 @@ const BUILT_PRODUCTS = {
     '/shorten': 'https://shorten.kuikar.com/',
     '/jobs': 'https://jobs.kuikar.com/',
     '/ads': 'https://ads.kuikar.com/',
-    '/earn': 'https://earn.kuikar.com/'
+    '/earn': 'https://earn.kuikar.com/',
+    '/payments': 'https://pay.kuikar.com/'
 };
 /* A deleted brochure's own file name moves with it: here a missing file is a 404, but the
    Worker's asset layer answers a miss with index.html, and the preview has to model the
@@ -57,7 +58,7 @@ const brochureMoved = (pathname) => {
 /* The ads product mirrors worker.js: --ads is the ad seller (its old /shorten and
    /links move to shorten.kuikar.com, and /c/<word> is a campaign's own ad page),
    --shorten is the one shortener page plus /links, --short is a door host (every non-file
-   path shows the ad door), and --earn is the earnings page. */
+   path shows the ad door), --earn is the earnings page and --pay the money page. */
 const MODE = args.find((arg) => arg in SHELLS) || '';
 const shell = SHELLS[MODE] || '/index.html';
 const PORT = Number(args.find((arg) => !(arg in SHELLS))) || 4173;

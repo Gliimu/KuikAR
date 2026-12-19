@@ -229,9 +229,11 @@ body > .footer { width: 100%; flex: none; }
     font-weight: 600;
 }
 
+/* The section grows a card whenever the account opens another tool, so the count is not fixed:
+   auto-fit shares the row between however many there are instead of leaving a hole. */
 .tool-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 18px;
 }
 

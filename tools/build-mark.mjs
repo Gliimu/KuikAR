@@ -21,10 +21,10 @@ const sharp = (await import(pathToFileURL(entry).href)).default;
 // white drawing inset at 48/64 with a soft shadow under it. The bar glyph is that same drawing in a
 // single ink, lifted by the same shadow. The inks clear 3:1 against both a white board and the
 // near-black one, since the bar flips with the theme and an image cannot follow a CSS colour.
-const GLYPH_INK = { market: '#c9760a', pos: '#1c7f6f', jobs: '#e2735a', ads: '#8f5be0' };
+const GLYPH_INK = { market: '#c9760a', pos: '#1c7f6f', jobs: '#e2735a', ads: '#8f5be0', pay: '#3f78e8' };
 const RIM = '<rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.2"/>';
 
-for (const product of ['market', 'pos', 'jobs', 'ads']) {
+for (const product of ['market', 'pos', 'jobs', 'ads', 'pay']) {
     const card = PRODUCTS.find(item => item.icon === `icon-${product}`)?.svg;
     assert.ok(card, `Missing catalogue logo for ${product}`);
     const colours = styles.match(new RegExp(`\\.icon-${product}\\s*\\{[^}]*linear-gradient\\((#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, 'i'));
