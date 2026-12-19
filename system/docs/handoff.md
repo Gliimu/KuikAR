@@ -1903,19 +1903,25 @@ visible text — the first banner says it in baked art, which is one place, and 
 promise, so a route change repaints from the same answer), and paints `.promo` *before* `.topbar` — never
 inside `header()`, because the bar is rebuilt on every route change and the answer arrives some time after
 the first one, so a single insertion point is the only way to guarantee one copy of the sentence. The
-console writes it: `POST /api/admin/strip` (manager only) into `public.kuikar_banner`, one row, 160 characters,
-`system/docs/migrations/048_platform_banner.sql`. Its cross calls `hideStrip()`, which stores the *sentence
+console writes it: `POST /api/admin/strip` (platform admins only, gated by `isPlatformAdmin`) into three
+columns of `platform_settings` -- `banner_on`, `banner_text`, `banner_href` -- one row, 160 characters
+(`BANNER_MAX`, `server.js:1858`), and the schema is `system/docs/migrations/048_platform_banner.sql`.
+An earlier draft of this paragraph named a table `public.kuikar_banner`. There is no such table: a probe of
+it returns PGRST205, and 048 creates nothing -- it only alters `platform_settings`. Its cross calls
+`hideStrip()`, which stores the *sentence
 itself* under `localStorage['market-promo-off']` rather than a boolean — so the notice stays away on the
 device that closed it and returns by itself the day the words change. A band with no `href` renders the same
 row with the arrow left off. `stripHref()` refuses anything that is not a same-origin path or a
 `kuikar.com`-family absolute URL, so an admin cannot point the board at a stranger's site by accident, and
 the text goes through `esc()` on both the sentence and the href.
 
-**Migration 048 is NOT applied to the live database yet.** That is deliberate and already proven: with the
-table absent, `kuikar.com/api/board/strip` and `shop.kuikar.com/api/board/strip` both answer
-`200 {"text":"","href":""}`, `--promo-h` stays `0px` and no band is drawn. The pass ships dark. Applying it
-is the owner's call (`node tools/db.mjs apply`), after which the console's "The board's announcement" card
-writes the first sentence.
+**Migration 048 was NOT applied when this was written; it ran on 2026-12-19.** The proven part stands: with the
+columns absent, `kuikar.com/api/board/strip` and `shop.kuikar.com/api/board/strip` both answered
+`200 {"text":"","href":""}`, `--promo-h` stayed `0px` and no band was drawn, so the pass shipped dark on purpose.
+Applying it was the owner's call, taken on 2026-12-19. The columns now exist and the same call still answers
+`200 {"text":"","href":""}` -- still no band, but for a different reason: `banner_on` defaults to false and no
+sentence has been written yet. The console's "The board's announcement" card (`js/views/admin.js:1418`) is what
+writes the first one.
 
 **The band is the third measured band.** `measureHead()` writes `--head-h`, `--find-h` and now `--promo-h`;
 `:root` declares all three plus `--hero-w` so a page whose script never runs still lays out (the token check
@@ -2008,15 +2014,16 @@ business logo again for the till, the shop page and the hiring page. Three doors
 made the rule obvious: once the pictures live on the *business* rather than on each product, a shop page can wear
 a banner the owner never has to re-choose per surface.
 
-**Two migrations, both pending — so this ships dark.** `049_market_shop_banner.sql` adds `banner_url` and
-`app_icon_url` to `marketplace_vendors`; `050_account_brand.sql` adds `logo_url`, `app_icon_url` and
-`banner_url` to `kuikar_businesses` and opens a `brand/<auth.uid()>/` prefix in the `item_images` bucket.
-`node tools/db.mjs status` reports 46 applied and 3 pending (048 sits with them). Nothing assumes the columns
-exist: every read of a new column goes through the tolerant path already used for `identity_status` (a select
-that fails is retried without it and the field comes back empty), and `saveShopDetails()` drops any column the
-database refuses and reports it as `skipped`, which the form says out loud instead of claiming a save. Apply
-with `node tools/db.mjs apply` when the owner approves the write; until then a shop plate wears the board's own
-wash and the hub tiles hold no picture.
+**Two migrations, both pending at the time of writing -- so this shipped dark.** `049_market_shop_banner.sql` adds
+`banner_url` and `app_icon_url` to `marketplace_vendors`; `050_account_brand.sql` adds `logo_url`, `app_icon_url`
+and `banner_url` to `kuikar_businesses` and opens a `brand/<auth.uid()>/` prefix in the `item_images` bucket.
+`node tools/db.mjs status` reported 46 applied and 3 pending then; all four pending files (048, 049, 050 and 051)
+ran on 2026-12-19, the columns are counted present in `information_schema`, and the ledger reads 50 applied / 0
+pending. Nothing assumes them: every read of a new column still goes through the tolerant path already used for
+`identity_status` (a select that fails is retried without it and the field comes back empty), and
+`saveShopDetails()` still drops any column the database refuses and reports it as `skipped`, which the form says
+out loud instead of claiming a save -- those two paths simply never fire any more. A shop cover and a hub brand
+save for real today; the plate keeps the board's own wash until a picture is actually uploaded.
 
 **The shop page.** `market/js/views/shop.js` used to draw a `card` with a name and a paragraph. It now draws one
 `section.shop-plate`: a `shop-banner` across the top (real cover art when the shop has it, otherwise a soft
@@ -2277,7 +2284,7 @@ saved row, no shop flagged `is_demo`, both demo user ids answering 404 to the ad
 **How the database was reached, since `db.mjs` could not.** `tools/db.mjs exec` failed with "Invalid
 access token": the `SUPABASE_ACCESS_TOKEN` in the project's own `.env` is refused by api.supabase.com
 and there is no `SUPABASE_DB_URL`, so the owner must renew that PAT before migrations 048, 049 and 050
-can be applied. For the audit and the purge this used `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
+can be applied (that renewal happened on 2026-12-19 and all four ran). For the audit and the purge this used `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
 already in that gitignored `.env`, called straight against PostgREST and `/auth/v1/admin/users` from a
 throwaway script kept outside the repository, which printed counts and masked addresses and never
 printed a key. No credential was recovered from a transcript, a log or a browser.
@@ -2582,13 +2589,67 @@ of showing a count the Worker cannot have produced.
    (exact match, no wildcard; the record and certificate come with it). Then **`KUIKAR_LINK_SECRET` in
    the Worker environment** (and the same value on the backend, which signs) -- without it
    `short.kuikar.com` answers 404 for links by design, because it refuses to sign with a guessed value.
-2. **`SUPABASE_ACCESS_TOKEN` has expired**, which is why `tools/db.mjs` cannot apply pending
-   migrations **048/049/050/051**. 051 is the ads product's own schema -- `ads_campaigns`, `ads_usage`,
-   `ads_seen` and the seven price columns -- so **the ads pages work and quote prices, but no campaign can be
-   saved or published until it is applied**.
+2. **Write the band sentence and the brand pictures, if you want them seen.** 048-051 are applied as of
+   2026-12-19, so the Market announcement card, the shop cover banner and the hub's set-once business brand
+   all save for real now; each stays invisible until content goes in it. Advertising needs no switch either
+   -- campaigns save and publish from ads.kuikar.com today.
 3. Ads and Pay need no deploy at all: both already shipped with the push. **No checkout has ever
    completed on any of these hosts**, in test or live, so nothing here has moved money -- the first
    real payment is still task #261.
 4. The Jobs board still seeds example companies, which is the only reason `is_demo` is still live on
    the market tables.
 
+
+
+## 2026-12-19 -- 048/049/050/051 applied: advertising is switched on, and how a bill reads
+
+The owner asked two questions and both turned out to be the same answer: the database had not been told about the
+code that was already shipped. No file in this repository changed today. Everything below was read from production
+Supabase and from the live hosts, never from memory of what was built.
+
+**"I tried to run an ad and it says not turned on."** There is no advertising switch anywhere in the product. The
+sentence is invented by the backend: `adCampaignUnavailable` (`system/backend/server.js:7750`) turns a missing-table
+answer -- Postgres 42P01, 42883 or PostgREST PGRST205/PGRST202 -- into `503 {"error":"Advertising is not switched on
+yet."}`, and `system/frontend/ads/home.js:268` prints the server's string untouched. Probed before the apply:
+`ads_links` and `ads_creatives` returned 200 (043/044/045 were applied in December), while `ads_campaigns`,
+`ads_usage` and `ads_seen` all returned 404 PGRST205. Those three are created by `051_ads_campaigns.sql`, which was
+still pending. So the page quoted prices and the link tools worked, and only campaigns could not be saved.
+
+**What was done.** The owner renewed `SUPABASE_ACCESS_TOKEN` in the gitignored `system/backend/.env` (never pasted
+into chat), `node tools/db.mjs status` then answered 46 applied / 4 pending, and `node tools/db.mjs apply` ran
+048_platform_banner, 049_market_shop_banner, 050_account_brand and 051_ads_campaigns in order. All four were read
+first and confirmed additive: `add column if not exists`, `create table if not exists`, `create or replace function`,
+and `drop constraint if exists` only on constraints the same file re-adds. After: **50 applied, 0 pending**; `verify`
+reports every object each file creates is present (051 at 15/15; 048/049/050 show 0/0 because verify counts created
+tables and functions, not added columns, so those columns were counted directly from `information_schema` instead:
+3 + 2 + 3 present). Also present: the six campaign functions (`ads_campaigns_sweep`, `ads_campaign_bill`,
+`ads_campaign_open`, `ads_campaign_spot`, `ads_campaign_click`, `ads_founding_claim`), the
+`ads_campaign_live_needs_clean` check constraint, and the seven price rows reading 1500 / 3000 / 70 / 20 seats / 50%.
+Tables are empty: 0 campaigns, 0 usage rows, 0 seen rows, 20 founding seats still unclaimed.
+
+**Proof it is live, not just installed.** `GET https://kuikar.com/api/ads/campaign/testad` and the same call on
+`ads.kuikar.com` both answer `404 {"error":"That ad has stopped."}`. Before the apply that exact route answered `503`
+with the not-switched-on sentence, because the route reaches the same table. `GET /api/ads/rates` still answers 200
+with the two rates, and `GET /api/board/strip` answers `200 {"text":"","href":""}` -- now because the band is off,
+not because the columns are missing. The owner still has to be the one to run a campaign, since it needs their
+session; nothing here was created on their behalf.
+
+**"Ramsy owes 167 naira. How did they arrive on that?"** `getBill` (`server.js:366`) is the only thing that computes
+money, and re-running its arithmetic read-only against production reproduced 167 to the naira for
+`ramsy-paradise-hotel-and-suite` (code 6316). Its trial row ends 2026-12-18, so the billing window opens 2026-12-19
+-- the day of the question. The business has analytics + pos + inventory (3 basic, 1000 naira per member each) and
+management (1 add-on, 500 per member) = 3500 per member; 1 staff row, and the every-9th-free rule frees nobody, so the
+month prices at 3500, which `min_monthly` = 5000 lifts to 5000. Post-paid accrual then charges one day of that month:
+5000 * 1 / 30 = 166.67, rounded to 167. Ads added 0 -- `ads_usage` did not exist, and getBill treats a missing ads
+table as zero rather than as an error, which is why the number was never wrong, only silent. Same arithmetic today:
+baibatr 2667 (16 days of its 5000 floor) and gliimu-merch 1000 (6 days). Two things worth the owner's attention: the
+5000 floor is *above* what a single-member basic till actually costs (3500), so small tenants pay the floor and not
+their usage; and an empty bill looks exactly like a fair one, so any future ads figure must be shown as its own line
+rather than folded into the total.
+
+**A fabrication the audit caught on the way.** This file claimed the band was stored "into `public.kuikar_banner`,
+one row" and that `POST /api/admin/strip` was manager-only. Neither is true: `048_platform_banner.sql` creates no
+table at all (it only alters `platform_settings`), a live read of `public.kuikar_banner` returns PGRST205, and the
+route checks `isPlatformAdmin`. Both lines above are corrected. It is the third catch of the same kind in two days
+(before this: an invented 900-naira ad tier and a blocklist migration that was never written), and the cause is
+identical each time -- the prose was written from the design as reasoned, not from the file as shipped.
