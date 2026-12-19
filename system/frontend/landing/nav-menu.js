@@ -5,7 +5,7 @@
 // opens the product itself where one is built; the planned ones open the page on
 // kuikar.com that says what they will be.
 
-import { PRODUCTS } from './product-list.js?v=153';
+import { editButton, editHint, orderedProducts } from './product-order.js?v=154';
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -37,16 +37,24 @@ function build() {
 
     const head = el('div', 'nav-menu-head');
     head.append(el('span', 'nav-menu-title', 'Products'));
+    const acts = el('div', 'nav-menu-acts');
+    acts.innerHTML = editButton();
     const close = el('button', 'nav-menu-close', '×');
     close.type = 'button';
     close.setAttribute('aria-label', 'Close products menu');
-    head.append(close);
+    acts.append(close);
+    head.append(acts);
     panel.append(head);
 
+    const hint = el('div');
+    hint.innerHTML = editHint();
+    panel.append(hint.firstElementChild);
+
     const grid = el('div', 'nav-menu-grid');
-    for (const item of PRODUCTS) {
+    for (const item of orderedProducts()) {
         const tile = el('a', 'nav-tile');
         tile.href = item.href;
+        tile.dataset.product = item.name;
         const icon = el('span', `card-icon ${item.icon}`);
         icon.setAttribute('aria-hidden', 'true');
         icon.innerHTML = item.svg;

@@ -2,16 +2,16 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=153';
-import { icon } from '../icons.js?v=153';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=153';
-import { isSaved, shortlistCount } from '../shortlist.js?v=153';
-import { businessesOf, accountShopOf } from '../account.js?v=153';
-import { openChat, openOrderChat } from '../api.js?v=153';
-import { go } from '../nav.js?v=153';
-import { productOrigin } from '/js/utils/env.js?v=153';
-import { PRODUCTS } from '/landing/product-list.js?v=153';
-import { isVideoUrl } from '../player.js?v=153';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=154';
+import { icon } from '../icons.js?v=154';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=154';
+import { isSaved, shortlistCount } from '../shortlist.js?v=154';
+import { businessesOf, accountShopOf } from '../account.js?v=154';
+import { openChat, openOrderChat } from '../api.js?v=154';
+import { go } from '../nav.js?v=154';
+import { productOrigin } from '/js/utils/env.js?v=154';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=154';
+import { isVideoUrl } from '../player.js?v=154';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -324,7 +324,8 @@ export function accountMenu(vendor, account) {
    copied, so a product renamed or added appears here and on every clay header at the same time. A tile goes
    to the product's live host where it has one and to its page at kuikar.com otherwise, which is where a
    buyer learns what is planned; the product you are standing in is marked and links to this board's own home
-   instead of out and back again. */
+   instead of out and back again. The pen beside the cross hands the order to whoever is using it,
+   which landing/product-order.js keeps and draws. */
 const PRODUCT_HOSTS = {
     Market: 'shop',
     'POS / Terminal': 'pos',
@@ -362,17 +363,21 @@ export function productsMenu(here, id = 'market-products') {
         const current = product.name === here;
         const host = PRODUCT_HOSTS[product.name];
         const href = current ? '/' : host ? productOrigin(host) : product.href;
-        return `<a class="prod-tile" href="${href}"${current ? ' aria-current="page"' : ''}>`
+        return `<a class="prod-tile" href="${href}" data-product="${esc(product.name)}"${current ? ' aria-current="page"' : ''}>`
             + `${product.svg}<span>${esc(PRODUCT_TILES[product.name] || product.name)}</span></a>`;
     };
     return `
         <div class="prods" id="${id}" aria-label="KuikAR products">
             <div class="prods-head">
                 <p class="prods-title">Products</p>
-                <button class="prods-close" type="button" data-products-close
-                        aria-label="Close products menu">${icon('x')}</button>
+                <div class="prods-acts">
+                    ${editButton()}
+                    <button class="prods-close" type="button" data-products-close
+                            aria-label="Close products menu">${icon('x')}</button>
+                </div>
             </div>
-            <div class="prods-grid">${PRODUCTS.map(tile).join('')}</div>
+            ${editHint()}
+            <div class="prods-grid">${orderedProducts().map(tile).join('')}</div>
         </div>`;
 }
 

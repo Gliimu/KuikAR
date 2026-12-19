@@ -2928,3 +2928,79 @@ hands a person outward ("New to KuikAR? Create a KuikAR account"), and it alread
 receipt glyph rather than the apex logo -- `DEFAULT_LOGO` in `js/utils/theme.js:12` picks by host --
 so the two doors agree about which product this is. `index.html`'s `<title>KuikAR</title>` stays too:
 it is the browser tab, the one place a bookmark or a tab switcher has to say whose software this is.
+
+## 2026-12-19 (latest yet) -- the Products menu can be arranged, and Account leads it (?v=154)
+
+**What the owner asked for.** Two things: "The account should be the first icon on the product menu",
+and "ensure that the product menu can be edited by introducing a pen (for edit) so that the icons can
+be dragged and dropped in the position that is more comfortable."
+
+**Account now leads the catalogue.** `system/frontend/landing/product-list.js` keeps one `PRODUCTS`
+array and the Account entry moved from last to first. Everything that reads the array follows it: the
+launcher tiles, the clay header menu, and the landing hero grid (which was always the catalogue shown
+as a showcase, so it now opens with Account too). Nothing in the repo assumes `PRODUCTS[0]`, and
+`tools/build-mark.mjs` looks entries up by icon name, so the reorder was safe to make at the source.
+
+**One module, four menus.** `system/frontend/landing/product-order.js` is new. It exports
+`orderedProducts()`, `editButton()` and `editHint()`, and its controller is delegated from `document`
+rather than wired per page -- so `market/js/views/parts.js productsMenu()` (the shop board, the job
+board, and the ads / pay / shorten tool shells) and `landing/nav-menu.js` (the clay headers on
+account, earn, legal and the product brochures) each gained the pen without their own boot code
+knowing anything about it. Tiles are marked with `data-product` so an arrangement survives a product
+being renamed in the catalogue: the saved list holds names, not positions.
+
+**Where the arrangement is kept, and why there.** A cookie `kuikar_product_order` scoped to
+`.kuikar.com` (365 days, `SameSite=Lax`, `;Secure` only under https) plus a `localStorage` mirror of
+the same JSON. The cookie is the only thing every product host shares without a server round trip --
+`localStorage` is per-origin, so `shop.` and `ads.` would each insist on their own order otherwise --
+and the `localStorage` copy is what a local preview keeps, since `127.0.0.1` will not take a
+`.kuikar.com` cookie. Deliberately *not* `/api/account/prefs`: `cleanPreferences` in `server.js`
+accepts only theme, language, currency and region, and the sync path cannot be exercised on a machine
+with no signed-in session. A tile order is a device comfort, and reading it needs no fetch before the
+menu paints.
+
+**The drag.** Pointer events, not HTML5 drag-and-drop, because the latter has no touch support: an 8px
+press threshold before a drag begins, `setPointerCapture` on the tile, the drop target found with
+`document.elementFromPoint`, and `move()` comparing indices (`target.after` going forward,
+`target.before` going back). Two things had to be suppressed for it to behave: `dragstart` on a tile,
+because anchors are natively draggable and would show a ghost image beside our own movement, and the
+navigation itself -- a capture-phase `click` handler, capture because `nav-menu.js` closes its panel
+on a bubbled tile click, so a press meant for a tile would otherwise throw the launcher away. Escape
+leaves arranging without also closing the launcher (`stopImmediatePropagation`, so the host's Escape
+ladder never sees it) and puts focus back on the pen. Arrow keys move a focused tile, which is the
+only way to arrange with a keyboard.
+
+**The pen.** A pencil that becomes a tick while arranging (`aria-pressed`, and the label switches to
+"Finish rearranging"), sitting in the same corner as the cross on every menu. A line under the head
+states what is happening and flips to "Saved" for 1.8s after a move, because a drag that silently
+worked is a drag somebody doubts. `.menu-hint[hidden] { display: none; }` exists in both `market.css`
+and `landing.css` for the reason learned at ?v=153: an authored `display` beats the browser's
+`[hidden]` rule, and the hint has margins.
+
+**The bug the local pass caught.** `editButton()` interpolated the *selector* `[data-products-edit]`
+into the tag instead of the bare attribute name, so the browser produced the attribute
+`[data-products-edit]=""` and a press on the pen did nothing at all. The markup now emits
+`EDITOR_ATTR` (`data-products-edit`) and the bracketed selector stays for `querySelector`. It was
+found by reading the rendered `outerHTML`, not by assuming the template was right.
+
+**Verified, and where.** Local preview only: `node tools/serve.mjs` on 4390 (shop), 4391 (account),
+4392 (ads), 4393 (jobs), 4394 (landing). Account leads every one of those menus; on shop, account and
+ads a pointer drag reordered tiles and the hint read "Saved"; on shop a focused tile moved with
+ArrowRight and the order survived a full reload; a press on a tile while arranging left the page
+untouched and the panel open, and turning arranging off made the same press navigate again. Cross-
+subdomain carry (the `.kuikar.com` cookie) cannot be exercised on `127.0.0.1` and is therefore still
+unproven until this is live -- check it by arranging on `shop.` and opening `ads.`.
+
+**A trap in this browser surface.** A trusted `press_key` Escape never reached *any* document keydown
+listener here -- the market's own Escape ladder did not close the launcher either -- so it is the
+harness, not the code. Keyboard paths can only be proven by dispatching a synthetic `KeyboardEvent`
+from the focused tile, which exercises the same listeners; the Escape and arrow handling were both
+correct once tested that way.
+
+**Left alone on purpose.** POS still lists its doors in `js/layouts/topbar.js` rather than the shared
+launcher, which is task #346 -- until that lands, the arrangement shows up everywhere the Products
+menu exists, and the till is not one of them. The landing hero keeps the catalogue order: it is
+KuikAR's own showcase, and a visitor's personal menu order should not decide what a stranger is shown
+first. `tools/check-links.mjs`, `check-order.mjs` and `check-tokens.mjs` are clean (11558 declarations,
+1077 `var()` uses, 71 tokens) and the token moved to `?v=154` across 127 files with no `v=153` left.
+No database change, no migration, no backend change.

@@ -11,7 +11,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=153") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=154") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -22,7 +22,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=153") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=154") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -289,6 +289,63 @@ a { color: inherit; }
     cursor: pointer;
 }
 .nav-menu-close:hover { background: rgba(14, 93, 82, 0.08); color: var(--teal); }
+
+/* ---------- Arranging the launcher ---------- */
+
+/* The pen belongs to the same corner as the cross on every page that offers the menu, so the launcher
+   is arranged the same way whether it was opened from the shop board or from a brochure. */
+.nav-menu-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.menu-edit {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.menu-edit:hover { background: rgba(14, 93, 82, 0.08); color: var(--teal); }
+.menu-edit svg { display: block; width: 16px; height: 16px; }
+.menu-edit-pen { display: inline-flex; }
+.menu-edit-done { display: none; }
+.menu-edit[aria-pressed="true"] { background: var(--teal); color: #ffffff; }
+.menu-edit[aria-pressed="true"] .menu-edit-pen { display: none; }
+.menu-edit[aria-pressed="true"] .menu-edit-done { display: inline-flex; }
+
+.menu-hint {
+    margin: 0 4px 9px;
+    color: var(--ink-soft);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.menu-hint[hidden] { display: none; }
+
+/* While arranging, a tile answers to the pointer: without touch-action a drag on a phone scrolls the
+   panel instead of moving the tile, and the anchor's navigation is stopped in landing/product-order.js. */
+.nav-menu.is-editing .nav-tile {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.nav-menu.is-editing .nav-tile.is-dragging {
+    cursor: grabbing;
+    background: rgba(14, 93, 82, 0.14);
+    color: var(--teal);
+    box-shadow: 2px 3px 10px rgba(14, 93, 82, 0.22);
+}
 
 .nav-menu-grid {
     display: grid;

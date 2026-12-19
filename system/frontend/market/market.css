@@ -1914,6 +1914,94 @@ button.acct-link {
     transition: color var(--t);
 }
 
+/* ---------- Arranging the launcher ---------- */
+
+/* The pen is what turns the launcher into something you can move. It sits beside the cross so the
+   two things you can do to the panel — tidy it, shut it — are found in one place, and it is quiet
+   until asked: a launcher that rearranged itself on a stray touch would feel broken. */
+.prods-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.prods-acts .prods-close:hover,
+.prods-acts .menu-edit:hover {
+    color: var(--accent-ink);
+}
+
+.menu-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color var(--t), background var(--t);
+}
+
+/* One glyph at a time: the pen means "arrange these", the tick means "that is how I want them". */
+.menu-edit svg {
+    display: block;
+    width: 15px;
+    height: 15px;
+}
+
+.menu-edit-pen {
+    display: inline-flex;
+}
+
+.menu-edit-done {
+    display: none;
+}
+
+.menu-edit[aria-pressed="true"] {
+    color: var(--accent-ink);
+    background: var(--accent-3);
+}
+
+.menu-edit[aria-pressed="true"] .menu-edit-pen {
+    display: none;
+}
+
+.menu-edit[aria-pressed="true"] .menu-edit-done {
+    display: inline-flex;
+}
+
+/* The sentence only exists while arranging, which is the only moment it can be acted on. */
+.menu-hint {
+    margin: -2px 0 9px;
+    color: var(--ink-3);
+    font-size: var(--fs-11);
+    line-height: 1.45;
+}
+
+.menu-hint[hidden] {
+    display: none;
+}
+
+/* While arranging, a tile answers to the pointer rather than to the page: touch-action has to go, or a
+   drag on a phone scrolls the panel instead of moving the tile, and the anchor's own navigation is
+   stopped in landing/product-order.js so a press cannot leave the board. */
+.prods.is-editing .prod-tile {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.prods.is-editing .prod-tile.is-dragging {
+    cursor: grabbing;
+    border-color: var(--accent-ink);
+    background: var(--accent-3);
+    box-shadow: var(--sh-2);
+    color: var(--accent-ink);
+}
+
 .prods-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

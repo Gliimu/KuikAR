@@ -14,6 +14,19 @@ const CHEVRONS = (x, y, scale) =>
 
 export const PRODUCTS = [
     {
+        // Not a tool: this is where the person, their businesses and every setting
+        // they own live, so the tile opens the hub itself rather than a page about it.
+        // It leads the list because everything else on it is reached from there.
+        name: 'Account',
+        href: 'https://account.kuikar.com',
+        icon: 'icon-account',
+        svg: ICON(
+            '<circle cx="9.4" cy="7.6" r="3.2"></circle>' +
+            '<path d="M3.2 20.6v-1.5a6.2 6.2 0 0 1 6.2-6.2h.6a6.2 6.2 0 0 1 6.2 6.2v1.5"></path>' +
+            CHEVRONS(14.6, 2.9, 0.34)
+        )
+    },
+    {
         name: 'Market',
         href: 'https://shop.kuikar.com',
         icon: 'icon-market',
@@ -145,18 +158,6 @@ export const PRODUCTS = [
             '<path d="M15.6 16.4v-3.4"></path>' +
             '<path d="M18 16.4v-4.8"></path>' +
             CHEVRONS(8.6, 13.1, 0.3)
-        )
-    },
-    {
-        // Not a tool: this is where the person, their businesses and every setting
-        // they own live, so the tile opens the hub itself rather than a page about it.
-        name: 'Account',
-        href: 'https://account.kuikar.com',
-        icon: 'icon-account',
-        svg: ICON(
-            '<circle cx="9.4" cy="7.6" r="3.2"></circle>' +
-            '<path d="M3.2 20.6v-1.5a6.2 6.2 0 0 1 6.2-6.2h.6a6.2 6.2 0 0 1 6.2 6.2v1.5"></path>' +
-            CHEVRONS(14.6, 2.9, 0.34)
         )
     }
 ];
