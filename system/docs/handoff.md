@@ -2843,3 +2843,43 @@ this machine and none is typed into a chat, so a completed login through that pa
 Also still the owner's half, unchanged by this push: `short.kuikar.com` in Cloudflare plus
 `KUIKAR_LINK_SECRET` on the backend, one real bill paid, `kuikar.com` / `pay.kuikar.com` /
 `shop.kuikar.com` added to Paystack -> Settings -> Domains, and the Market announcement sentence.
+## 2026-12-19 (still later) -- pressing a business on the picker now really opens it (`?v=152`)
+
+**What the owner saw:** on `pos.kuikar.com/#choose`, signed in as a personal account with one
+business, pressing **Open** changed the word to "Opening..." and then nothing happened. No error,
+no move, the tile stayed pressed.
+
+**The cause, proved live rather than guessed:** `/api/account/open` answers with a handover address
+of the form `https://pos.kuikar.com/#sso=<one-time token>` (server.js, `TOOL_HOSTS`), and the picker
+was calling `window.location.assign` with it. That host is the host the person is already standing on,
+so only the fragment differed -- which is a same-document change, not a page load. `js/sso.js` spends
+that token once, while the page boots, so the token went unspent; the router then saw an unknown
+`#sso=...` path and bounced back to the picker (`#choose` when a personal session is open, `#login`
+when it is not). Two probes on production and one on the local preview settled it: after a bare
+`assign` a marker set on `window` survived and the hash became `#login`; after writing the address
+with `history.replaceState` and calling `location.reload()` the marker was gone, the hash had been
+stripped by `sso.js`, and `sessionStorage["kuikar:ssoExpired"]` was set -- meaning the boot consumer
+ran. A hash change alone can never do that.
+
+**The fix:** the producer now asks whether the handover is for this same origin. Different origin
+(the account hub opening any product, which always worked) keeps `location.assign`; same origin writes
+the address and reloads, so the page really boots and spends the token. Done in `js/views/choose.js`
+(`openHandover`) for the till, and the same guard added to `market/js/account.js` (`handover`), where
+`openOwnedShop()` had the identical dead press on `shop.kuikar.com`. The button stays pressed through
+the reload, so nobody presses twice into a token the server has already burned. Jobs was checked and
+is not affected: only the account hub opens it, and that is always a different origin.
+
+**Honest waiting, since a cold backend is normal here:** after 8 seconds the tile stops claiming
+"Opening..." silently and reads **"Still opening..."**, because a Render cold start genuinely takes
+most of a minute. It does not abort -- aborting a request that would have succeeded is how a working
+button gets a bad name.
+
+**What was verified:** both modules parse; the repo link, declaration-order and CSS-token checks pass
+(1065 `var()` uses, 71 tokens, 11393 declarations); the token moved to `?v=152` across 126 files with
+no `v=151` left anywhere (the two `Claymorphism layer (v=122)` / `Surface layer (v=142)` comments are
+historical labels, not cache tokens); the local preview served the new `choose.js` and the picker
+still drew its staff door; and the same-origin reload experiment above was re-run on the local shell,
+where the browser reported "Inspected target navigated or closed" on the reload and came back without
+the marker. What has **not** been done, and cannot be from this machine: a press with a real business
+and a real personal session, because there is no password here and none is typed into a chat. That is
+the owner one-more-press on `pos.kuikar.com/#choose`, and it is also the pending half of task #386.

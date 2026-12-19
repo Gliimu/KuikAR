@@ -1,11 +1,11 @@
 // dashboard.js
 // The company's own board: what is posted, how many people read it, and the buttons that change it.
 
-import { loadApplications, loadEmployerPostings, removePosting, setPostingStatus } from '../api.js?v=151';
-import { go } from '/market/js/nav.js?v=151';
-import { closesLabel, employmentLabel, esc, salaryLabel, timeAgo } from '../format.js?v=151';
-import { icon } from '/market/js/icons.js?v=151';
-import { dashTabs, emptyBox } from './parts.js?v=151';
+import { loadApplications, loadEmployerPostings, removePosting, setPostingStatus } from '../api.js?v=152';
+import { go } from '/market/js/nav.js?v=152';
+import { closesLabel, employmentLabel, esc, salaryLabel, timeAgo } from '../format.js?v=152';
+import { icon } from '/market/js/icons.js?v=152';
+import { dashTabs, emptyBox } from './parts.js?v=152';
 
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,

@@ -2,15 +2,15 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, chatSummary, setListingStatus, removeListing } from '../api.js?v=151';
-import { getPlan } from '../plan.js?v=151';
-import { go } from '../nav.js?v=151';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=151';
-import { tabs } from './tabs.js?v=151';
-import { emptyBox } from './parts.js?v=151';
-import { icon } from '../icons.js?v=151';
-import { discardListingVideo } from '../upload.js?v=151';
-import { isVideoUrl } from '../player.js?v=151';
+import { loadVendorListings, chatSummary, setListingStatus, removeListing } from '../api.js?v=152';
+import { getPlan } from '../plan.js?v=152';
+import { go } from '../nav.js?v=152';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=152';
+import { tabs } from './tabs.js?v=152';
+import { emptyBox } from './parts.js?v=152';
+import { icon } from '../icons.js?v=152';
+import { discardListingVideo } from '../upload.js?v=152';
+import { isVideoUrl } from '../player.js?v=152';
 
 // A row says how much a listing carries, because "3 photos + video" is what
 // tells a shop at a glance whether the media it meant to attach is there.

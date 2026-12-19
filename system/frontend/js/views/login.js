@@ -1,13 +1,13 @@
 // login.js
-import { setUser, setAccountIdentity } from '../state.js?v=151';
-import { showModal } from '../utils/modal.js?v=151';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=151';
-import { supabase } from '../config/supabaseClient.js?v=151';
-import { isAdminHost } from '../utils/env.js?v=151';
-import { loadSignInProfile } from '../utils/profile.js?v=151';
-import { accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=151';
+import { setUser, setAccountIdentity } from '../state.js?v=152';
+import { showModal } from '../utils/modal.js?v=152';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=152';
+import { supabase } from '../config/supabaseClient.js?v=152';
+import { isAdminHost } from '../utils/env.js?v=152';
+import { loadSignInProfile } from '../utils/profile.js?v=152';
+import { accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=152';
 
-import { BACKEND_URL } from '../config/backend.js?v=151';
+import { BACKEND_URL } from '../config/backend.js?v=152';
 
 export function renderLogin(container) {
     // A sign-in handed over from account.kuikar.com leaves a note only when the

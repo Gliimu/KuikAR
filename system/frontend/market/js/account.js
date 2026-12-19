@@ -14,10 +14,10 @@
 // password is opened by the proofs set on the KuIKAR account page — two private questions, or a code
 // to a verified email — never by mail sent to the handle.
 
-import { supabase } from '/js/config/supabaseClient.js?v=151';
-import { BACKEND_URL } from '/js/config/backend.js?v=151';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=151';
-import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=151';
+import { supabase } from '/js/config/supabaseClient.js?v=152';
+import { BACKEND_URL } from '/js/config/backend.js?v=152';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=152';
+import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=152';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,7 +102,20 @@ export async function openOwnedShop(businessId) {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || 'That shop could not be opened.');
-    window.location.assign(body.url);
+    handover(body.url);
+}
+
+// The shop's own host mints the handover, so from a shop page the address differs by nothing
+// but the fragment. main.js spends that token while the page boots, so a bare hash change would
+// leave it unspent and the board would simply repaint — a real load is needed instead.
+function handover(url) {
+    const target = new URL(url, window.location.href);
+    if (target.origin !== window.location.origin) {
+        window.location.assign(url);
+        return;
+    }
+    history.replaceState(null, '', `${target.pathname}${target.search}${target.hash}`);
+    window.location.reload();
 }
 
 export async function currentAccount() {

@@ -13,13 +13,13 @@
 // There is no sign-out door. This page only moves a person forward — into a business, or to
 // account.kuikar.com, which is where the account, its businesses and its sign-out all live.
 
-import { supabase } from '../config/supabaseClient.js?v=151';
-import { BACKEND_URL } from '../config/backend.js?v=151';
-import { showModal } from '../utils/modal.js?v=151';
-import { esc } from '/market/js/format.js?v=151';
-import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=151';
-import { setAccountIdentity, setUser } from '../state.js?v=151';
-import { loadSignInProfile } from '../utils/profile.js?v=151';
+import { supabase } from '../config/supabaseClient.js?v=152';
+import { BACKEND_URL } from '../config/backend.js?v=152';
+import { showModal } from '../utils/modal.js?v=152';
+import { esc } from '/market/js/format.js?v=152';
+import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=152';
+import { setAccountIdentity, setUser } from '../state.js?v=152';
+import { loadSignInProfile } from '../utils/profile.js?v=152';
 
 // The same receipt drawing the landing pages use for this product, so the mark on
 // a tile is the thing the person is about to open.
@@ -35,7 +35,7 @@ export function renderChoose(container) {
         <div class="login-container choose-screen">
             <div class="login-card choose-card">
                 <div class="choose-brand">
-                    <img src="/assets/logo.png?v=151" alt="" width="30" height="30">
+                    <img src="/assets/logo.png?v=152" alt="" width="30" height="30">
                     <span>KuikAR</span>
                     <em>Point of sale</em>
                 </div>
@@ -89,6 +89,21 @@ function tile(business) {
             </span>
             <span class="choose-go">Open</span>
         </button>`;
+}
+
+// The handover for the till is minted for this same host, so its address differs from the
+// page under the person's feet by nothing but the fragment — and sso.js spends that token once,
+// while the page boots. A hash change alone leaves it unspent and the router bounces the
+// address back here, which looks exactly like a button that does nothing. Same-host handovers
+// therefore have to be a real load.
+function openHandover(url) {
+    const target = new URL(url, window.location.href);
+    if (target.origin !== window.location.origin) {
+        window.location.assign(url);
+        return;
+    }
+    history.replaceState(null, '', `${target.pathname}${target.search}${target.hash}`);
+    window.location.reload();
 }
 
 async function load(container) {
@@ -153,8 +168,12 @@ async function load(container) {
         if (!button) return;
         const id = button.dataset.business;
         const business = businesses.find((b) => String(b.id) === String(id));
+        const go = button.querySelector('.choose-go');
         button.disabled = true;
-        button.querySelector('.choose-go').textContent = 'Opening…';
+        go.textContent = 'Opening…';
+        // A cold backend really can take most of a minute, so say it is still working
+        // rather than pretending the press failed and handing back a live button.
+        const wait = setTimeout(() => { go.textContent = 'Still opening…'; }, 8000);
         try {
             const opened = await fetch(`${BACKEND_URL}/api/account/open`, {
                 method: 'POST',
@@ -163,10 +182,13 @@ async function load(container) {
             });
             const result = await opened.json().catch(() => ({}));
             if (!opened.ok) throw new Error(result.error || 'That business could not be opened.');
-            window.location.assign(result.url);
+            // The reload is the whole point: this button stays pressed until the page
+            // moves, so a person never presses twice into a spent token.
+            openHandover(result.url);
         } catch (error) {
+            clearTimeout(wait);
             button.disabled = false;
-            button.querySelector('.choose-go').textContent = 'Open';
+            go.textContent = 'Open';
             showModal(
                 `${error.message} You can still open ${business ? business.name : 'this business'} from account.kuikar.com.`,
                 'Could not open'
