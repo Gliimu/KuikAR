@@ -514,13 +514,15 @@ function checkoutEmail(userEmail, org) {
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'business';
-  // Login addresses are namespaced (slug.username@pos.kuikar.com); drop the prefix so
-  // the checkout reads "tosin@ramsy-stores.kuikar".
+  // Login addresses are namespaced (slug.username@pos.kuikar.com); drop the prefix.
   for (const prefix of [label && `${label}.`, org?.code && `${org.code}.`]) {
     if (prefix && local.startsWith(prefix)) local = local.slice(prefix.length);
   }
   local = local.replace(/[^a-z0-9._-]/g, '').slice(0, 40) || 'manager';
-  return `${local}@${label}.kuikar`;
+  // The suffix has to be a domain that really exists: Paystack answers 400
+  // `"email" must be a valid email` for an invented TLD, so an address ending in a bare
+  // `.kuikar` was refused on every attempt. The checkout reads "tosin@ramsy-stores.pay.kuikar.com".
+  return `${local}@${label}.pay.kuikar.com`;
 }
 
 // Paystack Configuration
@@ -986,7 +988,9 @@ app.post('/api/paystack/initialize', async (req, res) => {
     const paystackData = await paystackResponse.json();
 
     if (!paystackResponse.ok) {
-      throw new Error(paystackData.message || 'Failed to initialize payment');
+      // Same rule as the other two checkout routes: an upstream refusal is answered as
+      // a refusal, never as "something went wrong on our side".
+      return res.status(502).json({ error: `Card payment was refused: ${paystackData.message || 'Paystack did not accept this request'}` });
     }
 
     res.status(200).json({
@@ -3807,7 +3811,11 @@ app.post('/api/market/plan/initialize', async (req, res) => {
     });
 
     const paystackData = await paystackResponse.json();
-    if (!paystackResponse.ok) throw new Error(paystackData.message || 'Card payment could not start');
+    if (!paystackResponse.ok) {
+      // A refusal from the gateway is not our fault and not retryable, so it must not
+      // wear the generic 500: the payer needs the sentence Paystack actually answered.
+      return res.status(502).json({ error: `Card payment was refused: ${paystackData.message || 'Paystack did not accept this request'}` });
+    }
 
     res.json({
       authorization_url: paystackData.data.authorization_url,
@@ -8931,7 +8939,11 @@ app.post('/api/pay/bill/initialize', async (req, res) => {
     });
 
     const paystackData = await paystackResponse.json();
-    if (!paystackResponse.ok) throw new Error(paystackData.message || 'Card payment could not start');
+    if (!paystackResponse.ok) {
+      // A refusal from the gateway is not our fault and not retryable, so it must not
+      // wear the generic 500: the payer needs the sentence Paystack actually answered.
+      return res.status(502).json({ error: `Card payment was refused: ${paystackData.message || 'Paystack did not accept this request'}` });
+    }
 
     res.set('cache-control', 'no-store');
     res.json({

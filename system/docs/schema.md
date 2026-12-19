@@ -156,8 +156,12 @@ them. That revoke went in after the route was live, which is the only order that
 the page's fallback direct write has since been deleted.
 
 Paystack never sees a member's real login address. `checkoutEmail()` rewrites it as
-`<user>@<business-slug>.kuikar` (e.g. `tosin@ramsy-stores.kuikar`) so the checkout page and
-receipt show the business rather than the internal `@pos.kuikar.com` account.
+`<user>@<business-slug>.pay.kuikar.com` (e.g. `tosin@ramsy-stores.pay.kuikar.com`) so the checkout
+page names the business rather than the internal `@pos.kuikar.com` account. That suffix has to be a
+domain that really exists: Paystack answers 400 `"email" must be a valid email` for an invented TLD,
+and while the address ended in a bare `.kuikar` every bill payment was refused — from the till's Pay
+button and from `pay.kuikar.com` alike, because both call the same builder. Nothing receives mail at
+`kuikar.com` yet, so a receipt sent there still goes nowhere until the owner turns on mail routing.
 
 Usage (`#payments`) shows only what is owed right now — amount, badge, window, due date
 and the Pay-now button — plus the add-on picker. The rate table and the billing rules

@@ -2593,9 +2593,10 @@ of showing a count the Worker cannot have produced.
    2026-12-19, so the Market announcement card, the shop cover banner and the hub's set-once business brand
    all save for real now; each stays invisible until content goes in it. Advertising needs no switch either
    -- campaigns save and publish from ads.kuikar.com today.
-3. Ads and Pay need no deploy at all: both already shipped with the push. **No checkout has ever
-   completed on any of these hosts**, in test or live, so nothing here has moved money -- the first
-   real payment is still task #261.
+3. **Pay needs a deploy before its button can work.** The checkout address was fixed on 2026-12-19
+   (section below), and until that commit reaches Render every Pay button answers 500 as it always has.
+   Advertising needs nothing: those pages are live. **No checkout has ever completed on any of these
+   hosts**, in test or live, so nothing here has moved money -- the first real payment is still task #261.
 4. The Jobs board still seeds example companies, which is the only reason `is_demo` is still live on
    the market tables.
 
@@ -2653,3 +2654,54 @@ table at all (it only alters `platform_settings`), a live read of `public.kuikar
 route checks `isPlatformAdmin`. Both lines above are corrected. It is the third catch of the same kind in two days
 (before this: an invented 900-naira ad tier and a blocklist migration that was never written), and the cause is
 identical each time -- the prose was written from the design as reasoned, not from the file as shipped.
+
+
+## 2026-12-19 (later) -- the 500 on "Pay this bill" was a made-up domain
+
+The owner clicked *Pay this bill* on pay.kuikar.com and the console showed
+`POST /api/pay/bill/initialize` -> `500`. A 500 here carries no information by design --
+`serverError()` answers one sentence to keep Postgres details off a public page -- so the cause was
+found by rebuilding the request from production data and asking Paystack directly with the live key
+already sitting in the gitignored `system/backend/.env`. Nothing of that key was printed or copied.
+
+**The address was the whole problem.** `checkoutEmail()` (`system/backend/server.js:510`) rewrote the
+manager's login into `ramatu@ramsy-paradise-hotel-and-suite.kuikar` so the checkout page names the
+business instead of the internal `@pos.kuikar.com` account. `.kuikar` is not a domain that exists, and
+Paystack validates the address rather than trusting it:
+`400 {"message":"\"email\" must be a valid email"}`. Every initialize route then turned that refusal
+into the generic 500, so a payer was told "something went wrong on our side, try again" about a request
+that fails identically a thousand times.
+
+| what was sent | Paystack answered |
+| --- | --- |
+| `ramatu@...-and-suite.kuikar` -- what shipped | `400 "email" must be a valid email` |
+| same amount, callback and metadata, `@kuikar.com` | `200 Authorization URL created` |
+| same amount, `@...-and-suite.pay.kuikar.com` -- the fix | `200 Authorization URL created` |
+
+Nothing else was wrong. The session, the amounts (read back live: ramsy 167, baibatr 2,667,
+gliimu-merch 1,400 naira), the amount in kobo, `callback_url` and the key all passed, and `ads_usage`
+-- the one thing that changed today -- reads cleanly and contributes 0.
+
+**This is why no payment has ever gone through.** `checkoutEmail` entered the code in `21a537e`,
+committed 2026-12-01 23:29 +0100. The newest row in the live account predates it by about 90 minutes
+(2026-12-01 20:59 UTC, customer `@ramsypos.app`, `abandoned`), and there is nothing after it from any
+KuikAR surface. So the standing explanation -- "no checkout completed because Paystack's single live
+webhook belongs to another site" -- had the wrong cause: **a KuikAR checkout could not start**, and
+could not since that commit. Both bill routes are affected, the till's `/api/paystack/initialize` and
+the pay host's `/api/pay/bill/initialize`, because both call the same builder. The Market Pro path is
+not: `/api/market/plan/initialize` sends the shop's own contact address or the login, both real domains.
+
+**Fixed, not yet pushed.** `checkoutEmail()` now ends `.pay.kuikar.com`, which the live account accepts.
+The three initialize routes answer an upstream refusal as
+`502 {"error":"Card payment was refused: <Paystack's own sentence>"}` rather than a 500 that reads as
+retryable. `schema.md` repeated the `.kuikar` shape and is corrected in the same commit. No `?v=` bump:
+the change is backend-only, and Render rebuilds on push.
+
+**Two test rows now exist in the Paystack account.** The probes above created `...228635` and
+`...b91c26` (167 naira each, `abandoned`, metadata `paid_from: pay.kuikar.com` and
+`address-shape-test`); the refused address created nothing. No money moved, they expire by themselves,
+and nothing was edited or cancelled -- but the integration is shared with another product, so those rows
+should be recognised as this diagnosis rather than hunted as a lost payment.
+
+**Still the owner's half:** approve the push so Render rebuilds, then pay one real bill (task #261).
+Until that deploy lands, the button answers 500 exactly as it always has.
