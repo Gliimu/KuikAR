@@ -188,6 +188,80 @@
 
 .tool-row-form .input { flex: 1 1 260px; }
 
+/* ---------- The ad seller ---------- */
+
+/* Two short fields that belong together — a button word and a colour — share a line while the page is wide
+   enough that neither is cut off. */
+.ad-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+
+/* The seller's answer of a picture: what the ad will actually look like, drawn here in the tool's own paper
+   rather than in the door's clay, because it sits beside the fields being typed into rather than in front of
+   a visitor. Its four colours are the four the door can be painted in, so they are named here with the same
+   fills as .door-tone-* in landing.css — the one place tool.css carries colour of its own, because a preview
+   that disagreed with the real thing would be worse than no preview. */
+.ad-look-wrap { display: grid; gap: 8px; }
+
+.ad-look {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-2);
+    background: var(--face);
+    box-shadow: var(--sh-1);
+}
+
+.ad-look-label {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+.ad-look-pic {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--r-sm);
+}
+
+.ad-look-brand {
+    justify-self: start;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    color: #fffdf8;
+    font-size: var(--fs-12);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.ad-look-head { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: var(--fs-20); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.ad-look-body { margin: 0; color: var(--ink-2); font-size: var(--fs-13); line-height: 1.5; }
+
+.ad-look-cta {
+    justify-self: start;
+    margin-top: 2px;
+    padding: 7px 14px;
+    border-radius: var(--r-pill);
+    background: var(--accent-3);
+    color: var(--accent-ink);
+    font-size: var(--fs-13);
+    font-weight: 800;
+}
+
+.ad-look.tone-amber .ad-look-brand { background: linear-gradient(145deg, #ffbf45, #f08a12); color: #3d2200; }
+.ad-look.tone-teal .ad-look-brand { background: linear-gradient(145deg, #1c7f6f, #0e5d52); }
+.ad-look.tone-purple .ad-look-brand { background: linear-gradient(145deg, #7a45c8, #5a2f9e); }
+.ad-look.tone-ink .ad-look-brand { background: #1c2928; }
+
+/* Why the prices on this page can be trusted, read as sentences rather than as a table of terms. */
+.ad-why { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--ink-2); font-size: var(--fs-13); line-height: 1.55; }
+.ad-why li + li { margin-top: 2px; }
+.ad-why a { color: var(--accent-ink); }
+
 /* ---------- Money ---------- */
 
 /* A figure is read, not skimmed: one big number, its label above it in the panel's small caps, and the

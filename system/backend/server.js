@@ -7599,6 +7599,10 @@ const adCampaignAttempts = new Map();
 const adDoorAttempts = new Map();
 const adSpotAttempts = new Map();
 const adCampaignClickAttempts = new Map();
+// Looking and uploading are counted apart from changing, so a dozen previews never use up the hour's
+// allowance for making a campaign.
+const adLookAttempts = new Map();
+const adPictureAttempts = new Map();
 
 // Drawn once per process and never stored. Its only job is to keep one visitor's hour
 // stable so a refresh is not billed twice: the table holds a digest, not a name, no
@@ -7663,16 +7667,33 @@ function adClip(value, max) {
 
 // An ad KuikAR itself renders must not depend on a picture kept on somebody else's host,
 // which could go down or change under a visitor. Only the advertiser's own folder in the
-// platform's public bucket is accepted — the folder migration 051 lets their browser write
+// platform's public bucket is accepted — the folder POST /api/ads/campaign/picture writes
 // to, and the only place a file can come from that is genuinely theirs.
+function adImageRoot(account) {
+  const origin = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  return `${origin}/storage/v1/object/public/item_images/ads/${account.sealed}/`;
+}
+
 function adImageProblem(value, account) {
   const raw = String(value ?? '').trim();
   if (!raw) return null;
   if (raw.length > 400) return 'That picture address is too long.';
-  const origin = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const mine = `${origin}/storage/v1/object/public/item_images/ads/${account.sealed}/`;
-  if (raw.startsWith(mine)) return null;
+  if (raw.startsWith(adImageRoot(account))) return null;
   return 'Upload the picture here, rather than pointing at one kept somewhere else.';
+}
+
+// A campaign that swaps its picture leaves the old file behind in our own bucket, and a
+// folder of pictures nobody can reach is not storage, it is a bill. Best effort: a failed
+// delete must not turn a saved campaign into an error the advertiser cannot explain.
+async function adImagePrune(value, account) {
+  const raw = String(value || '');
+  const root = adImageRoot(account);
+  if (!raw.startsWith(root)) return;
+  const file = raw.slice(root.length);
+  if (!file || file.includes('/') || file.includes('\\')) return;
+  await supabaseAdmin.storage
+    .from('item_images')
+    .remove([`ads/${account.sealed}/${file}`]);
 }
 
 function adSiteName(href) {
@@ -8084,9 +8105,54 @@ app.patch('/api/ads/campaigns/:slug', async (req, res) => {
     .select(AD_CAMPAIGN_COLUMNS)
     .single();
   if (error) return adCampaignUnavailable(req, res, error);
+  if (patch.image_url !== undefined && (row.image_url || '') !== (patch.image_url || '')) {
+    await adImagePrune(row.image_url, account);
+  }
   res.set('cache-control', 'no-store');
   res.json({ campaign: adCampaignView(data) });
 });
+
+// An ad's picture comes through here rather than straight at Storage, because this host
+// signs people in with the shared seal and has no Supabase session of its own to carry a
+// storage token. Three formats, three megabytes, and the bytes are read before the bucket
+// sees them: a file served from KuikAR's own storage address must not be a page wearing a
+// picture's name.
+const AD_IMAGE_MAX = 3 * 1024 * 1024;
+const AD_IMAGE_KINDS = new Map([
+  ['image/jpeg', { mime: 'image/jpeg', ext: 'jpg', sniff: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff }],
+  ['image/png', { mime: 'image/png', ext: 'png', sniff: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 }],
+  ['image/webp', { mime: 'image/webp', ext: 'webp', sniff: (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP' }]
+]);
+
+app.post('/api/ads/campaign/picture',
+  express.raw({ type: [...AD_IMAGE_KINDS.keys()], limit: AD_IMAGE_MAX }),
+  async (req, res) => {
+    const account = await adAccount(req);
+    if (!account) return res.status(401).json({ error: 'Sign in to upload a picture.' });
+    if (limited(adPictureAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 40)) {
+      return res.status(429).json({ error: 'Too many uploads in an hour. Try again later.' });
+    }
+
+    const claimed = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const kind = AD_IMAGE_KINDS.get(claimed);
+    const bytes = Buffer.isBuffer(req.body) ? req.body : null;
+    if (!kind || !bytes || !bytes.length) {
+      return res.status(400).json({ error: 'Send the picture itself, as a JPEG, PNG or WebP.' });
+    }
+    if (!kind.sniff(bytes)) return res.status(400).json({ error: 'That file is not the picture it says it is.' });
+
+    const file = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}.${kind.ext}`;
+    const { error } = await supabaseAdmin.storage
+      .from('item_images')
+      .upload(`ads/${account.sealed}/${file}`, bytes, { contentType: kind.mime, upsert: false });
+    if (error) {
+      console.error('Could not store an ad picture:', error.message);
+      return res.status(502).json({ error: 'The picture could not be stored. Try again.' });
+    }
+
+    res.set('cache-control', 'no-store');
+    res.json({ image_url: `${adImageRoot(account)}${file}`, bytes: bytes.length });
+  });
 
 // Publish is the only moment money can start, so it is where the three promises are kept:
 // the destination was checked and came back clean, the rate is one the advertiser was
@@ -8295,6 +8361,27 @@ app.get('/api/ads/campaign/:slug', async (req, res) => {
     destination: adSiteName(row.target_url),
     creative: adDoorCreative(row),
     billed: Boolean(served[0].out_billed)
+  });
+});
+
+// Looking at your own ad must not cost you a view. The billed door above is for visitors;
+// this is for the advertiser, answers only for a campaign the sealed sign-in owns, and never
+// touches the counters — so a preview can be opened as often as they like.
+app.get('/api/ads/campaign/:slug/look', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to preview your ad.' });
+  if (limited(adLookAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 600)) {
+    return res.status(429).json({ error: 'Too many previews in an hour.' });
+  }
+  const row = await adOwnCampaign(req, res, account, req.params.slug);
+  if (!row) return null;
+  res.set('cache-control', 'no-store');
+  res.json({
+    slug: row.slug,
+    state: row.state,
+    owner: true,
+    destination: adSiteName(row.target_url),
+    creative: adDoorCreative(row)
   });
 });
 

@@ -903,6 +903,10 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .door-msg { margin: 14px 0 0; font-weight: 700; color: #9a3a25; }
 .door-msg a { color: var(--teal); }
 
+/* An advertiser looking at their own ad is told something useful, not warned, so it does not wear the
+   failure colour the message above it carries. */
+.door-note { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+
 .door-report { margin: 18px 0 0; }
 .door-report-btn {
     padding: 0;

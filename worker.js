@@ -2,7 +2,7 @@
 // One Worker serves every KuikAR host from one set of static files: the business app at
 // pos.kuikar.com (and admin.kuikar.com), the company site at kuikar.com — its landing page plus
 // the terms, privacy and contact documents — the marketplace at shop.kuikar.com, the job board
-// at jobs.kuikar.com, the ads brochure and management at ads.kuikar.com, the one shortener page
+// at jobs.kuikar.com, the ad seller at ads.kuikar.com, the one shortener page
 // at shorten.kuikar.com, earnings at earn.kuikar.com, the account hub at
 // account.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
 // Static files always win; a host's other paths fall back to that host's own entry page.
@@ -16,7 +16,7 @@ const MARKET_HOSTS = new Set(['shop.kuikar.com']);
 const ACCOUNT_HOSTS = new Set(['account.kuikar.com']);
 const ACCOUNT_ORIGIN = 'https://account.kuikar.com';
 // The ads product's hosts, each with one job:
-//   ads.kuikar.com      the brochure and company ad management — never the shortener
+//   ads.kuikar.com      the ad seller: the campaign form, the member's ads, and /c/<word> ad pages
 //   shorten.kuikar.com  the ONE page where short links are made, plus My links
 //   earn.kuikar.com     earnings tracking and the modes people sell under
 //   s./l./sl.kuikar.com the short-link doors; each is its own namespace (045)
@@ -54,6 +54,10 @@ const EARN_PAGE = '/earn/home';
 // segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
 // door from the first release and keeps opening it on the short hosts.
 const ADS_LINK_PATH = /^\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
+// ads.kuikar.com/c/<word> is the same shape one route deeper: a campaign's own ad page, which is
+// the link an advertiser gets when they save one. Same characters, because the API validates the
+// word the same way in both cases.
+const CAMPAIGN_PATH = /^\/c\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
 
 /* The rules are written once, at the apex, so nine products can share one set instead of each
    carrying its own copy. Three paths mean documents rather than the brochure — without this map,
@@ -152,6 +156,8 @@ function robots(host) {
     // an old link learns the hub has moved. A disallowed path never shows its redirect.
     else if (LANDING_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /successful');
     else if (SHORTEN_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /links');
+    // The seller page is worth finding; an ad page a campaign bought is a paid landing, not a result.
+    else if (ADS_HOSTS.has(host)) lines.push('Allow: /', 'Disallow: /c/');
     else lines.push('Allow: /');
     if (SHORT_HOSTS.has(host)) return text('User-agent: *\nDisallow: /\n');
     lines.push('', `Sitemap: ${originOf(host)}/sitemap.xml`);
@@ -272,17 +278,18 @@ export default {
         }
 
         if (ADS_HOSTS.has(url.hostname)) {
-            /* ads.kuikar.com is the brochure and company ad management only —
-               links are not shortened here any more, so the old door paths move
-               to shorten.kuikar.com. Its own folder and the shared assets keep
-               their addresses; anything else is the brochure. */
+            /* ads.kuikar.com is the ad seller: the form that buys views, the member's own campaigns, and
+               the ad page a campaign's link opens. Links are not shortened here — those paths move to
+               shorten.kuikar.com. The page wears the marketplace's bar and the tool shell, so its
+               stylesheets and modules are files of their own and any path with an extension is served,
+               exactly as on the shortener; /c/<word> is the one route. */
             if (url.pathname === '/shorten' || url.pathname === '/links') {
                 return Response.redirect(SHORTEN_ORIGIN + url.pathname + url.search, 301);
             }
-            const passthrough = url.pathname.startsWith('/assets/')
-                || url.pathname.startsWith('/ads/')
-                || url.pathname.startsWith('/landing/');
-            if (passthrough) return env.ASSETS.fetch(request);
+            if (CAMPAIGN_PATH.test(url.pathname)) {
+                return env.ASSETS.fetch(new Request(new URL('/ads/c', url), request));
+            }
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(ADS_PAGE, url), request));
         }
 

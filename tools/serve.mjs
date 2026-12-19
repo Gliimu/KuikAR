@@ -54,10 +54,10 @@ const brochureMoved = (pathname) => {
     const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
     return name ? BUILT_PRODUCTS['/' + name] : '';
 };
-/* The ads product mirrors worker.js: --ads is the brochure (its old /shorten and
-   /links move to shorten.kuikar.com), --shorten is the one shortener page plus
-   /links, --short is a door host (every non-file path shows the ad door), and
-   --earn is the earnings page. */
+/* The ads product mirrors worker.js: --ads is the ad seller (its old /shorten and
+   /links move to shorten.kuikar.com, and /c/<word> is a campaign's own ad page),
+   --shorten is the one shortener page plus /links, --short is a door host (every non-file
+   path shows the ad door), and --earn is the earnings page. */
 const MODE = args.find((arg) => arg in SHELLS) || '';
 const shell = SHELLS[MODE] || '/index.html';
 const PORT = Number(args.find((arg) => !(arg in SHELLS))) || 4173;
@@ -104,6 +104,8 @@ createServer((req, res) => {
         res.end();
         return;
     }
+    // Same rule as CAMPAIGN_PATH in worker.js: the campaign page is one route, not a file.
+    if (MODE === '--ads' && /^\/c\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/.test(path)) doc = '/ads/c.html';
     if (MODE === '--shorten' && path === '/links') doc = '/ads/links.html';
     const target = resolve(ROOT, '.' + (doc || path));
     // Anything outside the frontend folder is a miss, never a read.

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advertisement — KuikAR Ads</title>
+    <meta name="description" content="A KuikAR advertisement.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ads-favicon.png?v=148">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-ads.svg?v=148">
+    <meta name="theme-color" content="#fbf3ea">
+    <link rel="stylesheet" href="/landing/landing.css?v=148">
+</head>
+<body>
+    <div class="clay-blobs" aria-hidden="true">
+        <span class="blob blob-a"></span>
+        <span class="blob blob-b"></span>
+        <span class="blob blob-c"></span>
+    </div>
+
+    <main class="door">
+        <section class="door-card" id="door" aria-live="polite">
+            <p class="door-label" id="door-label">Advertisement</p>
+            <p class="door-msg" id="door-msg" hidden></p>
+            <div id="door-ad">
+                <img class="door-pic" id="door-pic" alt="" hidden>
+                <span class="door-badge" id="door-badge"></span>
+                <h1 class="door-headline" id="door-headline">One moment…</h1>
+                <p class="door-body" id="door-body"></p>
+                <a class="hero-link" id="door-cta" href="https://kuikar.com" rel="noopener" hidden></a>
+            </div>
+            <p class="door-dest" id="door-dest" hidden>Heading to <strong id="door-host"></strong></p>
+            <p class="door-note" id="door-note" hidden></p>
+            <button class="clay-btn clay-btn-primary door-go" id="door-go" type="button" hidden>Continue</button>
+            <p class="door-by">
+                <img src="/assets/platform-ads-glyph.svg?v=148" width="16" height="16" alt="">
+                Advertise with <a href="https://kuikar.com/ads">KuikAR Ads</a>
+            </p>
+        </section>
+    </main>
+
+    <script type="module" src="/ads/c.js?v=148"></script>
+</body>
+</html>

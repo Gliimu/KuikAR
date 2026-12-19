@@ -3,162 +3,249 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KuikAR Ads — advertise, partner, shorten links</title>
-    <meta name="description" content="Put your business in front of KuikAR buyers, run KuikAR ads on your own site for pay, or shorten links that show an ad first.">
+    <title>KuikAR Ads — put your business in front of buyers</title>
+    <meta name="description" content="Run a pop-up on your own short link or sponsor a KuikAR surface. You set the budget, every site is checked first, and you pay only for the views you get.">
     <link rel="canonical" href="https://ads.kuikar.com/">
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ads-favicon.png?v=148">
     <link rel="icon" type="image/svg+xml" href="/assets/platform-ads.svg?v=148">
     <link rel="apple-touch-icon" href="/assets/platform-ads-touch.png?v=148">
-    <meta name="theme-color" content="#fbf3ea">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="KuikAR Ads">
-    <meta property="og:title" content="KuikAR Ads — advertise, partner, shorten links">
-    <meta property="og:description" content="Reach KuikAR buyers, earn from ads on your own site, and shorten links that show an ad before the page.">
+    <meta property="og:title" content="KuikAR Ads — put your business in front of buyers">
+    <meta property="og:description" content="Pop-ups from ₦600 per 1,000 views, sponsorships from ₦1,500. You set the budget.">
     <meta property="og:url" content="https://ads.kuikar.com/">
     <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="KuikAR Ads — advertise, partner, shorten links">
-    <meta name="twitter:description" content="Advertise to KuikAR buyers, or earn by running KuikAR ads and short links.">
+    <meta name="twitter:title" content="KuikAR Ads — put your business in front of buyers">
+    <meta name="twitter:description" content="Pop-ups and sponsorships on KuikAR. You set the budget, we check the site.">
     <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
-    <link rel="stylesheet" href="/landing/landing.css?v=148">
+    <meta name="theme-color" content="#f8f2e9">
+    <script>
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('ads-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/serif-latin.woff2?v=148">
+    <link rel="stylesheet" href="/market/fonts.css?v=148">
+    <link rel="stylesheet" href="/market/market.css?v=148">
+    <link rel="stylesheet" href="/tool/tool.css?v=148">
 </head>
 <body>
-    <div class="clay-blobs" aria-hidden="true">
-        <span class="blob blob-a"></span>
-        <span class="blob blob-b"></span>
-        <span class="blob blob-c"></span>
-    </div>
+    <div id="tool-bar"></div>
 
-    <header class="nav">
-        <nav class="nav-links">
-            <a class="nav-login" href="https://account.kuikar.com" aria-label="Log in or create an account" title="Log in">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"></circle><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"></path></svg>
-            </a>
-        </nav>
-    </header>
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Advertise.</h1>
+            <p>Put your business in front of people already on KuikAR. You set the budget, we check where the ad
+                leads, and you pay only for the views you get.</p>
+        </div>
 
-    <main>
-        <section class="hero">
-            <div class="hero-copy">
-                <p class="eyebrow">KuikAR Ads</p>
-                <h1>Ads.</h1>
-                <p class="lede">Reach nearby buyers, or earn from short links. Advertise on KuikAR, or host KuikAR ads on your own site.</p>
-                <div class="hero-actions">
-                    <a class="clay-btn clay-btn-primary" href="https://kuikar.com/contact">Talk to us</a>
-                    <a class="hero-link" href="#how">How it works</a>
-                </div>
+        <section class="figure-row" aria-label="Prices">
+            <div class="figure">
+                <p class="figure-label">Pop-up</p>
+                <p class="figure-value" id="rate-popup">₦600</p>
+                <p class="figure-note">per 1,000 views, on your own short link. From <span id="rate-popup-min">₦1,500</span>.</p>
             </div>
+            <div class="figure">
+                <p class="figure-label">Sponsorship</p>
+                <p class="figure-value" id="rate-sponsor">₦1,500</p>
+                <p class="figure-note">per 1,000 views, on KuikAR and partner sites. From <span id="rate-sponsor-min">₦3,000</span> a week.</p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">Launch price</p>
+                <p class="figure-value" id="rate-launch">Half price</p>
+                <p class="figure-note" id="rate-launch-note">For the first 20 advertisers.</p>
+            </div>
+        </section>
 
-            <div class="hero-art" aria-hidden="true">
-                <div class="clay-phone">
-                    <div class="phone-notch"></div>
-                    <div class="phone-screen">
-                        <div class="screen-row short"></div>
-                        <div class="screen-row wide"></div>
-                        <div class="screen-row"></div>
-                        <div class="screen-grid">
-                            <span></span><span></span><span></span><span></span>
+        <p class="tool-state" id="ads-state" role="status" aria-live="polite"></p>
+
+        <section class="card" id="ads-gate" hidden>
+            <h2>Sign in to run an ad</h2>
+            <p class="muted">Use your KuikAR account. What you spend is added to your business's monthly KuikAR
+                bill, so no card is asked for today.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Sign in</a>
+                <a class="link-more" href="https://shorten.kuikar.com">Shorten a link instead</a>
+            </div>
+        </section>
+
+        <section class="card" id="ads-nobiz" hidden>
+            <h2>Add a business first</h2>
+            <p class="muted">An ad is billed to a business, and this account has none that can carry a bill yet.
+                Add one on your account, then come back.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Open your account</a>
+            </div>
+        </section>
+
+        <section class="card" id="ads-retry" hidden>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="ads-retry-btn" type="button">Try again</button>
+            </div>
+        </section>
+
+        <section class="card" id="ads-new" hidden>
+            <h2>New ad</h2>
+            <form id="ad-form" novalidate autocomplete="off">
+                <div class="tool-stack">
+                    <fieldset class="field">
+                        <legend>Ad type</legend>
+                        <label class="pick-row">
+                            <input type="radio" name="family" value="popup" checked>
+                            <span><strong>Pop-up</strong> — shows on your own short link, right before your page opens.</span>
+                        </label>
+                        <label class="pick-row">
+                            <input type="radio" name="family" value="sponsor">
+                            <span><strong>Sponsorship</strong> — shows on KuikAR short-link doors, the market or partner sites. One sponsor per spot at a time.</span>
+                        </label>
+                    </fieldset>
+
+                    <label class="field" id="placement-wrap" for="ad-placement" hidden>
+                        Where it shows
+                        <select class="input" id="ad-placement">
+                            <option value="intercept_door">Short-link doors</option>
+                            <option value="market_carousel">Market carousel</option>
+                            <option value="partner_site">Partner sites, blogs and creators</option>
+                        </select>
+                    </label>
+
+                    <label class="field" for="ad-name">
+                        Campaign name
+                        <input class="input" id="ad-name" type="text" maxlength="60" placeholder="December sale" required>
+                        <span class="hint">Only you see this.</span>
+                    </label>
+
+                    <label class="field" for="ad-url">
+                        Where the ad leads
+                        <input class="input" id="ad-url" type="url" inputmode="url" placeholder="https://your-site.com/offer" required>
+                        <span class="hint">Checked for harmful content before the ad goes live, and again whenever you change it.</span>
+                    </label>
+
+                    <label class="field" for="ad-budget">
+                        Budget (₦)
+                        <input class="input" id="ad-budget" type="number" inputmode="numeric" min="0" step="100" placeholder="1500" required>
+                        <span class="hint" id="budget-hint">The most you will be charged. It stops when this is spent.</span>
+                    </label>
+
+                    <label class="field" id="business-wrap" for="ad-business" hidden>
+                        Bill it to
+                        <select class="input" id="ad-business"></select>
+                    </label>
+
+                    <label class="field" for="ad-brand">
+                        Business name on the ad
+                        <input class="input" id="ad-brand" type="text" maxlength="60" placeholder="Mama Chi Fabrics">
+                    </label>
+
+                    <label class="field" for="ad-headline">
+                        Headline
+                        <input class="input" id="ad-headline" type="text" maxlength="90" placeholder="New Ankara prints, this week only">
+                    </label>
+
+                    <label class="field" for="ad-body">
+                        A line or two
+                        <textarea class="input" id="ad-body" rows="3" maxlength="160" placeholder="Free delivery inside Lagos."></textarea>
+                    </label>
+
+                    <div class="ad-two">
+                        <label class="field" for="ad-cta">
+                            Button word
+                            <input class="input" id="ad-cta" type="text" maxlength="24" placeholder="Shop now">
+                        </label>
+                        <label class="field" for="ad-tone">
+                            Colour
+                            <select class="input" id="ad-tone">
+                                <option value="amber">Amber</option>
+                                <option value="teal">Teal</option>
+                                <option value="purple">Purple</option>
+                                <option value="ink">Ink</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <label class="field" for="ad-picture">
+                        Picture (optional)
+                        <input class="input" id="ad-picture" type="file" accept="image/jpeg,image/png,image/webp">
+                        <span class="hint" id="picture-hint">JPG, PNG or WebP, up to 3 MB. A wide picture looks best.</span>
+                    </label>
+
+                    <label class="field" for="ad-word">
+                        Your own word (optional)
+                        <input class="input" id="ad-word" type="text" maxlength="24" placeholder="mama-chi" spellcheck="false" autocapitalize="none">
+                        <span class="hint">Your ad's link becomes ads.kuikar.com/c/<em>your-word</em>. Left empty, one is picked for you.</span>
+                    </label>
+
+                    <div class="ad-look-wrap">
+                        <p class="figure-label">How it looks</p>
+                        <div class="ad-look tone-amber" id="ad-look">
+                            <p class="ad-look-label">Advertisement</p>
+                            <img class="ad-look-pic" id="look-pic" alt="" hidden>
+                            <span class="ad-look-brand" id="look-brand">Your business</span>
+                            <p class="ad-look-head" id="look-head">Your headline</p>
+                            <p class="ad-look-body" id="look-body"></p>
+                            <span class="ad-look-cta" id="look-cta">Open →</span>
                         </div>
                     </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" id="ad-save" type="submit">Save and preview</button>
+                        <span class="hint">Saving costs nothing. Nothing is shown to anyone until you publish.</span>
+                    </div>
+                    <p class="tool-state" id="form-state" role="status" aria-live="polite"></p>
                 </div>
-                <div class="clay-badge badge-total">
-                    <small>Ads</small>
-                    <strong>Nearby</strong>
+            </form>
+
+            <div class="short-out" id="ad-result" hidden>
+                <p class="figure-label">Your ad's link</p>
+                <output class="short-url" id="ad-out"></output>
+                <p class="hint" id="ad-quote"></p>
+                <div class="short-actions">
+                    <button class="btn btn-sm btn-primary" id="ad-publish" type="button">Publish</button>
+                    <a class="btn btn-sm" id="ad-preview" href="/" target="_blank" rel="noopener">Preview</a>
+                    <button class="btn btn-sm" id="ad-copy" type="button">Copy</button>
                 </div>
-                <div class="clay-badge badge-chevrons">
-                    <img src="/assets/platform-ads-favicon.png?v=148" alt="" width="40" height="40">
-                </div>
-                <span class="float-dot dot-1"></span>
-                <span class="float-dot dot-2"></span>
-                <span class="float-dot dot-3"></span>
             </div>
         </section>
 
-        <section class="products" id="ways">
-            <div class="section-head">
-                <p class="eyebrow">Two sides, one ad</p>
-                <h2>Advertise or earn</h2>
-                <p class="section-lede">Set your budget, or your rate.</p>
+        <section class="card" id="ads-list" hidden>
+            <h2>Your ads</h2>
+            <div class="chips tool-tabs" role="tablist" aria-label="Which ads">
+                <button class="chip is-active" id="tab-running" type="button" role="tab" aria-selected="true"
+                    aria-controls="pane-running" data-tab="running">Running <span id="count-running">0</span></button>
+                <button class="chip" id="tab-resting" type="button" role="tab" aria-selected="false"
+                    aria-controls="pane-resting" data-tab="resting">Not running <span id="count-resting">0</span></button>
+                <button class="chip" id="tab-bin" type="button" role="tab" aria-selected="false"
+                    aria-controls="pane-bin" data-tab="bin">Bin <span id="count-bin">0</span></button>
             </div>
-
-            <div class="cards cards-3">
-                <article class="clay-card">
-                    <div class="card-icon icon-ads" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 6.6v10.8L5.9 13.8a1.6 1.6 0 0 1 0-3.2L14 6.6Z"></path>
-                            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
-                            <g transform="translate(14.25 7.56) scale(0.37)" stroke-width="4.2"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>
-                        </svg>
-                    </div>
-                    <h3>Advertise</h3>
-                    <p>Your shop or vacancy, to buyers already looking. You set the budget and see what worked.</p>
-                </article>
-
-                <article class="clay-card">
-                    <div class="card-icon icon-ads" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="9"></circle>
-                            <path d="M3 12h18"></path>
-                            <path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18Z"></path>
-                        </svg>
-                    </div>
-                    <h3>Partner</h3>
-                    <p>Run KuikAR ads on your site, blog or app. Agreed rates, paid on time.</p>
-                </article>
-
-                <article class="clay-card">
-                    <div class="card-icon icon-ads" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                            <g transform="translate(7.6 10.6) scale(0.3)" stroke-width="4.6"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>
-                        </svg>
-                    </div>
-                    <h3>Short links</h3>
-                    <p>Shorten any link. The visitor sees one KuikAR ad, then lands on your page.</p>
-                    <a class="card-more" href="https://shorten.kuikar.com">Shorten a link <span>→</span></a>
-                </article>
-            </div>
+            <div class="tool-list" id="pane-running" role="tabpanel"></div>
+            <div class="tool-list" id="pane-resting" role="tabpanel" hidden></div>
+            <div class="tool-list" id="pane-bin" role="tabpanel" hidden></div>
+            <p class="hint" id="ads-cap"></p>
         </section>
 
-        <section class="products" id="how">
-            <div class="section-head">
-                <p class="eyebrow">How it works</p>
-                <h2>Three short steps</h2>
-            </div>
-            <div class="cards cards-3">
-                <article class="clay-card">
-                    <p class="step-n">1</p>
-                    <h3>Tell us</h3>
-                    <p>Say what you sell, or where your audience is.</p>
-                </article>
-                <article class="clay-card">
-                    <p class="step-n">2</p>
-                    <h3>We set it up</h3>
-                    <p>We place the ads and the links for you.</p>
-                </article>
-                <article class="clay-card">
-                    <p class="step-n">3</p>
-                    <h3>You get paid, or see results</h3>
-                    <p>Partners are paid; advertisers see clicks.</p>
-                </article>
-            </div>
-            <p class="section-lede ads-status">Not open for sign-ups yet. <a href="https://kuikar.com/contact">Tell us what you need.</a></p>
+        <section class="card">
+            <h2>Is this fair?</h2>
+            <ul class="ad-why">
+                <li>You are charged for views that happened, never more than the budget you typed.</li>
+                <li>One person opening your ad many times in a day counts once.</li>
+                <li>Clicks are counted so you can see what worked, but never charged.</li>
+                <li>Previewing your own ad is free.</li>
+                <li id="why-share">Partner sites keep 70% of what their sponsorship earns.</li>
+                <li>Spend joins your business's monthly KuikAR bill, under the rules at
+                    <a href="https://kuikar.com/terms">kuikar.com/terms</a>.</li>
+            </ul>
         </section>
     </main>
 
-    <footer class="footer">
-        <nav class="footer-links">
-            <a href="https://account.kuikar.com">Account</a>
-            <a href="https://kuikar.com/terms">Terms</a>
-            <a href="https://kuikar.com/privacy">Privacy</a>
-            <a href="https://kuikar.com/contact">Contact</a>
-        </nav>
-        <p>&copy; 2026 KuikAR. All rights reserved.</p>
-    </footer>
-<script type="module" src="/landing/nav-account.js?v=148"></script>
-<script type="module" src="/landing/nav-menu.js?v=148"></script>
+    <div id="tool-foot"></div>
+
+    <script type="module" src="/ads/home.js?v=148"></script>
 </body>
 </html>

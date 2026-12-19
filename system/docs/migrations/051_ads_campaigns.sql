@@ -71,11 +71,12 @@
 --      /api/ads/campaigns, and a campaign's creative reaches a board through
 --      /api/board/* — never by a visitor selecting these rows.
 --
---   9. The picture in rule 2 is the advertiser's own file, in KuikAR's bucket. The
---      browser writes it straight into ads/<their id>/ (the folder the two storage
---      policies at the end of this file open), and the API accepts an image_url only
---      from that folder — an ad KuikAR renders must not depend on somebody else's
---      host staying up, or changing, under a visitor.
+--   9. The picture in rule 2 is the advertiser's own file, in KuikAR's bucket. Their browser
+--      sends it to POST /api/ads/campaign/picture, which stores it under ads/<their id>/ and
+--      hands back that address, and an image_url is accepted only from that folder. Two
+--      reasons: an ad KuikAR renders must not depend on somebody else's host staying up or
+--      changing under a visitor, and a file served from a kuikar.com address must not be a
+--      page wearing a picture's name — so the bytes are read before the bucket sees them.
 --
 -- Run with `node tools/db.mjs apply`. Safe to re-run.
 -- ============================================================================
@@ -463,40 +464,6 @@ revoke all on public.ads_campaigns from anon, authenticated;
 revoke all on public.ads_usage     from anon, authenticated;
 revoke all on public.ads_seen      from anon, authenticated;
 
--- 11. The folder an advertiser uploads a picture into -----------------------------
--- The brief says a member uploads what they want to advertise. The file goes straight
--- from their browser into the existing public item_images bucket (050's brand folder is
--- the same shape), keyed to their own auth uid, so a large picture never passes through
--- the API and nobody can write into another advertiser's folder. The backend then accepts
--- an image_url only when it points inside the same advertiser's folder — see
--- adImageProblem() — so an ad can never hot-link a picture from a host that changes.
-
-drop policy if exists kuikar_ads_insert on storage.objects;
-create policy kuikar_ads_insert on storage.objects
-  for insert to authenticated
-  with check (
-    bucket_id = 'item_images'
-    and (storage.foldername(name))[1] = 'ads'
-    and (storage.foldername(name))[2] = (select auth.uid())::text
-  );
-
--- Replacing a picture means writing the same path again, so the second upload needs the
--- update policy too. Deleting is not offered: an unreferenced file costs bucket space and
--- nothing else, which is how the avatars and brand folders already work.
-drop policy if exists kuikar_ads_update on storage.objects;
-create policy kuikar_ads_update on storage.objects
-  for update to authenticated
-  using (
-    bucket_id = 'item_images'
-    and (storage.foldername(name))[1] = 'ads'
-    and (storage.foldername(name))[2] = (select auth.uid())::text
-  )
-  with check (
-    bucket_id = 'item_images'
-    and (storage.foldername(name))[1] = 'ads'
-    and (storage.foldername(name))[2] = (select auth.uid())::text
-  );
-
 commit;
 
 -- Verification (after applying):
@@ -615,21 +582,7 @@ commit;
 --   select count(*) as visible_to_a_stranger from public.ads_campaigns;   -- expect a refusal
 --   rollback;
 --
---   -- the upload folder exists and is keyed to the person, so a picture can be offered
---   -- at all (050's brand policies are the same shape)
---   do $$
---   declare n bigint;
---   begin
---     select count(*) into n from pg_policies
---       where schemaname = 'storage' and tablename = 'objects'
---         and policyname in ('kuikar_ads_insert', 'kuikar_ads_update');
---     if n <> 2 then raise exception 'PROBE ads upload policies=% (want 2)'; end if;
---     raise exception 'PROBE ads upload policies=% (want 2)', n;
---   end $$;
---
 -- Rollback:
---   drop policy if exists kuikar_ads_update on storage.objects;
---   drop policy if exists kuikar_ads_insert on storage.objects;
 --   drop function if exists public.ads_founding_claim();
 --   drop function if exists public.ads_campaign_click(text);
 --   drop function if exists public.ads_campaign_spot(text, text);
