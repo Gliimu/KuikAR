@@ -6,12 +6,13 @@
 //
 // Every server string is written with textContent: a business name is typed by somebody, somewhere else.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=148';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=149';
 
 const $ = (id) => document.getElementById(id);
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
 
 const pageState = $('pay-state');
+const figures = $('pay-figures');
 const gate = $('pay-gate');
 const retryCard = $('pay-retry');
 const noneCard = $('pay-none');
@@ -229,7 +230,10 @@ async function load() {
     say(pageState, '');
     const { response, data } = await call('/api/pay/summary');
     if (response.status === 401) return show('out');
-    if (!response.ok) {
+    // A body that is not shaped like a bill is not an answer about a bill. Anything that reads the server
+    // without reaching it — a proxy page, a captive login — would otherwise fall through as "nothing owed",
+    // which is the one wrong sentence this page must never print about money.
+    if (!response.ok || !Array.isArray(data.businesses)) {
         say(pageState, data.error || 'Your bills could not be read.', 'error');
         return show('retry');
     }
@@ -260,7 +264,7 @@ async function load() {
 async function loadHistory() {
     const { response, data } = await call('/api/pay/history');
     historyCard.hidden = false;
-    if (!response.ok) {
+    if (!response.ok || !Array.isArray(data.payments)) {
         $('history-list').replaceChildren(el('p', 'hint',
             data.error || 'Your payment history could not be read right now.'));
         $('history-foot').textContent = '';
@@ -297,7 +301,7 @@ async function check(businessId) {
         method: 'POST',
         body: JSON.stringify({ business_id: businessId })
     });
-    if (!response.ok) {
+    if (!response.ok || typeof data.credited !== 'number') {
         say(pageState, data.error || 'The payment could not be checked.', 'error');
         return;
     }
@@ -316,7 +320,10 @@ async function checkReturn() {
     returnCard.hidden = false;
     say(returnLine, 'Checking your payment with Paystack…');
     const { response, data } = await call(`/api/paystack/verify/${encodeURIComponent(reference)}`);
-    if (response.ok) {
+    // "Received" is only said when the server named the window the money bought. Anything else — an
+    // intercepted page, a stalled proxy — is an unknown, and an unknown about a card charge gets the
+    // wait-and-check answer rather than a receipt.
+    if (response.ok && data.paid_through) {
         say(returnLine, `Received: ${naira(data.amount)}, settling your bill through `
             + `${when(data.paid_through, true)}. A till that was locked opens again now.`, 'ok');
         // The figures below are the point of coming back, so they are re-read rather than remembered.
@@ -332,6 +339,7 @@ async function checkReturn() {
 /* ---------- Start ---------- */
 
 function show(which) {
+    figures.hidden = which !== 'app';
     gate.hidden = which !== 'out';
     retryCard.hidden = which !== 'retry';
     noneCard.hidden = which !== 'none';
@@ -371,7 +379,7 @@ paintRules();
         here: 'Payments',
         product: 'Payments',
         tool: 'pay',
-        glyph: '/assets/platform-pay-glyph.svg?v=148',
+        glyph: '/assets/platform-pay-glyph.svg?v=149',
         person,
         doors: person
             ? [['#pay-bills', 'Your bills', 'banknote'], ['#pay-history', 'Paid so far', 'clock']]

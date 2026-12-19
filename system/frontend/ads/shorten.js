@@ -4,7 +4,7 @@
 // The bar, the foot and the sign-in are not invented here: /tool/tool.js builds them from the marketplace's
 // own Products panel and stylesheet, so Shorten reads as one KuikAR surface rather than a fifth design.
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=148';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=149';
 
 const form = document.getElementById('link-form');
 const field = document.getElementById('link-url');
@@ -41,7 +41,7 @@ async function loadSession() {
         here: 'Shorten',
         product: 'Shorten',
         tool: 'shorten',
-        glyph: '/assets/platform-link-glyph.svg?v=148',
+        glyph: '/assets/platform-link-glyph.svg?v=149',
         person,
         doors: signedIn ? [['/links', 'Your links', 'external-link']] : [],
         note: signedIn ? 'Free while you are learning. 50 links.' : 'Free. Sign in to keep and edit links.',

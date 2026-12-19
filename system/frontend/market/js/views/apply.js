@@ -11,11 +11,11 @@
 // already signed in is simply pointed back at its dashboard. Everyone else
 // gets the original form and mints the shop's own login.
 
-import { applyAsVendor } from '../api.js?v=148';
-import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=148';
-import { go } from '../nav.js?v=148';
-import { esc, NIGERIAN_STATES } from '../format.js?v=148';
-import { icon } from '../icons.js?v=148';
+import { applyAsVendor } from '../api.js?v=149';
+import { loadBusinesses, businessesOf, accountShopOf, openAccountShop, openBusinessShop } from '../account.js?v=149';
+import { go } from '../nav.js?v=149';
+import { esc, NIGERIAN_STATES } from '../format.js?v=149';
+import { icon } from '../icons.js?v=149';
 
 const STATUS_WORD = {
     pending: 'under review',

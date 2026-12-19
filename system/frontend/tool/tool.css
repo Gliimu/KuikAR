@@ -316,8 +316,9 @@
 
 /* The first tap arms a payment rather than making it, and an armed button says so beyond its words: the same
    amber the platform uses for "this is the one to act on", as a ring rather than a fill, so it reads as chosen
-   rather than as broken. */
-.btn.is-armed { box-shadow: 0 0 0 3px var(--accent-3); }
+   rather than as broken. `--accent-2` and not `--accent-3` because the ring has to separate from the amber fill
+   it sits against, and the pale tint disappears into the paper by day. */
+.btn.is-armed { box-shadow: 0 0 0 3px var(--accent-2); }
 
 /* ---------- Narrow ---------- */
 
