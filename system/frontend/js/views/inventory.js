@@ -1,12 +1,12 @@
 // inventory.js
-import { state } from '../state.js?v=150';
-import { getSidebar } from '../layouts/sidebar.js?v=150';
-import { getTopbar } from '../layouts/topbar.js?v=150';
-import { getItems, addItem, deleteItem, updateItem, publishItem } from '../api.js?v=150';
-import { supabase } from '../config/supabaseClient.js?v=150';
-import { showModal } from '../utils/modal.js?v=150';
-import { getFooter } from '../layouts/footer.js?v=150';
-import { getItemCategories, withCurrent } from '../utils/categories.js?v=150';
+import { state } from '../state.js?v=151';
+import { getSidebar } from '../layouts/sidebar.js?v=151';
+import { getTopbar } from '../layouts/topbar.js?v=151';
+import { getItems, addItem, deleteItem, updateItem, publishItem } from '../api.js?v=151';
+import { supabase } from '../config/supabaseClient.js?v=151';
+import { showModal } from '../utils/modal.js?v=151';
+import { getFooter } from '../layouts/footer.js?v=151';
+import { getItemCategories, withCurrent } from '../utils/categories.js?v=151';
 
 export async function renderInventory(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
@@ -227,7 +227,7 @@ export async function renderInventory(container) {
         tbody.innerHTML = filtered.map(item => `
             <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 10px;">
-                    ${item.image_url ? `<img src="${item.image_url}" alt="img" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">` : '<span style="color:var(--text-muted)">No img</span>'}
+                    ${item.image_url ? `<img src="${item.image_url}" alt="img" style="width: 40px; height: 40px; object-fit: contain; background: var(--bg-soft); border-radius: 4px;">` : '<span style="color:var(--text-muted)">No img</span>'}
                 </td>
                 <td style="padding: 10px; color: var(--text);">
                     ${item.name}

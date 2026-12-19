@@ -1224,6 +1224,9 @@ body.dark-mode .query { background: rgba(255, 255, 255, 0.03); }
 .store-card:hover { transform: translateY(-2px); border-color: var(--primary); }
 .store-top { display: flex; align-items: center; gap: 12px; }
 .store-mark { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 12px; object-fit: cover; display: flex; align-items: center; justify-content: center; background: var(--primary); color: #fff; font-weight: 700; }
+/* A shop's own mark is a drawing someone centred, so the tile that wears the picture keeps all of it
+   on a light ground; the coloured plate above stays for the shop name's first letter. */
+img.store-mark { object-fit: contain; padding: 5px; background: var(--card-bg); border: 1px solid var(--border); }
 .store-top h2 { font-size: 17px; margin: 0 0 2px; }
 .store-meta { color: var(--text-muted); font-size: 13px; margin: 0; }
 .store-desc { color: var(--text-muted); font-size: 14px; line-height: 1.55; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

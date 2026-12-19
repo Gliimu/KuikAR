@@ -221,11 +221,14 @@
     text-transform: uppercase;
 }
 
+/* The preview must show the creative the buyer will actually get, so the frame is a
+   shape rather than a crop: fitted whole on its own ground. */
 .ad-look-pic {
     width: 100%;
     aspect-ratio: 16 / 9;
-    object-fit: cover;
+    object-fit: contain;
     border-radius: var(--r-sm);
+    background: var(--paper-3);
 }
 
 .ad-look-brand {

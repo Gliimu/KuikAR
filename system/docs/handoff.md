@@ -2752,3 +2752,62 @@ once this is deployed -- pick a shop, sign in as an attendant, land on `#pos`.
 -- is not a defect and needs nothing. `js/utils/install.js` calls `preventDefault()` on purpose so the app can
 offer install from its own "Get the app" button (`app.js`), and Chrome prints that note on every page load that
 keeps its deferred prompt. Installing still works from the browser menu and from the in-app button.
+
+## 2026-12-19 (later) -- every picture a seller uploaded is now shown whole (`?v=151`)
+
+Asked because the shoe photo on shop.kuikar.com was losing part of itself, and no product
+should cut up a picture its owner paid to take.
+
+**The cause was never `object-fit: cover`.** A frame that gets its own height from
+`aspect-ratio` and centres its child with `display:grid; place-items:center` gives that child
+an auto row, so `img { height: 100% }` resolves to nothing: the picture falls back to its own
+ratio, grows past the frame, and `overflow: hidden` cuts it. `object-fit` never runs. The trap
+is one level deeper than the frame too: `.shop-mark` has a literal `height: 68px` and still
+lost, because the grid *row* inside it is still auto. Measured, not reasoned -- a 300x800 test
+source in the live shop-page mark gave an image box 140px tall inside a 54px frame.
+
+**Nothing was destroyed on the way in, so nothing needs re-uploading.** `market/js/upload.js`
+`shrinkPhoto()` only scales to a 1600px long side; `server.js` has no `sharp` and the ads
+creative route stores the bytes it was sent; `js/utils/appicon.js` letterboxes onto white;
+`account/account.js` `squareJpeg()` centre-crops the personal avatar and nothing else. This is
+a display-only pass: no migration, no backend change, no deploy setting.
+
+Changed:
+- `market/market.css`: `.listing-photo img` (board card), `.gallery-main img` (detail),
+  `.sl-photo img` (shortlist) and `.shop-mark img` are pinned `position:absolute; inset:0`
+  with `object-fit: contain` on the `--paper-3` ground, and `.sl-photo` / `.shop-mark` became
+  `position: relative`. `.thumb img`, `.order-summary img`, `.verify-preview img` and
+  `.shop-mark img` switched from cover to contain.
+- `tool/tool.css` `.ad-look-pic` and `landing/landing.css` `.door-pic`: a bought creative is
+  fitted whole on its own ground. The doors load landing.css, not tool.css.
+- `css/components.css`: `img.store-mark` (the POS /stores tile) is contain on a light plate;
+  the coloured letter plate stays for a shop with no logo.
+- `js/views/pos.js` till tile, `js/views/inventory.js` row thumbnail: inline `object-fit: contain`.
+- `jobs/js/views/company.js` renders its company logo with `class="shop-mark"`, so the public
+  company page is fixed by the same rule. No override exists in `jobs.css`.
+
+Left as `cover` on purpose, because the crop is the design: round faces (`.avatar-disc`,
+`.acct-face`, `.acc-avatar`, `.choose-face`, `.user-avatar`, `.nav-login`, chat/thread/query
+avatars, the inline discs in dashboard/forum/team/settings) and wide bands (`.shop-banner`,
+`.cover-preview`, `.biz-pick-wide .biz-pick-face`, the board's own `.slide-art`). If the shop
+cover band should also show whole, that is a one-line change.
+
+Measured in the local preview from disk (`--shop 4386`, `--ads 4401`, `--short 4412`,
+`--account 4403`, plain `4404`), which reads real production listings. Production still serves
+`?v=149`, so nothing here was measured live.
+- The owner's real shoe listing (`/l/2f3a5cac-...`, photo 309x351): injecting
+  `.gallery-main img { position: static }` reproduces the old clip, where the frame showed 66%
+  of the photo's height. After the fix the picture draws 321x364 inside a 487x366 frame.
+- Every other frame has no portrait sample yet, so each was measured with synthetic 300x800 and
+  800x300 sources and reported inside its frame: board thumb 24x63, seller-strip thumb 24x63,
+  shop mark 20x53, shortlist 22x59, hub face 32x84, POS store tile 17x46, POS till tile 30x80,
+  inventory 15x40, ads preview 82x218, door 92x245.
+- Two surfaces proved there is nothing to fix: shop chat is text only (`chats.js` says so), and
+  the `market_carousel` / `partner_site` sponsorship placements have no renderer in the frontend
+  at all -- the board never asks `/api/ads/spot` -- so the preview and the door are the only two
+  places a creative shows today.
+
+`check-links`: all resolve. `check-order`: no collisions across 11393 declarations.
+`check-tokens`: 1065 uses, 71 tokens. Still owed: the owner's own look at the shoe listing after
+this is pushed and deployed, since a portrait photo on a wide board card is a look change, not
+only a bug fix.

@@ -1346,6 +1346,7 @@ select.input {
 /* A shop logo is a square in a hairline frame; without one, its initials. The ring is the card's own
    white, which is what makes it read as lifted off the cover rather than as a picture that ran out of room. */
 .shop-mark {
+    position: relative;
     display: grid;
     place-items: center;
     width: 68px;
@@ -1362,7 +1363,11 @@ select.input {
     color: var(--ink-3);
 }
 
-.shop-mark img { width: 100%; height: 100%; object-fit: cover; }
+/* A mark is a drawing someone centred: shown whole, the same rule the account hub
+   uses for a brand logo. Pinned to the frame because a centred grid row is sized by
+   its content, so `height: 100%` there falls back to the picture's own ratio and a
+   portrait logo grows past the box instead of fitting inside it. */
+.shop-mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .shop-marks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 
 /* Where a shop is, what it sells, how long it has been on the board: three facts on one hairline row,
@@ -2319,6 +2324,7 @@ button.acct-link {
 }
 
 .sl-photo {
+    position: relative;
     display: grid;
     place-items: center;
     aspect-ratio: 4 / 3;
@@ -2329,7 +2335,7 @@ button.acct-link {
 }
 
 .sl-photo:hover { border-color: var(--accent-ink); }
-.sl-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .sl-photo .placeholder {
     font-family: var(--font-display);
     font-size: var(--fs-20);
@@ -2580,7 +2586,12 @@ button.acct-link {
     border-radius: var(--r);
 }
 
-.listing-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* A photo the seller took is the thing being sold: the frame is a shape, never a
+   pair of scissors. The picture is pinned to the frame and fitted whole on the paper
+   ground — `height: 100%` alone would not hold, because a grid face whose own height
+   came from `aspect-ratio` lets an image fall back to its ratio and grow past the box,
+   where `overflow: hidden` cuts it. That is how a portrait photo lost its top and sole. */
+.listing-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 
 /* No photo is a fact about the listing, so it is drawn as one: the shop's
    initials in the frame, and the words underneath. */
@@ -2732,7 +2743,11 @@ button.acct-link {
     border-radius: var(--r);
 }
 
-.gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+/* The detail frame shows the file the way its owner photographed it, so the buyer can
+   see the whole of the thing before asking about it. Pinned to its slide for the same
+   reason the board frame is: a slide is sized by `aspect-ratio`, and an image left in
+   flow there answers to its own ratio instead. */
+.gallery-main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 
 /* Photos and the video share the one frame, so moving to the next item is the
    same gesture whichever kind it is. Slides are pinned to the frame: a portrait
@@ -2985,7 +3000,7 @@ button.acct-link {
 }
 
 .thumb:hover { border-color: var(--accent-ink); }
-.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .thumb.is-active { border-color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
 
 /* A video's thumb wears a still of the listing under a play disc, so the one
@@ -3490,7 +3505,7 @@ button.acct-link {
 
 /* One listing at the top of the checkout, in the shape it had on the board. */
 .order-summary { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--paper-2); }
-.order-summary img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex: 0 0 auto; }
+.order-summary img { width: 64px; height: 64px; object-fit: contain; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-3); flex: 0 0 auto; }
 .order-summary div { min-width: 0; }
 
 /* A radio that reads as a row rather than as a bullet with a label beside it. */
@@ -3501,7 +3516,7 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
 
 /* The identity check: a small proof of each picture beside the field that took it,
    and a consent row whose words are read, so they get room to be read. */
-.verify-preview img { display: block; width: 92px; height: 92px; object-fit: cover; border-radius: 8px; margin-top: 8px; border: 1px solid var(--rule); }
+.verify-preview img { display: block; width: 92px; height: 92px; object-fit: contain; border-radius: 8px; margin-top: 8px; border: 1px solid var(--rule); background: var(--paper-3); }
 .verify-consent { display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
 .verify-consent input { margin-top: 3px; }
 

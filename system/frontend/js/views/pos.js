@@ -1,14 +1,14 @@
 // pos.js
-import { state } from '../state.js?v=150';
-import { getItems, saveSale } from '../api.js?v=150';
-import { getSidebar } from '../layouts/sidebar.js?v=150';
-import { getTopbar } from '../layouts/topbar.js?v=150';
-import { printReceipt } from '../utils/print.js?v=150';
-import { supabase } from '../config/supabaseClient.js?v=150';
-import { showModal } from '../utils/modal.js?v=150';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=150';
-import { getFooter } from '../layouts/footer.js?v=150';
-import { getItemCategories } from '../utils/categories.js?v=150';
+import { state } from '../state.js?v=151';
+import { getItems, saveSale } from '../api.js?v=151';
+import { getSidebar } from '../layouts/sidebar.js?v=151';
+import { getTopbar } from '../layouts/topbar.js?v=151';
+import { printReceipt } from '../utils/print.js?v=151';
+import { supabase } from '../config/supabaseClient.js?v=151';
+import { showModal } from '../utils/modal.js?v=151';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=151';
+import { getFooter } from '../layouts/footer.js?v=151';
+import { getItemCategories } from '../utils/categories.js?v=151';
 
 let cart = [];
 let currentCategory = 'all';
@@ -150,7 +150,7 @@ function renderItems() {
 
     grid.innerHTML = filteredItems.map(item => `
         <div class="pos-item" onclick="window.addToCart('${item.id}')" style="background: var(--card-bg); border: 1px solid var(--border);">
-            ${item.image_url ? `<img src="${item.image_url}" alt="img" style="width: 100%; height: 80px; object-fit: cover; border-radius: 6px; margin-bottom: 10px;">` : ''}
+            ${item.image_url ? `<img src="${item.image_url}" alt="img" style="width: 100%; height: 80px; object-fit: contain; background: var(--bg-soft); border-radius: 6px; margin-bottom: 10px;">` : ''}
             <div class="item-name" style="color: var(--text);">${item.name}</div>
             <div class="item-price">₦${item.price.toLocaleString()}</div>
         </div>

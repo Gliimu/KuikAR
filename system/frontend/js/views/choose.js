@@ -13,13 +13,13 @@
 // There is no sign-out door. This page only moves a person forward — into a business, or to
 // account.kuikar.com, which is where the account, its businesses and its sign-out all live.
 
-import { supabase } from '../config/supabaseClient.js?v=150';
-import { BACKEND_URL } from '../config/backend.js?v=150';
-import { showModal } from '../utils/modal.js?v=150';
-import { esc } from '/market/js/format.js?v=150';
-import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=150';
-import { setAccountIdentity, setUser } from '../state.js?v=150';
-import { loadSignInProfile } from '../utils/profile.js?v=150';
+import { supabase } from '../config/supabaseClient.js?v=151';
+import { BACKEND_URL } from '../config/backend.js?v=151';
+import { showModal } from '../utils/modal.js?v=151';
+import { esc } from '/market/js/format.js?v=151';
+import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=151';
+import { setAccountIdentity, setUser } from '../state.js?v=151';
+import { loadSignInProfile } from '../utils/profile.js?v=151';
 
 // The same receipt drawing the landing pages use for this product, so the mark on
 // a tile is the thing the person is about to open.
@@ -35,7 +35,7 @@ export function renderChoose(container) {
         <div class="login-container choose-screen">
             <div class="login-card choose-card">
                 <div class="choose-brand">
-                    <img src="/assets/logo.png?v=150" alt="" width="30" height="30">
+                    <img src="/assets/logo.png?v=151" alt="" width="30" height="30">
                     <span>KuikAR</span>
                     <em>Point of sale</em>
                 </div>
