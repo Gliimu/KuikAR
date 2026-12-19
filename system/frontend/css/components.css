@@ -793,6 +793,36 @@ body.dark-mode form button[type="submit"]:hover { background-color: #106557; }
 body.dark-mode .choose-start:hover { background: #106557; }
 body.dark-mode .choose-item-off { opacity: 1; }
 
+/* ---------- The staff door: shop first, then the till password ---------- */
+.choose-door { display: flex; flex-direction: column; gap: 12px; }
+
+/* The shop is already chosen, so this row is a receipt rather than a door: it
+   cannot be pressed, and the only control on it is the way back. */
+.choose-item-picked { cursor: default; }
+.choose-item-picked:hover { transform: none; border-color: var(--border); box-shadow: var(--shadow); }
+
+.choose-change {
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--primary);
+    background: none;
+    border: none;
+    padding: 6px 4px;
+    cursor: pointer;
+}
+
+.choose-change:hover { text-decoration: underline; }
+
+/* Said under the button that failed, where the eye already is. */
+.choose-error {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--danger);
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 480px) {
     .choose-title { font-size: 20px; }
     .choose-brand em { font-size: 10.5px; letter-spacing: 0.07em; }
@@ -1332,7 +1362,7 @@ button[type="submit"]:hover,
 
 body.dark-mode button[type="submit"]:hover { background-color: #0f5a50; }
 
-button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item) {
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change) {
     border-radius: 999px;
     border-color: rgba(120, 92, 64, 0.22);
     background-color: #fffcf8;
@@ -1343,18 +1373,18 @@ button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item)
         inset 1px 1px 2px rgba(255, 255, 255, 0.8);
 }
 
-button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):hover {
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):hover {
     background-color: #f4e8da;
     background-image: linear-gradient(145deg, #fffcf8 0%, #f1e3d2 100%);
 }
 
-body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item) {
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change) {
     border-color: rgba(255, 255, 255, 0.1);
     background-color: #232825;
     background-image: linear-gradient(145deg, #2b302d 0%, #202522 100%);
     box-shadow: 2px 3px 9px rgba(0, 0, 0, 0.36), inset 1px 1px 2px rgba(255, 255, 255, 0.05);
 }
-body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):hover { background-image: linear-gradient(145deg, #333935 0%, #262b28 100%); }
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):hover { background-image: linear-gradient(145deg, #333935 0%, #262b28 100%); }
 
 .icon-btn { border-radius: 999px; }
 

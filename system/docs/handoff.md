@@ -2705,3 +2705,50 @@ should be recognised as this diagnosis rather than hunted as a lost payment.
 
 **Still the owner's half:** approve the push so Render rebuilds, then pay one real bill (task #261).
 Until that deploy lands, the button answers 500 exactly as it always has.
+
+
+## 2026-12-19 (later) -- #choose became a sign-in door for staff, not only a picker (`?v=150`
+
+**Was:** `pos.kuikar.com/#choose` served one person -- a signed-in KuikAR account choosing which of its
+businesses to open. Anyone with no till session at all was bounced off it by the router and landed on
+`#login`, where the form asks for the business *and* expects the member to know the shape the till needs,
+`<business>.<username>@pos.kuikar.com`. A shop attendant sent to run a counter therefore had to type the
+business twice: once to get in, and once as part of their own name.
+
+**Now:** signed out, the same page is their sign-in. It asks for the shop once (`POST /api/resolve-org`,
+the endpoint the till already uses), then for the username and password, and prints the full handle the till
+will use -- `baibatr.adamkshel@pos.kuikar.com` -- before they press anything. The two attempts are the same
+two `#login` makes (the till handle, then the owner handle for a business started at account.kuikar.com),
+because both now live in one function, `signInToTill()`, so the two doors cannot drift apart. Success then
+follows the ordering rule from `login.js`: `rememberSession()` runs *before* the hash changes, and the role
+decides the landing page (`#set-password` / `#dashboard` / `#pos`). A rejected login says which handle was
+tried, because "Invalid login credentials" here is nearly always the handle and not the password.
+
+**Reachability:** `#choose` joins the signed-out allowlist in `router.js` (`openSignedOut`), with the console
+host kept out of it -- `admin.<domain>#choose` still bounces to the owner sign-in, proved below. `#login`
+gained one footer line, "Not sure of your business code? Choose your shop first".
+
+**Styles:** `.choose-door`, `.choose-item-picked`, `.choose-change` and `.choose-error` in `components.css`.
+The Change control needed one more thing: `button[type="button"]` is skinned as a raised pill by a
+`:not():not():not()` chain that outranks any single class, so `.choose-change` was added to that exemption
+list in both `global.css` (5 places) and `components.css` (4) -- the same way `.choose-item` is already exempt.
+
+**Verified in the local preview (`node tools/serve.mjs 4389`), not in production** -- the change is not pushed
+yet. The API calls it made were real, though: `BACKEND_URL` is `https://kuikar.com`, so `/api/resolve-org`
+answered `3736` with `{slug: baibatr, staff_prefix: baibatr}` and the picked row read "Baibatr / Code 3736";
+typing `Adam Kshel` produced the handle quoted above; a username that does not exist answered the translated
+refusal in the danger colour with the password field cleared and the button restored; Change went back to step
+one. On `admin.localhost:4389/#choose` the page never painted and the router landed on the console sign-in.
+`node --check` on both modules, plus `check-links`, `check-order` and `check-tokens`, all pass at `?v=150`.
+
+**Not proven: one real successful till sign-in through this door.** There is no staff password on this machine
+and none will be typed into a chat. That is a one-minute test for the owner or a manager on `pos.kuikar.com`
+once this is deployed -- pick a shop, sign in as an attendant, land on `#pos`.
+
+**Nothing else was needed for it:** no migration, no backend change, no Render deploy. Only the frontend
+(which the Worker serves) and a `?v=` bump from 149 to 150 across 126 files.
+
+**The console line the owner pasted** -- "Banner not shown: beforeinstallpromptevent.preventDefault() called"
+-- is not a defect and needs nothing. `js/utils/install.js` calls `preventDefault()` on purpose so the app can
+offer install from its own "Get the app" button (`app.js`), and Chrome prints that note on every page load that
+keeps its deferred prompt. Installing still works from the browser menu and from the in-app button.

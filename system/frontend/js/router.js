@@ -1,34 +1,34 @@
 // router.js
-import { renderLogin } from './views/login.js?v=149';
-import { renderDashboard } from './views/dashboard.js?v=149';
-import { renderPos } from './views/pos.js?v=149';
-import { renderInventory } from './views/inventory.js?v=149';
-import { renderTeam } from './views/team.js?v=149';
-import { renderSettings } from './views/settings.js?v=149';
-import { renderPayments } from './views/payments.js?v=149';
-import { renderInfoPage } from './views/pages.js?v=149';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=149';
-import { renderSignup } from './views/signup.js?v=149';
-import { renderAdmin } from './views/admin.js?v=149';
-import { renderProfile } from './views/profile.js?v=149';
-import { renderPort } from './views/port.js?v=149';
-import { renderDeviceLogin } from './views/device.js?v=149';
-import { renderSetPassword } from './views/set-password.js?v=149';
-import { renderThanks } from './views/thanks.js?v=149';
-import { renderStores } from './views/stores.js?v=149';
-import { renderChoose } from './views/choose.js?v=149';
-import { BACK_KEY } from './views/thanks.js?v=149';
-import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=149';
-import { getProductLinks } from './api.js?v=149';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=149';
-import { loadSignInProfile } from './utils/profile.js?v=149';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=149';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=149';
-import { supabase } from './config/supabaseClient.js?v=149';
-import { showModal } from './utils/modal.js?v=149';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=149';
-import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=149';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=149';
+import { renderLogin } from './views/login.js?v=150';
+import { renderDashboard } from './views/dashboard.js?v=150';
+import { renderPos } from './views/pos.js?v=150';
+import { renderInventory } from './views/inventory.js?v=150';
+import { renderTeam } from './views/team.js?v=150';
+import { renderSettings } from './views/settings.js?v=150';
+import { renderPayments } from './views/payments.js?v=150';
+import { renderInfoPage } from './views/pages.js?v=150';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=150';
+import { renderSignup } from './views/signup.js?v=150';
+import { renderAdmin } from './views/admin.js?v=150';
+import { renderProfile } from './views/profile.js?v=150';
+import { renderPort } from './views/port.js?v=150';
+import { renderDeviceLogin } from './views/device.js?v=150';
+import { renderSetPassword } from './views/set-password.js?v=150';
+import { renderThanks } from './views/thanks.js?v=150';
+import { renderStores } from './views/stores.js?v=150';
+import { renderChoose } from './views/choose.js?v=150';
+import { BACK_KEY } from './views/thanks.js?v=150';
+import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=150';
+import { getProductLinks } from './api.js?v=150';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=150';
+import { loadSignInProfile } from './utils/profile.js?v=150';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=150';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=150';
+import { supabase } from './config/supabaseClient.js?v=150';
+import { showModal } from './utils/modal.js?v=150';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=150';
+import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=150';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=150';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -447,9 +447,12 @@ async function router() {
         }
     } else {
         clearUser();
-        // Info pages are public: a signed-out visitor can read the terms or
-        // leave a support message without an account.
-        if (!['#login', '/', '#signup', '#device'].includes(path) && !isPublicPage(path)) {
+        // Info pages are public: a signed-out visitor can read the terms or leave a support
+        // message without an account. So is the business picker — a member sent to run a
+        // counter is signed out of the till by definition, and #choose now signs them into it.
+        // The console host keeps its single door.
+        const openSignedOut = ['#login', '/', '#signup', '#device'].concat(isAdminHost() ? [] : ['#choose']);
+        if (!openSignedOut.includes(path) && !isPublicPage(path)) {
             navigate('#login');
             return;
         }

@@ -5,7 +5,7 @@
 // opens the product itself where one is built; the planned ones open the page on
 // kuikar.com that says what they will be.
 
-import { PRODUCTS } from './product-list.js?v=149';
+import { PRODUCTS } from './product-list.js?v=150';
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);
