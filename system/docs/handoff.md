@@ -2811,3 +2811,35 @@ Measured in the local preview from disk (`--shop 4386`, `--ads 4401`, `--short 4
 `check-tokens`: 1065 uses, 71 tokens. Still owed: the owner's own look at the shoe listing after
 this is pushed and deployed, since a portrait photo on a wide board card is a look change, not
 only a bug fix.
+
+
+## 2026-12-19 (later still) -- 150 and 151 are pushed, and the picture numbers are now production numbers
+
+The two sections above were written while `main` was ahead of `origin/main`, so every claim in them
+carried a "local preview only, production still serves `?v=149`" caveat. That caveat is closed:
+
+- `git push origin main` moved the branch `820044b..63fab8b` (two commits: `5ab4495` the `#choose`
+  sign-in door, `63fab8b` the whole-picture pass). Nothing in `system/backend` changed, so the API
+  behaved exactly as before -- only the files the Worker serves moved.
+- Cloudflare picked the build up inside about 25 seconds. `https://shop.kuikar.com/` went from zero
+  `v=151` references to seven on the second poll, and each changed asset now hashes the same in the
+  browser as in the commit: `market.css` 152,125 B, `landing/landing.css` 32,485 B, `tool/tool.css`
+  12,125 B (ads host), `css/components.css` 43,932 B and `js/views/choose.js` 17,858 B (POS host),
+  `account/account.css` 16,050 B (account host). A mismatch here would mean the edge is still serving
+  the old file, which is why the hash is compared rather than a page being glanced at.
+- Re-measured in a real browser against production, not disk. The owner's shoe listing
+  (`/l/2f3a5cac-4d61-4a11-8dea-702086da03cc`) draws its 309x351 photo into a 486x364 box inside a
+  487x366 gallery frame with `object-fit: contain` and `inside: true` -- the whole picture, letterboxed,
+  with the frame clipped to nothing. The board card is 133x99 inside 134x101, the gallery thumb 63x63
+  inside 64x64. On `/shop/gliimu-merch` the `.shop-mark` frame answers `position: relative` at 54x54,
+  which is the pinning rule running; that shop still shows "GM" initials because no brand logo has been
+  uploaded yet, and a portrait logo there is now the case that used to be cut.
+
+**What no check above can settle, and remains the owner's or a manager's one-minute test (task #386):**
+one real attendant signing in through `pos.kuikar.com/#choose`. The door is live, the handle it prints is
+built the way `#login` builds one, and a wrong handle now says so -- but there is no staff password on
+this machine and none is typed into a chat, so a completed login through that page has never happened.
+
+Also still the owner's half, unchanged by this push: `short.kuikar.com` in Cloudflare plus
+`KUIKAR_LINK_SECRET` on the backend, one real bill paid, `kuikar.com` / `pay.kuikar.com` /
+`shop.kuikar.com` added to Paystack -> Settings -> Domains, and the Market announcement sentence.
