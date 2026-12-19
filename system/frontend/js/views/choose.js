@@ -13,16 +13,16 @@
 // There is no sign-out door. This page only moves a person forward — into a business, or to
 // account.kuikar.com, which is where the account, its businesses and its sign-out all live.
 
-import { supabase } from '../config/supabaseClient.js?v=152';
-import { BACKEND_URL } from '../config/backend.js?v=152';
-import { showModal } from '../utils/modal.js?v=152';
-import { esc } from '/market/js/format.js?v=152';
-import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=152';
-import { setAccountIdentity, setUser } from '../state.js?v=152';
-import { loadSignInProfile } from '../utils/profile.js?v=152';
+import { supabase } from '../config/supabaseClient.js?v=153';
+import { BACKEND_URL } from '../config/backend.js?v=153';
+import { showModal } from '../utils/modal.js?v=153';
+import { esc } from '/market/js/format.js?v=153';
+import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=153';
+import { setAccountIdentity, setUser } from '../state.js?v=153';
+import { loadSignInProfile } from '../utils/profile.js?v=153';
 
-// The same receipt drawing the landing pages use for this product, so the mark on
-// a tile is the thing the person is about to open.
+// The product's own drawing, in one ink: this is the till, so the mark on the page is the
+// mark the till uses everywhere else — not the apex brand, which lives on kuikar.com.
 const POS_GLYPH =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M6.6 3.6h10.8v15.6l-1.8-1.15-1.8 1.15-1.8-1.15-1.8 1.15-1.8-1.15V3.6Z"></path>' +
@@ -35,9 +35,11 @@ export function renderChoose(container) {
         <div class="login-container choose-screen">
             <div class="login-card choose-card">
                 <div class="choose-brand">
-                    <img src="/assets/logo.png?v=152" alt="" width="30" height="30">
-                    <span>KuikAR</span>
-                    <em>Point of sale</em>
+                    <span class="choose-mark" aria-hidden="true">${POS_GLYPH}</span>
+                    <span class="choose-brand-words">
+                        <strong>Point of sale</strong>
+                        <span>Till sign-in</span>
+                    </span>
                 </div>
 
                 <div class="choose-who">
@@ -49,14 +51,14 @@ export function renderChoose(container) {
                 </div>
 
                 <h1 class="choose-title" id="choose-title">Which business are you opening?</h1>
-                <p class="choose-sub" id="choose-sub">Pick one and its till opens — you stay signed in as yourself, and a business never asks you for a second password. Staff at the counter sign in with the business code shown here.</p>
+                <p class="choose-sub" id="choose-sub">Pick a business and its till opens straight away. You stay signed in as yourself, so no business asks you for a second password.</p>
 
                 <div id="choose-door" class="choose-door" hidden></div>
                 <div id="choose-list" class="choose-list" hidden></div>
 
                 <div class="choose-foot" id="choose-foot">
                     <a href="https://account.kuikar.com">Add or manage businesses</a>
-                    <a href="#stores">Browse the shops on KuikAR</a>
+                    <a href="#stores">Browse shops selling online</a>
                 </div>
             </div>
         </div>
@@ -121,15 +123,15 @@ async function load(container) {
     const me = await personalProfile().catch(() => null);
     if (me) {
         container.querySelector('#choose-name').textContent = me.name || me.username || 'Your account';
-        container.querySelector('#choose-as').textContent = `@${me.username} — your KuikAR account`;
+        container.querySelector('#choose-as').textContent = `@${me.username} · your account`;
         container.querySelector('#choose-face').innerHTML = me.avatar_url
             ? `<img src="${esc(me.avatar_url)}" alt="">`
             : esc((me.name || me.username || '?').charAt(0).toUpperCase());
     } else {
         // No account row readable: say what is true rather than leave the loading
         // line on screen.
-        container.querySelector('#choose-name').textContent = 'This browser';
-        container.querySelector('#choose-as').textContent = 'Signed in with your KuikAR account';
+        container.querySelector('#choose-name').textContent = 'This device';
+        container.querySelector('#choose-as').textContent = 'Signed in, but your account details are not readable';
     }
 
     let body = {};
@@ -162,7 +164,7 @@ async function load(container) {
         return;
     }
 
-    list.innerHTML = businesses.map(tile).join('');
+    list.innerHTML = `<p class="choose-label">Your businesses</p>` + businesses.map(tile).join('');
     list.addEventListener('click', async (event) => {
         const button = event.target.closest('button.choose-item');
         if (!button) return;
@@ -244,14 +246,14 @@ async function signInToTill(org, username, password) {
 
 function staffDoor(container) {
     container.querySelector('#choose-name').textContent = 'Not signed in';
-    container.querySelector('#choose-as').textContent = 'This browser has no till session yet';
+    container.querySelector('#choose-as').textContent = 'This device has no till session';
     container.querySelector('#choose-title').textContent = 'Which shop are you running?';
     container.querySelector('#choose-sub').textContent =
-        'Type your business code or name, then sign in with the username and password your manager gave you. '
-        + 'The shop is asked for once.';
+        'Type your shop name or the 4-digit code on its sign-in page, then sign in with the username '
+        + 'and password your manager gave you. You only type the shop once.';
     container.querySelector('#choose-foot').innerHTML = `
-        <a href="https://account.kuikar.com">Sign in with your KuikAR account instead</a>
-        <a href="#stores">Browse the shops on KuikAR</a>
+        <a href="https://account.kuikar.com">Sign in with your own account instead</a>
+        <a href="#stores">Browse shops selling online</a>
     `;
     const door = container.querySelector('#choose-door');
     door.hidden = false;
@@ -260,6 +262,7 @@ function staffDoor(container) {
 
 function stepOne(container, door, previous) {
     door.innerHTML = `
+        <p class="choose-label">Step 1 · Find your shop</p>
         <form id="choose-org-form" class="login-form">
             <div class="input-group">
                 <label>Business name or code</label>
@@ -314,10 +317,11 @@ function stepTwo(container, door, org) {
             <span class="choose-chip" aria-hidden="true">${POS_GLYPH}</span>
             <span class="choose-words">
                 <span class="choose-item-name">${esc(shopWord(org))}</span>
-                <span class="choose-meta">${org.code ? `Code ${esc(org.code)} · this is the shop you will open` : 'This is the shop you will open'}</span>
+                <span class="choose-meta">${org.code ? `Code ${esc(org.code)}` : 'Your shop'}</span>
             </span>
             <button type="button" class="choose-change" id="choose-change">Change</button>
         </div>
+        <p class="choose-label">Step 2 · Sign in</p>
         <form id="choose-in-form" class="login-form">
             <div class="input-group">
                 <label>Username</label>
@@ -345,8 +349,8 @@ function stepTwo(container, door, org) {
     const showHandle = () => {
         const name = typed(user.value);
         handle.textContent = name
-            ? `The till signs you in as ${staffHandle(org, name)}`
-            : 'Type your username and the full sign-in name the till will use appears here.';
+            ? `Signing in as ${staffHandle(org, name)}`
+            : 'The full sign-in name the till uses appears here as you type.';
     };
     showHandle();
     user.addEventListener('input', showHandle);

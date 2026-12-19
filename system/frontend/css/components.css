@@ -614,35 +614,51 @@ body.dark-mode form button[type="submit"]:hover { background-color: #106557; }
    ========================================= */
 .choose-card { max-width: 470px; }
 
-/* The product this screen belongs to, so the picker reads as part of the till
-   rather than a standalone app. */
+/* The till's own mark and nothing else: this host is the product, so the apex
+   brand and its logo file do not belong on it. */
 .choose-brand {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 11px;
     padding-bottom: 16px;
     margin-bottom: 18px;
     border-bottom: 1px solid var(--border);
 }
 
-.choose-brand img { border-radius: 9px; flex: 0 0 auto; }
+.choose-mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    border-radius: 13px;
+    background: var(--button-bg);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(8, 36, 32, 0.18);
+}
 
-.choose-brand span {
-    font-size: 18px;
+.choose-mark svg { width: 23px; height: 23px; }
+
+.choose-brand-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
+.choose-brand-words strong {
+    font-size: 16px;
     font-weight: 800;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
     color: var(--text);
 }
 
-.choose-brand em {
-    margin-left: auto;
-    font-style: normal;
+.choose-brand-words span,
+.choose-label {
     font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--text-muted);
 }
+
+/* Names the group it sits above; the row or form below it comes from the flex gap. */
+.choose-label { margin: 2px 0 0; }
 
 /* Who the browser is signed in as — the account, not a till. */
 .choose-who { display: flex; align-items: center; gap: 12px; }
@@ -681,6 +697,10 @@ body.dark-mode form button[type="submit"]:hover { background-color: #106557; }
 }
 
 .choose-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* Both blocks are authored as flex rows, which wins over the browser's own
+   [hidden] rule, so a door not meant for this state would still lay out. */
+.choose-door[hidden], .choose-list[hidden] { display: none; }
 
 /* One business per row: the till glyph, the name and the code staff type, then
    the door itself. A button, because that is what it is — but a raised card, so
@@ -825,7 +845,7 @@ body.dark-mode .choose-item-off { opacity: 1; }
 
 @media (max-width: 480px) {
     .choose-title { font-size: 20px; }
-    .choose-brand em { font-size: 10.5px; letter-spacing: 0.07em; }
+    .choose-brand-words span { font-size: 10.5px; letter-spacing: 0.07em; }
     .choose-item { gap: 10px; padding: 12px; }
     .choose-go { padding: 7px 12px; font-size: 12.5px; }
     .choose-foot { gap: 8px 14px; }

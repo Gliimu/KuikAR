@@ -2883,3 +2883,48 @@ where the browser reported "Inspected target navigated or closed" on the reload 
 the marker. What has **not** been done, and cannot be from this machine: a press with a real business
 and a real personal session, because there is no password here and none is typed into a chat. That is
 the owner one-more-press on `pos.kuikar.com/#choose`, and it is also the pending half of task #386.
+
+## 2026-12-19 (latest) -- the picker wears the till's own face, and its hidden door stays hidden (?v=153)
+
+The owner's words: *make it make more sense and appear professional with the kuikar logo out of
+there, since it's pos.kuikar.com and not kuikar.com.* That host is one product, so nothing on it
+should borrow the apex brand.
+
+**The header.** `js/views/choose.js` used to print `<img src="/assets/logo.png">` with the word
+**KuikAR** and a small *Point of sale* beside it -- the platform's own logo, on a screen that is
+already inside the platform's POS. That image and wordmark are gone. In their place: a 40px rounded
+chip in the till's own ink (`--button-bg`) carrying the same receipt drawing the tiles use
+(`POS_GLYPH`, the inline twin of `/assets/platform-pos-glyph.svg`), reading **Point of sale** with
+"Till sign-in" under it. Every visible "KuikAR" string on the page went with it -- measured, not
+assumed: the card's own text now matches /kuikar/gi **zero** times.
+
+**Reading order and words.** What the screen is for comes first: product strip, who the browser is
+signed in as, the question, then the door. Names were added where a bare form was guessing at being
+a step -- **"Your businesses"** above the tiles, **"Step 1 - Find your shop"** and **"Step 2 - Sign
+in"** inside the staff door -- and the copy says one thing each: "Pick a business and its till opens
+straight away. You stay signed in as yourself, so no business asks you for a second password."; the
+staff door prints the handle the till will use as it is typed, and its foot links read "Add or
+manage businesses" and "Browse shops selling online" (`#stores` is a real route -- `js/router.js:71`).
+
+**The defect that was really making it look unprofessional.** `#choose-door` and `#choose-list` are
+both authored `display: flex`, and an author `display` beats the browser's own
+`[hidden] { display: none }` rule -- so a signed-in person saw the business list **and** the staff
+"Step 1 - Find your shop" form stacked under it. That is a page contradicting itself, not a page
+that looks shabby. `css/components.css` now carries
+`.choose-door[hidden], .choose-list[hidden] { display: none; }`, the same fix the repo already
+applies at `.seg-tabs[hidden]`. Measured on the local preview: with the door hidden the way the
+signed-in path leaves it, the card is 459px tall instead of 648px, the blocks sit 20px / 10px / 20px
+apart (sub -> label -> tile -> foot), and there is no horizontal overflow.
+
+**What was verified where.** All of it is the **local preview** (`pos.localhost:4433`): signed out,
+where the page is genuinely live-rendered, and signed in, which is a DOM simulation of `load()`'s
+output -- the account row needs a real personal session, and there is no password on this machine
+and none goes into a chat. `node --check` passes on the module; the repo link, declaration-order and
+CSS-token checks are clean (1065 `var()` uses, 71 tokens, 11406 declarations); the token moved to
+`?v=153` across 126 files with no `v=152` left.
+
+**Left deliberately.** `#login` on the same host still spells the brand: it is the one screen that
+hands a person outward ("New to KuikAR? Create a KuikAR account"), and it already wears the till's
+receipt glyph rather than the apex logo -- `DEFAULT_LOGO` in `js/utils/theme.js:12` picks by host --
+so the two doors agree about which product this is. `index.html`'s `<title>KuikAR</title>` stays too:
+it is the browser tab, the one place a bookmark or a tab switcher has to say whose software this is.

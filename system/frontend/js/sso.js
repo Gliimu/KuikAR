@@ -7,8 +7,8 @@
 //
 // This module is imported before router.js in app.js on purpose: module
 // evaluation is ordered, so the session is in place before the first route.
-import { supabase } from './config/supabaseClient.js?v=152';
-import { rememberSession } from './utils/sessionBridge.js?v=152';
+import { supabase } from './config/supabaseClient.js?v=153';
+import { rememberSession } from './utils/sessionBridge.js?v=153';
 
 const match = /(?:^#|[#&])sso=([A-Za-z0-9._-]+)/.exec(window.location.hash);
 if (match) {

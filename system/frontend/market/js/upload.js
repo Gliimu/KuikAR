@@ -7,8 +7,8 @@
 // a PUT the backend signs for this shop alone, and only the public address
 // comes back. Nothing about the video passes through the API.
 
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '/js/config/supabaseClient.js?v=152';
-import { BACKEND_URL } from '/js/config/backend.js?v=152';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '/js/config/supabaseClient.js?v=153';
+import { BACKEND_URL } from '/js/config/backend.js?v=153';
 
 const BUCKET = 'item_images';
 

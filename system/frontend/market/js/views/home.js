@@ -1,11 +1,11 @@
 // home.js
 // The front page: what is on the board right now, under the campaign banners.
 
-import { browseListings } from '../api.js?v=152';
-import { esc } from '../format.js?v=152';
-import { getRegion } from '../prefs.js?v=152';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox } from './parts.js?v=152';
-import { icon } from '../icons.js?v=152';
+import { browseListings } from '../api.js?v=153';
+import { esc } from '../format.js?v=153';
+import { getRegion } from '../prefs.js?v=153';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox } from './parts.js?v=153';
+import { icon } from '../icons.js?v=153';
 
 // Each slide is one printed banner: the words are part of the artwork, so there is nothing here to lay
 // out and the panel is simply a link. A phone gets a taller banner rather than a different one — the
@@ -15,43 +15,43 @@ const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=152',
-        imgM: '/market/img/carousel-selling-m.jpg?v=152',
+        img: '/market/img/carousel-selling.jpg?v=153',
+        imgM: '/market/img/carousel-selling-m.jpg?v=153',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=152',
-        imgM: '/market/img/carousel-verified-m.jpg?v=152',
+        img: '/market/img/carousel-verified.jpg?v=153',
+        imgM: '/market/img/carousel-verified-m.jpg?v=153',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
     },
     {
         tone: 'plum',
         href: 'https://ads.kuikar.com',
-        img: '/market/img/carousel-ads.jpg?v=152',
-        imgM: '/market/img/carousel-ads-m.jpg?v=152',
+        img: '/market/img/carousel-ads.jpg?v=153',
+        imgM: '/market/img/carousel-ads-m.jpg?v=153',
         alt: 'Ads that reach buyers nearby — see KuikAR Ads. A woman in a green dress holding a blender of fruit and a man beside her holding up a phone, on an amber ground.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=152',
-        imgM: '/market/img/carousel-services-m.jpg?v=152',
+        img: '/market/img/carousel-services.jpg?v=153',
+        imgM: '/market/img/carousel-services-m.jpg?v=153',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
     },
     {
         tone: 'ink',
         href: 'https://shorten.kuikar.com',
-        img: '/market/img/carousel-links.jpg?v=152',
-        imgM: '/market/img/carousel-links-m.jpg?v=152',
+        img: '/market/img/carousel-links.jpg?v=153',
+        imgM: '/market/img/carousel-links-m.jpg?v=153',
         alt: 'Shorten a link, keep your word — open KuikAR Short Links. Two people beside a chain link, an empty address bar, a paper plane and a stack of coins, on a green ground.'
     },
     {
         tone: 'coal',
         href: 'https://gliimu.com',
-        img: '/market/img/carousel-gliimu.jpg?v=152',
-        imgM: '/market/img/carousel-gliimu-m.jpg?v=152',
+        img: '/market/img/carousel-gliimu.jpg?v=153',
+        imgM: '/market/img/carousel-gliimu-m.jpg?v=153',
         alt: 'Gliimu Cohort 2026/2027 on Full-Stack Media Architecture — onboarding December 23, classes December 26. A tutor at a wall screen of layouts while students at laptops look on.'
     }
 ];
