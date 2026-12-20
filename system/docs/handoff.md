@@ -3064,4 +3064,10 @@ section `blog` via `adminScopeForPath`) but `js/views/admin.js` has no **Blog** 
 console in #382). Privacy/Terms have not been walked for `blog_seen` (#372). And the blog has never had a
 real post written through it by a real account. That is now an owner step, not a missing table: the rows are
 empty because signing in and writing needs the owner's own password, which is not mine to hold. The migration
-footer holds a credential-free probe that exercises all ten rules inside one transaction it then throws away.
+footer holds a credential-free probe, and **it was run against production the same day** (the commented block
+lifted out of 052, fed to `node tools/db.mjs exec`). It printed twelve `ok` results and no failure: unfinished
+refused, a draft free to stay unfinished, a duplicate word refused, that same word open to another business, a
+flagged link refused, a live post needing its stamp, a takedown needing a reason, one pinned post, a pinned draft
+costing nothing, a refresh not counted as a reader, the sweep forgetting an old bucket, and no browser door into
+either table. The block ends in a deliberate `raise`, so it rolled itself back -- both tables were read again
+afterwards and hold **0 rows**, cap still 10.
