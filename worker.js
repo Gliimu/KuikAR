@@ -29,6 +29,13 @@ const SHORT_HOSTS = new Set(['s.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com']);
 const SHORTEN_HOSTS = new Set(['shorten.kuikar.com']);
 const EARN_HOSTS = new Set(['earn.kuikar.com']);
 const SHORTEN_ORIGIN = 'https://shorten.kuikar.com';
+/* blog.kuikar.com is one host doing two jobs, told apart by how many words the address carries:
+     /                    the writer — a business signs in and puts up a post
+     /<business>          that business's page, as its customers read it
+     /<business>/<post>   one post on that page
+   The two reader addresses are the reason the product has a host of its own: a business can say
+   "our page is blog.kuikar.com/our-shop", and that sentence stays true whatever else changes. */
+const BLOG_HOSTS = new Set(['blog.kuikar.com']);
 // Reserved before the page exists and before the hostname is attached in Cloudflare:
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
@@ -40,7 +47,6 @@ const JOBS_HOSTS = new Set(['jobs.kuikar.com']);
 const PRODUCT_PAGE_HOSTS = new Map([
     ['ship.kuikar.com', '/products/delivery'],
     ['team.kuikar.com', '/products/team'],
-    ['blog.kuikar.com', '/products/blog'],
     ['record.kuikar.com', '/products/record'],
     ['nav.kuikar.com', '/products/nav']
 ]);
@@ -55,6 +61,9 @@ const JOBS_PAGE = '/jobs/home';
 const ADS_PAGE = '/ads/home';
 const PAY_PAGE = '/pay/home';
 const EARN_PAGE = '/earn/home';
+const BLOG_PAGE = '/blog/home';
+const BLOG_FEED = '/blog/feed';
+const BLOG_POST = '/blog/post';
 // s.kuikar.com/<word> (or l./sl.) is a short link's public address: one path
 // segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
 // door from the first release and keeps opening it on the short hosts.
@@ -82,12 +91,11 @@ const LANDING_DOCS = {
     // it is opened there, see BUILT_PRODUCTS below.
     '/delivery': '/products/delivery',
     '/team': '/products/team',
-    '/blog': '/products/blog',
     '/record': '/products/record',
     '/nav': '/products/nav'
 };
 
-/* Seven products are built and answer on their own host, so the apex's brochure for
+/* Eight products are built and answer on their own host, so the apex's brochure for
    them is a step that only repeats what the product already shows. The files are
    gone; the addresses stay, moved at the edge, because they were indexed, printed
    on cards and written into other people's notes while the product was being made. */
@@ -99,7 +107,8 @@ const BUILT_PRODUCTS = {
     '/ads': 'https://ads.kuikar.com/',
     '/earn': 'https://earn.kuikar.com/',
     // The apex's brochure said what a payments page would be; pay.kuikar.com now is it.
-    '/payments': 'https://pay.kuikar.com/'
+    '/payments': 'https://pay.kuikar.com/',
+    '/blog': 'https://blog.kuikar.com/'
 };
 // Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
 const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
@@ -107,7 +116,7 @@ const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] 
 /* A brochure used to be reachable at its own file name too, and a file that is gone
    is not a 404 here: the asset layer answers a miss with index.html at 200, so
    kuikar.com/products/market.html is now the till's shell wearing a page's address.
-   The same move is applied to those names, and only to the seven whose product answers
+   The same move is applied to those names, and only to the eight whose product answers
    on its own host - /products/delivery and the rest are still real files. */
 const brochureMoved = (pathname) => {
     const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
@@ -180,12 +189,17 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console, the account hub nor the money
     // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/delivery', '/team', '/blog', '/nav', '/record']
+        ? ['/', '/terms', '/privacy', '/contact', '/delivery', '/team', '/nav', '/record']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
                 ? ['/', '/search']
-                : SHORT_HOSTS.has(host) || ACCOUNT_HOSTS.has(host) || PAY_HOSTS.has(host)
+                : BLOG_HOSTS.has(host)
+                    /* The root of this host is the writer — a door, not a page — and every real
+                       address on it is a business's own word, which the edge cannot enumerate.
+                       A list naming only the door would be worse than an empty one. */
+                    ? []
+                    : SHORT_HOSTS.has(host) || ACCOUNT_HOSTS.has(host) || PAY_HOSTS.has(host)
                     ? []
                     : ['/'];
     const urls = paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
@@ -348,6 +362,18 @@ export default {
                 || url.pathname.startsWith('/landing/');
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(EARN_PAGE, url), request));
+        }
+
+        if (BLOG_HOSTS.has(url.hostname)) {
+            /* The address itself says what a reader is about to see, so no script has to run for the
+               edge to pick the page: the root is the writer, one word is a business's page and two
+               words are a post on it. A deeper path keeps the page the word count asks for — the
+               reader script re-reads the address and answers "No page at that address" rather than a
+               browser showing an empty tab, which is what the other hosts arrange for too. */
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
+            const words = url.pathname.split('/').filter(Boolean).length;
+            const page = words === 0 ? BLOG_PAGE : words === 1 ? BLOG_FEED : BLOG_POST;
+            return env.ASSETS.fetch(new Request(new URL(page, url), request));
         }
 
         if (PRODUCT_PAGE_HOSTS.has(url.hostname)) {

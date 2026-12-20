@@ -2,16 +2,16 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=154';
-import { icon } from '../icons.js?v=154';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=154';
-import { isSaved, shortlistCount } from '../shortlist.js?v=154';
-import { businessesOf, accountShopOf } from '../account.js?v=154';
-import { openChat, openOrderChat } from '../api.js?v=154';
-import { go } from '../nav.js?v=154';
-import { productOrigin } from '/js/utils/env.js?v=154';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=154';
-import { isVideoUrl } from '../player.js?v=154';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=155';
+import { icon } from '../icons.js?v=155';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=155';
+import { isSaved, shortlistCount } from '../shortlist.js?v=155';
+import { businessesOf, accountShopOf } from '../account.js?v=155';
+import { openChat, openOrderChat } from '../api.js?v=155';
+import { go } from '../nav.js?v=155';
+import { productOrigin } from '/js/utils/env.js?v=155';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=155';
+import { isVideoUrl } from '../player.js?v=155';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -334,7 +334,8 @@ const PRODUCT_HOSTS = {
     Shorten: 'shorten',
     Earn: 'earn',
     Account: 'account',
-    Payments: 'pay'
+    Payments: 'pay',
+    Blog: 'blog'
 };
 
 /* Every name above has a hostname that answers. Nav and Record do not — the Worker is ready for them but

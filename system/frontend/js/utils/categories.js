@@ -1,9 +1,9 @@
 // categories.js
 // Item categories are company-defined (Management page). Reads stay cached per
 // business; the Management page invalidates the key after an edit.
-import { state } from '../state.js?v=154';
-import { supabase } from '../config/supabaseClient.js?v=154';
-import { cached, invalidate } from './cache.js?v=154';
+import { state } from '../state.js?v=155';
+import { supabase } from '../config/supabaseClient.js?v=155';
+import { cached, invalidate } from './cache.js?v=155';
 
 const FALLBACK = ['food', 'drinks', 'services'];
 const TTL = 5 * 60 * 1000;

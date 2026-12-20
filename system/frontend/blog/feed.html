@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog — KuikAR</title>
+    <meta name="description" content="What this business has been telling its customers — news, prices and stories, in the business's own words.">
+    <link rel="canonical" href="https://blog.kuikar.com/">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-blog-favicon.png?v=155">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-blog.svg?v=155">
+    <link rel="apple-touch-icon" href="/assets/platform-blog-touch.png?v=155">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Blog">
+    <meta property="og:title" content="Blog — KuikAR">
+    <meta property="og:description" content="A business's own page on KuikAR: what is new, in the business's own words.">
+    <meta property="og:url" content="https://blog.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#f8f2e9">
+    <script>
+        /* A reader arrives from a share, so the lights are the browser's own preference unless the bar
+           has already set them on this host. */
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('blog-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="stylesheet" href="/market/fonts.css?v=155">
+    <link rel="stylesheet" href="/market/market.css?v=155">
+    <link rel="stylesheet" href="/tool/tool.css?v=155">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <p class="tool-state" id="feed-state" role="status" aria-live="polite"></p>
+
+        <section class="card blog-plate" id="feed-plate" hidden>
+            <span class="blog-mark" id="feed-mark" aria-hidden="true"></span>
+            <div class="blog-plate-body">
+                <h1 id="feed-name"></h1>
+                <p class="blog-where" id="feed-where"></p>
+            </div>
+        </section>
+
+        <section class="card" id="feed-missing" hidden>
+            <h2>Nothing to read here yet</h2>
+            <p class="muted" id="feed-missing-line"></p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://kuikar.com">See what KuikAR does</a>
+                <a class="link-more" href="https://account.kuikar.com">Open your account</a>
+            </div>
+        </section>
+
+        <section class="card" id="feed-retry" hidden>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="feed-retry-btn" type="button">Try again</button>
+            </div>
+        </section>
+
+        <div id="feed-body" hidden>
+            <div class="blog-list" id="blog-items"></div>
+            <p class="hint" id="feed-foot"></p>
+        </div>
+    </main>
+
+    <div id="tool-foot"></div>
+
+    <script type="module" src="/blog/feed.js?v=155"></script>
+</body>
+</html>

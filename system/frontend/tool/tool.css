@@ -323,6 +323,130 @@
    it sits against, and the pale tint disappears into the paper by day. */
 .btn.is-armed { box-shadow: 0 0 0 3px var(--accent-2); }
 
+/* ---------- The blog ---------- */
+
+/* A business's page is read by a stranger who never signed up for KuikAR, so the two reader faces below are
+   the plainest things on the host: the plate that says whose page it is, then words. Nothing on a post competes
+   with the post — no sidebar, no chips, no count of what else could be clicked. */
+
+/* A display set by hand outranks the browser's own [hidden], and every one of these faces is shown by script
+   once its data lands. The rule is stated once here so a face cannot appear as an empty card mid-load. */
+.blog-plate[hidden],
+.blog-list[hidden],
+.blog-item[hidden],
+.blog-back[hidden],
+.blog-article[hidden],
+.blog-figure[hidden],
+.blog-ask[hidden],
+.blog-mark[hidden] { display: none; }
+
+/* The plate: the business's own mark, its name, and the address a customer would type. A mark is never cropped,
+   so the picture is pinned inside its frame and fitted the whole way in, as everywhere else on the platform. */
+.blog-plate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+}
+
+.blog-mark,
+.blog-thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-family: var(--font-display);
+    font-weight: 800;
+}
+
+.blog-mark { width: 56px; height: 56px; font-size: var(--fs-20); }
+.blog-mark.is-small { width: 34px; height: 34px; border-radius: var(--r-sm); font-size: var(--fs-14); }
+.blog-thumb { width: 62px; height: 62px; border-radius: var(--r-sm); font-size: var(--fs-17); }
+
+.blog-mark img,
+.blog-thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.blog-plate-body { min-width: 0; }
+.blog-plate h1 { margin: 0; font-size: var(--fs-20); }
+.blog-where { margin: 4px 0 0; color: var(--ink-3); font-size: var(--fs-12); overflow-wrap: anywhere; }
+
+/* Rows again, for the same reason the other tools use them: a list of posts is read down the page, and a card
+   around each one turns a blog into a grid of boxes. */
+.blog-list { display: grid; border-top: 1px solid var(--rule); }
+
+.blog-item {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+}
+
+.blog-thumb { grid-row: 1 / span 3; grid-column: 1; }
+.blog-item-body { grid-column: 2; min-width: 0; display: grid; gap: 3px; }
+.blog-item-title { color: var(--ink); font-family: var(--font-display); font-size: var(--fs-17); font-weight: 800; letter-spacing: -0.01em; }
+.blog-item-ex { color: var(--ink-2); font-size: var(--fs-14); line-height: 1.5; }
+.blog-item-meta { color: var(--ink-3); font-size: var(--fs-12); }
+.blog-item-go { grid-column: 3; color: var(--ink-3); font-size: var(--fs-12); font-weight: 700; white-space: nowrap; }
+.blog-item:hover .blog-item-title { color: var(--accent-ink); }
+.blog-item:hover .blog-item-go { color: var(--accent-ink); }
+
+/* One post, read. The byline is the smallest thing on the page because the reader already chose the business by
+   arriving here; the headline is the first thing the eye lands on; the prose is set wider than a tool's form. */
+.blog-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-2);
+    font-size: var(--fs-13);
+    text-decoration: none;
+}
+
+.blog-back:hover { color: var(--accent-ink); }
+
+.blog-article { padding: 24px; }
+.blog-byline { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.blog-byline-text { min-width: 0; display: grid; gap: 1px; }
+.blog-byline-name { color: var(--ink); font-size: var(--fs-14); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.blog-byline-name:hover { color: var(--accent-ink); }
+.blog-meta { color: var(--ink-3); font-size: var(--fs-12); }
+.blog-head { margin: 12px 0 0; font-size: clamp(23px, 5.4vw, 32px); line-height: 1.16; letter-spacing: -0.02em; }
+
+.blog-figure {
+    margin: 18px 0 0;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper-2);
+}
+
+.blog-figure img { display: block; width: 100%; height: auto; }
+
+.blog-prose { margin-top: 18px; }
+.blog-prose p { margin: 0 0 15px; color: var(--ink); font-size: var(--fs-15); line-height: 1.72; overflow-wrap: anywhere; }
+.blog-prose p:last-child { margin-bottom: 0; }
+
+/* The one link a post is allowed to carry, kept under the words rather than in them, so a reader meets it after
+   the argument instead of inside it — and it is the only thing on the page that leaves for another site. */
+.blog-ask { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.blog-ask .btn { white-space: nowrap; overflow-wrap: anywhere; }
+.blog-ask .hint { margin-top: 10px; }
+
+.blog-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.blog-address { min-width: 0; color: var(--ink-3); font-size: var(--fs-12); overflow-wrap: anywhere; }
+
 /* ---------- Narrow ---------- */
 
 @media (max-width: 560px) {
@@ -335,4 +459,11 @@
         justify-content: flex-start;
         margin-top: 8px;
     }
+    /* On a phone the post's own words are the page: the mark shrinks, and the quiet "Read" gives its column
+       to the title instead of trading letters with it. */
+    .blog-mark { width: 46px; height: 46px; }
+    .blog-item { grid-template-columns: 50px minmax(0, 1fr); gap: 3px 12px; }
+    .blog-thumb { width: 50px; height: 50px; }
+    .blog-item-go { display: none; }
+    .blog-article { padding: 16px; }
 }

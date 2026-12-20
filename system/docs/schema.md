@@ -329,12 +329,13 @@ Three rules the board enforces twice — once in the database, once in the page:
 a page looks like, and an application sent to it goes nowhere — so the page shows *Example* and no
 form at all.
 
-**Hosting.** `worker.js` already answers `jobs.kuikar.com` (the `JOBS_HOSTS` branch serves
-`/jobs/home.html` for every extensionless path), and `system/frontend/jobs/` borrows the
-marketplace's stylesheet, icons and shortlist module by absolute URL. What does not exist yet is the
-hostname itself: no DNS record or Cloudflare custom domain has been attached, and the console's Jobs
-section is not built, so nothing on the live site links to it. The frontend is untested against real
-rows until migration 022 is applied.
+**Hosting.** The board is live: `jobs.kuikar.com` was attached to the kuikar Worker on 2026-12-05, and
+its `JOBS_HOSTS` branch answers every extensionless path with `/jobs/home.html` — re-checked
+2026-12-20, the host answers `200` with the shell (3,877 bytes). `system/frontend/jobs/` borrows the
+marketplace's stylesheet, icons and shortlist module by absolute URL, so one module instance serves
+both boards. The console has a **Jobs** tab (`js/views/admin.js`, grant word "Job board moderation",
+shipped `53288d7` at `?v=54`) against the `/api/admin/jobs/*` routes above, and the Products menu maps
+the tile straight to the host (`PRODUCT_HOSTS` in `market/js/views/parts.js`).
 
 ## Kuikar accounts (`<username>@kuikar.com`)
 
@@ -457,6 +458,62 @@ same way for a linked shop/company: the namespace becomes the business slug and 
 (`<business>.<user>@kuikar.com`). A shop or company with `business_id` null keeps its
 `@shop.kuikar.com` / `@jobs.kuikar.com` namespace, unchanged. Organizations created at the
 terminal itself also keep `business_id` null and their existing namespaces.
+
+## Blog (`blog.kuikar.com`)
+
+The fourth product host, and the only one whose data hangs off a *business* rather than a till
+(migration `052_blog_posts.sql` — **pending as of 2026-12-20**, so the whole product is currently
+fail-closed: `blogUnavailable()` in `server.js` answers `503 "The blog is not switched on yet."` for
+every one of its routes, which is exactly where advertising sat before 051 ran).
+
+Two tables. `blog_posts` hangs off `kuikar_businesses` (`business_id` not null, on delete cascade — a
+post survives the till being detached because 024 already made the business unique, lowercase and
+slug-safe, and `blog` itself is refused as a business word), with `author_user_id` into `auth.users`
+(nullable, on delete set null: a writer leaves, the post stays). Content columns are capped in the
+database, not only in the form: `title` ≤120, `slug` `^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$`,
+`summary` ≤240, `body` ≤20000 (plain text — a blank line is a paragraph, so nothing a browser pastes
+can smuggle markup into a reader's page), `image_url` ≤400. `status` is `draft`, `live` or `removed`,
+`review_note` ≤240 is the console's reason, `pinned` and `views` are display state, and
+`link_url`/`link_result`/`linked_at` carry the one outbound link a post may make plus what screening
+found.
+
+Four constraints and four indexes hold the promises the product makes:
+
+- **A live post has something to read** (`blog_post_live_needs_content`: title ≥3, body ≥40).
+- **A live post's link has been screened** (`blog_post_live_needs_clean_link`: `link_result` must be
+  `clean` if there is a link at all). Saving a *draft* is never blocked, so writing is not held
+  hostage by a checker.
+- **A removal is written down** (`blog_post_removed_needs_reason`), and reinstate clears the note —
+  which is why a `live` row can never leak the console's sentence to a reader.
+- **A live post has a publication day** (`blog_post_live_needs_published`).
+- `(business_id, slug)` is unique, so a word belongs to one shop's blog, not to the platform; the
+  partial unique index on `(business_id) where pinned and status = 'live'` means one pinned post and
+  the writer does not have to un-pin the other first and hope.
+
+`blog_seen(post_id, visitor, day_bucket)` is *readers*, not views: primary key on the whole triple, so
+a person counts once per post per day, and `blog_posts_sweep()` throws away buckets older than three
+days — the count that survives is `views` on the post. `blog_post_view(p_post, p_visitor)` does the
+insert-on-conflict-do-nothing and only then raises `views`, and only for a `live` row, so a draft
+cannot be inflated. The visitor id is advertising's `adVisitorKey()` — a sha256 over a salt drawn once
+per process, the day, the IP and the user-agent — so the row says *a* post was read on *a* day, stores
+no address or name, and the key a browser presents changes tomorrow.
+
+`platform_settings.blog_live_max` (default 10, 1–200) is the per-business cap, the same knob 051 gave
+advertising, so a limit is changed in the database rather than in code.
+
+**There is no browser door.** RLS is enabled on both tables and every grant is revoked from `anon` and
+`authenticated` — a reader's feed and a writer's list both come from the backend's service-role key.
+That is deliberate: a public page is served by `GET /api/blog/page/:business[/:post]` (240 and 480
+reads per 10 min per IP), and the writer's routes (`/api/blog/save` 120/hour, `/publish` 30/hour,
+`/unpublish`, `/pin`, `/delete`, `/picture` 40/hour) are gated on the signed `kuikar_sso` seal, so
+they key off `account.sealed` and no one can post as another business. `/api/blog/picture` takes the
+raw bytes, sniffs them against the same image kinds advertising accepts, and stores under
+`item_images/blog/<account.sealed>/`.
+
+Two things are not built yet: the console has the moderation routes (`/api/admin/blog/posts`,
+`/api/admin/blog/moderate`, scoped to section `blog` by `adminScopeForPath`) but `js/views/admin.js`
+has no **Blog** tab and no `blog` entry in `SCOPE_WORDS`, so no admin can reach them from the page; and
+the Privacy/Terms copy has not been walked for the new `blog_seen` reader counting.
 
 ## Tenant isolation
 

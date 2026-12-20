@@ -1491,7 +1491,7 @@ mocked: tiles 68px tall / 16px radius in a 470px card, the long business name wr
 88px rather than clipping, zero horizontal page overflow (`scrollWidth - clientWidth = 0`)
 at the real viewport and at forced card widths of 296px and 366px, the disc painting 44px
 with the person's letter and again with a photo (`object-fit: cover`), the click cycle
-(disable ’ "Opening&" ’ modal ’ re-enable) firing on a refused open, and dark-mode fills
+(disable ï¿½ "Opening&" ï¿½ modal ï¿½ re-enable) firing on a refused open, and dark-mode fills
 sampling as `rgb(21,121,106)` with white ink. `/sign out|log out/i` against
 `document.body.innerText` is false. No production write, no migration, no schema touch.
 ## ?v=138 â€” the POS shop directory no longer hides a sold-out shop (2026-12-15)
@@ -1594,8 +1594,8 @@ email to be contacted by anyone; only authenticated members use chat; the enquir
   shop's read-only history stay.
 - Placing an order accepts an empty phone and only validates the shape when one is sent; the name
   falls back to the account's display name/username.
-- Console market stats: `new_enquiries` ’ `open_chats` (threads on the board) and per-vendor
-  `open_enquiries` ’ `waiting_chats` (threads holding a message newer than the shop's read marker 
+- Console market stats: `new_enquiries` ï¿½ `open_chats` (threads on the board) and per-vendor
+  `open_enquiries` ï¿½ `waiting_chats` (threads holding a message newer than the shop's read marker 
   the message count rides in as `marketplace_chat_messages(count)`, which PostgREST accepts; an
   empty thread is not "waiting"). `js/views/admin.js` prints "Buyer chats" and "N chats waiting".
 
@@ -1709,7 +1709,7 @@ are gone, and every rule reads a token. Three rules carry it:
 3. Ink carries hierarchy, amber carries meaning. Headings and prices went to weight 800 with a
    negative track; `--ink-3` is when/where, never a call to action.
 
-Components lifted: buttons (pill, 40px, `--sh-1` ’ `--sh-2` on hover, `--sh-in` on press), chips
+Components lifted: buttons (pill, 40px, `--sh-1` ï¿½ `--sh-2` on hover, `--sh-in` on press), chips
 (words on a rule became real pills, chosen one a solid amber fill), fields (44px, recessed well,
 bold ink labels, a night select caret), listing tiles (face + edge + `--sh-1`, 3px lift on hover,
 800-weight price), pills, tabs (folder tab wearing `--face` over an amber rule), chat bubbles, the
@@ -1730,8 +1730,8 @@ Grain fell from 0.025 to 0.016  it was tuned against pale ink, and the ink got 
 traps below  and ends clean at 7,666 declarations; `check-links` and `check-tokens` (905 `var()`
 uses, 63 tokens) pass. Local `node tools/serve.mjs --shop 4391`, then a 320/390/1280 sweep through
 an injected iframe (the only way to exercise media queries here, since the in-app browser cannot be
-resized and `take_screenshot` never returns a frame): zero page overflow at every width  310 ’ one
-column, forced two at d430; 380 ’ 2 × 169px; 1270 ’ 4 × 242px, sticky bar at `rgba(14,17,16,.82)`
+resized and `take_screenshot` never returns a frame): zero page overflow at every width  310 ï¿½ one
+column, forced two at d430; 380 ï¿½ 2 ï¿½ 169px; 1270 ï¿½ 4 ï¿½ 242px, sticky bar at `rgba(14,17,16,.82)`
 with `blur(18px)`. Live: `market.css` + the three scripts sha256-match `HEAD` after 8 polls (~84 s),
 shell answers `v=140` on shop. and jobs., and a real production read of shop.kuikar.com gives white
 tiles with a shadow on cream, price 800/17px, primary `rgb(42,23,0)` on `rgb(245,158,27)`, 15 tiles,
@@ -3004,3 +3004,57 @@ KuikAR's own showcase, and a visitor's personal menu order should not decide wha
 first. `tools/check-links.mjs`, `check-order.mjs` and `check-tokens.mjs` are clean (11558 declarations,
 1077 `var()` uses, 71 tokens) and the token moved to `?v=154` across 127 files with no `v=153` left.
 No database change, no migration, no backend change.
+
+## 2026-12-20 (latest) -- the blog is built, and it waits on one migration (?v=155)
+
+**What the product is.** A business writes posts and KuikAR hosts the page. It lives on its own host,
+`blog.kuikar.com`, where the address itself says what a reader will see: `/` is the writer, `/<business>`
+is that business's page and `/<business>/<post>` is one post. `system/frontend/blog/` holds the three
+shells (`home.html`/`home.js`, `feed.html`/`feed.js`, `post.html`/`post.js`) and they wear the same tool
+anatomy as the ads and pay pages -- `fonts.css` + `market.css` + `tool/tool.css`, `mountShell()` from
+`/tool/tool.js`, the bar's Products launcher. The brochure at `system/frontend/products/blog.html` is
+deleted, its `kuikar.com/blog` address moved at the edge through `BUILT_PRODUCTS`, and `PRODUCT_HOSTS` in
+`market/js/views/parts.js` gained `Blog: 'blog'`, so the tile opens the host from every product and stays
+`aria-current` on it.
+
+**The rules live twice, on purpose.** Migration `052_blog_posts.sql` (`blog_posts`, `blog_seen`,
+`platform_settings.blog_live_max`) holds them as checks and indexes; `cleanPost()` and the publish route in
+`server.js` hold the same ones so a form says a sentence instead of a constraint name. A live post needs
+content, a screened link, a publication day and a reason if it was removed; one word per business, one
+pinned post per business; readers counted once per visitor per day by `blog_post_view()`, buckets swept
+after three days. Row-level security is on with no policies and every grant revoked -- nothing reaches
+these tables except through the backend key.
+
+**It is NOT live and it fails closed.** `node tools/db.mjs status` says **50 applied, 1 pending
+(052_blog_posts.sql)** and `verify` reports `gaps 052_blog_posts.sql 0/9`. Applying it is a production
+write and is the owner's call (#393). Until then every blog route hits `blogUnavailable()`
+(`server.js:9834`) and answers 503 with "The blog is not switched on yet.", which is exactly where
+advertising sat before 051 ran -- so pushing the code opens no half-working window: the writer paints its
+gate, a reader's page paints the retry card carrying the API's own sentence. Probed against production
+before any of this ships: `blog.kuikar.com` still answers 200 with the 4,065-byte brochure (the deployed
+Worker has the old `PRODUCT_PAGE_HOSTS` entry) and `kuikar.com/api/blog/page/gliimu-merch` answers Express
+`Cannot GET`, i.e. the deployed backend has no blog routes yet.
+
+**Verified, and where -- all of it local preview** (`node tools/serve.mjs --blog <port>`, plus a stubbed
+`window.fetch` so the shells could be measured with real-shaped rows while the API is not deployed): the
+writer's bar sticks at 57px and shows the sign-in gate above the 13 product tiles; the feed at 529px packs
+the plate, the mark, four rows, the meta line and the panel note with no horizontal overflow, and rewrites
+`rel=canonical` and the `og:` tags to the business address; the same feed inside a 1280-wide same-origin
+iframe gets a 730px reading column on a `62px 1fr auto` grid with "Read" flush right; the post page at 529px
+shows the figure, keeps a blank line as a paragraph, prints "1 reader" singular, marks its outbound link
+`rel="noopener nofollow"` and offers copy-address.
+
+**Two things this pass fixed.** The reader's "More from" rows kept an empty 50px thumbnail track, because
+`teaser()` in `blog/post.js` never drew a picture -- the feed's rows do. Now the post API's `next` carries
+`image_url` and each row wears its photo or its first letter, like a feed row. And the writer at
+`blog.kuikar.com/` is a door, not a page, so `blog/home.html` lost its `rel=canonical` for
+`<meta name="robots" content="noindex">` and `worker.js` gives that host an empty sitemap (the edge cannot
+enumerate business words, and a list naming only the sign-in page would be worse than none).
+`check-links`, `check-order` (11695 declarations) and `check-tokens` (1120 `var()` uses, 71 tokens) are
+clean; the token moved to `?v=155` across 126 files.
+
+**Left open.** The console has the moderation routes (`/api/admin/blog/posts`, `/api/admin/blog/moderate`,
+section `blog` via `adminScopeForPath`) but `js/views/admin.js` has no **Blog** tab and no `blog` word in
+`SCOPE_WORDS` -- so today no admin can take a post down from the page (#397, the same gap as the ads
+console in #382). Privacy/Terms have not been walked for `blog_seen` (#372). And the blog has never had a
+real post written through it by a real account: nothing is in those tables because they do not exist yet.

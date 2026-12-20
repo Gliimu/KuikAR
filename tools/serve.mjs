@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--pay|--account] [port]  →  http://127.0.0.1:4173
+/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--pay|--account|--blog] [port]  →  http://127.0.0.1:4173
    Dev only. Mirrors worker.js closely enough to catch the two things that are
    invisible when opening files in a browser: a wrong Content-Type on a module,
    and a path that the Worker would have sent to a shell instead of a file. */
@@ -20,13 +20,14 @@ const SHELLS = {
     '--short': '/ads/s.html',
     '--earn': '/earn/home.html',
     '--pay': '/pay/home.html',
-    '--account': '/account/home.html'
+    '--account': '/account/home.html',
+    '--blog': '/blog/home.html'
 };
 /* kuikar.com owns three extensionless documents of its own. Without this map the
    preview answers the landing page for /terms, so a link check passes for the
    wrong reason. The account hub is not in it: the apex only forwards that path
    to account.kuikar.com now, and the preview mirrors the forward below. Neither
-   are the seven built products: their brochure is deleted, and the apex forwards
+   are the eight built products: their brochure is deleted, and the apex forwards
    each path to the host that answers it, as BUILT_PRODUCTS says. */
 const APEX_DOCS = {
     '/terms': '/legal/terms.html',
@@ -34,7 +35,6 @@ const APEX_DOCS = {
     '/contact': '/legal/contact.html',
     '/delivery': '/products/delivery.html',
     '/team': '/products/team.html',
-    '/blog': '/products/blog.html',
     '/record': '/products/record.html',
     '/nav': '/products/nav.html'
 };
@@ -46,7 +46,8 @@ const BUILT_PRODUCTS = {
     '/jobs': 'https://jobs.kuikar.com/',
     '/ads': 'https://ads.kuikar.com/',
     '/earn': 'https://earn.kuikar.com/',
-    '/payments': 'https://pay.kuikar.com/'
+    '/payments': 'https://pay.kuikar.com/',
+    '/blog': 'https://blog.kuikar.com/'
 };
 /* A deleted brochure's own file name moves with it: here a missing file is a 404, but the
    Worker's asset layer answers a miss with index.html, and the preview has to model the
@@ -108,6 +109,13 @@ createServer((req, res) => {
     // Same rule as CAMPAIGN_PATH in worker.js: the campaign page is one route, not a file.
     if (MODE === '--ads' && /^\/c\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/.test(path)) doc = '/ads/c.html';
     if (MODE === '--shorten' && path === '/links') doc = '/ads/links.html';
+    // Same shape as the blog branch of worker.js: the root is the writer, one word is a
+    // business's page and two or more are a post on it.
+    if (MODE === '--blog' && !FILE_PATH.test(path)) {
+        const words = path.split('/').filter(Boolean).length;
+        if (words === 1) doc = '/blog/feed.html';
+        else if (words >= 2) doc = '/blog/post.html';
+    }
     const target = resolve(ROOT, '.' + (doc || path));
     // Anything outside the frontend folder is a miss, never a read.
     const inside = target === ROOT || target.startsWith(ROOT + sep);

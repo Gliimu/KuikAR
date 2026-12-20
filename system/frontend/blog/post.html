@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post — KuikAR</title>
+    <meta name="description" content="A post from a business on KuikAR, written by the business itself.">
+    <link rel="canonical" href="https://blog.kuikar.com/">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-blog-favicon.png?v=155">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-blog.svg?v=155">
+    <link rel="apple-touch-icon" href="/assets/platform-blog-touch.png?v=155">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="KuikAR Blog">
+    <meta property="og:title" content="Post — KuikAR">
+    <meta property="og:description" content="A post from a business on KuikAR, written by the business itself.">
+    <meta property="og:url" content="https://blog.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#f8f2e9">
+    <script>
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('blog-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="stylesheet" href="/market/fonts.css?v=155">
+    <link rel="stylesheet" href="/market/market.css?v=155">
+    <link rel="stylesheet" href="/tool/tool.css?v=155">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <p class="tool-state" id="post-state" role="status" aria-live="polite"></p>
+
+        <a class="blog-back" id="post-back" hidden href="/"></a>
+
+        <article class="card blog-article" id="post-card" hidden>
+            <div class="blog-byline">
+                <span class="blog-mark is-small" id="post-mark" aria-hidden="true"></span>
+                <span class="blog-byline-text">
+                    <a class="blog-byline-name" id="post-business" href="/"></a>
+                    <span class="blog-meta" id="post-meta"></span>
+                </span>
+            </div>
+            <h1 class="blog-head" id="post-head"></h1>
+            <figure class="blog-figure" id="post-figure" hidden>
+                <img id="post-img" alt="">
+            </figure>
+            <div class="blog-prose" id="post-prose"></div>
+            <div class="blog-ask" id="post-linkwrap" hidden>
+                <a class="btn btn-primary" id="post-link" href="https://kuikar.com" target="_blank"
+                    rel="noopener noreferrer nofollow"></a>
+                <p class="hint">KuikAR checked this address before the post went live. A business writes its own
+                    posts, so read what it asks for carefully.</p>
+            </div>
+            <div class="blog-share">
+                <button class="btn btn-sm btn-ghost" id="post-copy" type="button">Copy the address</button>
+                <span class="blog-address" id="post-address"></span>
+            </div>
+        </article>
+
+        <section class="card" id="post-next" hidden>
+            <h2 id="post-next-title">More from this business</h2>
+            <div class="blog-list" id="post-next-list"></div>
+        </section>
+
+        <section class="card" id="post-missing" hidden>
+            <h2>This post is not here</h2>
+            <p class="muted" id="post-missing-line"></p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://kuikar.com">See what KuikAR does</a>
+                <a class="link-more" href="https://account.kuikar.com">Open your account</a>
+            </div>
+        </section>
+
+        <section class="card" id="post-retry" hidden>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="post-retry-btn" type="button">Try again</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+
+    <script type="module" src="/blog/post.js?v=155"></script>
+</body>
+</html>

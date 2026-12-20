@@ -122,6 +122,7 @@ function adminScopeForPath(path) {
   if (path.startsWith('/market')) return 'market';
   if (path.startsWith('/jobs')) return 'jobs';
   if (path.startsWith('/ads')) return 'ads';
+  if (path.startsWith('/blog')) return 'blog';
   // The hand-decision button lives on the shop/company row, so whoever moderates
   // that board may use it without being given the whole Identity tab.
   if (path.startsWith('/identity/subjects')) return ['identity', 'market', 'jobs'];
@@ -356,6 +357,8 @@ async function getPlatformSettings() {
     ads_partner_share: 70,
     ads_founding_left: 20,
     ads_founding_rate_pct: 50,
+    // Migration 052 owns this too: how many posts a business may have out at once.
+    blog_live_max: 10,
     ...(data || {})
   };
 }
@@ -9681,6 +9684,749 @@ app.get('/api/admin/jobs/stats', async (req, res) => {
     new_applications: await count('job_applications', { status: 'new' }),
     open_reports: await count('job_reports', { status: 'open' })
   });
+});
+
+// =========================================
+// BUSINESS BLOG (blog.kuikar.com)
+// =========================================
+//
+// What kuikar.com/blog used to promise is what this section delivers: a business writes posts and
+// customers get a page that tells its story. Migration 052 holds the rules, and this section is
+// the only door to them — 052 grants a browser nothing, so a reader, a writer and the console all
+// ask here.
+//
+// One host carries every business: blog.kuikar.com/<business-slug>/<post-slug>. A business slug is
+// already unique and already has words refused (024), so a blog needs no identity of its own, no
+// wildcard DNS and no per-tenant row anywhere.
+//
+// Nobody signs in twice. The writer is whoever holds the shared seal, which is the reader ads
+// already built (adSignedIn/adAccount) — reused rather than copied, so one cookie rotation cannot
+// leave one product behind. A post is always written against a business that account owns, proved
+// on every request instead of trusted from a form field.
+//
+// A post is plain paragraphs, not markdown: the feed, the post page and the writer's preview all
+// split on a blank line and escape everything else, so three renderers cannot disagree about what
+// an apostrophe or a '#' meant.
+
+const BLOG_BODY_MAX = 20000;
+const BLOG_TITLE_MAX = 120;
+// A business that wants more room than this is having a conversation, not a fight: the number
+// lives on the settings row the console edits (052), and the default is what a launch needs.
+const BLOG_LIVE_DEFAULT = 10;
+
+// The second path segment on this host is a route as much as it is an address, so a post cannot
+// be named "write". This is the lesson the link shortener learned the hard way when one host held
+// both words — the API refuses these; 052 deliberately does not, for the same reason it leaves a
+// campaign's door words to the API.
+const BLOG_RESERVED_WORDS = new Set([
+  'write', 'feed', 'post', 'api', 'assets', 'about', 'help', 'new', 'blog', 'shop', 'stores',
+  'terms', 'privacy', 'contact', 'success', 'support', 'login', 'account', 'admin',
+  'robots.txt', 'sitemap.xml', 'favicon.ico', 'manifest.webmanifest'
+]);
+
+const blogWriteAttempts = new Map();
+const blogPublishAttempts = new Map();
+const blogPictureAttempts = new Map();
+const blogReadAttempts = new Map();
+
+// Lowercase, hyphenated, and shaped to what 052 accepts (3 to 60 characters). A title too short to
+// make a word — "Hi" — gets the word it can stand on rather than a random string a reader would
+// have to believe.
+function blogWordFrom(raw) {
+  const base = String(raw || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/g, '');
+  if (!base) return '';
+  if (base.length < 3) return `${base}-post`;
+  return /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(base) ? base : '';
+}
+
+// Rule 2 of 052: the word is unique inside the business, so this only asks about that business.
+async function uniqueBlogWord(businessId, base) {
+  let word = base;
+  let suffix = 1;
+  while (true) {
+    const { data: taken } = await supabaseAdmin
+      .from('blog_posts')
+      .select('id')
+      .eq('business_id', businessId)
+      .eq('slug', word)
+      .maybeSingle();
+    if (!taken) return word;
+    suffix += 1;
+    word = `${base.slice(0, 55)}-${suffix}`;
+  }
+}
+
+// The picture rules are 051's rules for an ad creative, and for the same two reasons: a page a
+// customer returns to must not depend on somebody else's host, and a kuikar.com address must not
+// be a web page wearing a picture's name. So the file comes through here, into this account's own
+// folder, and only an address from that folder is ever accepted back.
+function blogImageRoot(account) {
+  const origin = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  return `${origin}/storage/v1/object/public/item_images/blog/${account.sealed}/`;
+}
+
+function blogImageProblem(value, account) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  if (raw.length > 400) return 'That picture address is too long.';
+  if (raw.startsWith(blogImageRoot(account))) return null;
+  return 'Upload the picture here, rather than pointing at one kept somewhere else.';
+}
+
+async function blogImagePrune(value, account) {
+  const raw = String(value || '');
+  const root = blogImageRoot(account);
+  if (!raw.startsWith(root)) return;
+  const file = raw.slice(root.length);
+  if (!file || file.includes('/') || file.includes('\\')) return;
+  await supabaseAdmin.storage
+    .from('item_images')
+    .remove([`blog/${account.sealed}/${file}`]);
+}
+
+// The line a page of posts shows. A summary the writer typed wins; otherwise the opening paragraph,
+// cut at a word. Computed here so no renderer invents its own.
+function blogExcerpt(row) {
+  const typed = String(row.summary || '').trim();
+  if (typed) return typed.length > 200 ? `${typed.slice(0, 199).trimEnd()}…` : typed;
+  const first = String(row.body || '').trim().split(/\n{2,}/)[0].replace(/\s+/g, ' ').trim();
+  if (!first) return '';
+  if (first.length <= 180) return first;
+  const cut = first.slice(0, 180);
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 60 ? cut.lastIndexOf(' ') : 180).trimEnd()}…`;
+}
+
+function blogPostView(row, businessSlug) {
+  return {
+    id: row.id,
+    word: row.slug,
+    title: row.title,
+    summary: row.summary || '',
+    excerpt: blogExcerpt(row),
+    body: row.body || '',
+    paragraphs: String(row.body || '').trim() ? String(row.body).trim().split(/\n{2,}/) : [],
+    image_url: row.image_url || '',
+    link_url: row.link_url || '',
+    link_result: row.link_result || null,
+    status: row.status,
+    pinned: Boolean(row.pinned),
+    views: row.views || 0,
+    published_at: row.published_at,
+    updated_at: row.updated_at,
+    created_at: row.created_at,
+    // The console's reason, never the reader's business.
+    review_note: row.review_note || '',
+    url: businessSlug
+      ? `https://blog.kuikar.com/${businessSlug}/${row.slug}`
+      : `https://blog.kuikar.com/${row.slug}`
+  };
+}
+
+// A database without 052 applied is a blog that is not switched on yet, said plainly rather than
+// as a 500 — the same four answers Postgres gives for a missing table or function.
+function blogUnavailable(req, res, error) {
+  if (['42P01', 'PGRST205', '42883', 'PGRST202'].includes(error.code)) {
+    res.status(503).json({ error: 'The blog is not switched on yet.' });
+    return true;
+  }
+  serverError(req, res, error);
+  return true;
+}
+
+// What a writer may send, and nothing else: only fields actually present are touched, so saving an
+// edit cannot blank a picture somebody attached from another device. 052 checks the words of a LIVE
+// post; this checks the words of a draft, so a person is told what "ready" means before they press
+// publish rather than after.
+function cleanPost(input) {
+  const patch = {};
+  const has = (key) => Object.prototype.hasOwnProperty.call(input || {}, key);
+
+  if (has('title')) {
+    const title = String(input.title ?? '').replace(/\s+/g, ' ').trim();
+    if (title.length > BLOG_TITLE_MAX) return { error: `Keep the title under ${BLOG_TITLE_MAX} characters.` };
+    patch.title = title;
+  }
+  if (has('summary')) {
+    const summary = String(input.summary ?? '').replace(/\s+/g, ' ').trim();
+    if (summary.length > 240) return { error: 'The line shown on the page of posts is 240 characters long at most.' };
+    patch.summary = summary;
+  }
+  if (has('body')) {
+    // Blank lines separate paragraphs; three in a row are one. Nothing else is interpreted, which
+    // is why a post reads the same on every surface.
+    const body = String(input.body ?? '')
+      .replace(/\r\n?/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/[ \t]+\n/g, '\n')
+      .trim();
+    if (body.length > BLOG_BODY_MAX) return { error: 'A post is 20,000 characters long at most.' };
+    patch.body = body;
+  }
+  if (has('word')) {
+    const word = blogWordFrom(input.word);
+    if (!word) return { error: 'That page address is not something we can use. Letters, numbers and hyphens.' };
+    if (BLOG_RESERVED_WORDS.has(word)) return { error: 'That address is one of ours. Choose another word.' };
+    patch.slug = word;
+  }
+  if (has('image_url')) {
+    patch.image_url = String(input.image_url ?? '').trim() || null;
+  }
+  if (has('link_url')) {
+    const href = String(input.link_url ?? '').trim();
+    if (href) {
+      if (href.length > 500) return { error: 'That web address is too long.' };
+      let parsed;
+      try { parsed = new URL(href); } catch { return { error: 'The link has to be a full web address, starting with https://' }; }
+      if (!/^https?:$/.test(parsed.protocol)) return { error: 'A link can only open a web page.' };
+      patch.link_url = href;
+      // Rule 5 of 052: a verdict describes the link it looked at, so a changed link has none.
+      patch.link_result = 'unchecked';
+      patch.linked_at = null;
+    } else {
+      patch.link_url = null;
+      patch.link_result = null;
+      patch.linked_at = null;
+    }
+  }
+  return { patch };
+}
+
+// The writer's own list, and the businesses they can write for. Both need the seal, and both say
+// so in a sentence rather than a status code alone.
+app.get('/api/blog/businesses', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
+
+  const { data: businesses, error } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('id, name, slug, created_at')
+    .eq('owner_account_id', account.id)
+    .order('created_at', { ascending: true });
+  if (error) { blogUnavailable(req, res, error); return null; }
+
+  // Tallying in memory, as the market console does: at this size a join per business is a slower
+  // answer for the same numbers.
+  let counts = [];
+  if ((businesses || []).length) {
+    const { data: rows, error: postsError } = await supabaseAdmin
+      .from('blog_posts')
+      .select('business_id, status')
+      .in('business_id', businesses.map((b) => b.id));
+    if (postsError) { blogUnavailable(req, res, postsError); return null; }
+    counts = rows || [];
+  }
+  const tally = new Map();
+  for (const row of counts) {
+    const at = tally.get(row.business_id) || { draft: 0, live: 0, removed: 0, views: 0 };
+    if (row.status in at) at[row.status] += 1;
+    tally.set(row.business_id, at);
+  }
+
+  res.set('cache-control', 'no-store');
+  res.json({
+    businesses: (businesses || []).map((b) => ({
+      business_id: b.id,
+      name: b.name,
+      slug: b.slug,
+      page_url: `https://blog.kuikar.com/${b.slug}`,
+      posts: tally.get(b.id) || { draft: 0, live: 0, removed: 0, views: 0 }
+    }))
+  });
+});
+
+// Every post of one business, including the drafts and the ones that were taken down: the writer
+// is owed the whole truth about their own page.
+app.get('/api/blog/mine/:businessId', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
+  const business = await ownedBusiness(account, req.params.businessId);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+
+  const { data: rows, error } = await supabaseAdmin
+    .from('blog_posts')
+    .select('*')
+    .eq('business_id', business.id)
+    .order('updated_at', { ascending: false })
+    .limit(200);
+  if (error) { blogUnavailable(req, res, error); return null; }
+
+  const settings = await getPlatformSettings();
+  res.set('cache-control', 'no-store');
+  res.json({
+    business: { business_id: business.id, name: business.name, slug: business.slug },
+    live_max: Number(settings.blog_live_max) || BLOG_LIVE_DEFAULT,
+    posts: (rows || []).map((row) => blogPostView(row, business.slug))
+  });
+});
+
+// Save is the only write a draft needs. It creates or edits, never publishes, and it is throttled
+// per person rather than per address so one shared office cannot be blocked by its neighbours.
+app.post('/api/blog/save', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
+  if (limited(blogWriteAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'That is a lot of saves in an hour. Wait a little and try again.' });
+  }
+
+  const business = await ownedBusiness(account, req.body?.business_id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+
+  const { patch, error } = cleanPost(req.body);
+  if (error) return res.status(400).json({ error });
+  if (!Object.keys(patch).length) return res.status(400).json({ error: 'Nothing to save was sent.' });
+
+  const id = isUuid(req.body?.id) ? req.body.id : null;
+  const { data: prior, error: priorError } = id
+    ? await supabaseAdmin
+      .from('blog_posts')
+      .select('id, status, slug, image_url, link_url')
+      .eq('id', id)
+      .eq('business_id', business.id)
+      .maybeSingle()
+    : { data: null, error: null };
+  if (priorError) {
+    blogUnavailable(req, res, priorError);
+    return null;
+  }
+  if (id && !prior) return res.status(404).json({ error: 'That post is not on this business' });
+  if (!prior && !String(patch.title || '').trim()) {
+    return res.status(400).json({ error: 'Give the post a title before the first save.' });
+  }
+
+  if (patch.image_url) {
+    const problem = blogImageProblem(patch.image_url, account);
+    if (problem) return res.status(400).json({ error: problem });
+  }
+
+  // A post a reader can already open keeps the promise 052 makes about it. A new link on a live post
+  // is looked at on the spot, because the database refuses "live with an unexamined link" and a
+  // constraint violation is no use to a person holding a web address they copied.
+  if (prior?.status === 'live' && patch.link_url && patch.link_url !== prior.link_url) {
+    const screen = await screenAdTarget(patch.link_url);
+    if (screen.result === 'flagged') {
+      return res.status(400).json({ error: screen.message || 'That link did not pass our check.' });
+    }
+    patch.link_result = screen.result;
+    patch.linked_at = new Date().toISOString();
+  }
+
+  // A title can spell one of our own routes ("Write"), so a derived word is checked the same way a
+  // typed one is.
+  let word = patch.slug;
+  if (!word) {
+    const derived = blogWordFrom(patch.title) || `post-${Date.now().toString(36)}`;
+    word = prior?.slug || (BLOG_RESERVED_WORDS.has(derived) ? `${derived}-post` : derived);
+  } else if (word !== prior?.slug) {
+    word = await uniqueBlogWord(business.id, word);
+  }
+
+  const wrote = { ...patch, slug: word, updated_at: new Date().toISOString() };
+  const { data: row, error: writeError } = prior
+    ? await supabaseAdmin.from('blog_posts').update(wrote).eq('id', id).select().single()
+    : await supabaseAdmin.from('blog_posts').insert({
+      ...wrote,
+      business_id: business.id,
+      author_user_id: account.user_id,
+      status: 'draft'
+    }).select().single();
+  if (writeError) {
+    if (writeError.code === '23505') return res.status(400).json({ error: 'That address is already used by one of your posts.' });
+    blogUnavailable(req, res, writeError);
+    return null;
+  }
+
+  // A picture a post no longer shows is a file in KuikAR's own bucket that nothing can reach, so it
+  // goes with the change rather than ageing in the folder.
+  if (prior?.image_url && prior.image_url !== row.image_url) await blogImagePrune(prior.image_url, account);
+  res.json({ post: blogPostView(row, business.slug) });
+});
+
+// Publish is the moment a stranger can see the words, so it is where 052's three promises are
+// re-checked on the spot rather than assumed from the row: the post says something, its one link was
+// examined, and the business is not already full.
+app.post('/api/blog/publish', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
+  if (limited(blogPublishAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'Too many attempts in an hour. Try again later.' });
+  }
+
+  const business = await ownedBusiness(account, req.body?.business_id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to publish.' });
+
+  const { data: row, error } = await supabaseAdmin
+    .from('blog_posts')
+    .select('*')
+    .eq('id', req.body.id)
+    .eq('business_id', business.id)
+    .maybeSingle();
+  if (error) { blogUnavailable(req, res, error); return null; }
+  if (!row) return res.status(404).json({ error: 'That post is not on this business' });
+  if (row.status === 'live') return res.json({ post: blogPostView(row, business.slug), already: true });
+  if (row.status === 'removed') {
+    return res.status(400).json({ error: row.review_note ? `That post was taken down: ${row.review_note}` : 'That post was taken down. Ask KuikAR about it.' });
+  }
+
+  if (String(row.title || '').trim().length < 3 || String(row.body || '').trim().length < 40) {
+    return res.status(400).json({ error: 'A post needs a title and at least a paragraph before anyone can read it.' });
+  }
+
+  const settings = await getPlatformSettings();
+  const liveMax = Number(settings.blog_live_max) || BLOG_LIVE_DEFAULT;
+  const { count: liveNow } = await supabaseAdmin
+    .from('blog_posts')
+    .select('id', { count: 'exact', head: true })
+    .eq('business_id', business.id)
+    .eq('status', 'live');
+  if ((liveNow || 0) >= liveMax) {
+    return res.status(400).json({ error: `This business already has ${liveMax} posts out. Take one down first, or ask KuikAR for more room.` });
+  }
+
+  // Rule 5 of 052, on the row as it stands now: a post may carry one way out, and it must have been
+  // looked at. "unchecked" means the check never finished, so it runs here.
+  if (row.link_url && row.link_result !== 'clean') {
+    const screen = await screenAdTarget(row.link_url);
+    await supabaseAdmin
+      .from('blog_posts')
+      .update({
+        link_result: screen.result === 'flagged' ? 'flagged' : screen.result,
+        linked_at: new Date().toISOString()
+      })
+      .eq('id', row.id);
+    if (screen.result === 'flagged') {
+      return res.status(400).json({ error: screen.message || 'The link in that post did not pass our check.' });
+    }
+  }
+
+  const { data: fresh, error: liveError } = await supabaseAdmin
+    .from('blog_posts')
+    .update({
+      status: 'live',
+      published_at: row.published_at || new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', row.id)
+    .select()
+    .single();
+  if (liveError) { blogUnavailable(req, res, liveError); return null; }
+  res.json({ post: blogPostView(fresh, business.slug) });
+});
+
+// Pulling a post back is never a punishment of the reader: the words stay, the address keeps its
+// history, and publishing again shows exactly what was there.
+app.post('/api/blog/unpublish', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
+  const business = await ownedBusiness(account, req.body?.business_id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to hide.' });
+
+  const { data: fresh, error } = await supabaseAdmin
+    .from('blog_posts')
+    .update({ status: 'draft', pinned: false, updated_at: new Date().toISOString() })
+    .eq('id', req.body.id)
+    .eq('business_id', business.id)
+    .eq('status', 'live')
+    .select()
+    .maybeSingle();
+  if (error) { blogUnavailable(req, res, error); return null; }
+  if (!fresh) return res.status(400).json({ error: 'That post is not being read right now.' });
+  res.json({ post: blogPostView(fresh, business.slug) });
+});
+
+// One pin per business is 052's partial unique index; this turns the database's sentence into one
+// a writer can act on.
+app.post('/api/blog/pin', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
+  const business = await ownedBusiness(account, req.body?.business_id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to put first.' });
+
+  const on = req.body?.pinned !== false;
+  if (on) {
+    const { data: row } = await supabaseAdmin
+      .from('blog_posts').select('status').eq('id', req.body.id).eq('business_id', business.id).maybeSingle();
+    if (!row) return res.status(404).json({ error: 'That post is not on this business' });
+    if (row.status !== 'live') return res.status(400).json({ error: 'Publish the post first — only a post a reader can open gets pinned.' });
+  }
+
+  const { data: fresh, error } = await supabaseAdmin
+    .from('blog_posts')
+    .update({ pinned: on, updated_at: new Date().toISOString() })
+    .eq('id', req.body.id)
+    .eq('business_id', business.id)
+    .select()
+    .maybeSingle();
+  if (error) {
+    if (error.code === '23505') return res.status(400).json({ error: 'One post leads the page. Unpin it first.' });
+    blogUnavailable(req, res, error);
+    return null;
+  }
+  if (!fresh) return res.status(404).json({ error: 'That post is not on this business' });
+  res.json({ post: blogPostView(fresh, business.slug) });
+});
+
+// A writer deleting their own post takes the row with it — it is their writing. The platform never
+// does this: a takedown keeps the text so the business can see what stood (that is /api/admin/blog).
+app.post('/api/blog/delete', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
+  const business = await ownedBusiness(account, req.body?.business_id);
+  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
+  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to delete.' });
+
+  const { data: row, error } = await supabaseAdmin
+    .from('blog_posts')
+    .select('id, image_url, status')
+    .eq('id', req.body.id)
+    .eq('business_id', business.id)
+    .maybeSingle();
+  if (error) { blogUnavailable(req, res, error); return null; }
+  if (!row) return res.status(404).json({ error: 'That post is not on this business' });
+
+  const del = await supabaseAdmin.from('blog_posts').delete().eq('id', row.id);
+  if (del.error) { blogUnavailable(req, res, del.error); return null; }
+  await blogImagePrune(row.image_url, account);
+  res.json({ message: 'The post is gone.' });
+});
+
+// Same three formats, same three megabytes, same reading of the bytes before the bucket sees them
+// as the ads door (051's rule 9) — in this account's blog folder instead.
+app.post('/api/blog/picture',
+  express.raw({ type: [...AD_IMAGE_KINDS.keys()], limit: AD_IMAGE_MAX }),
+  async (req, res) => {
+    const account = await adAccount(req);
+    if (!account) return res.status(401).json({ error: 'Sign in to upload a picture.' });
+    if (limited(blogPictureAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 40)) {
+      return res.status(429).json({ error: 'Too many uploads in an hour. Try again later.' });
+    }
+
+    const claimed = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const kind = AD_IMAGE_KINDS.get(claimed);
+    const bytes = Buffer.isBuffer(req.body) ? req.body : null;
+    if (!kind || !bytes || !bytes.length) {
+      return res.status(400).json({ error: 'Send the picture itself, as a JPEG, PNG or WebP.' });
+    }
+    if (!kind.sniff(bytes)) return res.status(400).json({ error: 'That file is not the picture it says it is.' });
+
+    const file = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}.${kind.ext}`;
+    const { error } = await supabaseAdmin.storage
+      .from('item_images')
+      .upload(`blog/${account.sealed}/${file}`, bytes, { contentType: kind.mime, upsert: false });
+    if (error) {
+      console.error('Could not store a blog picture:', error.message);
+      return res.status(502).json({ error: 'The picture could not be stored. Try again.' });
+    }
+
+    res.set('cache-control', 'no-store');
+    res.json({ image_url: `${blogImageRoot(account)}${file}`, bytes: bytes.length });
+  });
+
+// The reader's business, found by the word in the address. A page exists only when the account
+// behind it exists, and a blog is not a reason to leak which businesses there are: an unknown word
+// and a business with nothing published answer the same way.
+async function blogBusinessByWord(rawSlug) {
+  const slug = String(rawSlug || '').toLowerCase().slice(0, 60);
+  if (!/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(slug)) return { missing: true };
+  const { data, error } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('id, name, slug, logo_url, banner_url, created_at')
+    .eq('slug', slug)
+    .maybeSingle();
+  if (error) return { error };
+  // select('*') would be the pre-migration safety net 044 used, but logo_url and banner_url are
+  // both from 050, which is applied — so a narrow read is honest here.
+  return data ? { business: data } : { missing: true };
+}
+
+// A business's page, for anyone. Sweeping and counting happen on the same request, because there is
+// no scheduler on this platform (the 051 shape).
+app.get('/api/blog/page/:business', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(blogReadAttempts, ip, 10 * 60 * 1000, 240)) {
+    res.set('cache-control', 'no-store');
+    return res.json({ error: 'Slow down for a moment, then try again.' });
+  }
+
+  const found = await blogBusinessByWord(req.params.business);
+  if (found.error) { blogUnavailable(req, res, found.error); return null; }
+  if (found.missing) return res.status(404).json({ error: 'No page at that address.' });
+
+  await supabaseAdmin.rpc('blog_posts_sweep');
+  const { data: rows, error } = await supabaseAdmin
+    .from('blog_posts')
+    .select('id, slug, title, summary, body, image_url, status, pinned, views, published_at')
+    .eq('business_id', found.business.id)
+    .eq('status', 'live')
+    .order('pinned', { ascending: false })
+    .order('published_at', { ascending: false })
+    .limit(50);
+  if (error) { blogUnavailable(req, res, error); return null; }
+
+  res.set('cache-control', 'no-store');
+  res.json({
+    business: {
+      name: found.business.name,
+      slug: found.business.slug,
+      logo_url: found.business.logo_url || '',
+      banner_url: found.business.banner_url || '',
+      since: found.business.created_at
+    },
+    posts: (rows || []).map((row) => blogPostView(row, found.business.slug))
+  });
+});
+
+// One post. The view is counted by 052's function, which decides it itself: one visitor, one day,
+// one reader — so a refresh never inflates a number a business is shown.
+app.get('/api/blog/page/:business/:post', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(blogReadAttempts, ip, 10 * 60 * 1000, 480)) {
+    res.set('cache-control', 'no-store');
+    return res.json({ error: 'Slow down for a moment, then try again.' });
+  }
+
+  const found = await blogBusinessByWord(req.params.business);
+  if (found.error) { blogUnavailable(req, res, found.error); return null; }
+  if (found.missing) return res.status(404).json({ error: 'No page at that address.' });
+
+  const word = String(req.params.post || '').toLowerCase().slice(0, 60);
+  const { data: row, error } = await supabaseAdmin
+    .from('blog_posts')
+    .select('*')
+    .eq('business_id', found.business.id)
+    .eq('slug', word)
+    .maybeSingle();
+  if (error) { blogUnavailable(req, res, error); return null; }
+  if (!row || row.status !== 'live') return res.status(404).json({ error: 'No post at that address.' });
+
+  await supabaseAdmin.rpc('blog_posts_sweep');
+  const counted = await supabaseAdmin
+    .rpc('blog_post_view', { p_post: row.id, p_visitor: adVisitorKey(req) });
+  if (counted.error) console.error('Blog view count failed:', counted.error.message);
+
+  const { data: more } = await supabaseAdmin
+    .from('blog_posts')
+    .select('slug, title, published_at, image_url')
+    .eq('business_id', found.business.id)
+    .eq('status', 'live')
+    .neq('id', row.id)
+    .order('published_at', { ascending: false })
+    .limit(3);
+
+  res.set('cache-control', 'no-store');
+  res.json({
+    business: {
+      name: found.business.name,
+      slug: found.business.slug,
+      logo_url: found.business.logo_url || '',
+      banner_url: found.business.banner_url || ''
+    },
+    post: blogPostView(row, found.business.slug),
+    counted: Boolean(counted.data),
+    next: (more || []).map((row2) => ({
+      word: row2.slug,
+      title: row2.title,
+      published_at: row2.published_at,
+      image_url: row2.image_url || '',
+      url: `https://blog.kuikar.com/${found.business.slug}/${row2.slug}`
+    }))
+  });
+});
+
+// The console's side: what stands on somebody's page, and the two hand decisions the owner is owed.
+app.get('/api/admin/blog/posts', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+
+  const status = ['draft', 'live', 'removed'].includes(req.query.status) ? req.query.status : null;
+  let query = supabaseAdmin
+    .from('blog_posts')
+    .select('id, business_id, author_user_id, title, slug, summary, status, pinned, views, image_url, link_url, link_result, review_note, published_at, created_at, updated_at')
+    .order('updated_at', { ascending: false })
+    .limit(300);
+  if (status) query = query.eq('status', status);
+
+  const { data: rows, error } = await query;
+  if (error) { blogUnavailable(req, res, error); return null; }
+
+  const { data: businesses } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('id, name, slug');
+  const byId = new Map((businesses || []).map((b) => [b.id, b]));
+  res.set('cache-control', 'no-store');
+  res.json({
+    posts: (rows || []).map((row) => ({
+      ...blogPostView(row, byId.get(row.business_id)?.slug || ''),
+      business_name: byId.get(row.business_id)?.name || 'a business that is gone'
+    }))
+  });
+});
+
+// A takedown keeps the words — rule 3 of 052 — and a reason is what makes it explainable to the
+// business tomorrow. Restoring goes back to 'live', which the database will refuse if the post no
+// longer holds what being read requires.
+app.post('/api/admin/blog/moderate', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Not signed in' });
+  if (!(await isPlatformAdmin(caller.user.id))) {
+    return res.status(403).json({ error: 'Platform admins only' });
+  }
+  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post.' });
+
+  const action = String(req.body?.action || '');
+  const reason = String(req.body?.reason || '').trim().slice(0, 240);
+  if (!['remove', 'restore'].includes(action)) return res.status(400).json({ error: 'Take it down or put it back.' });
+  if (action === 'remove' && reason.length < 3) {
+    return res.status(400).json({ error: 'Say why before taking a post down' });
+  }
+
+  const { data: prior } = await supabaseAdmin
+    .from('blog_posts')
+    .select('id, title, business_id')
+    .eq('id', req.body.id)
+    .maybeSingle();
+  if (!prior) return res.status(404).json({ error: 'That post is not here' });
+
+  // The address a post lives at is the business's word plus its own, so the
+  // takedown response can print the same url the owner saw on their page.
+  const { data: owner } = await supabaseAdmin
+    .from('kuikar_businesses')
+    .select('slug')
+    .eq('id', prior.business_id)
+    .maybeSingle();
+
+  const wrote = action === 'remove'
+    ? { status: 'removed', review_note: reason, pinned: false, updated_at: new Date().toISOString() }
+    : { status: 'live', review_note: null, updated_at: new Date().toISOString() };
+
+  const { data: fresh, error } = await supabaseAdmin
+    .from('blog_posts')
+    .update(wrote)
+    .eq('id', req.body.id)
+    .select()
+    .maybeSingle();
+  if (error) {
+    if (error.code === '23514') {
+      return res.status(400).json({ error: 'That post cannot be put back as it stands: a post a reader can open needs a title, a paragraph, an examined link and a publish stamp.' });
+    }
+    blogUnavailable(req, res, error);
+    return null;
+  }
+
+  await logMarketModeration(caller, action === 'remove' ? 'blog.removed' : 'blog.restored', 'blog_posts', fresh.id, reason || fresh.title);
+  res.json({ post: blogPostView(fresh, owner?.slug || '') });
 });
 
 // Express 4 never sees a rejection from an async handler, and Node exits over an

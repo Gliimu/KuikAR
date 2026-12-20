@@ -4,11 +4,11 @@
 // sides — so nothing new lands here. The shop still reads and closes what is in
 // it, because a buyer who was promised an answer here may still be waiting for one.
 
-import { loadEnquiries, markEnquiry } from '../api.js?v=154';
-import { esc, timeAgo } from '../format.js?v=154';
-import { tabs } from './tabs.js?v=154';
-import { emptyBox } from './parts.js?v=154';
-import { icon } from '../icons.js?v=154';
+import { loadEnquiries, markEnquiry } from '../api.js?v=155';
+import { esc, timeAgo } from '../format.js?v=155';
+import { tabs } from './tabs.js?v=155';
+import { emptyBox } from './parts.js?v=155';
+import { icon } from '../icons.js?v=155';
 
 const STATUS_PILLS = {
     new: `<span class="pill pill-service">${icon('inbox', { class: 'mk-ico-sm' })}New</span>`,

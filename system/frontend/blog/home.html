@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KuikAR Blog — write for your customers</title>
+    <meta name="description" content="Write and publish posts for your business, and give customers a page of their own that tells your story.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-blog-favicon.png?v=155">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-blog.svg?v=155">
+    <link rel="apple-touch-icon" href="/assets/platform-blog-touch.png?v=155">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Blog">
+    <meta property="og:title" content="KuikAR Blog — write for your customers">
+    <meta property="og:description" content="A page of your own on KuikAR: write a post, publish it, and customers can come back to read it.">
+    <meta property="og:url" content="https://blog.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR Blog — write for your customers">
+    <meta name="twitter:description" content="Write a post, publish it, and your business gets a page customers can return to.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="theme-color" content="#f8f2e9">
+    <script>
+        (() => {
+            let saved = null;
+            try { saved = localStorage.getItem('blog-theme'); } catch { /* private mode */ }
+            const dark = saved ? saved === 'dark'
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        })();
+    </script>
+    <link rel="stylesheet" href="/market/fonts.css?v=155">
+    <link rel="stylesheet" href="/market/market.css?v=155">
+    <link rel="stylesheet" href="/tool/tool.css?v=155">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Write it down.</h1>
+            <p>Tell customers what is new — a delivery, a price, a story about the shop. Publish a post and your
+                business gets a page at <strong>blog.kuikar.com/your-shop</strong> that people can come back to.</p>
+        </div>
+
+        <p class="tool-state" id="blog-state" role="status" aria-live="polite"></p>
+
+        <section class="card" id="blog-gate" hidden>
+            <h2>Sign in to write</h2>
+            <p class="muted">A post belongs to one of your businesses and is read on its page. Sign in with your
+                KuikAR account — no new password.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Sign in</a>
+            </div>
+        </section>
+
+        <section class="card" id="blog-nobiz" hidden>
+            <h2>Add a business first</h2>
+            <p class="muted">A blog is a business's own page, and this account has no business yet. Add one on your
+                account, then come back.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Open your account</a>
+            </div>
+        </section>
+
+        <section class="card" id="blog-retry" hidden>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="blog-retry-btn" type="button">Try again</button>
+            </div>
+        </section>
+
+        <section class="card" id="blog-choose" hidden>
+            <h2>Whose page is this</h2>
+            <label class="field" for="blog-business">
+                Business
+                <select class="input" id="blog-business"></select>
+            </label>
+            <p class="hint" id="blog-page-hint"></p>
+        </section>
+
+        <section class="card" id="blog-new">
+            <h2 id="editor-title">New post</h2>
+            <form id="post-form" novalidate autocomplete="off">
+                <div class="tool-stack">
+                    <label class="field" for="post-title">
+                        Title
+                        <input class="input" id="post-title" type="text" maxlength="120"
+                            placeholder="We now deliver in Wuse" required>
+                        <span class="hint">This is what people read first, on your page and in a share.</span>
+                    </label>
+
+                    <label class="field" for="post-word">
+                        Your own word for the address (optional)
+                        <input class="input" id="post-word" type="text" maxlength="60" placeholder="wuse-delivery"
+                            spellcheck="false" autocapitalize="none">
+                        <span class="hint" id="word-hint">Left empty, the address is made from your title.</span>
+                    </label>
+
+                    <label class="field" for="post-summary">
+                        One line for the list of posts (optional)
+                        <input class="input" id="post-summary" type="text" maxlength="240"
+                            placeholder="Free delivery on orders above ₦20,000, this month only.">
+                        <span class="hint">Empty means customers see the opening of your post instead.</span>
+                    </label>
+
+                    <label class="field" for="post-body">
+                        The post
+                        <textarea class="input" id="post-body" rows="12" maxlength="20000"
+                            placeholder="Say what is new, and what a customer should do about it."></textarea>
+                        <span class="hint">Leave an empty line between paragraphs. A post needs a few sentences
+                            before it can be published.</span>
+                    </label>
+
+                    <label class="field" for="post-picture">
+                        Picture (optional)
+                        <input class="input" id="post-picture" type="file" accept="image/jpeg,image/png,image/webp">
+                        <span class="hint" id="picture-hint">JPG, PNG or WebP, up to 3 MB. It is stored on KuikAR,
+                            so your page does not depend on another site.</span>
+                    </label>
+
+                    <label class="field" for="post-link">
+                        One link (optional)
+                        <input class="input" id="post-link" type="url" inputmode="url"
+                            placeholder="https://shop.kuikar.com/your-shop">
+                        <span class="hint" id="link-hint">Where a reader goes next. Checked before the post can go live.</span>
+                    </label>
+
+                    <div class="form-actions">
+                        <button class="btn btn-primary" id="post-save" type="submit">Save draft</button>
+                        <button class="btn" id="post-publish" type="button">Publish</button>
+                        <button class="btn btn-ghost" id="post-clear" type="button" hidden>New post</button>
+                    </div>
+                    <p class="tool-state" id="form-state" role="status" aria-live="polite"></p>
+                    <p class="hint">Saving costs nothing and nobody sees it. Only publishing puts a post on your page.</p>
+                </div>
+            </form>
+        </section>
+
+        <section class="card" id="blog-list" hidden>
+            <h2>Your posts</h2>
+            <div class="chips tool-tabs" role="tablist" aria-label="Which posts">
+                <button class="chip is-active" id="tab-live" type="button" role="tab" aria-selected="true"
+                    aria-controls="pane-live" data-tab="live">Live <span id="count-live">0</span></button>
+                <button class="chip" id="tab-draft" type="button" role="tab" aria-selected="false"
+                    aria-controls="pane-draft" data-tab="draft">Drafts <span id="count-draft">0</span></button>
+                <button class="chip" id="tab-gone" type="button" role="tab" aria-selected="false"
+                    aria-controls="pane-gone" data-tab="removed">Taken down <span id="count-gone">0</span></button>
+            </div>
+            <div class="tool-list" id="pane-live" role="tabpanel"></div>
+            <div class="tool-list" id="pane-draft" role="tabpanel" hidden></div>
+            <div class="tool-list" id="pane-gone" role="tabpanel" hidden></div>
+            <p class="hint" id="blog-cap"></p>
+        </section>
+
+        <section class="card">
+            <h2>How it works</h2>
+            <ul class="why-list">
+                <li>A post is yours, and lives on your business's page — not on a social feed that decides who sees it.</li>
+                <li>Drafts are private. A published post is readable by anyone with the address.</li>
+                <li>One post can lead the page, so a returning customer sees the news that matters first.</li>
+                <li>A reader is counted once a day, so a refresh is not fifty people.</li>
+                <li>Nothing about your customers appears here, and no post asks a reader for a phone number.</li>
+                <li>Taking a post down keeps the words so you can fix them and put it back.</li>
+            </ul>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+
+    <script type="module" src="/blog/home.js?v=155"></script>
+</body>
+</html>
