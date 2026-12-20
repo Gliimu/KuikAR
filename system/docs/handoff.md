@@ -3005,7 +3005,7 @@ first. `tools/check-links.mjs`, `check-order.mjs` and `check-tokens.mjs` are cle
 1077 `var()` uses, 71 tokens) and the token moved to `?v=154` across 127 files with no `v=153` left.
 No database change, no migration, no backend change.
 
-## 2026-12-20 (latest) -- the blog is built, and it waits on one migration (?v=155)
+## 2026-12-20 (latest) -- the blog is built, migration 052 applied, and it is live (?v=155)
 
 **What the product is.** A business writes posts and KuikAR hosts the page. It lives on its own host,
 `blog.kuikar.com`, where the address itself says what a reader will see: `/` is the writer, `/<business>`
@@ -3025,24 +3025,29 @@ pinned post per business; readers counted once per visitor per day by `blog_post
 after three days. Row-level security is on with no policies and every grant revoked -- nothing reaches
 these tables except through the backend key.
 
-**It is NOT live and it fails closed.** `node tools/db.mjs status` says **50 applied, 1 pending
-(052_blog_posts.sql)** and `verify` reports `gaps 052_blog_posts.sql 0/9`. Applying it is a production
-write and is the owner's call (#393). Until then every blog route hits `blogUnavailable()`
-(`server.js:9834`) and answers 503 with "The blog is not switched on yet.", which is exactly where
-advertising sat before 051 ran -- so pushing the code opens no half-working window: the writer paints its
-gate, a reader's page paints the retry card carrying the API's own sentence. Probed against production
-before any of this ships: `blog.kuikar.com` still answers 200 with the 4,065-byte brochure (the deployed
-Worker has the old `PRODUCT_PAGE_HOSTS` entry) and `kuikar.com/api/blog/page/gliimu-merch` answers Express
-`Cannot GET`, i.e. the deployed backend has no blog routes yet.
+**It is live, and the order it shipped in was the point.** The owner chose *push first, then apply 052*,
+which is safe because of the failsafe: while `052_blog_posts.sql` was pending, every blog route hit
+`blogUnavailable()` (`server.js:9834`) and answered 503 with "The blog is not switched on yet." -- the same
+window advertising sat behind before 051 -- so no half-built page could reach a customer. Then
+`node tools/db.mjs apply` ran it: **51 applied, 0 pending**, `verify` reports `ok 052_blog_posts.sql 9/9`,
+and the API answers on its own merits: `GET /api/blog/page/gliimu-merch` gives `200` with an empty `posts`
+array, an unknown business word gives `404 "No page at that address."`, and a save without the seal gives
+`401 "Sign in with your KuikAR account to write."`
 
-**Verified, and where -- all of it local preview** (`node tools/serve.mjs --blog <port>`, plus a stubbed
-`window.fetch` so the shells could be measured with real-shaped rows while the API is not deployed): the
+**Where each check ran.** The layout was measured in local preview (`node tools/serve.mjs --blog <port>`, plus
+a stubbed `window.fetch` so the shells could be drawn with real-shaped rows before the API existed): the
 writer's bar sticks at 57px and shows the sign-in gate above the 13 product tiles; the feed at 529px packs
 the plate, the mark, four rows, the meta line and the panel note with no horizontal overflow, and rewrites
 `rel=canonical` and the `og:` tags to the business address; the same feed inside a 1280-wide same-origin
 iframe gets a 730px reading column on a `62px 1fr auto` grid with "Read" flush right; the post page at 529px
 shows the figure, keeps a blank line as a paragraph, prints "1 reader" singular, marks its outbound link
-`rel="noopener nofollow"` and offers copy-address.
+`rel="noopener nofollow"` and offers copy-address. After `0cf729f` went out, the same three shells were read
+back from **production** and byte-compared with the commit: the six blog assets are identical, `/` answers
+the 9,667-byte writer (its `noindex` present, Blog the current tile in 13), `/<business>` the 3,322-byte feed
+shell, which paints "Nothing published yet. This page fills up as the business writes.", and
+`/<business>/<word>` the 4,250-byte post shell. `kuikar.com/blog` and the dead `kuikar.com/products/blog.html`
+both 301 to the host, the blog host serves an empty sitemap and `Allow: /` in robots, and the apex sitemap
+fell to eight paths.
 
 **Two things this pass fixed.** The reader's "More from" rows kept an empty 50px thumbnail track, because
 `teaser()` in `blog/post.js` never drew a picture -- the feed's rows do. Now the post API's `next` carries
@@ -3057,4 +3062,6 @@ clean; the token moved to `?v=155` across 126 files.
 section `blog` via `adminScopeForPath`) but `js/views/admin.js` has no **Blog** tab and no `blog` word in
 `SCOPE_WORDS` -- so today no admin can take a post down from the page (#397, the same gap as the ads
 console in #382). Privacy/Terms have not been walked for `blog_seen` (#372). And the blog has never had a
-real post written through it by a real account: nothing is in those tables because they do not exist yet.
+real post written through it by a real account. That is now an owner step, not a missing table: the rows are
+empty because signing in and writing needs the owner's own password, which is not mine to hold. The migration
+footer holds a credential-free probe that exercises all ten rules inside one transaction it then throws away.

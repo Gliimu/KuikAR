@@ -793,10 +793,13 @@ before anything else, and a path with a file extension still goes to the asset l
 from the URL alone so a customer following `blog.kuikar.com/gliimu-merch/price-list` gets the right shell
 before any script runs — which is the whole reason the product has a host instead of a path on the hub.
 **No Cloudflare step is needed here either:** the hostname was attached to this Worker while it served the
-brochure, so deleting its `PRODUCT_PAGE_HOSTS` entry and adding the new branch goes live with a Worker deploy.
-Probed 2026-12-20 against the *deployed* Worker, before any of this ships: the host answers `200` with the
-4,065-byte brochure — that is the file the deploy replaces, and `kuikar.com/api/blog/page/gliimu-merch`
-answers Express's `Cannot GET`, so the blog routes are local-only until the push.
+brochure, so deleting its `PRODUCT_PAGE_HOSTS` entry and adding the new branch went live with a Worker deploy
+alone. Both sides of that were measured: **before** the push the host answered `200` with the 4,065-byte
+brochure and `kuikar.com/api/blog/page/gliimu-merch` answered Express's `Cannot GET`; **after** `0cf729f` the
+root answers `200` with the 9,667-byte writer, `/<business>` with the 3,322-byte feed shell and
+`/<business>/<word>` with the 4,250-byte post shell, and the API returns real JSON from the new tables.
+`kuikar.com/blog` and `kuikar.com/products/blog.html` both `301` to the host, and the apex sitemap fell to
+eight paths.
 
 Crawling on this host is deliberately uneven. The writer is a door, so `blog/home.html` carries
 `<meta name="robots" content="noindex">` instead of a canonical, and the host's sitemap names nothing — the
@@ -932,7 +935,7 @@ next file. New numbered files stay plain SQL: the tool feeds them verbatim and w
 | `node tools/db.mjs apply` | `migrations/049_market_shop_banner.sql` | **done — applied 2026-12-19.** `banner_url` and `app_icon_url` on `marketplace_vendors`, so a shop plate can wear its own cover instead of the board's wash. |
 | `node tools/db.mjs apply` | `migrations/050_account_brand.sql` | **done — applied 2026-12-19.** `logo_url`, `app_icon_url` and `banner_url` on `kuikar_businesses`, plus the `brand/<auth.uid()>/` policies in the `item_images` bucket — the hub's set-once business brand now saves for real and fans out to POS, Market and Jobs. |
 | `node tools/db.mjs apply` | `migrations/051_ads_campaigns.sql` | **done — applied 2026-12-19, and this is what switched advertising on.** There is no application-level ad toggle: while `ads_campaigns` / `ads_usage` / `ads_seen` were absent, every campaign route hit `adCampaignUnavailable()` in `server.js` and answered `503 "Advertising is not switched on yet."` The pages still quoted prices because `/api/ads/rates` reads `platform_settings`, which 051 seeds with the seven price columns. After: **50 applied / 0 pending**, `verify` reports 051 at 15/15 with `ads_campaign_live_needs_clean` present, and `GET /api/ads/campaign/testad` answers `404 "That ad has stopped."` on both `kuikar.com` and `ads.kuikar.com` — proof the missing-table branch is gone. Tables are empty (0 campaigns, 0 usage, 0 seen, all 20 founding seats unclaimed), and no campaign was created on anyone's behalf. |
-| `node tools/db.mjs apply` | `migrations/052_blog_posts.sql` | **pending as of 2026-12-20 — written, recognised by `node tools/db.mjs status` as the one pending file, and waiting on the owner's go-ahead, because applying it is a production write.** Nothing is half-open meanwhile: until the tables exist, every blog route hits `blogUnavailable()` in `server.js` and answers `503 "The blog is not switched on yet."`, which is the same failsafe advertising sat behind before 051 ran. The three shells on `blog.kuikar.com` still paint — the writer shows its gate, and a reader's page shows the retry card carrying that sentence. When it is applied, `verify` should count `blog_posts` and `blog_seen` as created, `blog_posts_one_slug_per_business` and `blog_posts_one_pinned_per_business` must both answer, and `platform_settings.blog_live_max` reads back `10`. The file's own footer holds a credential-free probe that exercises all ten rules inside one transaction it then throws away. |
+| `node tools/db.mjs apply` | `migrations/052_blog_posts.sql` | **done — applied and verified 2026-12-20, at the owner's go-ahead, and this is what switched the blog on.** Before it ran, every blog route hit `blogUnavailable()` in `server.js` and answered `503 "The blog is not switched on yet."` — the same failsafe advertising sat behind before 051, which is why the code could be pushed first without any page ever showing a customer an error. After: **51 applied / 0 pending**, `verify` reports 052 at **9/9**, and the live API answers on its own merits — `GET /api/blog/page/gliimu-merch` → `200 {"business":{…},"posts":[]}`, `GET /api/blog/page/no-such-shop-xyz` → `404 {"error":"No page at that address."}`, `GET /api/blog/businesses` and an unsealed `POST /api/blog/save` → `401 {"error":"Sign in with your KuikAR account to write."}`. Tables are empty: **no post has ever been written**, because that needs a real account sign-in and the owner's password is not mine to hold. The file's own footer holds a credential-free probe that exercises all ten rules inside one transaction it then throws away. |
 | Cloudflare → Workers & Pages → kuikar → Settings → Domains & Routes | ~~add `jobs.kuikar.com`~~ **done 2026-12-05** | the board answers there today. `jobs.kuikar.com/jobs/home` is also what `worker.js` reserves in its own router, so the route can be re-added without a code change |
 | Cloudflare → kuikar.com → Email → Email Routing | `support@kuikar.com` → a mailbox you actually read | **nothing in the product asks anyone to use that address today** — every page sends the reader to the form at `kuikar.com/contact` instead, because `kuikar.com` has no MX record and mail sent there goes nowhere. Routing is free on the plan this zone already uses; switch it on, then an address can be printed |
 | Supabase → SQL Editor (optional tidy) | `delete from platform_pages where slug in ('terms','privacy');` | those two rows still hold the old short wording from before the documents moved to `frontend/legal/`, and the console still offers them for editing. Nothing renders them: the router redirects both names to kuikar.com and the footer builds its links from the same table. Delete them only if you want the console to stop offering text nobody reads — the footer keeps Terms and Privacy either way |
@@ -1060,9 +1063,10 @@ already treats any non-OK answer here as "do nothing".
    answers plain text (an HTML body here means the Worker did not run), `admin.kuikar.com` answers
    `X-Robots-Tag: noindex`, and pasting the kuikar.com address into WhatsApp produces a card with
    the share picture on it. Each built product's old apex address must still move rather than 404:
-   `curl -I` on `/market`, `/pos`, `/shorten`, `/jobs`, `/ads`, `/earn` and `/payments` gives **301 → that
-   product's own host**, while `/delivery`, `/team`, `/blog`, `/record` and `/nav` give
-   200 with their brochures, and `/market/js/format.js` is still the file rather than a redirect.
+   `curl -I` on `/market`, `/pos`, `/shorten`, `/jobs`, `/ads`, `/earn`, `/payments` and `/blog` gives
+   **301 → that product's own host**, while only the four still-planned ones — `/delivery`, `/team`,
+   `/record`, `/nav` — answer 200 with their brochures, and `/market/js/format.js` is still the file
+   rather than a redirect.
    `/products/market.html` must answer 301 as well — **a 200 there means the Worker is not running the
    new router**, because the asset layer would be serving `index.html` for a file that was deleted.
    `kuikar.com/sitemap.xml` names only the apex's own pages — a moved path stays out, or a crawler

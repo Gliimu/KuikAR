@@ -461,10 +461,13 @@ terminal itself also keep `business_id` null and their existing namespaces.
 
 ## Blog (`blog.kuikar.com`)
 
-The fourth product host, and the only one whose data hangs off a *business* rather than a till
-(migration `052_blog_posts.sql` — **pending as of 2026-12-20**, so the whole product is currently
-fail-closed: `blogUnavailable()` in `server.js` answers `503 "The blog is not switched on yet."` for
-every one of its routes, which is exactly where advertising sat before 051 ran).
+The newest product host, and the only one whose data hangs off a *business* rather than a till.
+Migration `052_blog_posts.sql` was **applied and verified on 2026-12-20** (9/9 objects, `51 applied /
+0 pending`), so the routes answer on their own merits instead of through `blogUnavailable()` — which is
+the same failsafe advertising sat behind before 051, and the reason the code could be pushed a few
+minutes before the tables existed. Checked against production afterwards: `GET /api/blog/page/gliimu-merch`
+→ `200 {"business":{…},"posts":[]}`, an unknown word → `404 "No page at that address."`, and a write
+without the seal → `401 "Sign in with your KuikAR account to write."`
 
 Two tables. `blog_posts` hangs off `kuikar_businesses` (`business_id` not null, on delete cascade — a
 post survives the till being detached because 024 already made the business unique, lowercase and
@@ -514,6 +517,14 @@ Two things are not built yet: the console has the moderation routes (`/api/admin
 `/api/admin/blog/moderate`, scoped to section `blog` by `adminScopeForPath`) but `js/views/admin.js`
 has no **Blog** tab and no `blog` entry in `SCOPE_WORDS`, so no admin can reach them from the page; and
 the Privacy/Terms copy has not been walked for the new `blog_seen` reader counting.
+
+**The word is already used for something else, and these tables are not it.** `platform_pages` has had a
+`blog` slug from the beginning, and it is *KuikAR's own* announcements: the till reads it inside the
+member's Profile page ("Updates from the KuikAR team", `js/views/profile.js:66`), and a hand-typed `#blog`
+hash still renders it as an info page (`js/router.js:61`). The footer drops that slug on purpose
+(`js/layouts/footer.js:31`), so nothing links to it. A business's own writing is only ever
+`blog_posts`, served by the backend through `GET /api/blog/page/<business>` — never by PostgREST, and never
+from `platform_pages`.
 
 ## Tenant isolation
 
