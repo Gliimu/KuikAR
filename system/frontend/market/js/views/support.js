@@ -6,10 +6,10 @@
 // a buyer can chat with a shop or place an order, KuIKAR never holds the money, and there is no
 // returns desk to explain.
 
-import { esc } from '../format.js?v=156';
-import { icon } from '../icons.js?v=156';
-import { reportButton } from './parts.js?v=156';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=156';
+import { esc } from '../format.js?v=157';
+import { icon } from '../icons.js?v=157';
+import { reportButton } from './parts.js?v=157';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=157';
 
 const FAQS = [
     [

@@ -10,12 +10,12 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=156';
-import { BACKEND_URL } from '/js/config/backend.js?v=156';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=156';
-import { squareIconBlob } from '/js/utils/appicon.js?v=156';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=156';
-import { PRODUCTS } from '/landing/product-list.js?v=156';
+import { supabase } from '/js/config/supabaseClient.js?v=157';
+import { BACKEND_URL } from '/js/config/backend.js?v=157';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=157';
+import { squareIconBlob } from '/js/utils/appicon.js?v=157';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=157';
+import { PRODUCTS } from '/landing/product-list.js?v=157';
 
 /* The page talks to the API through its own address. worker.js hands /api/* to the
    service on every kuikar.com host, so a call here is same-origin: no preflight
@@ -929,6 +929,31 @@ function companyDoor(business) {
         </div>`;
 }
 
+/* The blog needs no password and no handover: blog.kuikar.com reads the shared sign-in this page
+   just set, and the business is chosen on the writer. What the card owes the owner is the address
+   to hand a customer — printed as the link's own words, since it is the sentence they will paste
+   into a bio — and a truthful word about what stands on it. No word at all is printed when the
+   counts could not be read, because "no posts yet" is a claim about the database, not this browser. */
+function blogDoor(business) {
+    const blog = business.blog;
+    const words = String(business.slug || '');
+    const page = `https://blog.kuikar.com/${encodeURIComponent(words)}`;
+    const plural = (n) => `${n} ${n === 1 ? 'post' : 'posts'}`;
+    const state = !blog ? ''
+        : blog.live ? `${plural(blog.live)} live`
+        : blog.draft ? `${plural(blog.draft)} in draft`
+        : blog.removed ? `${plural(blog.removed)} taken down`
+        : 'No posts yet';
+    return `
+        <div class="biz-door">
+            ${productGlyph('Blog', 'door-glyph')}
+            <span class="biz-door-name">Blog</span>
+            ${state ? `<span class="biz-state${blog.live ? ' ok' : ''}">${esc(state)}</span>` : ''}
+            ${words ? `<a class="biz-link" href="${esc(page)}">blog.kuikar.com/${esc(words)}</a>` : ''}
+            <a class="clay-btn clay-btn-sm" href="https://blog.kuikar.com/">Write a post</a>
+        </div>`;
+}
+
 /* The two pictures a business wears everywhere. Both tiles are the file picker: a clay card that shows what is
    set and opens the chooser when tapped. The logo is drawn square because a launcher crops it that way, and the
    cover wide because that is the shape of the band it fills on the shop page.
@@ -1093,6 +1118,7 @@ function bizCard(business) {
             <div class="biz-doors">
                 ${shopDoor(business)}
                 ${companyDoor(business)}
+                ${blogDoor(business)}
             </div>
         </article>`;
 }

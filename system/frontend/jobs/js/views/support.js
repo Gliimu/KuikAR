@@ -5,10 +5,10 @@
 // here describes the board as it works today: there are no interviews, no offers and no KuikAR-held
 // money to explain, because there are none.
 
-import { esc } from '../format.js?v=156';
-import { icon } from '/market/js/icons.js?v=156';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=156';
-import { reportButton } from './parts.js?v=156';
+import { esc } from '../format.js?v=157';
+import { icon } from '/market/js/icons.js?v=157';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '/market/js/prefs.js?v=157';
+import { reportButton } from './parts.js?v=157';
 
 const FAQS = [
     [

@@ -4955,6 +4955,26 @@ async function accountOverview(account) {
     };
   }
 
+  /* Blog counts, because the hub has to tell "nothing published yet" from "nothing read".
+     A missing table (052 not applied on a fresh project) leaves `blogTally` null and the card
+     shows no number rather than a zero the database was never asked about. */
+  let blogTally = null;
+  if (ids.length) {
+    const { data, error: blogError } = await supabaseAdmin
+      .from('blog_posts')
+      .select('business_id, status')
+      .in('business_id', ids);
+    if (blogError) {
+      console.warn('Account overview: blog unreadable yet:', blogError.message);
+    } else {
+      blogTally = new Map((businesses || []).map(b => [b.id, { live: 0, draft: 0, removed: 0 }]));
+      for (const row of data || []) {
+        const at = blogTally.get(row.business_id);
+        if (at && row.status in at) at[row.status] += 1;
+      }
+    }
+  }
+
   return {
     account,
     shop: ownShop,
@@ -5008,7 +5028,8 @@ async function accountOverview(account) {
           name: company.company_name,
           status: company.status,
           note: company.review_note || ''
-        } : null
+        } : null,
+        blog: blogTally ? blogTally.get(b.id) || null : null
       };
     })
   };

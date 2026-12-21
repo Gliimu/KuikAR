@@ -3,8 +3,8 @@
 // no sign-in. A card opens the shop on the board, where buying actually
 // happens; the staff door is the only part that asks for a password.
 
-import { BACKEND_URL } from '../config/backend.js?v=156';
-import { productOrigin } from '../utils/env.js?v=156';
+import { BACKEND_URL } from '../config/backend.js?v=157';
+import { productOrigin } from '../utils/env.js?v=157';
 
 const marketOrigin = () => productOrigin('shop');
 const jobsOrigin = () => productOrigin('jobs');

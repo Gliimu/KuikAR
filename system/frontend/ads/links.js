@@ -3,7 +3,7 @@
 // The list comes from /api/ads/links, which reads the shared sign-in cookie. Everything the server sends is
 // written with textContent: a destination is a stranger's address and must never be parsed as markup.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=156';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=157';
 
 const stateLine = document.getElementById('links-state');
 const gate = document.getElementById('links-gate');
@@ -55,7 +55,7 @@ async function shell() {
         here: 'Shorten',
         product: 'Shorten',
         tool: 'shorten',
-        glyph: '/assets/platform-link-glyph.svg?v=156',
+        glyph: '/assets/platform-link-glyph.svg?v=157',
         person,
         doors: [['/', 'Shorten a link', 'scissors']],
         trust: [['clock', 'A binned link stays restorable for 30 days'],

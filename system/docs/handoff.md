@@ -3125,8 +3125,9 @@ console errors, and the Products menu still opens over the hub with its 13 tiles
 
 **How the signed-in hub was reached without a password.** It has never been signed into with the
 owner's credentials, and nothing in this pass left the machine for the API. The state was drawn in a
-throwaway `srcdoc` iframe: an import map mapped `/js/config/supabaseClient.js?v=156` to a base64
-data-URL stub, and a script injected before any module replaced `window.fetch` so **every** URL
+throwaway `srcdoc` iframe: an import map remapped the CDN specifier
+`https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm` -- the one `supabaseClient.js` imports -- to
+a URL-encoded `data:text/javascript,` stub, and a script injected before any module replaced `window.fetch` so **every** URL
 containing `/api/` was answered locally (session state, overview with two shaped businesses, prefs,
 security). Two traps worth repeating: a catch-all is required, because `/api/session/state` falls
 through to `BACKEND_URL` off-kuikar.com and this network drops TLS to Render -- the page sat on
@@ -3144,3 +3145,63 @@ uses, 71 tokens) are clean. **This pass is committed but NOT live**: `account.ku
 **Left open, found on the way.** The hub has no door to a business's blog page -- `account.js` contains
 no `blog`, `ads` or `shorten` reference, so a member who published a post has to type the address. The
 console still has no Blog tab (#397) and no Ads campaign block (#382).
+
+## 2026-12-21 (latest) -- the hub gains its blog door, and the address is the link (?v=157)
+
+**What was added.** `blogDoor(business)` in `system/frontend/account/account.js` is now the third door in
+every business card, after Market and the job board: the Blog glyph, a state word, the business's own
+address printed as the link's text (`blog.kuikar.com/gliimu-merch`), and a `Write a post` button to
+`https://blog.kuikar.com/`. The address is the link's own words on purpose -- it is the sentence an owner
+pastes into a bio, so it is shown rather than hidden behind the word "visit".
+
+**No password and no handover were needed, and that is worth recording.** `TOOL_HOSTS` in `server.js`
+covers market/jobs/pos only; blog.kuikar.com was never added, because the writer reads the shared
+`kuikar_sso` seal straight through `adAccount(req)` (`/api/blog/businesses`, `/api/blog/mine/:id`) while
+worker.js proxies `/api/*` on that host, so the request is same-origin and the seal attaches. The hub
+page has already set that seal by the time the card is drawn. Adding a `#sso=` hop would have been a
+second way to do a thing that already works.
+
+**Where the numbers come from.** `accountOverview()` now runs one extra guarded read: `blog_posts`
+`select('business_id, status')` `.in('business_id', ids)`, tallied into `{live, draft, removed}` per
+business -- those three keys are exactly the `blog_posts.status` check constraint from migration 052, so
+a status the database would refuse can never appear as a count. The read is deliberately **outside** the
+shops/companies `Promise.all`: on a fresh project where 052 has not been applied, a rejection there would
+have taken the shop read down with it. Failure leaves `blog: null`, `console.warn`s, and the card prints
+no state chip at all. "No posts yet" is a claim about the database; silence is what this page is allowed
+to say when it could not ask.
+
+**Two faults found by measurement, both older than this change.** Read in **local preview** only, through
+the same `srcdoc` harness as the 156 pass (`node tools/serve.mjs --account 4411`, frames at 390 and 1440):
+
+1. `.biz-link` was 22px tall on a phone -- the rule that raised the hub's text links to 44px listed
+   `.acc-link, .acc-back` only. Any door carrying an address inherited the miss, including the job board's
+   "Ask about it". `.biz-link` joins that rule.
+2. An address is one unbroken word. With a legal-but-pathological 60-character slug the link box grew to
+   **595px inside a 307px door** and the document scrollWidth hit **649px on a 380px page** -- horizontal
+   overflow on a real business name with no hyphen to break at. `overflow-wrap: anywhere` on `.biz-link`
+   caps it at the line (307px wide, 44px tall, `scrollHeight == clientHeight` so nothing is clipped, the
+   12px gap to the button intact, `scrollWidth == clientWidth == 380`). This protects the Market address
+   on the same row, not just the blog one.
+
+A door at 390px is 174px tall -- glyph+name+state, then the address, then the button -- because 202px of
+address plus a 112px button cannot share a 307px line. That is accepted; squeezing it would mean hiding
+the pasteable text, which is the point of the row.
+
+**The harness trap this time.** The first frame painted the **signed-out** shell with zero console errors,
+because the supabase stub returned `{data:{sess}}` where every caller destructures `{data:{session}}`;
+`settleSession()` saw `signedIn && !session` and handed over to the sign-in card. Also:
+`list_console_messages` returned nothing for a deliberately broken frame, so it cannot be trusted for
+`srcdoc` errors -- the frame needs its own `window.addEventListener('error'|'unhandledrejection')` array
+(`__errs`), read back in a later call. And a CSS edit is never measurable in a reused frame: this pass
+rebuilt with `account.css?probe=` to prove the new rule was the one being read.
+
+**Ship state.** Token 156 -> **157** across 132 files; no `v=156` remains in code and `worker.js`/`tools`
+carry no token. `check-links` (all resolve), `check-order` (11695 declarations, no collisions) and
+`check-tokens` (1120 `var()` uses, 71 tokens) are clean. After the bump the hub was rebuilt from the fresh
+`home.html` and still paints signed-in: 3 cards, 9 doors, 3 blog doors, `__errs` empty. **Committed, not
+pushed** -- production is still `5bced33` at ?v=155 until the owner says push. No migration, no database
+write, no credential used, and no request from this pass ever reached the API.
+
+**Still open here.** The hub has no door for Ads or the link host either (`account.js` mentions neither),
+the console has no Blog tab (#397) or Ads block (#382), and blog.kuikar.com has never held a real post
+(#398) -- so the `2 posts live` figures above are shaped harness data, not a business's numbers.

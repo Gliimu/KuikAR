@@ -622,6 +622,9 @@ body > .nav .nav-menu-btn:hover {
     color: var(--hub-teal);
     font-weight: 750;
     text-decoration: none;
+    /* An address is one unbroken word, and a business slug may run 60 characters with no
+       hyphen to break at, so it has to be allowed to tear rather than widen the card. */
+    overflow-wrap: anywhere;
 }
 
 .biz-link:hover { text-decoration: underline; }
@@ -928,7 +931,8 @@ body > .nav .nav-menu-btn:hover {
     /* Text links are the same tap target as anything else here, so they carry the
        height in padding rather than making the reader aim at a 22px underline. */
     .acc-link,
-    .acc-back {
+    .acc-back,
+    .biz-link {
         display: inline-flex;
         align-items: center;
         min-height: 44px;

@@ -2,12 +2,12 @@
 // sso.js must evaluate first:
 // a sign-in handed over from account.kuikar.com is exchanged for a session
 // before the router reads one.
-import './sso.js?v=156';
-import './router.js?v=156';
-import { clearUser } from './state.js?v=156';
-import { applyBranding } from './utils/theme.js?v=156';
-import { promptInstall } from './utils/install.js?v=156';
-import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=156';
+import './sso.js?v=157';
+import './router.js?v=157';
+import { clearUser } from './state.js?v=157';
+import { applyBranding } from './utils/theme.js?v=157';
+import { promptInstall } from './utils/install.js?v=157';
+import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=157';
 
 // One personal sign-in follows the person here from any other KuIKAR product.
 // Settled before the first paint so the router reads the session, not a gap.
