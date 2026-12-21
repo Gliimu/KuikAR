@@ -3205,3 +3205,82 @@ write, no credential used, and no request from this pass ever reached the API.
 **Still open here.** The hub has no door for Ads or the link host either (`account.js` mentions neither),
 the console has no Blog tab (#397) or Ads block (#382), and blog.kuikar.com has never held a real post
 (#398) -- so the `2 posts live` figures above are shaped harness data, not a business's numbers.
+
+## 2026-12-21 (latest) -- the bar's avatar is the account page, and the signed-in banner is gone (?v=158)
+
+**What the owner asked for.** Three things, in one sentence: use the right Account icon, stop telling a
+person they are signed in when they can see their own settings, and let the avatar drop down Sign out and
+whatever else belongs there. All three are now in `system/frontend/account/`.
+
+**One face, drawn once.** `home.html` keeps `.nav-login` **empty** in the markup and `account.js` fills it
+through `productGlyph('Account')`, the same person-with-the-KuikAR-arrows drawing the Products tile wears
+from `landing/product-list.js`. A second copy of those paths in the HTML would drift, so there is none.
+Once the session is read the door becomes the person's own picture, or their initials (`initials()` --
+first+last initial, two letters for a one-word name, `?` for nothing), on the teal tile.
+
+**`landing/nav-account.js` is no longer loaded on this page, and that removal is the point.** It repaints
+`.nav-login` on the other clay pages: it overwrites innerHTML and re-points `href` at the hub, which here
+would both destroy the menu built by `mountBar()` and link a person back at the page they are standing on.
+It also made a second `/api/session/state` call the hub does not need. The comment left in `home.html`
+says why the script tag is absent, so nobody adds it back as a "missing" include.
+
+**What was deleted.** The first card under the header was `<header class="acc-signed-head acc-intro">`:
+an eyebrow reading "Signed in", the person's name as an `<h1>`, their handle and way-back-in status, and a
+standalone Sign out button. All four had a better home -- the name and handle are in the dropdown's first
+line, the way-back-in warning is already printed by `finishCard()` (which anchors to `#acc-security`), and
+Sign out is the dropdown's foot. `paintSignedIn()` now opens with the notice and the to-do card. A
+visually-hidden `<h1>` (`.acc-sr-only`, 1px clip-path inset) keeps the document headed for a screen reader
+after the visible banner left. Dead rules `.acc-signed-head`, `.acc-handle`, `.acc-identity` (and the
+700px override) are deleted -- the file has no `.acc-signed-head` in it any more.
+
+**The menu.** Five rows: Account details, Preferences, Security and a way back in (all in-page anchors),
+Payments and bills (`https://pay.kuikar.com` -- the money host, not earn), and "Sign out of every product"
+as a `<button>` in a hairlined foot, because leaving is not a page. The anchors land below the floating
+pill bar thanks to `scroll-margin-top: 92px` on the cards (nav bottom measured 75px). Conventions are the
+ones `landing/nav-menu.js` already follows -- `aria-expanded`/`aria-controls`, a `hidden` panel, close on
+inner click, close on a document click outside, Escape closes and returns focus to the door. The two
+document listeners live at module scope, installed once, so a repaint cannot stack them. The Products
+launcher and this menu are mutually exclusive because `nav-menu.js` closes on any click outside its own
+panel. `tab = 'signin'` after signing out is what makes the signed-out door point at `#acc-auth`, the id
+the auth card now carries.
+
+**Three faults found by measurement, in local preview only.**
+1. **Specificity, not colour.** The door's ring read `rgba(22,33,31,0.11)` instead of `--hub-line` because
+   `body > .nav .nav-links > a.nav-login` carries a second type selector and outranks
+   `body > .nav .nav-links > .nav-login`. Rather than escalate, the hub declares its own hairline on the
+   selector that wins and the unreachable `:hover` rule was deleted. A `<button>` cannot inherit an
+   anchor's look here -- restating it is cheaper than out-arguing it.
+2. **A panel outlived its sign-in.** `anchor.outerHTML = door + menu` replaces only the element it is
+   called on, so signing out left the old `.nav-acct-menu` sitting in `.nav-links` -- and `mountBar()`
+   wired it to the signed-out anchor. `links.querySelector('.nav-acct-menu')?.remove()` now runs before
+   the swap; re-measured after sign-out: `menuExists false`, door an `<A>`, four glyph parts, no errors.
+3. **1px of misalignment.** `right: 8px` put the panel's edge past the door's; `right: 9px` measured
+   `alignRight: 0`.
+
+**Harness traps, both repeated from the 157 pass.** Clicking a fragment anchor inside a `srcdoc` frame
+navigates that frame to the parent URL plus the hash and wipes the stub -- install a capture-phase
+`preventDefault` on the frame document before testing row clicks (and `f.getAttribute('srcdoc')` still
+holds the markup, so a frame can be rebuilt). And the supabase stub must return
+`{data:{session:{access_token}}}`: `readOverview()` asks for a token and returns `null` without one, which
+paints the signed-out page with **zero console errors** -- the exact false negative recorded two sections
+ago. A JS edit also needs `account.js?probe=` cache-busting, not just the CSS one.
+
+**Measured at 158 (local preview, `node tools/serve.mjs --account 4417`, same-origin iframes at 1440 and
+376):** door 46x46 disc; signed-in door a `<BUTTON aria-expanded="false">` reading "RA" with the teal
+gradient and no border ring; open panel 288x288, radius 16px, `z-index 42`, five rows of 273x40 on a
+desktop and 44px minimum on a phone; who-line 56px with the handle under the name; Escape closes and
+focus returns to the door; signed-out door is an `<A href="#acc-auth">` wearing the catalogue glyph; the
+page contains **no** "Signed in" string and exactly **one** "Sign out"; `scrollWidth == clientWidth` at
+1440/1426/376, `__errs` empty. The real unstubbed page was loaded from the same preview server (which was then stopped) in a browser
+holding no seal: it painted the signed-out card and 1 link-bearing door while the header glyph was
+**already** drawn -- `mountBar()` runs before any await -- with `cards 1`, no "Sign out" and no overflow.
+
+**Ship state.** Token 157 -> **158** across 132 files; `worker.js`/`tools` carry no token and no `v=157`
+survives in code (the only remaining `157` is the heading of the section above). `check-links`,
+`check-order` (11695 declarations) and `check-tokens` (1120 `var()` uses, 71 tokens) are clean. The owner
+said push once this was in place, so this commit carries **156, 157 and 158** to production together;
+Render and the Worker deploy on push. No migration, no database write, no credential used -- every probe
+in this pass was either a same-origin asset fetch or a stubbed frame.
+
+**Still open here.** No Ads or link-host door yet (same gap as #400 noted), no Blog tab in the console
+(#397), no Ads block (#382), and no real post on blog.kuikar.com (#398).

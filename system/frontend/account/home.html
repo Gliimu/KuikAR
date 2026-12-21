@@ -13,22 +13,25 @@
     <meta name="description" content="Sign in once to KuikAR, then open the market and any business you run from one page.">
     <meta name="robots" content="noindex">
     <link rel="canonical" href="https://account.kuikar.com/">
-    <link rel="icon" type="image/png" href="/assets/favicon.png?v=157">
-    <link rel="apple-touch-icon" href="/assets/logo.png?v=157">
+    <link rel="icon" type="image/png" href="/assets/favicon.png?v=158">
+    <link rel="apple-touch-icon" href="/assets/logo.png?v=158">
     <meta name="theme-color" content="#f4efe8">
-    <link rel="stylesheet" href="/landing/landing.css?v=157">
-    <link rel="stylesheet" href="/account/account.css?v=157">
+    <link rel="stylesheet" href="/landing/landing.css?v=158">
+    <link rel="stylesheet" href="/account/account.css?v=158">
 </head>
 <body>
     <header class="nav">
         <a class="brand" href="https://kuikar.com/">
-            <img src="/assets/logo.png?v=157" alt="" width="36" height="36">
+            <img src="/assets/logo.png?v=158" alt="" width="36" height="36">
             <span>KuikAR</span>
         </a>
         <nav class="nav-links">
-            <a class="nav-login" href="https://account.kuikar.com" aria-label="Log in or create an account" title="Log in">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"></circle><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"></path></svg>
-            </a>
+            <!-- account.js draws this door from landing/product-list.js, so the mark here
+                 is the same drawing the Products tile wears: a person with the KuikAR
+                 arrows inside. It is left empty in the markup because a second copy of
+                 the paths would drift from the catalogue. Once signed in the door becomes
+                 the person's own picture or initials and drops down their settings. -->
+            <a class="nav-login" href="#acc-auth" aria-label="Sign in to your KuikAR account" title="Sign in"></a>
         </nav>
     </header>
 
@@ -47,8 +50,10 @@
         <p>&copy; 2026 KuikAR. All rights reserved.</p>
     </footer>
 
-    <script type="module" src="/account/account.js?v=157"></script>
-    <script type="module" src="/landing/nav-account.js?v=157"></script>
-    <script type="module" src="/landing/nav-menu.js?v=157"></script>
+    <script type="module" src="/account/account.js?v=158"></script>
+    <!-- landing/nav-account.js is deliberately not loaded here: it repaints the bar's
+         door on the other clay pages, and on this one it would overwrite the menu
+         account.js builds and link the avatar back at the page it already is. -->
+    <script type="module" src="/landing/nav-menu.js?v=158"></script>
 </body>
 </html>

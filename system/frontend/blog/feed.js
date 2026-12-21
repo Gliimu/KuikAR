@@ -8,7 +8,7 @@
 // The address carries the tenant, so the page reads the business from location.pathname rather than a query
 // string: a business's own word is what a customer types, or what survives being pasted into a chat.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=157';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=158';
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,7 +29,7 @@ const foot = $('feed-foot');
 // stranger is not an address this page can answer, so it is said here instead of asking the server.
 const WORD = /^[a-z0-9][a-z0-9-]{0,38}$/;
 
-const GLYPH = '/assets/platform-blog-glyph.svg?v=157';
+const GLYPH = '/assets/platform-blog-glyph.svg?v=158';
 
 let word = '';
 let signedIn = null;

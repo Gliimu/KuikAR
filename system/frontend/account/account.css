@@ -92,6 +92,25 @@ body > .nav .nav-menu-btn:hover {
 
 .hub-root { position: relative; z-index: 1; }
 
+/* The signed-in page opens on its settings, with no banner naming the person, so
+   the document still needs a heading for a screen reader to land on. */
+.acc-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Every bar-menu row lands on a card below the floating bar, which is sticky and
+   would otherwise cover the heading it just jumped to. */
+.acc-card,
+.acc-section,
+.acc-auth { scroll-margin-top: 92px; }
+
 .acc-loading {
     margin: 120px 0;
     color: var(--hub-mute);
@@ -398,42 +417,119 @@ body > .nav .nav-menu-btn:hover {
     background: var(--hub-amber-b);
 }
 
-/* ---------- Signed in ---------- */
+/* ---------- The bar's account door ---------- */
 
-.acc-signed-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    flex-wrap: wrap;
-    margin: 0 0 6px;
-    padding: 20px 22px;
+/* Signed out the door is an anchor into the forms below; signed in it is a menu
+   button, and landing.css can only reach an anchor. The disc is stated here once
+   for either element so the bar does not change size between the two states. */
+body > .nav .nav-links > .nav-login {
+    display: inline-grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--hub-line);
+    border-radius: 50%;
+    background: var(--hub-card);
+    box-shadow: var(--hub-shadow-sm);
+    color: var(--hub-teal);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+body > .nav .nav-links > .nav-login:focus-visible {
+    outline: 3px solid var(--hub-teal);
+    outline-offset: 2px;
+}
+
+/* The mark inside is the Account drawing from landing/product-list.js, worn flat:
+   a tile behind it would compete with the page's own card tiles. */
+.bar-glyph { display: grid; place-items: center; color: inherit; }
+.bar-glyph svg { width: 24px; height: 24px; }
+
+/* A person who is signed in is the disc itself — their picture filling it, or the
+   same two letters the other product bars show. */
+body > .nav .nav-links > .nav-login.is-signed {
+    border-color: transparent;
+    background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
+    color: #ffffff;
+}
+
+body > .nav .nav-links > .nav-login.has-photo:hover {
+    border-color: transparent;
+    background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
+}
+
+.nav-acct-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 9px;
+    z-index: 42;
+    width: min(288px, calc(100vw - 34px));
+    padding: 7px;
     border: 1px solid var(--hub-line);
-    border-radius: var(--hub-r-lg);
+    border-radius: 16px;
     background: var(--hub-card);
     box-shadow: var(--hub-shadow);
+    color: var(--hub-ink);
+    text-align: left;
 }
 
-.acc-signed-head h1 {
-    margin: 4px 0 0;
-    font-size: clamp(24px, 3.4vw, 31px);
-    line-height: 1.15;
+.nav-acct-menu[hidden] { display: none; }
+
+.nav-acct-who {
+    margin: 4px 10px 0;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--hub-line-soft);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
 }
 
-.acc-handle {
-    margin: 6px 0 0;
+.nav-acct-who span {
+    display: block;
+    margin-top: 3px;
     color: var(--hub-mute);
-    font-size: 14.5px;
+    font-size: 12.5px;
     font-weight: 700;
-    word-break: break-word;
+    letter-spacing: 0;
 }
 
-.acc-identity {
+.nav-acct-row {
     display: flex;
     align-items: center;
-    gap: 18px;
-    min-width: 0;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: var(--hub-teal);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
 }
+
+.nav-acct-row:hover { background: var(--hub-tint); }
+.nav-acct-row:focus-visible { outline: 2px solid var(--hub-teal); outline-offset: -2px; }
+
+.nav-acct-foot {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--hub-line-soft);
+}
+
+.nav-acct-foot .nav-acct-row { color: var(--hub-ink); }
 
 /* A picture and a letter share one disc, so the header does not move when a
    picture arrives. */
@@ -938,7 +1034,7 @@ body > .nav .nav-menu-btn:hover {
         min-height: 44px;
     }
     .acc-card { padding: 20px; border-radius: 18px; }
-    .acc-signed-head { padding: 18px; }
+    .nav-acct-row { min-height: 44px; }
     .tool-grid { grid-template-columns: 1fr; }
     .biz-head { align-items: flex-start; }
     .biz-card { padding: 18px; }

@@ -10,12 +10,12 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=157';
-import { BACKEND_URL } from '/js/config/backend.js?v=157';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=157';
-import { squareIconBlob } from '/js/utils/appicon.js?v=157';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=157';
-import { PRODUCTS } from '/landing/product-list.js?v=157';
+import { supabase } from '/js/config/supabaseClient.js?v=158';
+import { BACKEND_URL } from '/js/config/backend.js?v=158';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=158';
+import { squareIconBlob } from '/js/utils/appicon.js?v=158';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=158';
+import { PRODUCTS } from '/landing/product-list.js?v=158';
 
 /* The page talks to the API through its own address. worker.js hands /api/* to the
    service on every kuikar.com host, so a call here is same-origin: no preflight
@@ -187,6 +187,104 @@ function productGlyph(name, cls) {
     return product ? `<span class="${cls}" aria-hidden="true">${product.svg}</span>` : '';
 }
 
+/* ---------- The bar's account door ---------- */
+
+// Same two letters the other product bars show, so a person meets one face at
+// the top of every KuikAR page.
+function initials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
+let barDoorEl = null;
+let barMenuEl = null;
+
+function setBarMenu(open) {
+    if (!barMenuEl || !barDoorEl) return;
+    barMenuEl.hidden = !open;
+    barDoorEl.setAttribute('aria-expanded', String(open));
+}
+
+// The bar is not inside #hub, so a repaint of the page does not rebuild it and
+// every state change re-mounts the door. Signed out it is the Account mark from
+// the one product catalogue, and it jumps to the forms below. Signed in it is the
+// person's own picture or initials and opens their settings. Nothing announces
+// the sign-in: a face in the bar is the proof, and the page has no room left for
+// a card that says it twice.
+function mountBar() {
+    const links = document.querySelector('body > .nav .nav-links');
+    const anchor = links?.querySelector('.nav-login');
+    if (!anchor) return;
+    const account = overview ? overview.account : null;
+    const name = account ? (account.display_name || account.username) : '';
+    const face = !account ? productGlyph('Account', 'bar-glyph')
+        : account.avatar_url ? `<img src="${esc(account.avatar_url)}" alt="">`
+        : `<span aria-hidden="true">${esc(initials(name))}</span>`;
+
+    const menu = !account ? '' : `
+        <div class="nav-acct-menu" id="nav-acct-menu" role="group" aria-label="Your account" hidden>
+            <p class="nav-acct-who">${esc(name)}<span>@${esc(account.username)} · a name, not a mailbox</span></p>
+            <a class="nav-acct-row" href="#acc-details">Account details</a>
+            <a class="nav-acct-row" href="#acc-prefs">Preferences</a>
+            <a class="nav-acct-row" href="#acc-security">Security and a way back in</a>
+            <a class="nav-acct-row" href="https://pay.kuikar.com">Payments and bills</a>
+            <div class="nav-acct-foot">
+                <button type="button" class="nav-acct-row" id="acc-signout">Sign out of every product</button>
+            </div>
+        </div>`;
+
+    // A panel left behind by the signed-in mount would still be clickable here.
+    links.querySelector('.nav-acct-menu')?.remove();
+    anchor.outerHTML = (account
+        ? `<button type="button" class="nav-login is-signed${account.avatar_url ? ' has-photo' : ''}"
+                aria-expanded="false" aria-controls="nav-acct-menu"
+                aria-label="Your account — @${esc(account.username)}" title="${esc(name)}">${face}</button>`
+        : `<a class="nav-login" href="#acc-auth" aria-label="Sign in to your KuikAR account" title="Sign in">${face}</a>`) + menu;
+
+    barDoorEl = links.querySelector('.nav-login');
+    barMenuEl = links.querySelector('.nav-acct-menu');
+    if (!barMenuEl) return;
+
+    barDoorEl.addEventListener('click', () => setBarMenu(barMenuEl.hidden));
+    barMenuEl.addEventListener('click', (event) => {
+        if (event.target.closest('a,button')) setBarMenu(false);
+    });
+    barMenuEl.querySelector('#acc-signout')?.addEventListener('click', signOutFromBar);
+}
+
+// One sign-out ends the session everywhere, because the seal is shared.
+async function signOutFromBar() {
+    await signOutEverywhere();
+    overview = null;
+    notice = '';
+    tab = 'signin';
+    accountPrefs = null;
+    prefsStored = false;
+    security = null;
+    securityStep = 'idle';
+    securityHint = '';
+    questionsOpen = false;
+    recovery = null;
+    lastUsername = '';
+    paint();
+}
+
+/* A click outside the door, or Escape, ends the menu the same way the Products
+   panel does. These listeners belong to the module, not to one mounting of the
+   door, so repainting the page cannot stack them up. */
+document.addEventListener('click', (event) => {
+    if (!barMenuEl || barMenuEl.hidden) return;
+    if (event.target.closest('.nav-login, .nav-acct-menu')) return;
+    setBarMenu(false);
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !barMenuEl || barMenuEl.hidden) return;
+    setBarMenu(false);
+    barDoorEl?.focus();
+});
+
 // Square, 512px and JPEG: a profile picture is looked at at 40–64px, so anything
 // larger only spends the person's data allowance.
 async function squareJpeg(file, size = 512) {
@@ -319,7 +417,7 @@ function paintSignedOut(message) {
         </header>
 
         ${recovery ? recoveryPanel() : `
-        <div class="acc-card acc-auth">
+        <div class="acc-card acc-auth" id="acc-auth">
             <div class="acc-tabs" role="tablist" aria-label="Account">
                 <button type="button" class="acc-tab" role="tab" data-tab="signin" aria-selected="${tab === 'signin'}">Sign in</button>
                 <button type="button" class="acc-tab" role="tab" data-tab="create" aria-selected="${tab === 'create'}">Create account</button>
@@ -524,6 +622,8 @@ function paintSignedOut(message) {
             setBusy(button, false);
         }
     });
+
+    mountBar();
 }
 
 /* ---------- A business, and the boards it can stand on ---------- */
@@ -1156,18 +1256,7 @@ function paintSignedIn() {
     document.title = `${name} — KuikAR account`;
 
     hub.innerHTML = `
-        <header class="acc-signed-head acc-intro">
-            <div class="acc-identity">
-                ${avatarBadge(account)}
-                <div>
-                    <p class="eyebrow">Signed in</p>
-                    <h1>${esc(name)}</h1>
-                    <p class="acc-handle">@${esc(account.username)}${wayBack === null ? ''
-                        : wayBack ? ' · a way back in is set' : ' · no way back in yet'}</p>
-                </div>
-            </div>
-            <button type="button" class="clay-btn clay-btn-sm" id="acc-signout">Sign out</button>
-        </header>
+        <h1 class="acc-sr-only">Your KuikAR account</h1>
         ${notice ? `<p class="acc-notice" role="status">${esc(notice)}</p>` : ''}
         ${finishCard(account, wayBack)}
 
@@ -1252,22 +1341,7 @@ function paintSignedIn() {
             <p class="acc-fine">Your handle is <strong>@${esc(account.username)}</strong> — a name, not a mailbox.</p>
         </section>`;
 
-    document.getElementById('acc-signout')?.addEventListener('click', async () => {
-        // Signing out here signs out of every product.
-        await signOutEverywhere();
-        overview = null;
-        notice = '';
-        tab = 'signin';
-        accountPrefs = null;
-        prefsStored = false;
-        security = null;
-        securityStep = 'idle';
-        securityHint = '';
-        questionsOpen = false;
-        recovery = null;
-        lastUsername = '';
-        paint();
-    });
+    mountBar();
 
     hub.querySelectorAll('[data-open-tool]').forEach((button) => {
         button.addEventListener('click', () => openTool(button.dataset.openTool, button.dataset.openBusiness || null, button));
@@ -1574,6 +1648,9 @@ async function openTool(tool, businessId, button) {
 // The hub is the origin people sign in on, so it rarely needs the handoff
 // itself — but a person who signed in on a product first should not find the
 // account page asking for the password again.
+/* The bar's door is drawn from the catalogue before anything is asked of the
+   network, so the header is never an empty circle while the session is read. */
+mountBar();
 watchSession();
 await sessionReady();
 
