@@ -9,9 +9,11 @@
    It is deliberately not a router: a tool page is one file, and the page keeps its own markup between the
    bar and the footer. */
 
-import { esc } from '/market/js/format.js?v=158';
-import { icon } from '/market/js/icons.js?v=158';
-import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=158';
+import { esc } from '/market/js/format.js?v=159';
+import { icon } from '/market/js/icons.js?v=159';
+import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=159';
+import { productMark } from '/landing/product-list.js?v=159';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=159';
 
 const ACCOUNT_CLASS = 'show-account';
 const PRODUCTS_CLASS = 'show-products';
@@ -95,9 +97,13 @@ export function bar({ here, product, glyph, person, doors = [], note = '' }) {
     const who = person ? esc(person.name) : 'Account';
     const face = person?.avatar_url
         ? `<img src="${esc(person.avatar_url)}" alt="">`
-        : person ? letters(person.name) : icon('user');
-    const row = ([href, label, glyphName]) =>
-        `<a class="acct-link" href="${href}">${icon(glyphName, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
+        : person ? letters(person.name) : productMark('Account', 'disc-glyph');
+    const row = ([href, label, glyphName, away]) =>
+        `<a class="acct-link" href="${href}"${away ? ' target="_blank" rel="noopener"' : ''}>${icon(glyphName, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
+    /* The account's own doors, the same four the hub, the till and the two boards print. They leave in a
+       fresh tab: a half-written ad or post must not be thrown away to go and read a bill. */
+    const acctDoors = person ? `<div class="acct-sep" role="presentation"></div>${
+        accountDoors().map((door) => row([door.href, door.label, door.glyph, true])).join('')}` : '';
     const theme = document.documentElement.dataset.theme;
     return `
         <header class="topbar">
@@ -129,7 +135,7 @@ export function bar({ here, product, glyph, person, doors = [], note = '' }) {
                         </div>` : ''}
                         <p class="acct-title">${person ? 'Your account' : 'Your visit'}</p>
                         ${doors.map(row).join('')}
-                        ${note ? `<p class="acct-quiet">${esc(note)}</p>` : ''}
+                        ${note ? `<p class="acct-quiet">${esc(note)}</p>` : ''}${acctDoors}
                     </div>
                     <div class="theme-set">
                         <p class="theme-set-label">Lights</p>
@@ -142,7 +148,7 @@ export function bar({ here, product, glyph, person, doors = [], note = '' }) {
                         <span class="acct-region">${icon('globe', { class: 'mk-ico-sm' })}Nigeria · English · ₦</span>
                         ${person
                             ? '<button class="btn btn-sm btn-ghost acct-signout" type="button" data-sign-out>'
-                                + `${icon('log-out', { class: 'mk-ico-sm' })}Sign out</button>`
+                                + `${icon('log-out', { class: 'mk-ico-sm' })}${SIGN_OUT_LABEL}</button>`
                             : `<a class="btn btn-sm btn-ghost acct-signin" href="https://account.kuikar.com">${
                                 icon('user', { class: 'mk-ico-sm' })}Sign in</a>`}
                     </div>

@@ -4,12 +4,13 @@
 // them — an error line, an empty state, the skeleton, the bookmark disc — are imported from
 // the marketplace rather than copied, so both boards fail and improve together.
 
-import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=158';
-import { icon } from '/market/js/icons.js?v=158';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=158';
-import { NIGERIAN_STATES } from '/market/js/format.js?v=158';
-import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=158';
-import { errorBox, readError, emptyBox, productsMenu, productsToggle } from '/market/js/views/parts.js?v=158';
+import { esc, salaryLabel, employmentLabel, modeLabel, place, timeAgo, closesLabel, closesSoon, salaryNote, EMPLOYMENT_TYPES, WORK_MODES } from '../format.js?v=159';
+import { icon } from '/market/js/icons.js?v=159';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=159';
+import { NIGERIAN_STATES } from '/market/js/format.js?v=159';
+import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=159';
+import { errorBox, readError, emptyBox, productsMenu, productsToggle } from '/market/js/views/parts.js?v=159';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=159';
 
 export { errorBox, readError, emptyBox, productsMenu, productsToggle };
 
@@ -187,15 +188,14 @@ export function accountMenu(employer, person) {
             ['/dashboard/profile', 'Company page and details', 'building-2']
         ]
         : [
-            // A personal KuIKAR account is already signed in here; it only is
-            // not signed in as a hirer. Its own page is the honest first door.
-            ...(person
-                ? [['https://account.kuikar.com', `Your KuIKAR account — @${person.username}`, 'user']]
-                : [['/sign-in', 'Sign in to your company', 'user']]),
+            // A visitor needs a way in; a person does not. Their name and handle are already at
+            // the top of this panel, and the account's own doors below it lead to the hub, so a
+            // row saying "you are signed in" would only repeat what the panel has just shown.
+            ...(person ? [] : [['/sign-in', 'Sign in to your company', 'user']]),
             ['/start-hiring', 'Register a company — free today', 'sparkles']
         ];
-    const row = ([href, label, glyph]) =>
-        `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
+    const row = ([href, label, glyph, away]) =>
+        `<a class="acct-link" href="${href}"${away ? ' target="_blank" rel="noopener"' : ''}>${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
     /* The shortlist needs a door in here now that the row has only three controls: below 760px the round
        tab is gone, and a phone would otherwise have no way to what it kept. The count is repeated from the
@@ -219,17 +219,23 @@ export function accountMenu(employer, person) {
             </span>
         </div>` : '';
 
+    /* The account's own doors, read from the module the account hub's dropdown uses: a hirer who
+       signs this account in on the board finds the same four words here as on the market and the
+       till, because it is one sign-in holding all three. */
+    const acctDoors = person ? `<div class="acct-sep" role="presentation"></div>${
+        accountDoors().map((door) => row([door.href, door.label, door.glyph, true])).join('')}` : '';
+
     const chosen = getRegion() || 'Nigeria';
     // Leaving sits at the trailing edge of the foot, opposite the line that says where you are.
     const signOut = employer || person
-        ? `<a class="btn btn-sm btn-ghost acct-signout" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
+        ? `<a class="btn btn-sm btn-ghost acct-signout" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}${SIGN_OUT_LABEL}</a>`
         : '';
     return `
         <div class="acct" id="jobs-account" aria-label="Account">
             <div class="acct-col">
                 ${who}
                 <p class="acct-title">${employer ? 'Your company' : person ? 'Your account' : 'Your visit'}</p>
-                ${doors.map(row).join('')}${savedRow}
+                ${doors.map(row).join('')}${savedRow}${acctDoors}
             </div>
             <div class="theme-set">
                 <p class="theme-set-label">Lights</p>

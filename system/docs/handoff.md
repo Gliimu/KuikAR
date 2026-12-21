@@ -3284,3 +3284,80 @@ in this pass was either a same-origin asset fetch or a stubbed frame.
 
 **Still open here.** No Ads or link-host door yet (same gap as #400 noted), no Blog tab in the console
 (#397), no Ads block (#382), and no real post on blog.kuikar.com (#398).
+
+## 2026-12-21 (latest) -- one account dropdown on every bar, and the hub wears a normal header (?v=159)
+
+**What was asked.** Three things: *"make the same avatar dropdown work on pos.kuikar.com and
+shop.kuikar.com so Sign out lives in one place"*, *"the kuikar account icon in the header should be
+changed to the same one in the product drop down"*, and *"Use a regular type of header for the account
+page."* The first is the same instruction that reshaped the hub at 158, now applied to the bars that
+were still drawing their own version of an account panel.
+
+**One source, five surfaces.** `system/frontend/js/utils/account-menu.js` is the only place the four
+account rows are written -- Account details, Preferences, Security and a way back in, Payments and bills
+-- plus `SIGN_OUT_LABEL` ("Sign out of every product"). It is imported by the hub's bar
+(`account/account.js`), the till's topbar (`js/layouts/topbar.js`), both boards
+(`market/js/views/parts.js`, `jobs/js/views/parts.js`) and the tool shell that ads, links, shorten, pay
+and blog pages wear (`tool/tool.js`). Each panel is now the same three parts: who the sign-in belongs
+to, the rows that follow from it, and one leaving control. Two rows carried the same information twice
+and were deleted rather than restyled: the Jobs panel's "Your KuIKAR account -- @handle" line, and a
+second `/sign-out` button in the Market's own account view. `grep` for a sign-out in each file now
+finds exactly one control per panel.
+
+**Cross-product rows open in a fresh tab.** The account's doors leave the current page, so
+`accountDoors()` rows are marked `target="_blank" rel="noopener"` on POS, both boards and the tool
+shell -- a half-entered sale, ad or post must not be thrown away to read a bill. On the hub itself the
+rows stay same-document anchors (`#acc-details`, `#acc-prefs`, `#acc-security`), which is what the
+`{ onAccountPage: true }` argument selects.
+
+**Three faults found by measuring, not by looking.** All from **local preview** (`serve.mjs` on 4173/4380/
+4381/4383/4384, desktop read through same-origin iframes because this browser surface is fixed at 529px):
+
+1. **POS rows collapsed to 20px.** `.user-menu` is a column flexbox with `max-height` and
+   `overflow-y: auto`, so its children shrank to their padding boxes; `min-height` was being read as a
+   suggestion. `css/layout.css` now puts `flex: none; display: flex; align-items: center; min-height: 40px`
+   on `.user-menu-item` (44px under 900px, matching the hub's dropdown) and `flex: none` on the head and
+   foot. Re-measured: twelve rows, 44px on a phone and 40px on a 1440 iframe, none overlapping.
+2. **The Market panel pushed Sign out out of the window.** Adding four rows made the list 633px inside a
+   430px cap, and `elementFromPoint` over the leaving control returned the document element -- the door
+   existed but was unreachable. `market.css` raises the cap to `min(74vh, 560px)` and pins `.acct-foot`
+   with `position: sticky; bottom: -13px` on a paper background, so the rows scroll behind it. Verified
+   clickable at 1440x900 and 1280x620.
+3. **A panel row could not be opened twice.** POS closed its menu on any outside click, including its own
+   links; `js/app.js` now calls `closeUserMenu()` when a click lands inside `.user-menu a`, the way the
+   hub's dropdown does.
+
+**The header's account mark is the catalogue's drawing.** `landing/product-list.js` now exports
+`productMark(name, cls)`, the wrapper the hub's local `productGlyph()` used before it moved here, so a
+signed-out door everywhere -- hub, till, both boards, every tool page, and the landing bar -- draws the
+same figure the Products tile does: a person with the KuikAR chevrons nested inside, stroke 1.55, in
+`currentColor`. Four static pages (`legal/terms|privacy|contact`, `landing/home`) had a hardcoded generic
+person SVG; those now carry the catalogue path. A person who is signed in keeps their own picture or
+initials -- `landing/nav-account.js` only repaints a door that has no `img` or `span` of its own, so a real
+face is never overwritten. Measured: 17x17 inside a 40px disc on Market, Jobs and the tool shell; 25px
+inside the 46px clay ring on landing.
+
+**The hub has a plain page header in both states.** `.acc-intro` (eyebrow + 44px marketing hero) and the
+screen-reader-only `.acc-sr-only` heading are both gone, replaced by `.acc-head` -- a title and one
+sentence, the same two elements whether signed in or out. Signed in it reads "Your account" / "Your
+details, the businesses you run and the tools this sign-in opens."; signed out, "Sign in to your KuikAR
+account" / "One account holds your details, your businesses and the tools they open."; the recovery view
+keeps its own wording. Measured on the live-injected signed-in head: 57px tall at 529 (h1 26px at 22px
+type) and 63px at 1440 (h1 32px at the 27px clamp ceiling, subtitle one line at `max-width: 52ch`), the
+first card starting 109px down, no horizontal overflow.
+
+**Routing was checked before shipping, not after.** The shared module is imported as
+`/js/utils/account-menu.js` from hosts that do not serve the app bundle. The board, pay, ads, shorten and
+blog branches of `worker.js` answer any path with a file extension straight from the asset layer, and the
+apex and `ACCOUNT_HOSTS` allow `/js/utils/` explicitly, so no route was added. Live proof on production:
+`shop.kuikar.com/js/utils/env.js` -> 200 `text/javascript`. **The trap:** a path that does not exist yet
+there also answers **200**, with the POS `index.html` as `text/html` -- an SPA fallback that reads as a
+module parse error in the console. A future shared module must be checked by content-type, not status.
+
+**Ship state.** Token 158 -> **159** across 137 files (`node tools/bump.mjs`, then the same latin1 pass by
+hand over `tools/` and `worker.js`, which carry no token). `check-links` resolves, `check-order` clean over
+11755 declarations, `check-tokens` clean at 1124 `var()` uses / 71 tokens. The throwaway probe
+`system/frontend/__probe-topbar.html` was deleted before staging. No migration, no database write, no
+credential: every check was a same-origin asset fetch, a stubbed module import in a preview tab, or an
+injected panel. **Not pushed** -- the standing push authorization covered the 158 commit only, so this one
+waits for the owner's word.

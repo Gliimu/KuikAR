@@ -10,12 +10,13 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=158';
-import { BACKEND_URL } from '/js/config/backend.js?v=158';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=158';
-import { squareIconBlob } from '/js/utils/appicon.js?v=158';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=158';
-import { PRODUCTS } from '/landing/product-list.js?v=158';
+import { supabase } from '/js/config/supabaseClient.js?v=159';
+import { BACKEND_URL } from '/js/config/backend.js?v=159';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=159';
+import { squareIconBlob } from '/js/utils/appicon.js?v=159';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=159';
+import { productMark } from '/landing/product-list.js?v=159';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=159';
 
 /* The page talks to the API through its own address. worker.js hands /api/* to the
    service on every kuikar.com host, so a call here is same-origin: no preflight
@@ -179,14 +180,6 @@ function avatarBadge(account) {
         : `<span class="acc-avatar acc-avatar-letter" aria-hidden="true">${esc(letter)}</span>`;
 }
 
-// Every product is drawn from the one catalogue the Products launcher reads, so a
-// door here and the tile in the menu cannot drift into two different pictures.
-// The hub wears them in a single ink — the shapes carry the meaning, not the colours.
-function productGlyph(name, cls) {
-    const product = PRODUCTS.find((row) => row.name === name);
-    return product ? `<span class="${cls}" aria-hidden="true">${product.svg}</span>` : '';
-}
-
 /* ---------- The bar's account door ---------- */
 
 // Same two letters the other product bars show, so a person meets one face at
@@ -219,19 +212,17 @@ function mountBar() {
     if (!anchor) return;
     const account = overview ? overview.account : null;
     const name = account ? (account.display_name || account.username) : '';
-    const face = !account ? productGlyph('Account', 'bar-glyph')
+    const face = !account ? productMark('Account', 'disc-glyph')
         : account.avatar_url ? `<img src="${esc(account.avatar_url)}" alt="">`
         : `<span aria-hidden="true">${esc(initials(name))}</span>`;
 
     const menu = !account ? '' : `
         <div class="nav-acct-menu" id="nav-acct-menu" role="group" aria-label="Your account" hidden>
             <p class="nav-acct-who">${esc(name)}<span>@${esc(account.username)} · a name, not a mailbox</span></p>
-            <a class="nav-acct-row" href="#acc-details">Account details</a>
-            <a class="nav-acct-row" href="#acc-prefs">Preferences</a>
-            <a class="nav-acct-row" href="#acc-security">Security and a way back in</a>
-            <a class="nav-acct-row" href="https://pay.kuikar.com">Payments and bills</a>
+            ${accountDoors({ onAccountPage: true }).map((door) =>
+                `<a class="nav-acct-row" href="${door.href}">${esc(door.label)}</a>`).join('')}
             <div class="nav-acct-foot">
-                <button type="button" class="nav-acct-row" id="acc-signout">Sign out of every product</button>
+                <button type="button" class="nav-acct-row" id="acc-signout">${SIGN_OUT_LABEL}</button>
             </div>
         </div>`;
 
@@ -402,19 +393,19 @@ function paint() {
 function paintSignedOut(message) {
     document.title = recovery ? 'A way back in — KuikAR account' : 'Sign in — KuikAR account';
     hub.innerHTML = `
-        <header class="acc-intro">
-            <p class="eyebrow">KuikAR account</p>
-            <h1>${recovery ? 'Find your way back in.' : 'One account, every tool.'}</h1>
-            <p class="lede">${recovery
+        <header class="acc-head">
+            <h1>${recovery ? 'Find your way back in' : 'Sign in to your KuikAR account'}</h1>
+            <p>${recovery
                 ? 'Two things can prove an account whose password is forgotten: the answers you set, or a code to the email you verified. Neither one emails a password.'
-                : 'Sign in once here, then open the market or any business you run. It is the same account the market already uses.'}</p>
-            ${recovery ? '' : `
-            <ul class="acc-points">
-                <li>One sign-in opens the market, the job board, a till and the bill page.</li>
-                <li>Each business keeps its own login, so staff can join without yours.</li>
-                <li>Your handle is a name, not a mailbox — nothing is ever sent to it.</li>
-            </ul>`}
+                : 'One account holds your details, your businesses and the tools they open.'}</p>
         </header>
+
+        ${recovery ? '' : `
+        <ul class="acc-points">
+            <li>One sign-in opens the market, the job board, a till and the bill page.</li>
+            <li>Each business keeps its own login, so staff can join without yours.</li>
+            <li>Your handle is a name, not a mailbox — nothing is ever sent to it.</li>
+        </ul>`}
 
         ${recovery ? recoveryPanel() : `
         <div class="acc-card acc-auth" id="acc-auth">
@@ -911,7 +902,7 @@ function shopDoor(business) {
     if (!shop) {
         return `
             <details class="biz-door biz-setup">
-                <summary>${productGlyph('Market', 'door-glyph')}<span class="biz-door-name">Open a shop on the market</span></summary>
+                <summary>${productMark('Market', 'door-glyph')}<span class="biz-door-name">Open a shop on the market</span></summary>
                 <form class="acc-form biz-form" data-shop-form="${esc(business.id)}">
                     <label class="acc-field">Shop name
                         <input name="shop_name" required maxlength="80" value="${esc(business.name)}">
@@ -947,7 +938,7 @@ function shopDoor(business) {
     if (shop.status === 'approved') {
         return `
             <div class="biz-door">
-                ${productGlyph('Market', 'door-glyph')}
+                ${productMark('Market', 'door-glyph')}
                 <span class="biz-door-name">Market</span>
                 <span class="biz-state ok">${esc(shop.name)} is live</span>
                 <button type="button" class="clay-btn clay-btn-sm" data-open-tool="market" data-open-business="${esc(business.id)}">Open the shop</button>
@@ -958,7 +949,7 @@ function shopDoor(business) {
         : 'Shop paused';
     return `
         <div class="biz-door">
-            ${productGlyph('Market', 'door-glyph')}
+            ${productMark('Market', 'door-glyph')}
             <span class="biz-door-name">Market</span>
             <span class="biz-state">${label}</span>
             ${shop.note ? `<span class="biz-note">${esc(shop.note)}</span>` : ''}
@@ -971,7 +962,7 @@ function companyDoor(business) {
     if (!company) {
         return `
             <details class="biz-door biz-setup">
-                <summary>${productGlyph('Job board', 'door-glyph')}<span class="biz-door-name">Hire on the job board</span></summary>
+                <summary>${productMark('Job board', 'door-glyph')}<span class="biz-door-name">Hire on the job board</span></summary>
                 <form class="acc-form biz-form" data-company-form="${esc(business.id)}">
                     <label class="acc-field">Company name
                         <input name="company_name" required maxlength="80" value="${esc(business.name)}">
@@ -1010,7 +1001,7 @@ function companyDoor(business) {
     if (company.status === 'approved') {
         return `
             <div class="biz-door">
-                ${productGlyph('Job board', 'door-glyph')}
+                ${productMark('Job board', 'door-glyph')}
                 <span class="biz-door-name">Job board</span>
                 <span class="biz-state ok">${esc(company.name)} is hiring</span>
                 <button type="button" class="clay-btn clay-btn-sm" data-open-tool="jobs" data-open-business="${esc(business.id)}">Open hiring</button>
@@ -1021,7 +1012,7 @@ function companyDoor(business) {
         : 'Company paused';
     return `
         <div class="biz-door">
-            ${productGlyph('Job board', 'door-glyph')}
+            ${productMark('Job board', 'door-glyph')}
             <span class="biz-door-name">Job board</span>
             <span class="biz-state">${label}</span>
             ${company.note ? `<span class="biz-note">${esc(company.note)}</span>` : ''}
@@ -1046,7 +1037,7 @@ function blogDoor(business) {
         : 'No posts yet';
     return `
         <div class="biz-door">
-            ${productGlyph('Blog', 'door-glyph')}
+            ${productMark('Blog', 'door-glyph')}
             <span class="biz-door-name">Blog</span>
             ${state ? `<span class="biz-state${blog.live ? ' ok' : ''}">${esc(state)}</span>` : ''}
             ${words ? `<a class="biz-link" href="${esc(page)}">blog.kuikar.com/${esc(words)}</a>` : ''}
@@ -1205,7 +1196,7 @@ function bizCard(business) {
     return `
         <article class="biz-card">
             <div class="biz-head">
-                ${productGlyph('POS / Terminal', 'door-glyph')}
+                ${productMark('POS / Terminal', 'door-glyph')}
                 <div class="biz-copy">
                     <h3 data-biz-name="${esc(business.id)}">${esc(business.name)}</h3>
                     <p class="biz-meta">${business.pos ? `Point of sale · business code ${esc(code)}` : 'Point of sale not set up'}</p>
@@ -1256,7 +1247,10 @@ function paintSignedIn() {
     document.title = `${name} — KuikAR account`;
 
     hub.innerHTML = `
-        <h1 class="acc-sr-only">Your KuikAR account</h1>
+        <header class="acc-head">
+            <h1>Your account</h1>
+            <p>Your details, the businesses you run and the tools this sign-in opens.</p>
+        </header>
         ${notice ? `<p class="acc-notice" role="status">${esc(notice)}</p>` : ''}
         ${finishCard(account, wayBack)}
 
@@ -1265,7 +1259,7 @@ function paintSignedIn() {
             <p>One sign-in here, then straight into the tool — no second password.</p>
             <div class="tool-grid">
                 <article class="tool-card">
-                    ${productGlyph('Market', 'tool-glyph')}
+                    ${productMark('Market', 'tool-glyph')}
                     <h3>Market</h3>
                     <p>Buy, keep a shortlist and find it again on another phone.</p>
                     ${overview.shop ? `<p class="acc-fine">Your shop — ${esc(overview.shop.name)} — is ${
@@ -1276,13 +1270,13 @@ function paintSignedIn() {
                     <button type="button" class="clay-btn clay-btn-sm" data-open-tool="market">Open the market</button>
                 </article>
                 <article class="tool-card">
-                    ${productGlyph('Job board', 'tool-glyph')}
+                    ${productMark('Job board', 'tool-glyph')}
                     <h3>Job board</h3>
                     <p>Find work from companies that passed an identity check before posting.</p>
                     <a class="clay-btn clay-btn-sm" href="https://jobs.kuikar.com">Browse jobs</a>
                 </article>
                 <article class="tool-card">
-                    ${productGlyph('Payments', 'tool-glyph')}
+                    ${productMark('Payments', 'tool-glyph')}
                     <h3>Payments</h3>
                     <p>What each business owes, when it is due, your shop plan and what you have paid.</p>
                     <a class="clay-btn clay-btn-sm" href="https://pay.kuikar.com">Open the bill page</a>

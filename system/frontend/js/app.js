@@ -2,12 +2,12 @@
 // sso.js must evaluate first:
 // a sign-in handed over from account.kuikar.com is exchanged for a session
 // before the router reads one.
-import './sso.js?v=158';
-import './router.js?v=158';
-import { clearUser } from './state.js?v=158';
-import { applyBranding } from './utils/theme.js?v=158';
-import { promptInstall } from './utils/install.js?v=158';
-import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=158';
+import './sso.js?v=159';
+import './router.js?v=159';
+import { clearUser } from './state.js?v=159';
+import { applyBranding } from './utils/theme.js?v=159';
+import { promptInstall } from './utils/install.js?v=159';
+import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=159';
 
 // One personal sign-in follows the person here from any other KuIKAR product.
 // Settled before the first paint so the router reads the session, not a gap.
@@ -54,6 +54,11 @@ document.addEventListener('click', async (e) => {
         btn.setAttribute('aria-expanded', String(open));
         return;
     }
+
+    // A door inside the panel is used once, so the panel steps aside the way the
+    // account hub's does. Its own toggle is handled above, and a link that leaves for
+    // another product opens in a fresh tab so a sale in progress is never abandoned.
+    if (e.target.closest('.user-menu a')) closeUserMenu();
 
     if (!e.target.closest('.user-menu')) closeUserMenu();
 });

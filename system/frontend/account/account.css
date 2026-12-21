@@ -92,19 +92,6 @@ body > .nav .nav-menu-btn:hover {
 
 .hub-root { position: relative; z-index: 1; }
 
-/* The signed-in page opens on its settings, with no banner naming the person, so
-   the document still needs a heading for a screen reader to land on. */
-.acc-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 /* Every bar-menu row lands on a card below the floating bar, which is sticky and
    would otherwise cover the heading it just jumped to. */
 .acc-card,
@@ -120,21 +107,24 @@ body > .nav .nav-menu-btn:hover {
 
 /* ---------- Type ---------- */
 
-.acc-intro h1 {
-    margin: 10px 0 12px;
-    font-size: clamp(30px, 4.6vw, 44px);
+/* One page header, worn the same signed in and out: a title a step above the section
+   headings under it and a single line. The hub is where settings live, so it opens like a
+   page of the platform rather than like kuikar.com. */
+.acc-head h1 {
+    margin: 0 0 7px;
+    font-size: clamp(22px, 2.7vw, 27px);
     font-weight: 800;
-    letter-spacing: -0.028em;
-    line-height: 1.1;
+    letter-spacing: -0.022em;
+    line-height: 1.2;
     color: var(--hub-ink);
-    text-shadow: none;
 }
 
-.acc-intro .lede {
-    max-width: 46ch;
+.acc-head p {
     margin: 0;
+    max-width: 52ch;
     color: var(--hub-mute);
-    font-size: 16.5px;
+    font-size: 15px;
+    font-weight: 600;
     line-height: 1.6;
 }
 
@@ -366,7 +356,7 @@ body > .nav .nav-menu-btn:hover {
 
 /* ---------- Signed out: the pitch beside the door ---------- */
 
-/* `:has` keeps this off the signed-in view, whose header is also an `.acc-intro`.
+/* `:has` keeps this off the signed-in view, whose header is also an `.acc-head`.
    Without `:has` the page simply stacks, which is the phone layout anyway. */
 @media (min-width: 900px) {
     .hub-root:has(> .acc-card.acc-auth) {
@@ -374,12 +364,6 @@ body > .nav .nav-menu-btn:hover {
         grid-template-columns: minmax(0, 1fr) 452px;
         gap: 48px;
         align-items: start;
-    }
-
-    .hub-root:has(> .acc-card.acc-auth) > .acc-intro {
-        position: sticky;
-        top: 96px;
-        padding-top: 22px;
     }
 
     .hub-root:has(> .acc-card.acc-auth) > .acc-card.acc-auth {
@@ -448,10 +432,11 @@ body > .nav .nav-links > .nav-login:focus-visible {
     outline-offset: 2px;
 }
 
-/* The mark inside is the Account drawing from landing/product-list.js, worn flat:
-   a tile behind it would compete with the page's own card tiles. */
-.bar-glyph { display: grid; place-items: center; color: inherit; }
-.bar-glyph svg { width: 24px; height: 24px; }
+/* The mark inside is the Account drawing from landing/product-list.js — the same class every
+   other product bar uses for it — worn flat: a tile behind it would compete with the page's own
+   card tiles. */
+.disc-glyph { display: grid; place-items: center; color: inherit; }
+.disc-glyph svg { width: 24px; height: 24px; }
 
 /* A person who is signed in is the disc itself — their picture filling it, or the
    same two letters the other product bars show. */

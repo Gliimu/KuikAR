@@ -3,10 +3,10 @@
 // forgotten password is a nuisance or the end of the list. Nothing here is a profile other people
 // read — the board shows a shop, never a buyer.
 
-import { updateAccount } from '../account.js?v=158';
-import { esc } from '../format.js?v=158';
-import { icon } from '../icons.js?v=158';
-import { isAccountList, shortlistCount } from '../shortlist.js?v=158';
+import { updateAccount } from '../account.js?v=159';
+import { esc } from '../format.js?v=159';
+import { icon } from '../icons.js?v=159';
+import { isAccountList, shortlistCount } from '../shortlist.js?v=159';
 
 function day(value) {
     const date = new Date(value);
@@ -53,7 +53,6 @@ export async function renderAccount(page, { account }) {
                     </label>
                     <div class="form-actions">
                         <button class="btn" type="submit">Save</button>
-                        <a class="btn btn-ghost" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>
                     </div>
                     <p class="small muted" id="details-state"></p>
                 </form>

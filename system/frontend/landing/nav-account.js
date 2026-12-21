@@ -1,9 +1,11 @@
 // nav-account.js
 // The clay pages (landing, ads, shorten, links, earn) share one top bar. When
-// a KuIKAR account is signed in on this browser, the person glyph becomes that
+// a KuIKAR account is signed in on this browser, the person door becomes that
 // person's face, or their initials (e.g. "JA" for John Adeyemi), linking to
 // the account hub. The shared sign-in cookie is the source, read through the
-// API; a signed-out visitor keeps the plain person glyph untouched.
+// API; a signed-out visitor keeps the account's own mark.
+
+import { productMark } from './product-list.js?v=159';
 
 const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
 /* The hub is a page on its own host, so its door is always written out in full:
@@ -49,6 +51,13 @@ function paint(profile) {
         const body = await response.json().catch(() => ({}));
         if (body && body.signedIn && body.profile) paint(body.profile);
     } catch {
-        /* offline or blocked: the person glyph stays as it was */
+        /* offline or blocked: the account mark stays as it was */
     }
 })();
+
+/* The door's signed-out face is drawn from the product catalogue the moment this module
+   runs, which is the same drawing the Products tile wears. Each clay page also carries it
+   in its HTML so the bar is right before the script loads; this keeps the ten copies from
+   drifting away from the one source. Nothing is written once a face is in place. */
+const door = document.querySelector('.nav-login');
+if (door && !door.querySelector('img, span')) door.innerHTML = productMark('Account', 'disc-glyph');

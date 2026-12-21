@@ -2,16 +2,17 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=158';
-import { icon } from '../icons.js?v=158';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=158';
-import { isSaved, shortlistCount } from '../shortlist.js?v=158';
-import { businessesOf, accountShopOf } from '../account.js?v=158';
-import { openChat, openOrderChat } from '../api.js?v=158';
-import { go } from '../nav.js?v=158';
-import { productOrigin } from '/js/utils/env.js?v=158';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=158';
-import { isVideoUrl } from '../player.js?v=158';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=159';
+import { icon } from '../icons.js?v=159';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=159';
+import { isSaved, shortlistCount } from '../shortlist.js?v=159';
+import { businessesOf, accountShopOf } from '../account.js?v=159';
+import { openChat, openOrderChat } from '../api.js?v=159';
+import { go } from '../nav.js?v=159';
+import { productOrigin } from '/js/utils/env.js?v=159';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=159';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=159';
+import { isVideoUrl } from '../player.js?v=159';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -266,10 +267,10 @@ export function accountMenu(vendor, account) {
     // The bar's own product doors live in productsMenu(), not here: an account panel is the list of
     // things you can do as this shop or this person, and a switcher between the platform's tools is a
     // different kind of list that the reader should be able to find from every page, signed in or not.
-    const row = ([href, label, glyph, businessId]) =>
+    const row = ([href, label, glyph, businessId, away]) =>
         businessId
             ? `<button class="acct-link" type="button" data-open-shop="${esc(businessId)}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></button>`
-            : `<a class="acct-link" href="${href}">${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
+            : `<a class="acct-link" href="${href}"${away ? ' target="_blank" rel="noopener"' : ''}>${icon(glyph, { class: 'mk-ico-sm' })}<span>${esc(label)}</span></a>`;
 
     /* The kept listings, which a phone reaches from here because the bar below 760px has three seats and
        the bookmark took one of them until now. The count is repeated from the avatar's bubble rather than
@@ -293,20 +294,27 @@ export function accountMenu(vendor, account) {
             </span>
         </div>` : '';
 
+    /* The account's own doors, read from the same module the account hub's dropdown
+       uses: the board and the hub are one sign-in, so a person who wants their name,
+       their lights or their bill finds the same four words on either. They only appear
+       for a person with an account — a shop's own login has none of its own. */
+    const doors = account ? `<div class="acct-sep" role="presentation"></div>${
+        accountDoors().map((door) => row([door.href, door.label, door.glyph, null, true])).join('')}` : '';
+
     // The saved region is readable here as one line, and it is all the foot holds: narrowing the board
     // happens on the Filter button under the banner, so this only says what the board is showing you.
     const chosen = getRegion() || 'Nigeria';
     // Leaving sits at the trailing edge of the foot, opposite the line that says where you are: the foot
     // is the panel's edge, and a door out of the panel belongs on an edge rather than under a list.
     const signOut = vendor || account
-        ? `<a class="btn btn-sm btn-ghost acct-signout" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}Sign out</a>`
+        ? `<a class="btn btn-sm btn-ghost acct-signout" href="/sign-out" data-reload>${icon('log-out', { class: 'mk-ico-sm' })}${SIGN_OUT_LABEL}</a>`
         : '';
     return `
         <div class="acct" id="market-account" aria-label="Account">
             <div class="acct-col">
                 ${who}
                 <p class="acct-title">${title}</p>
-                ${shop.map(row).join('')}${savedRow}
+                ${shop.map(row).join('')}${savedRow}${doors}
             </div>
             <div class="theme-set">
                 <p class="theme-set-label">Lights</p>

@@ -12,6 +12,14 @@ const ICON = (body) =>
 const CHEVRONS = (x, y, scale) =>
     `<g transform="translate(${x} ${y}) scale(${scale})" stroke-width="4.2"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g>`;
 
+/* The drawing a product wears, in one ink, wrapped for the caller's own sizing.
+   A door in a header and the tile in the Products menu both read this, so the
+   same product is never two different pictures on two pages. */
+export function productMark(name, cls) {
+    const product = PRODUCTS.find((row) => row.name === name);
+    return product ? `<span class="${cls}" aria-hidden="true">${product.svg}</span>` : '';
+}
+
 export const PRODUCTS = [
     {
         // Not a tool: this is where the person, their businesses and every setting
