@@ -1,142 +1,339 @@
-/* account.css — account.kuikar.com.
-   The landing page's clay palette, tokens and buttons (landing.css) do the
-   colouring; this file only lays out the account card, the tool rows and the
-   business list. Nothing here invents a new colour. */
+/* account.css — account.kuikar.com, the account hub.
+   The hub shares the platform's ink, teal and amber (landing.css) but not its clay:
+   this page is a settings surface, so it is laid out like one — white cards on quiet
+   paper, hairlines instead of embossing, one amber fill per decision. Nothing here
+   invents a colour the rest of KuikAR does not already use. */
 
-/* The account page is a full-height column like the landing page: header at the top,
-   footer at the bottom of the screen, and the card centred in the space between when
-   the page has room. Auto margins collapse to zero when the page has to scroll. */
+:root {
+    --hub-paper: #f4efe8;
+    --hub-card: #fffefb;
+    --hub-ink: #16211f;
+    --hub-mute: #5b6a66;
+    --hub-line: rgba(22, 33, 31, 0.11);
+    --hub-line-soft: rgba(22, 33, 31, 0.06);
+    --hub-teal: #0e5d52;
+    --hub-teal-deep: #0a4a42;
+    --hub-tint: rgba(14, 93, 82, 0.08);
+    --hub-amber-a: #f7ac33;
+    --hub-amber-b: #ea8510;
+    --hub-shadow: 0 1px 1px rgba(22, 33, 31, 0.03), 0 16px 32px -24px rgba(22, 33, 31, 0.42);
+    --hub-shadow-sm: 0 1px 1px rgba(22, 33, 31, 0.03), 0 10px 22px -18px rgba(22, 33, 31, 0.4);
+    --hub-r-lg: 20px;
+    --hub-r-md: 14px;
+    --hub-r-sm: 11px;
+}
+
+/* ---------- Page shell ---------- */
+
 body {
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
+    background: var(--hub-paper);
+    color: var(--hub-ink);
 }
-body > .nav { width: 100%; flex: none; }
-body > .footer { width: 100%; flex: none; }
+
+/* The floating clay blobs belong to the marketing pages. A hub that asks for a
+   password and holds a business's settings sits on still paper instead, so the bar
+   over it is a glass band rather than a disc on a blob. */
+/* The bar becomes a floating glass pill inside the page's own column: a full-bleed
+   band would need to be wider than the viewport to reach both edges, and the extra
+   width is sideways scroll on every page (`body{overflow-x:hidden}` propagates to the
+   viewport instead of clipping, so nothing would hide it). */
+/* Auto margins on the cross axis stop a flex item stretching, so the landing's
+   `max-width` alone leaves the bar the width of its own two buttons. Named here,
+   because a glass band that shrink-wraps reads as a badge. */
+body > .nav,
+body > .footer {
+    flex: none;
+    width: min(1160px, 100%);
+}
+
+body > .nav {
+    position: sticky;
+    top: 12px;
+    z-index: 6;
+    margin-top: 14px;
+    padding: 7px 9px 7px 18px;
+    border: 1px solid var(--hub-line-soft);
+    border-radius: 999px;
+    background: rgba(255, 254, 251, 0.78);
+    backdrop-filter: blur(14px) saturate(1.25);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
+    box-shadow: var(--hub-shadow-sm);
+}
+
+body > .footer { border-top: 1px solid var(--hub-line-soft); margin-top: 44px; }
+
+/* The bar's own buttons are drawn by landing.css as clay discs; on this surface they
+   are flat white with a hairline so the header does not outshine the page. */
+body > .nav .nav-links > a.nav-login,
+body > .nav .nav-menu-btn {
+    background: var(--hub-card);
+    border-color: var(--hub-line);
+    box-shadow: none;
+}
+
+body > .nav .nav-links > a.nav-login:hover,
+body > .nav .nav-menu-btn:hover {
+    box-shadow: var(--hub-shadow-sm);
+}
 
 .account-main {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 960px;
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 16px 24px 88px;
+    padding: 34px 28px 96px;
 }
 
-.hub-root { position: relative; z-index: 1; margin: auto 0; }
+.hub-root { position: relative; z-index: 1; }
 
 .acc-loading {
-    margin: 48px 0;
-    color: var(--ink-soft);
+    margin: 120px 0;
+    color: var(--hub-mute);
+    font-size: 15.5px;
     font-weight: 700;
 }
 
+/* ---------- Type ---------- */
+
 .acc-intro h1 {
-    margin: 6px 0 10px;
-    font-size: clamp(30px, 5vw, 44px);
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
+    margin: 10px 0 12px;
+    font-size: clamp(30px, 4.6vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.028em;
+    line-height: 1.1;
+    color: var(--hub-ink);
+    text-shadow: none;
 }
 
-.acc-intro .lede { max-width: 640px; margin: 0; }
+.acc-intro .lede {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--hub-mute);
+    font-size: 16.5px;
+    line-height: 1.6;
+}
+
+.acc-h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+}
+
+.acc-h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+
+.acc-section h2 {
+    margin: 0 0 6px;
+    font-size: clamp(20px, 2.4vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.022em;
+    line-height: 1.2;
+}
+
+.acc-section > p {
+    margin: 0 0 18px;
+    max-width: 52ch;
+    color: var(--hub-mute);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.acc-fine,
+.acc-hint {
+    margin: 0;
+    color: var(--hub-mute);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.55;
+}
+
+.acc-fine strong { color: var(--hub-ink); }
+
+/* ---------- Surfaces ---------- */
 
 .acc-card {
-    margin-top: 16px;
-    padding: 22px;
-    border-radius: 20px;
-    background: var(--surface);
-    box-shadow: var(--shadow-out), var(--shadow-in);
+    margin-top: 18px;
+    padding: 24px;
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-lg);
+    background: var(--hub-card);
+    box-shadow: var(--hub-shadow);
 }
 
-.acc-auth { max-width: 540px; margin-top: 18px; }
+.acc-auth { max-width: none; margin-top: 0; }
 
-.acc-h2 { margin: 0 0 6px; font-size: 21px; font-weight: 900; letter-spacing: -0.02em; }
+/* ---------- Buttons ---------- */
+
+/* One flat button for this page: white on a hairline, and amber only where the
+   account is about to do something that costs or changes. The landing's clay
+   buttons keep their own look everywhere else. */
+.hub-root .clay-btn {
+    padding: 10px 17px;
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-sm);
+    background: var(--hub-card);
+    box-shadow: none;
+    color: var(--hub-ink);
+    font-size: 14.5px;
+    font-weight: 750;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+
+.hub-root .clay-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(14, 93, 82, 0.4);
+    box-shadow: var(--hub-shadow-sm);
+}
+
+.hub-root .clay-btn:active {
+    transform: translateY(0);
+    background: #f7f3ee;
+    box-shadow: none;
+}
+
+.hub-root .clay-btn-sm { padding: 8px 14px; font-size: 13.5px; }
+
+/* A button in a one-column grid otherwise grows to the width of the column, which on
+   a 975px card is an amber bar rather than a button. The sign-in card is the one place
+   where the full width is the point: there is only one thing to do there. */
+.acc-form > .clay-btn { justify-self: start; min-width: 168px; }
+.acc-auth .acc-form > .clay-btn { justify-self: stretch; min-width: 0; }
+
+.hub-root .clay-btn-primary {
+    border-color: rgba(180, 106, 8, 0.35);
+    background: linear-gradient(180deg, var(--hub-amber-a) 0%, var(--hub-amber-b) 100%);
+    box-shadow: 0 1px 1px rgba(22, 33, 31, 0.06), 0 12px 22px -16px rgba(180, 106, 8, 0.7);
+    color: #3a2100;
+}
+
+.hub-root .clay-btn-primary:hover {
+    border-color: rgba(180, 106, 8, 0.55);
+    box-shadow: 0 1px 1px rgba(22, 33, 31, 0.06), 0 16px 26px -16px rgba(180, 106, 8, 0.75);
+}
+
+.hub-root .clay-btn-primary:active { background: var(--hub-amber-b); }
+
+.hub-root a:focus-visible,
+.hub-root button:focus-visible,
+.hub-root summary:focus-visible,
+.hub-root input:focus-visible,
+.hub-root select:focus-visible {
+    outline: 2px solid var(--hub-teal);
+    outline-offset: 2px;
+}
 
 /* ---------- Tabs ---------- */
 
 .acc-tabs {
     display: inline-flex;
-    gap: 4px;
-    margin-bottom: 16px;
-    padding: 5px;
+    gap: 3px;
+    margin-bottom: 20px;
+    padding: 4px;
+    border: 1px solid var(--hub-line-soft);
     border-radius: 999px;
-    background: rgba(120, 92, 64, 0.1);
-    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.18);
+    background: rgba(22, 33, 31, 0.04);
+    box-shadow: none;
 }
 
 .acc-tab {
-    padding: 9px 18px;
+    padding: 8px 17px;
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: var(--ink-soft);
+    color: var(--hub-mute);
     font: inherit;
-    font-size: 15px;
-    font-weight: 800;
+    font-size: 14.5px;
+    font-weight: 750;
     cursor: pointer;
+    transition: color 0.16s ease, background 0.16s ease;
 }
+
+.acc-tab:hover { color: var(--hub-ink); }
 
 .acc-tab[aria-selected="true"] {
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 2px 3px 8px rgba(120, 92, 64, 0.16), -2px -2px 6px rgba(255, 255, 255, 0.72);
+    background: var(--hub-card);
+    color: var(--hub-teal-deep);
+    border: 1px solid var(--hub-line);
+    padding: 7px 16px;
+    box-shadow: var(--hub-shadow-sm);
 }
-
-.acc-tab:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 
 /* ---------- Forms ---------- */
 
-.acc-form { display: grid; gap: 16px; }
+.acc-form { display: grid; gap: 18px; }
 .acc-form[hidden] { display: none; }
+
+/* A card can be wide; an answer box should not be. Held to one measure, a two-word
+   name stops looking like an empty road, and the field lines up under its label. */
+.acc-form > .acc-field { max-width: 480px; }
 
 .acc-field {
     display: grid;
-    gap: 6px;
-    font-size: 14.5px;
+    gap: 7px;
+    font-size: 11.5px;
     font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--hub-mute);
 }
 
 .acc-field input,
 .acc-field select {
-    padding: 14px 16px;
-    border: 0;
-    border-radius: 16px;
-    background: #fbf0e3;
-    color: var(--ink);
+    padding: 13px 14px;
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-sm);
+    background: #fff;
+    color: var(--hub-ink);
     font: inherit;
+    font-size: 15.5px;
     font-weight: 600;
-    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.16), inset -1px -1px 3px rgba(255, 255, 255, 0.8);
+    letter-spacing: normal;
+    text-transform: none;
+    box-shadow: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.acc-field input::placeholder { color: #6b5a4c; }
-.acc-field input:focus,
-.acc-field select:focus { outline: 3px solid var(--teal); outline-offset: 1px; }
+.acc-field input:hover,
+.acc-field select:hover { border-color: rgba(22, 33, 31, 0.2); }
 
-.acc-hint,
-.acc-fine {
-    margin: 0;
-    color: var(--ink-soft);
-    font-size: 13.5px;
+.acc-field input:focus,
+.acc-field select:focus {
+    border-color: var(--hub-teal);
+    box-shadow: 0 0 0 3px rgba(14, 93, 82, 0.14);
+    outline: none;
+}
+
+.acc-field input::placeholder { color: #6d7973; }
+
+/* The label shouts in small caps; the hint under it is a sentence, so it drops back
+   to a reading weight instead of inheriting the shout. */
+.acc-field .acc-hint {
+    font-size: 12.5px;
     font-weight: 600;
     line-height: 1.45;
+    letter-spacing: normal;
+    text-transform: none;
 }
-
-.acc-fine strong { color: var(--ink); }
 
 .acc-notice,
 .acc-error {
     margin: 18px 0 0;
-    padding: 12px 16px;
-    border-radius: 14px;
+    padding: 12px 15px;
+    border-radius: var(--hub-r-md);
     font-size: 14px;
     font-weight: 700;
+    line-height: 1.5;
 }
 
-.acc-notice { background: #e2f2ec; color: #0b4a41; }
-.acc-error { background: #fdeae1; color: #8a2f12; }
+.acc-notice { border: 1px solid rgba(14, 93, 82, 0.22); background: #eaf5f0; color: #0b4a41; }
+.acc-error { border: 1px solid rgba(180, 82, 30, 0.24); background: #fdefe8; color: #8a2f12; }
 .acc-auth .acc-error { margin-top: 18px; }
 
 /* Not for eyes, not for keyboards: a script that fills every field fails here. */
@@ -148,21 +345,86 @@ body > .footer { width: 100%; flex: none; }
     overflow: hidden;
 }
 
+/* ---------- Signed out: the pitch beside the door ---------- */
+
+/* `:has` keeps this off the signed-in view, whose header is also an `.acc-intro`.
+   Without `:has` the page simply stacks, which is the phone layout anyway. */
+@media (min-width: 900px) {
+    .hub-root:has(> .acc-card.acc-auth) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 452px;
+        gap: 48px;
+        align-items: start;
+    }
+
+    .hub-root:has(> .acc-card.acc-auth) > .acc-intro {
+        position: sticky;
+        top: 96px;
+        padding-top: 22px;
+    }
+
+    .hub-root:has(> .acc-card.acc-auth) > .acc-card.acc-auth {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+    }
+}
+
+.acc-points {
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 12px;
+    max-width: 44ch;
+}
+
+.acc-points li {
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+    color: var(--hub-mute);
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.acc-points li::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--hub-amber-b);
+}
+
 /* ---------- Signed in ---------- */
 
 .acc-signed-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 18px;
     flex-wrap: wrap;
+    margin: 0 0 6px;
+    padding: 20px 22px;
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-lg);
+    background: var(--hub-card);
+    box-shadow: var(--hub-shadow);
+}
+
+.acc-signed-head h1 {
+    margin: 4px 0 0;
+    font-size: clamp(24px, 3.4vw, 31px);
+    line-height: 1.15;
 }
 
 .acc-handle {
-    margin: 4px 0 0;
-    color: var(--ink-soft);
-    font-size: 16px;
-    font-weight: 800;
+    margin: 6px 0 0;
+    color: var(--hub-mute);
+    font-size: 14.5px;
+    font-weight: 700;
     word-break: break-word;
 }
 
@@ -178,16 +440,18 @@ body > .footer { width: 100%; flex: none; }
 .acc-avatar {
     display: grid;
     place-items: center;
-    width: 64px;
-    height: 64px;
+    width: 62px;
+    height: 62px;
     flex: none;
     overflow: hidden;
     border-radius: 50%;
-    background: linear-gradient(145deg, #ffbf45 0%, #f08a12 100%);
+    background: linear-gradient(160deg, #ffd27a 0%, #f0a01c 100%);
+    border: 1px solid rgba(180, 106, 8, 0.3);
     color: #4a2a00;
-    font-size: 26px;
-    font-weight: 900;
-    box-shadow: var(--shadow-out), var(--shadow-in);
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    box-shadow: none;
 }
 
 .acc-avatar img {
@@ -212,128 +476,166 @@ body > .footer { width: 100%; flex: none; }
 }
 
 .acc-photo-pick { cursor: pointer; }
+.acc-photo-actions .acc-hint { flex-basis: 100%; letter-spacing: normal; text-transform: none; }
 
-.acc-section { margin-top: 40px; }
+.acc-section { margin-top: 44px; }
 
-.acc-section h2 {
-    margin: 0 0 6px;
-    font-size: clamp(24px, 3vw, 30px);
-    font-weight: 900;
-    letter-spacing: -0.02em;
+/* ---------- The tools one sign-in opens ---------- */
+
+/* The section explains itself in the left rail and answers in the right column, so
+   a person reads the promise before the doors. */
+@media (min-width: 900px) {
+    .acc-section {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
+        gap: 12px 44px;
+        align-items: start;
+    }
+
+    .acc-section > h2 { grid-column: 1; margin-top: 0; }
+    .acc-section > p { grid-column: 1; grid-row: 2; margin: 0; }
+    .acc-section > .tool-grid,
+    .acc-section > .biz-list { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-.acc-section > p {
-    margin: 0 0 16px;
-    max-width: 620px;
-    color: var(--ink-soft);
-    font-weight: 600;
-}
-
-/* The section grows a card whenever the account opens another tool, so the count is not fixed:
-   auto-fit shares the row between however many there are instead of leaving a hole. */
 .tool-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 18px;
+    gap: 16px;
 }
 
 .tool-card {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 18px;
-    border-radius: 18px;
-    background: var(--surface);
-    box-shadow: var(--shadow-out), var(--shadow-in);
+    padding: 20px;
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-lg);
+    background: var(--hub-card);
+    box-shadow: var(--hub-shadow-sm);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
-.tool-card h3 { margin: 0; font-size: 18px; font-weight: 900; }
-.tool-card p { margin: 0 0 8px; color: var(--ink-soft); font-size: 15px; }
-.tool-card .clay-btn { align-self: flex-start; }
+.tool-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(14, 93, 82, 0.3);
+    box-shadow: var(--hub-shadow);
+}
+
+.tool-card h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+}
+
+.tool-card p { margin: 0; color: var(--hub-mute); font-size: 14.5px; font-weight: 600; line-height: 1.55; }
+.tool-card .acc-fine { font-size: 13px; }
+.tool-card .clay-btn { align-self: flex-start; margin-top: 6px; }
+
+/* Every product is drawn in one ink on this page: the shapes differ, the colour
+   does not, so a row of doors never turns into a row of badges. */
+.tool-glyph,
+.door-glyph {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 12px;
+    background: var(--hub-tint);
+    color: var(--hub-teal);
+}
+
+.tool-glyph svg,
+.door-glyph svg { width: 22px; height: 22px; }
+
+.door-glyph { width: 34px; height: 34px; border-radius: 10px; }
+.door-glyph svg { width: 19px; height: 19px; }
 
 .biz-list { display: grid; gap: 16px; }
 
 .biz-card {
     display: grid;
-    gap: 14px;
-    padding: 18px;
-    border-radius: 18px;
-    background: var(--surface);
-    box-shadow: var(--shadow-out), var(--shadow-in);
+    gap: 16px;
+    padding: 22px;
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-lg);
+    background: var(--hub-card);
+    box-shadow: var(--hub-shadow-sm);
 }
 
 .biz-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 18px;
+    gap: 16px;
     flex-wrap: wrap;
 }
 
-.biz-copy { min-width: 0; }
-.biz-card h3 { margin: 0 0 4px; font-size: 19px; font-weight: 900; letter-spacing: -0.01em; }
+.biz-copy { flex: 1 1 220px; min-width: 0; }
+.biz-head .door-glyph { width: 38px; height: 38px; }
+.biz-card h3 { margin: 0 0 4px; font-size: 18.5px; font-weight: 800; letter-spacing: -0.018em; }
 
 .biz-meta {
     margin: 0;
-    color: var(--ink-soft);
-    font-size: 14px;
-    font-weight: 700;
+    color: var(--hub-mute);
+    font-size: 13.5px;
+    font-weight: 650;
 }
 
 .biz-login {
     margin: 8px 0 0;
-    color: var(--ink-soft);
-    font-size: 13.5px;
+    color: var(--hub-mute);
+    font-size: 12.5px;
     font-weight: 700;
     word-break: break-all;
 }
 
-/* The two boards a business can stand on, side by side, each with its own state:
-   a setup form while there is no shop, a status while one is being read, and a
-   door once it is open. */
+/* The two boards a business can stand on, as one list of doors rather than two
+   sunken boxes: the hairline between them is enough to say they are peers. */
 .biz-doors {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    border-top: 1px solid var(--hub-line-soft);
 }
 
 .biz-door {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-    padding: 14px 16px;
-    border-radius: 14px;
-    background: #fffdf9;
-    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
+    padding: 14px 2px;
+    border-bottom: 1px solid var(--hub-line-soft);
+    background: none;
+    box-shadow: none;
     font-size: 14.5px;
     font-weight: 700;
 }
 
-.biz-door-name { font-weight: 900; letter-spacing: -0.01em; }
-.biz-state { color: var(--ink-soft); }
-.biz-state.ok { color: #0b5d52; }
-.biz-note { flex-basis: 100%; color: var(--ink-soft); font-size: 13.5px; font-weight: 600; }
+.biz-door-name { font-weight: 800; letter-spacing: -0.01em; }
+.biz-state { color: var(--hub-mute); font-weight: 650; }
+.biz-state.ok { color: var(--hub-teal); }
+.biz-note { flex-basis: 100%; color: var(--hub-mute); font-size: 13px; font-weight: 600; }
 
 .biz-link {
     margin-left: auto;
-    color: var(--teal);
-    font-weight: 800;
+    color: var(--hub-teal);
+    font-weight: 750;
     text-decoration: none;
 }
 
 .biz-link:hover { text-decoration: underline; }
-
 .biz-door .clay-btn { margin-left: auto; }
+.biz-door .biz-link + .clay-btn,
+.biz-door .clay-btn + .clay-btn { margin-left: 10px; }
 
-/* ---------- The business brand, set once ----------
-   Two tiles that are the file pickers themselves, sunk into the card the way a `.biz-door` is, so
-   "add a logo" reads as a place on the card rather than a button glued beside it. */
-.biz-brand { display: grid; gap: 10px; }
-.biz-brand-lead { margin: 0; color: var(--ink-soft); font-size: 14px; font-weight: 600; }
-.biz-brand-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+/* ---------- The business brand, set once ---------- */
 
-.biz-pick { position: relative; display: grid; gap: 6px; cursor: pointer; }
+.biz-brand { display: grid; gap: 12px; padding-top: 2px; }
+.biz-brand-lead { margin: 0; color: var(--hub-mute); font-size: 14px; font-weight: 600; line-height: 1.55; }
+.biz-brand-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+
+.biz-pick { position: relative; display: grid; gap: 7px; cursor: pointer; }
 
 /* Out of sight, not out of the tab order: the caption is the control's name, and the ring on the tile is
    where a keyboard user can see they are standing. */
@@ -356,79 +658,84 @@ body > .footer { width: 100%; flex: none; }
     width: 84px;
     height: 84px;
     overflow: hidden;
-    border-radius: 16px;
-    background: #fffdf9;
-    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
-    color: var(--ink-soft);
-    font-size: 26px;
-    font-weight: 900;
+    border: 1px dashed rgba(22, 33, 31, 0.24);
+    border-radius: var(--hub-r-md);
+    background: #fff;
+    color: var(--hub-mute);
+    font-size: 24px;
+    font-weight: 800;
+    transition: border-color 0.16s ease, background 0.16s ease;
 }
+
+.biz-pick:hover .biz-pick-face { border-color: var(--hub-teal); border-style: solid; }
 
 /* A logo is shown whole — a wide one cropped to a square stops being the mark someone designed.
    A cover band is the opposite: it is chosen for its shape, so it fills the strip. */
 .biz-pick-face img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
 .biz-pick-wide .biz-pick-face { width: 168px; }
 .biz-pick-wide .biz-pick-face img { padding: 0; object-fit: cover; }
-.biz-pick-face.has-art { background: #f1e6d8; }
+.biz-pick-face.has-art { border-style: solid; border-color: var(--hub-line); background: #fff; }
 
-.biz-pick-cap { color: var(--ink-soft); font-size: 12.5px; font-weight: 800; }
-.biz-pick:hover .biz-pick-cap { color: var(--teal); text-decoration: underline; }
-.biz-pick:focus-within .biz-pick-face { outline: 2px solid var(--teal); outline-offset: 3px; }
+.biz-pick-cap { color: var(--hub-mute); font-size: 12.5px; font-weight: 750; }
+.biz-pick:hover .biz-pick-cap { color: var(--hub-teal); text-decoration: underline; }
+.biz-pick:focus-within .biz-pick-face { outline: 2px solid var(--hub-teal); outline-offset: 3px; }
 .biz-pick-hint { font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; }
 .biz-brand-clear { margin-left: auto; }
-.biz-brand-state { margin: 0; color: var(--ink-soft); font-size: 13.5px; font-weight: 700; }
+.biz-brand-state { margin: 0; color: var(--hub-mute); font-size: 13.5px; font-weight: 700; }
 
-/* ---------- The till and its receipts ----------
-   Folded under the brand: nine settings a person chooses once and then leaves alone. The answers
-   ride on the fold, so closing it does not hide what the till currently prints. */
+/* ---------- The till and its receipts ---------- */
+
 .biz-till {
-    border-radius: 14px;
-    background: #fffdf9;
-    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
+    border: 1px solid var(--hub-line-soft);
+    border-radius: var(--hub-r-md);
+    background: #fbf8f4;
 }
+
+.biz-till[open] { border-color: var(--hub-line); background: var(--hub-card); }
 
 .biz-till-fold {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 4px 12px;
-    padding: 15px 16px;
+    padding: 14px 16px;
     cursor: pointer;
     list-style: none;
 }
 
 .biz-till-fold::-webkit-details-marker { display: none; }
-.biz-till-fold:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; border-radius: 14px; }
-.biz-till-fold:hover .biz-till-title { color: var(--teal); }
+.biz-till-fold:focus-visible { outline: 2px solid var(--hub-teal); outline-offset: -3px; border-radius: var(--hub-r-md); }
+.biz-till-fold:hover .biz-till-title { color: var(--hub-teal); }
 
 /* `display: grid` on a summary drops the disclosure triangle in WebKit, so the fold draws its own. */
 .biz-till-caret {
     width: 8px;
     height: 8px;
     align-self: center;
-    border-right: 2px solid var(--ink-soft);
-    border-bottom: 2px solid var(--ink-soft);
+    border-right: 2px solid var(--hub-mute);
+    border-bottom: 2px solid var(--hub-mute);
     transform: rotate(45deg);
 }
 
 .biz-till[open] .biz-till-caret { transform: rotate(-135deg); }
 
-.biz-till-title { font-weight: 900; letter-spacing: -0.01em; }
+.biz-till-title { font-weight: 800; letter-spacing: -0.01em; }
+
 .biz-till-sum {
     min-width: 0;
     overflow: hidden;
-    color: var(--ink-soft);
+    color: var(--hub-mute);
     font-size: 13.5px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.biz-till-body { display: grid; gap: 14px; padding: 2px 16px 16px; }
+.biz-till-body { display: grid; gap: 16px; padding: 2px 16px 16px; }
 .biz-till-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.biz-till-lead { margin: 0; color: var(--ink-soft); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
-.biz-till-handle { color: var(--ink); word-break: break-all; }
-.biz-till-state { margin: 0; color: var(--teal); font-size: 13.5px; font-weight: 800; }
+.biz-till-lead { margin: 0; color: var(--hub-mute); font-size: 13.5px; font-weight: 600; line-height: 1.55; }
+.biz-till-handle { color: var(--hub-ink); word-break: break-all; }
+.biz-till-state { margin: 0; color: var(--hub-teal); font-size: 13.5px; font-weight: 750; }
 .biz-till-state.is-bad { color: #8a2f12; }
 
 /* A text input is about 200px wide on its own, which is wider than a small phone's card: told to
@@ -437,24 +744,49 @@ body > .footer { width: 100%; flex: none; }
 .biz-till-grid input,
 .biz-till-grid select { width: 100%; min-width: 0; }
 
-/* Two swatches the width of a field, sunk into it the way a text input is. */
+/* Two swatches the width of a field. */
 .acc-field .biz-till-colour {
-    height: 50px;
-    padding: 6px;
+    height: 48px;
+    padding: 5px;
     cursor: pointer;
 }
 
 .biz-till-colour::-webkit-color-swatch-wrapper { padding: 0; }
-.biz-till-colour::-webkit-color-swatch { border: 0; border-radius: 10px; }
-.biz-till-colour::-moz-color-swatch { border: 0; border-radius: 10px; }
+.biz-till-colour::-webkit-color-swatch { border: 0; border-radius: 8px; }
+.biz-till-colour::-moz-color-swatch { border: 0; border-radius: 8px; }
 
+/* `display: block`, because the door above is a flex row and a `<details>` that inherits it
+   lays its summary and its form out side by side. */
 .biz-setup { display: block; }
+
+/* A door not built yet is still a door: same row shape as the ones that are, and
+   the sign at the end of the line is what it will do when tapped. */
 .biz-setup summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 2px;
     cursor: pointer;
-    font-weight: 900;
-    list-style-position: inside;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    list-style: none;
 }
-.biz-setup[open] summary { margin-bottom: 14px; }
+
+.biz-setup summary::-webkit-details-marker { display: none; }
+
+.biz-setup summary::after {
+    content: "+";
+    margin-left: auto;
+    color: var(--hub-mute);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.biz-setup[open] summary::after { content: "\2013"; }
+.biz-setup summary:hover { color: var(--hub-teal); }
+.biz-setup summary:focus-visible { outline: 2px solid var(--hub-teal); outline-offset: -3px; }
+.biz-setup > .acc-form { padding: 2px 2px 16px; }
 
 .biz-form { margin-top: 2px; }
 .biz-two {
@@ -465,12 +797,13 @@ body > .footer { width: 100%; flex: none; }
 
 .acc-empty {
     margin: 0;
-    padding: 14px 18px;
-    border-radius: 14px;
-    background: #fffdf9;
-    color: var(--ink-soft);
-    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.1), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
-    font-weight: 600;
+    padding: 16px 18px;
+    border: 1px dashed rgba(22, 33, 31, 0.2);
+    border-radius: var(--hub-r-md);
+    background: none;
+    color: var(--hub-mute);
+    box-shadow: none;
+    font-weight: 650;
 }
 
 /* ---------- Finish your account (first-run nudge) ---------- */
@@ -480,6 +813,7 @@ body > .footer { width: 100%; flex: none; }
     padding: 0;
     list-style: none;
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 8px;
 }
 
@@ -488,17 +822,19 @@ body > .footer { width: 100%; flex: none; }
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: #fffdf9;
-    box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.75);
+    padding: 11px 14px;
+    border: 1px solid var(--hub-line-soft);
+    border-radius: var(--hub-r-md);
+    background: #fbf8f4;
+    box-shadow: none;
     font-weight: 700;
 }
 
-.acc-finish-item a { color: var(--teal); text-decoration: none; }
+.acc-finish-item.is-done { background: none; }
+.acc-finish-item a { color: var(--hub-teal); text-decoration: none; font-weight: 750; }
 .acc-finish-item a:hover { text-decoration: underline; }
 
-.acc-details .acc-form { margin-top: 14px; }
+.acc-details .acc-form { margin-top: 16px; }
 
 /* ---------- A way back in ---------- */
 
@@ -508,26 +844,25 @@ body > .footer { width: 100%; flex: none; }
     padding: 0;
     border: 0;
     background: none;
+    box-shadow: none;
+    color: var(--hub-teal);
     font: inherit;
-    font-weight: 800;
+    font-size: 14.5px;
+    font-weight: 750;
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
 }
 
-.acc-link { color: var(--teal); font-size: 14.5px; }
-.acc-back { display: inline-block; margin-top: 18px; color: var(--ink-soft); font-size: 14px; }
-
-.acc-link:focus-visible,
-.acc-back:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+.acc-back { display: inline-block; margin-top: 18px; color: var(--hub-mute); font-size: 14px; font-weight: 650; }
+.acc-link:hover,
+.acc-back:hover { color: var(--hub-teal-deep); }
 
 .acc-sec-block {
     margin-top: 22px;
     padding-top: 20px;
-    border-top: 1px solid rgba(176, 142, 110, 0.28);
+    border-top: 1px solid var(--hub-line-soft);
 }
-
-.acc-h3 { margin: 0 0 8px; font-size: 18px; font-weight: 900; letter-spacing: -0.01em; }
 
 .acc-sec-state {
     display: flex;
@@ -536,21 +871,23 @@ body > .footer { width: 100%; flex: none; }
     flex-wrap: wrap;
     margin: 0 0 12px;
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 750;
     word-break: break-word;
 }
 
 .acc-pill {
     display: inline-block;
-    padding: 4px 12px;
+    padding: 3px 11px;
+    border: 1px solid var(--hub-line-soft);
     border-radius: 999px;
-    background: rgba(176, 142, 110, 0.2);
-    color: var(--ink-soft);
-    font-size: 12.5px;
-    font-weight: 800;
+    background: rgba(22, 33, 31, 0.05);
+    color: var(--hub-mute);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.01em;
 }
 
-.acc-pill.ok { background: #e2f2ec; color: #0b4a41; }
+.acc-pill.ok { border-color: rgba(14, 93, 82, 0.24); background: #eaf5f0; color: #0b4a41; }
 
 .acc-sec-inline { margin-top: 14px; }
 
@@ -562,29 +899,67 @@ body > .footer { width: 100%; flex: none; }
 }
 
 .acc-questions {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
     padding-left: 20px;
-    color: var(--ink);
+    color: var(--hub-ink);
     font-size: 15px;
-    font-weight: 700;
-    line-height: 1.5;
+    font-weight: 650;
+    line-height: 1.6;
 }
 
+/* ---------- Narrow screens ---------- */
+
 @media (max-width: 700px) {
-    .account-main { padding: 8px 18px 72px; }
-    .acc-card { padding: 20px; border-radius: 24px; }
+    .account-main { padding: 14px 16px 72px; }
+
+    /* A 999px radius across a 376px bar is a lozenge; a rounded rectangle still reads as
+       a bar, and the gutters keep it off the glass behind it. */
+    body > .nav {
+        width: auto;
+        margin: 10px 12px 0;
+        border-radius: 18px;
+    }
+
+    /* 44px, because a thumb is the input device here. */
+    .hub-root .clay-btn { padding: 12px 18px; }
+    .hub-root .clay-btn-sm { padding: 11px 16px; }
+    .acc-tab { padding: 12px 18px; }
+    .acc-tab[aria-selected="true"] { padding: 11px 17px; }
+    /* Text links are the same tap target as anything else here, so they carry the
+       height in padding rather than making the reader aim at a 22px underline. */
+    .acc-link,
+    .acc-back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .acc-card { padding: 20px; border-radius: 18px; }
+    .acc-signed-head { padding: 18px; }
     .tool-grid { grid-template-columns: 1fr; }
     .biz-head { align-items: flex-start; }
-    .biz-doors,
+    .biz-card { padding: 18px; }
     .biz-two { grid-template-columns: 1fr; }
     .biz-till-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* A wrapped answer beside a bold title reads as two sentences fighting for one line,
        so on a phone the answer takes the second line and stops being cut short. */
     .biz-till-fold { grid-template-columns: minmax(0, 1fr) auto; }
     .biz-till-sum { grid-row: 2; grid-column: 1 / -1; white-space: normal; }
-    .acc-signed-head h1 { font-size: clamp(34px, 10vw, 46px); }
+    .acc-finish-list { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {
     .biz-till-grid { grid-template-columns: 1fr; }
+    .biz-door .clay-btn,
+    .biz-link { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hub-root .clay-btn,
+    .tool-card,
+    .biz-pick-face,
+    .acc-field input,
+    .acc-field select,
+    .acc-tab { transition: none; }
+    .hub-root .clay-btn:hover,
+    .tool-card:hover { transform: none; }
 }

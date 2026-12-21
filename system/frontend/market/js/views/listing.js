@@ -2,12 +2,12 @@
 // One listing, the shop behind it, and the two ways to reach that shop: chat for
 // a member, and the number the shop published for anybody else.
 
-import { getListing, getRelated, countView } from '../api.js?v=155';
+import { getListing, getRelated, countView } from '../api.js?v=156';
 import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=155';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=155';
-import { icon } from '../icons.js?v=155';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=155';
+    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=156';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=156';
+import { icon } from '../icons.js?v=156';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=156';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 

@@ -3005,7 +3005,7 @@ first. `tools/check-links.mjs`, `check-order.mjs` and `check-tokens.mjs` are cle
 1077 `var()` uses, 71 tokens) and the token moved to `?v=154` across 127 files with no `v=153` left.
 No database change, no migration, no backend change.
 
-## 2026-12-20 (latest) -- the blog is built, migration 052 applied, and it is live (?v=155)
+## 2026-12-20 -- the blog is built, migration 052 applied, and it is live (?v=155)
 
 **What the product is.** A business writes posts and KuikAR hosts the page. It lives on its own host,
 `blog.kuikar.com`, where the address itself says what a reader will see: `/` is the writer, `/<business>`
@@ -3071,3 +3071,76 @@ flagged link refused, a live post needing its stamp, a takedown needing a reason
 costing nothing, a refresh not counted as a reader, the sweep forgetting an old bucket, and no browser door into
 either table. The block ends in a deliberate `raise`, so it rolled itself back -- both tables were read again
 afterwards and hold **0 rows**, cap still 10.
+
+## 2026-12-21 (latest) -- the account hub is dressed as a settings page, not a brochure (?v=156)
+
+**What was asked and what was decided.** The hub was the last clay page: floating blobs, embossed
+buttons and a hero heading on a form. It is now written as what it is -- the place a person sets a
+password, a name and a till. `system/frontend/account/account.css` was rewritten whole around a small
+token set (`--hub-paper` #f4efe8, `--hub-card` #fffefb, `--hub-ink`, `--hub-mute`, one hairline
+`--hub-line`, teal `#0e5d52`, one amber gradient) and the page keeps the platform's ink and accents
+while dropping its clay: cards are flat white on quiet paper, edges are 1px hairlines instead of
+shadows, and the amber fill appears once per decision (the primary button), never on a label.
+`home.html` lost the `.clay-blobs` div outright and its `theme-color` moved to the paper. **No
+behaviour was touched**: every id, `data-*` hook, route and fetch call is the one that was there, and
+the only JavaScript change is drawing.
+
+**The hub now borrows the product drawings.** `account.js` imports `PRODUCTS` from
+`/landing/product-list.js` and a 3-line `productGlyph(name, cls)` puts the catalogue's own inline SVG
+on the three tool cards, the two business-head tiles and all four shop/company doors. This is why the
+Worker's account passthrough matters: `ACCOUNT_HOSTS` already allows `/landing/`, so the import
+resolves in production and on the local preview with no new route. One drawing, two places -- a tile
+in the Products menu and a door on the hub cannot drift into two pictures.
+
+**Six defects found by measurement, not by looking.** All numbers below come from **local preview**
+(`node tools/serve.mjs --account 4411`), read through same-origin iframes because this browser surface
+has a fixed 529px viewport:
+
+1. A full-bleed `::before` band on the bar (`inset: 0 -100vw`) gave the document a 2287px scroll width
+   on a 1436px page -- `body{overflow-x:hidden}` propagates to the viewport instead of clipping. The
+   band is gone; the bar is a contained floating pill.
+2. `landing.css`'s `.nav{max-width:1160px;margin:0 auto}` shrink-wrapped to 246px once the hub became a
+   flex column, because an auto cross-axis margin stops a flex item stretching. Named width explicitly:
+   `body > .nav, body > .footer { flex: none; width: min(1160px, 100%) }` -- 1160x61 after.
+3. Single-column grid forms stretched their buttons to 975px bars. `.acc-form > .clay-btn` is now
+   `justify-self: start; min-width: 168px`; measured 107-241px across every card.
+4. `<details class="biz-door biz-setup">` inherited `display:flex` from `.biz-door`, so the shop/company
+   setup summary and its form sat side by side (218x62 next to 212x65). `.biz-setup{display:block}`
+   restores the stack -- 685x91 with a 62px summary row.
+5. Card-wide inputs (677px) made a two-word name look like an empty road. `.acc-form > .acc-field` is
+   capped at 480px, which leaves the 403px auth card and the 208px till grid untouched.
+6. Two tap targets missed the platform's 44px rule: the text links were 22px tall (now `inline-flex`
+   with `min-height: 44px` under 700px) and the bar's icon buttons were checked at 46px. Field
+   placeholders went from #79857e to #6d7973 for contrast, and a `.acc-hint` stopped inheriting the
+   label's 800-weight small caps.
+
+**What the states look like now.** Signed out at 1440: a `524px 452px` grid with the pitch column
+`position: sticky` and the sign-in card pinned to the second row spanning the fold, closed by three
+plain promises (`.acc-points`) that appear only while the visitor is not mid-recovery. Signed in at
+1440: a name plate (62px amber disc), then two rail sections measured `250px 730px` -- the heading and
+its sentence in the rail, the tools and businesses in the content column. At 390 everything stacks
+(`cols=none`), the bar becomes an 18px-radius pill with 12px gutters, and the till grid walks 3 -> 2 ->
+1. No horizontal overflow in either state (scrollWidth == clientWidth at 1436, 1426 and 376), no
+console errors, and the Products menu still opens over the hub with its 13 tiles and the pen.
+
+**How the signed-in hub was reached without a password.** It has never been signed into with the
+owner's credentials, and nothing in this pass left the machine for the API. The state was drawn in a
+throwaway `srcdoc` iframe: an import map mapped `/js/config/supabaseClient.js?v=156` to a base64
+data-URL stub, and a script injected before any module replaced `window.fetch` so **every** URL
+containing `/api/` was answered locally (session state, overview with two shaped businesses, prefs,
+security). Two traps worth repeating: a catch-all is required, because `/api/session/state` falls
+through to `BACKEND_URL` off-kuikar.com and this network drops TLS to Render -- the page sat on
+"Opening your account..." until that was intercepted; and a `srcdoc` frame will not re-navigate when
+you set `.src`, so a CSS edit measured against a reused frame is a **false negative** (it reported an
+unchanged 999px nav radius). Rebuild the frame each time.
+
+**Ship state.** The token moved 155 -> 156 across 132 files, with no `v=155` left in code (the two
+hits in this file are dated history) and the older `(v=122)`/`(v=142)` layer comments left alone on
+purpose -- they mark when a layer arrived, not which build a browser should refetch. `check-links`
+(all links resolve), `check-order` (11695 declarations, no collisions) and `check-tokens` (1120 `var()`
+uses, 71 tokens) are clean. **This pass is committed but NOT live**: `account.kuikar.com` still serves
+?v=155 until the owner says push. No migration, no backend change, no database write.
+
+**Left open, found on the way.** The hub has no door to a business's blog page -- `account.js` contains
+no `blog`, `ads` or `shorten` reference, so a member who published a post has to type the address. The
+console still has no Blog tab (#397) and no Ads campaign block (#382).
