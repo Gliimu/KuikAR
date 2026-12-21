@@ -19,5 +19,5 @@ export function accountDoors({ onAccountPage = false } = {}) {
     ];
 }
 
-// One personal sign-in holds every product, so the button that ends it says so.
-export const SIGN_OUT_LABEL = 'Sign out of every product';
+// One personal sign-in does end every product, but the button stays short on purpose.
+export const SIGN_OUT_LABEL = 'Sign out';

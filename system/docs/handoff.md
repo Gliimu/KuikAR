@@ -3234,7 +3234,8 @@ after the visible banner left. Dead rules `.acc-signed-head`, `.acc-handle`, `.a
 700px override) are deleted -- the file has no `.acc-signed-head` in it any more.
 
 **The menu.** Five rows: Account details, Preferences, Security and a way back in (all in-page anchors),
-Payments and bills (`https://pay.kuikar.com` -- the money host, not earn), and "Sign out of every product"
+Payments and bills (`https://pay.kuikar.com` -- the money host, not earn), and the leaving control
+(worded "Sign out of every product" at this pass; the owner shortened it to "Sign out" at 159)
 as a `<button>` in a hairlined foot, because leaving is not a page. The anchors land below the floating
 pill bar thanks to `scroll-margin-top: 92px` on the cards (nav bottom measured 75px). Conventions are the
 ones `landing/nav-menu.js` already follows -- `aria-expanded`/`aria-controls`, a `hidden` panel, close on
@@ -3287,15 +3288,17 @@ in this pass was either a same-origin asset fetch or a stubbed frame.
 
 ## 2026-12-21 (latest) -- one account dropdown on every bar, and the hub wears a normal header (?v=159)
 
-**What was asked.** Three things: *"make the same avatar dropdown work on pos.kuikar.com and
+**What was asked.** Four things: *"make the same avatar dropdown work on pos.kuikar.com and
 shop.kuikar.com so Sign out lives in one place"*, *"the kuikar account icon in the header should be
-changed to the same one in the product drop down"*, and *"Use a regular type of header for the account
-page."* The first is the same instruction that reshaped the hub at 158, now applied to the bars that
-were still drawing their own version of an account panel.
+changed to the same one in the product drop down"*, *"Use a regular type of header for the account page."*
+and *"No need to say sign out of every product. Just sign out is okay."* The first is the same instruction
+that reshaped the hub at 158, now applied to the bars that were still drawing their own version of an
+account panel.
 
 **One source, five surfaces.** `system/frontend/js/utils/account-menu.js` is the only place the four
 account rows are written -- Account details, Preferences, Security and a way back in, Payments and bills
--- plus `SIGN_OUT_LABEL` ("Sign out of every product"). It is imported by the hub's bar
+-- plus `SIGN_OUT_LABEL`, which now reads plainly **"Sign out"**: the owner rejected the earlier
+"Sign out of every product" as explaining too much on a button. It is imported by the hub's bar
 (`account/account.js`), the till's topbar (`js/layouts/topbar.js`), both boards
 (`market/js/views/parts.js`, `jobs/js/views/parts.js`) and the tool shell that ads, links, shorten, pay
 and blog pages wear (`tool/tool.js`). Each panel is now the same three parts: who the sign-in belongs
