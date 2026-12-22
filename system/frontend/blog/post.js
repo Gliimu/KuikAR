@@ -8,7 +8,7 @@
 // Every sentence a business wrote is put on the page with textContent, and the one link it offers carries
 // rel="nofollow" from the shell: a post is the business's voice, not a recommendation from KuikAR.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=160';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=161';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,7 +36,7 @@ const retryBtn = $('post-retry-btn');
 
 const WORD = /^[a-z0-9][a-z0-9-]{0,38}$/;
 const POST_WORD = /^[a-z0-9][a-z0-9-]{0,58}$/;
-const GLYPH = '/assets/platform-blog-glyph.svg?v=160';
+const GLYPH = '/assets/platform-blog-glyph.svg?v=161';
 
 let businessWord = '';
 let signedIn = null;

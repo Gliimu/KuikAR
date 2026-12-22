@@ -5,40 +5,40 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=160';
-import { currentAccount, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=160';
-import { supabase } from '/js/config/supabaseClient.js?v=160';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=160';
-import { esc, initials } from './format.js?v=160';
-import { packBoard, watchBoard } from './pack.js?v=160';
-import { icon } from './icons.js?v=160';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=160';
-import { renderHome } from './views/home.js?v=160';
-import { renderResults } from './views/results.js?v=160';
-import { renderListing } from './views/listing.js?v=160';
-import { renderShop } from './views/shop.js?v=160';
-import { renderApply } from './views/apply.js?v=160';
-import { renderSignIn } from './views/sign-in.js?v=160';
-import { renderJoin } from './views/join.js?v=160';
-import { renderAccount } from './views/account.js?v=160';
-import { renderDashboard } from './views/dashboard.js?v=160';
-import { renderEnquiries } from './views/enquiries.js?v=160';
-import { renderShopDetails } from './views/shop-details.js?v=160';
-import { renderPlan } from './views/plan.js?v=160';
-import { renderListingForm } from './views/listing-form.js?v=160';
-import { renderVerify } from './views/verify.js?v=160';
-import { renderSupport } from './views/support.js?v=160';
-import { renderShortlist } from './views/shortlist.js?v=160';
-import { renderCheckout } from './views/checkout.js?v=160';
-import { renderOrders } from './views/orders.js?v=160';
-import { renderVendorOrders } from './views/vendor-orders.js?v=160';
-import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=160';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=160';
-import { askForStrip, hideStrip, paintStrip } from './promo.js?v=160';
-import { applyShopBrand, installDoor, wireInstallDoors } from './brand.js?v=160';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=160';
-import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=160';
-import { productMark } from '/landing/product-list.js?v=160';
+import { currentVendor } from './session.js?v=161';
+import { currentAccount, currentFace, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=161';
+import { supabase } from '/js/config/supabaseClient.js?v=161';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=161';
+import { esc, initials } from './format.js?v=161';
+import { packBoard, watchBoard } from './pack.js?v=161';
+import { icon } from './icons.js?v=161';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=161';
+import { renderHome } from './views/home.js?v=161';
+import { renderResults } from './views/results.js?v=161';
+import { renderListing } from './views/listing.js?v=161';
+import { renderShop } from './views/shop.js?v=161';
+import { renderApply } from './views/apply.js?v=161';
+import { renderSignIn } from './views/sign-in.js?v=161';
+import { renderJoin } from './views/join.js?v=161';
+import { renderAccount } from './views/account.js?v=161';
+import { renderDashboard } from './views/dashboard.js?v=161';
+import { renderEnquiries } from './views/enquiries.js?v=161';
+import { renderShopDetails } from './views/shop-details.js?v=161';
+import { renderPlan } from './views/plan.js?v=161';
+import { renderListingForm } from './views/listing-form.js?v=161';
+import { renderVerify } from './views/verify.js?v=161';
+import { renderSupport } from './views/support.js?v=161';
+import { renderShortlist } from './views/shortlist.js?v=161';
+import { renderCheckout } from './views/checkout.js?v=161';
+import { renderOrders } from './views/orders.js?v=161';
+import { renderVendorOrders } from './views/vendor-orders.js?v=161';
+import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=161';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=161';
+import { askForStrip, hideStrip, paintStrip } from './promo.js?v=161';
+import { applyShopBrand, installDoor, wireInstallDoors } from './brand.js?v=161';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=161';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=161';
+import { productMark } from '/landing/product-list.js?v=161';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -383,7 +383,7 @@ function openReport(ctx) {
 // where one helps) carries the name instead. The two switches above keep theirs: they are a strip of
 // their own, with room for a word beside each glyph.
 
-function header(vendor, account) {
+function header(vendor, account, faceUrl) {
     // The bar is the name, then the two switches that change what the board holds, then — at the far end —
     // the search, the platform, and yourself. On a phone the last three drop to the bottom of
     // the screen as a nav and the two switches pin to the top, which is where a thumb is
@@ -408,12 +408,12 @@ function header(vendor, account) {
        and the tooltip. */
     const who = esc(vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '');
     const name = vendor ? vendor.shop_name : account ? (account.display_name || account.username) : '';
-    // The picture the person chose at account.kuikar.com is the same face here,
-    // because it is the same account; a shop or a stranger keeps the letters, and a
-    // stranger with nothing to show wears the account's own mark — the one drawing the
-    // Products tile wears, so the door to an account is one picture across the platform.
-    const face = account?.avatar_url
-        ? `<img src="${esc(account.avatar_url)}" alt="">`
+    // The picture the person chose at account.kuikar.com is the same face here, whether they came as a
+    // buyer or as their own shop, because it is the same account; a shop or a stranger with no picture
+    // keeps the letters, and a stranger with nothing to show wears the account's own mark — the one
+    // drawing the Products tile wears, so the door to an account is one picture across the platform.
+    const face = faceUrl
+        ? `<img src="${esc(faceUrl)}" alt="">`
         : name ? esc(initials(name)) : productMark('Account', 'disc-glyph');
     const accountBtn = `<button class="avatar-btn" type="button" data-account-toggle
                 aria-expanded="${document.documentElement.classList.contains(ACCOUNT_CLASS)}"
@@ -431,7 +431,7 @@ function header(vendor, account) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=160" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=161" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -616,10 +616,18 @@ async function render(keepOverlays) {
         console.warn('Account session lookup failed:', error);
     }
 
+    // The picture for the round door, which a shop's sign-in does not carry on its own row.
+    let faceUrl = '';
+    try {
+        faceUrl = await currentFace();
+    } catch (error) {
+        console.warn('Account face lookup failed:', error);
+    }
+
     // The round tab is a way to the shortlist, so the shortlist itself is the one page that does not
     // carry it — a button pointing at the page you are standing on reads as a bug.
     const isShortlist = path === '/shortlist';
-    root.innerHTML = header(vendor, account) + '<div id="market-page"></div>'
+    root.innerHTML = header(vendor, account, faceUrl) + '<div id="market-page"></div>'
         + (isShortlist ? '' : cartFab()) + footer(!path.startsWith('/shop/'));
     // The band is put back over from the sentence already read, not asked for again: a route change
     // rebuilds the bar, and a notice that reappeared with its own request each time would arrive late.

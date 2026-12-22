@@ -5,7 +5,7 @@
 // the account hub. The shared sign-in cookie is the source, read through the
 // API; a signed-out visitor keeps the account's own mark.
 
-import { productMark } from './product-list.js?v=160';
+import { productMark } from './product-list.js?v=161';
 
 const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
 /* The hub is a page on its own host, so its door is always written out in full:

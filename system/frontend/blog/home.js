@@ -5,7 +5,7 @@
 // the post has to say something, its single link has to have been examined, and the page has to have room.
 // Everything coming back from the API is written with textContent — a post's words are somebody's words.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=160';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=161';
 
 const $ = (id) => document.getElementById(id);
 
@@ -514,7 +514,7 @@ async function loadAccount(person) {
         here: 'Blog',
         product: 'Blog',
         tool: 'blog',
-        glyph: '/assets/platform-blog-glyph.svg?v=160',
+        glyph: '/assets/platform-blog-glyph.svg?v=161',
         person,
         doors: person ? [['#blog-new', 'Write a post', 'pencil'], ['#blog-list', 'Your posts', 'file-text']] : [],
         note: person ? '' : 'Sign in to write.',

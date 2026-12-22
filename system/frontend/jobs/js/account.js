@@ -4,9 +4,9 @@
 // the same one-time handover, so the company's own password is never asked
 // for again. A company's staff login keeps working exactly as before.
 
-import { supabase } from '/js/config/supabaseClient.js?v=160';
-import { BACKEND_URL } from '/js/config/backend.js?v=160';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=160';
+import { supabase } from '/js/config/supabaseClient.js?v=161';
+import { BACKEND_URL } from '/js/config/backend.js?v=161';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=161';
 
 const ACCOUNT_DOMAIN = '@kuikar.com';
 

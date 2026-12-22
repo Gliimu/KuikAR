@@ -4,18 +4,18 @@
 // shop instead — its name, its square picture — so a person who installs from a shop they buy from gets the
 // shop, which is what theme.js already does for a business on the terminal. Leaving the page takes the board's
 // own identity back: an install made from the board belongs to the board.
-import { esc } from './format.js?v=160';
-import { icon } from './icons.js?v=160';
+import { esc } from './format.js?v=161';
+import { icon } from './icons.js?v=161';
 
 const APP_NAME = 'KuikAR Market';
-const STATIC_MANIFEST = '/market/manifest.webmanifest?v=160';
+const STATIC_MANIFEST = '/market/manifest.webmanifest?v=161';
 // The three sizes a launcher asks for, and the two pictures the head already carries.
 const STOCK_ICONS = [
-    { src: '/assets/platform-market-192.png?v=160', sizes: '192x192', type: 'image/png' },
-    { src: '/assets/platform-market-512.png?v=160', sizes: '512x512', type: 'image/png' },
-    { src: '/assets/platform-market-maskable.png?v=160', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    { src: '/assets/platform-market-192.png?v=161', sizes: '192x192', type: 'image/png' },
+    { src: '/assets/platform-market-512.png?v=161', sizes: '512x512', type: 'image/png' },
+    { src: '/assets/platform-market-maskable.png?v=161', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
 ];
-const STOCK_TOUCH = '/assets/platform-market-touch.png?v=160';
+const STOCK_TOUCH = '/assets/platform-market-touch.png?v=161';
 /* Captured from the head before anything is written over it. There are two icon links — a png and the
    monochrome svg — and a browser picks between them itself, so replacing one and leaving the other would
    still show the KuikAR mark. Restoring puts back exactly what home.html asked for. */

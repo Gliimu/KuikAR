@@ -14,10 +14,10 @@
 // password is opened by the proofs set on the KuIKAR account page — two private questions, or a code
 // to a verified email — never by mail sent to the handle.
 
-import { supabase } from '/js/config/supabaseClient.js?v=160';
-import { BACKEND_URL } from '/js/config/backend.js?v=160';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=160';
-import { forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=160';
+import { supabase } from '/js/config/supabaseClient.js?v=161';
+import { BACKEND_URL } from '/js/config/backend.js?v=161';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=161';
+import { accountIdentity, forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=161';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -153,6 +153,27 @@ export async function currentAccount() {
         .maybeSingle();
     account.avatar_url = faceError ? null : face?.avatar_url || null;
     return account;
+}
+
+/* The face the round door wears. A buyer's sign-in already carries it on the account row above. A shop's
+   sign-in is a business handle with no row of its own in `kuikar_accounts` — so until now the disc fell
+   back to the shop's letters and the picture the person chose at account.kuikar.com never appeared here,
+   even though it shows on the till. The backend answers that login with the person who owns the business
+   (server.js, ownerAccountFromRequest), so one read covers both kinds of sign-in. Cached per session, and
+   a refusal leaves the disc on its letters rather than an empty circle. */
+let faceCache = { userId: null, url: '' };
+
+export async function currentFace() {
+    if (account?.avatar_url) return account.avatar_url;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+        faceCache = { userId: null, url: '' };
+        return '';
+    }
+    if (faceCache.userId === session.user.id) return faceCache.url;
+    const identity = await accountIdentity().catch(() => null);
+    faceCache = { userId: session.user.id, url: identity?.avatar_url || '' };
+    return faceCache.url;
 }
 
 /* ---------- Opening and entering ---------- */

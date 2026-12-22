@@ -3567,3 +3567,69 @@ calls.
 specifiers, so the token stays **160**. `check-links` resolves, `check-order` clean over 11755 declarations,
 `check-tokens` 1124 `var()` / 71 tokens. No migration, no database write, no credential, no deploy config.
 **Committed, not pushed.**
+
+---
+
+## 2026-12-22 (latest) -- the market's round door finally wears the profile picture (?v=161)
+
+Owner's words: **"the profile picture is not displaying in the market."** The picture itself was never the
+problem, and neither was the board's CSS. The bar was asking for the face from a table the shop's own login
+has no row in.
+
+**What was ruled out first, against production, with read-only probes and no credential.** The personal
+accounts table holds two non-null picture links; the storage bucket is public and both links answer
+`200 image/jpeg`; `column_privileges` grants `SELECT` on the picture column to `anon` and `authenticated`;
+`pg_policies` gives the accounts table self-only `SELECT`/`UPDATE`. The market stylesheet sizes the picture
+correctly (`.avatar-disc img { width: 100%; height: 100%; object-fit: cover; border-radius: 999px }`), and
+nothing repaints the disc after the bar is built -- the only later write to that node is the kept-count
+bubble's text. So a picture that exists, in a bucket that serves it, in a disc that can draw it, was not
+being drawn.
+
+**The fault, in one line.** The bar's face came from `account?.avatar_url`, and `currentAccount()` reads
+`kuikar_accounts` **by the signed-in auth user**. A buyer's login is a personal account, so it has such a
+row. A shop's login is a *business handle* -- a different auth user, created for the business, with no row in
+the accounts table at all. Proved from production: the one real shop's vendor row and its business row carry
+**the same** auth user id, and that id is not any account's `user_id`; following the business's
+`owner_account_id` lands on the person who does have a picture. So on every shop sign-in `account` was null,
+`face` fell through to the shop's initials, and the disc showed letters while the same person's face was
+showing on the till and on the account hub.
+
+**Why the obvious fix is closed.** The till login carries the mirrored picture on its own profile row, which
+is how POS paints it -- but `profiles` has no self-`SELECT` policy. Its only read policy is
+`profiles_select_org` (`organization_id = current_org_id()`), and a market session has no organization
+context, so the market client cannot read that column. The backend can: `GET /api/account/identity`
+resolves a bearer token to `kuikar_businesses.auth_user_id` and returns that business owner's one identity,
+picture included (`server.js`, `ownerAccountFromRequest`). That endpoint already exists and is already what
+POS asks after a till sign-in.
+
+**The change.** `market/js/account.js` gains `currentFace()`: the account row's picture when there is one,
+otherwise one call to the shared `accountIdentity()` bridge, cached per session and falling back to letters
+if the answer is a refusal. `market/js/main.js` reads it while it already reads the vendor and the account,
+and `header(vendor, account, faceUrl)` draws the disc from `faceUrl` instead of from the account row alone.
+Two files, no new module, no new import specifier.
+
+**Measured after the change** (local preview, 4380 serving the market shell; the identity answer was stubbed
+**with the real link read out of production**, because no password is typed into this tool):
+
+- signed out, before: the disc held the account's own product mark and no `<img>`;
+- shop session, after: the disc holds an `<img>` whose source loads (`complete`, 512x512 intrinsic) and fills
+  the disc -- 40x40 inside 40x40 at the narrow width the browser surface runs at, and 34x34 inside 34x34 with
+  `object-fit: cover` and `border-radius: 999px` at 1280 read in a same-origin frame;
+- the identity endpoint was asked **once** across three bar rebuilds (the cache holds), and no horizontal
+  overflow appeared (`scrollWidth 1270` at a 1280 frame).
+
+**Deliberately not touched:** the hiring board still wears a company's initials on its disc when a company is
+signed in -- its `header()` says so in its own comment, and the owner's words named the market. Say the word
+and the same one-line face lookup goes there. The market account panel's name-and-face head still appears
+only for a buyer sign-in, because a shop sign-in has no personal handle to print under it.
+
+**The token moved to 161.** `?v=` is the only cache-buster these assets have -- `worker.js` sets no
+`Cache-Control`, so a `.js`/`.css` file keeps its old bytes on a warm browser and edge cache. The header
+measure pass before this one changed `account.css` and shipped under 160, which means it would not have
+reached a returning visitor; the bump now carries both. 134 files rewritten, zero `?v=160` left in
+`system/frontend`, and the two `... layer (v=1NN)` comments the tool cannot see are labels, not specifiers.
+
+**Ship state.** Frontend only: `market/js/account.js`, `market/js/main.js`, the token bump across the
+frontend, and this document. No migration, no database write, no backend change, no deploy config, no
+credential. `check-links` resolves, `check-order` clean over 11755 declarations, `check-tokens` 1124 `var()`
+/ 71 tokens. **Committed, not pushed.**
