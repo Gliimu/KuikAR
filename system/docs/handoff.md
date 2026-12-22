@@ -3440,5 +3440,5 @@ by a file that exists -- `check-order` clean over 11755 declarations, `check-tok
 uses / 71 tokens. `tools/build-mark.mjs` and the new asset were both touched by this pass; the asset was
 written sharp-free (only the SVG text was needed, and `sharp` is no longer in the temp module dir), so
 `platform-account.svg` and its PNG sizes do not exist yet and the hub needs neither. No migration, no
-database write, no credential. **Not pushed** -- this changes production chrome on account.kuikar.com, so
+database write, no credential. **Committed as `2a1d3ba6`, not pushed** -- this changes production chrome on account.kuikar.com, so
 it waits for the owner's word.
