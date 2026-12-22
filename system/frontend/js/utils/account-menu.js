@@ -3,7 +3,7 @@
 // KuikAR account and the one wording that leaving has. The account hub, the till
 // and the market board all draw this list, so it lives in one file rather than as
 // a copy per host — which is how the three would start to disagree.
-import { productOrigin } from './env.js?v=159';
+import { productOrigin } from './env.js?v=160';
 
 /* The account page holds four sections. On the hub they are anchors in the
    document it is already standing on; on any other product they are those same

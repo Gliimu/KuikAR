@@ -21,6 +21,13 @@
     --hub-r-lg: 20px;
     --hub-r-md: 14px;
     --hub-r-sm: 11px;
+
+    /* The bar's glass, at the numbers the product bars use (market.css `--head-*`), so the
+       hub's header and shop.kuikar.com's are the same surface rather than two cousins. */
+    --hub-head-bg: rgba(255, 251, 245, 0.46);
+    --hub-head-solid: #fbf7f1;
+    --hub-head-blur: blur(26px) saturate(1.6);
+    --hub-head-line: rgba(22, 32, 31, 0.16);
 }
 
 /* ---------- Page shell ---------- */
@@ -34,37 +41,82 @@ body {
     color: var(--hub-ink);
 }
 
-/* The floating clay blobs belong to the marketing pages. A hub that asks for a
-   password and holds a business's settings sits on still paper instead, so the bar
-   over it is a glass band rather than a disc on a blob. */
-/* The bar becomes a floating glass pill inside the page's own column: a full-bleed
-   band would need to be wider than the viewport to reach both edges, and the extra
-   width is sideways scroll on every page (`body{overflow-x:hidden}` propagates to the
-   viewport instead of clipping, so nothing would hide it). */
-/* Auto margins on the cross axis stop a flex item stretching, so the landing's
-   `max-width` alone leaves the bar the width of its own two buttons. Named here,
-   because a glass band that shrink-wraps reads as a badge. */
+/* The floating clay blobs belong to the marketing pages. A hub that asks for a password and holds a
+   business's settings sits on still paper instead, and the header over it is the platform's own bar
+   rather than a piece of page furniture: a full-bleed glass band pinned to the top edge with a hairline
+   under it, the shape and the numbers shop.kuikar.com and pos.kuikar.com wear. The band is
+   `width: 100%` of the body's content box — never a viewport unit — so it reaches both edges without
+   becoming the sideways scroll an inset band was written to avoid. */
 body > .nav,
 body > .footer {
     flex: none;
+}
+
+body > .footer {
     width: min(1160px, 100%);
+    border-top: 1px solid var(--hub-line-soft);
+    margin-top: 44px;
 }
 
 body > .nav {
     position: sticky;
-    top: 12px;
+    top: 0;
     z-index: 6;
-    margin-top: 14px;
-    padding: 7px 9px 7px 18px;
-    border: 1px solid var(--hub-line-soft);
-    border-radius: 999px;
-    background: rgba(255, 254, 251, 0.78);
-    backdrop-filter: blur(14px) saturate(1.25);
-    -webkit-backdrop-filter: blur(14px) saturate(1.25);
-    box-shadow: var(--hub-shadow-sm);
+    display: block;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--hub-head-bg);
+    -webkit-backdrop-filter: var(--hub-head-blur);
+    backdrop-filter: var(--hub-head-blur);
+    box-shadow: none;
+    border-bottom: 1px solid var(--hub-head-line);
+    color: var(--hub-ink);
 }
 
-body > .footer { border-top: 1px solid var(--hub-line-soft); margin-top: 44px; }
+/* Where blur is unavailable, glass is not: the band goes solid instead of turning into a window
+   with nothing behind it. The product bars make the same promise about their own bar. */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    body > .nav { background: var(--hub-head-solid); }
+}
+
+/* The row inside the band is capped to the page column, so the brand sits over the left edge of
+   the cards and the door over their right edge. It is the positioned parent of both bar panels:
+   hanging them from the column keeps a panel off the glass edge at any width, which is what the
+   floating pill got for free by being narrow. */
+.nav-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(10px, 2vw, 22px);
+    width: min(1080px, 100%);
+    min-height: 64px;
+    margin: 0 auto;
+    padding: 10px 28px;
+}
+
+/* The lockup is a product bar's: the product's own drawing at 30px beside the word. The landing
+   embosses a logo tile, which this is not — the SVG carries its own lift and a frame behind it
+   would be a second one. */
+body > .nav .brand {
+    flex: none;
+    gap: 9px;
+    color: var(--hub-ink);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+body > .nav .brand img {
+    width: 30px;
+    height: 30px;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body > .nav .brand:hover { color: var(--hub-ink); }
 
 /* The bar's own buttons are drawn by landing.css as clay discs; on this surface they
    are flat white with a hairline so the header does not outshine the page. */
@@ -92,8 +144,8 @@ body > .nav .nav-menu-btn:hover {
 
 .hub-root { position: relative; z-index: 1; }
 
-/* Every bar-menu row lands on a card below the floating bar, which is sticky and
-   would otherwise cover the heading it just jumped to. */
+/* Every bar-menu row lands on a card below the header, which is sticky and would otherwise
+   cover the heading it just jumped to. */
 .acc-card,
 .acc-section,
 .acc-auth { scroll-margin-top: 92px; }
@@ -451,10 +503,16 @@ body > .nav .nav-links > .nav-login.has-photo:hover {
     background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
 }
 
+/* Both bar panels hang from the row, so their inset is the row's own gutter: a panel that opened
+   at the edge of the glass would sit outside the column the page is built on. */
+body > .nav .nav-menu {
+    right: 28px;
+}
+
 .nav-acct-menu {
     position: absolute;
     top: calc(100% + 10px);
-    right: 9px;
+    right: 28px;
     z-index: 42;
     width: min(288px, calc(100vw - 34px));
     padding: 7px;
@@ -996,13 +1054,11 @@ body > .nav .nav-links > .nav-login.has-photo:hover {
 @media (max-width: 700px) {
     .account-main { padding: 14px 16px 72px; }
 
-    /* A 999px radius across a 376px bar is a lozenge; a rounded rectangle still reads as
-       a bar, and the gutters keep it off the glass behind it. */
-    body > .nav {
-        width: auto;
-        margin: 10px 12px 0;
-        border-radius: 18px;
-    }
+    /* The band keeps its full width — a phone is the case a full-bleed header was drawn for.
+       Only the gutter gives, so the brand and the door still line up with the cards below. */
+    .nav-row { padding: 10px 16px; }
+    body > .nav .nav-menu,
+    .nav-acct-menu { right: 16px; }
 
     /* 44px, because a thumb is the input device here. */
     .hub-root .clay-btn { padding: 12px 18px; }

@@ -3362,5 +3362,83 @@ hand over `tools/` and `worker.js`, which carry no token). `check-links` resolve
 11755 declarations, `check-tokens` clean at 1124 `var()` uses / 71 tokens. The throwaway probe
 `system/frontend/__probe-topbar.html` was deleted before staging. No migration, no database write, no
 credential: every check was a same-origin asset fetch, a stubbed module import in a preview tab, or an
-injected panel. **Not pushed** -- the standing push authorization covered the 158 commit only, so this one
-waits for the owner's word.
+injected panel. **Pushed at the owner's word** as `c407671e` + `5b5605ba`; the Cloudflare build ran on the
+push and `?v=159` was then read back live, with `js/utils/account-menu.js` hashed against the copy on
+`git show` on all five product hosts (pos, shop, jobs, pay, account) -- each module fetched on the host
+that serves it, because a host without the route answers 200 with the app shell.
+
+## 2026-12-22 (latest) -- the hub's bar becomes a product bar and wears the Account mark (?v=160)
+
+**What was asked, and what 159 had actually answered.** After 159 went live the owner repeated both
+sentences, which is how it reads here: *"Use a regular type of header for the account page"* was taken as
+the page's own heading (`.acc-head`), and *"the kuikar account icon in the header should be changed to the
+same one in the product drop down"* as the avatar disc. The clarification named the thing itself: *"i don't
+like the style of the header and it has kuikar original icon (logo) instead of the account logo as it appears
+in the product menu dropdown"* and *"the header in https://account.kuikar.com should appear like that of the
+shop, pos etc."* So this pass is about the **bar**: its shape and its brand, not the copy under it.
+
+**The pill is gone.** `account.css` had turned `body > .nav` into a floating glass lozenge -- sticky at
+`top: 12px`, `border-radius: 999px`, `rgba(255, 254, 251, 0.78)` with `blur(14px) saturate(1.25)`, a hairline
+on all four sides and a drop shadow. It is now the band every product wears, at market.css's own numbers
+(copied into four `--hub-head-*` tokens because this host does not load `market.css`): `position: sticky`,
+`top: 0`, full width, `background: rgba(255, 251, 245, 0.46)`, `backdrop-filter: blur(26px) saturate(1.6)`,
+`border-bottom: 1px solid rgba(22, 32, 31, 0.16)`, no radius and no shadow, plus the same
+`@supports not (backdrop-filter)` fallback to a solid `#fbf7f1`. A `.nav-row` inside the band carries the
+flex row and is capped at `min(1080px, 100%)` with `padding: 10px 28px`, which is exactly the box
+`.account-main` already uses -- so the brand sits over the left edge of the cards and the door over their
+right edge instead of out at the glass.
+
+**The bar's brand is the Account drawing.** Every other product bar points its lockup at a per-product
+line glyph (`market/js/main.js:434` uses `/assets/platform-market-glyph.svg`, `jobs/js/main.js:345` the
+briefcase, `tool/tool.js` a `glyph` per product), and Account was the only product with no such file.
+`system/frontend/assets/platform-account-glyph.svg` now exists, produced from `landing/product-list.js` by
+the same `bare`/`glyph` recipe in `tools/build-mark.mjs` -- that tool now lists `account` beside the six
+products it already builds, with `GLYPH_INK.account = #454d59`, the deep end of the `.icon-account` tile in
+the Products dropdown. `home.html` swapped `<img src="/assets/logo.png" width="36">` for
+`<img src="/assets/platform-account-glyph.svg" width="30">` beside the same word. `logo.png` stays as the
+favicon and the apple-touch icon: those are the app, this is the product.
+
+**One drawing, two inks, deliberately.** The lockup wears the tile's slate; the signed-out door in the same
+bar stays the hub's teal (`body > .nav .nav-links > .nav-login { color: var(--hub-teal) }`). That is how
+shop dresses the identical figure -- `.mk-mark` is amber, `.avatar-disc .disc-glyph` inherits `--head-ink` --
+because a brand is identity and a control is an affordance. Making the door slate too would have read as a
+disabled button on a page whose only job is that button.
+
+**Both bar panels hang from the column now.** `.nav-row` is `position: relative`, so landing.css's
+`.nav-menu` and the hub's `.nav-acct-menu` anchor to it rather than to the band, and their inset is the
+row's own gutter: `right: 28px` on desktop, `right: 16px` under 700px, where the row's padding also drops to
+match `.account-main`. `.acc-card/.acc-section/.acc-auth { scroll-margin-top: 92px }` was tuned for a band
+whose box started 12px down and is kept: with the band flush at 0 and 67px tall, an anchor still lands 25px
+clear of the hairline.
+
+**Measured, not eyeballed** (local preview, `node tools/serve.mjs --account 4386`; desktop read through a
+same-origin 1280x800 iframe because this browser surface holds ~529px):
+- band at 1280: `[0, 0, 1280, 67]`, `position: sticky`, `border-radius: 0px`, `rgba(255, 251, 245, 0.46)`,
+  `blur(26px) saturate(1.6)`, hairline `rgba(22, 32, 31, 0.16)`, `box-shadow: none`; row `[100, 0, 1080, 66]`;
+  brand `[128, 18]` with a 30x30 mark whose `naturalWidth` is 64 (the SVG really loaded); `.account-main`
+  `[100, 67, 1080]`, so its first card edge and the brand share x = 128.
+- Products panel open: `[804, 64, 348, 475]` -- 28px inside the row's right edge, its top 3px under the band's
+  bottom edge (landing's own `top: calc(100% - 2px)` minus the hairline, which is what it does on the other
+  clay pages).
+- an injected `.nav-acct-menu` (the signed-in panel cannot be reached without the owner's password) measured
+  288 wide with its right edge at 1152 -- the row's content edge -- and its two rows at 40px, so the panel
+  followed the column rather than the glass.
+- real viewport 528 (the mobile block is live here): band `[0, 0, 518, 67]`, brand at x = 16, and
+  `documentElement.scrollWidth` 518 against `innerWidth` 528 -- **no sideways scroll**, which is what the
+  deleted comment claimed a full-bleed band would cause.
+
+**Two traps worth writing down.** (1) The claim in the old comment was about a band wider than the viewport,
+not about full-bleed itself: `width: 100%` on a child of a column flex `body` is the body's content box, so
+it cannot overflow, and `100vw` would have. (2) landing.css has `@media` rules for `.nav` (`padding: 14px
+16px 6px`) and `.nav-menu` (`right: 10px`); a media query adds no specificity, so `body > .nav` and
+`body > .nav .nav-menu` outrank them at every width and only the gutter inside the row needed a hub-side
+value.
+
+**Ship state.** Token 159 -> **160** across 134 files (`node tools/bump.mjs`; `tools/` and `worker.js` carry
+no token, checked by grep). `check-links` resolves -- which is also what proves the new glyph is referenced
+by a file that exists -- `check-order` clean over 11755 declarations, `check-tokens` clean at 1124 `var()`
+uses / 71 tokens. `tools/build-mark.mjs` and the new asset were both touched by this pass; the asset was
+written sharp-free (only the SVG text was needed, and `sharp` is no longer in the temp module dir), so
+`platform-account.svg` and its PNG sizes do not exist yet and the hub needs neither. No migration, no
+database write, no credential. **Not pushed** -- this changes production chrome on account.kuikar.com, so
+it waits for the owner's word.
