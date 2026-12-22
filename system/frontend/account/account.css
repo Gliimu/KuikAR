@@ -127,35 +127,34 @@ body > .nav .brand img {
 
 body > .nav .brand:hover { color: var(--hub-ink); }
 
-/* The bar's own buttons are drawn by landing.css as clay discs; on this surface they
-   are flat white with a hairline so the header does not outshine the page. */
-body > .nav .nav-links > a.nav-login,
-body > .nav .nav-menu-btn {
-    background: var(--hub-card);
-    border-color: var(--hub-line);
-    box-shadow: none;
-}
+/* The rest of this row is built the way the product bars build theirs, which is the part the measure above
+   could not settle. On shop.kuikar.com the controls are bare — `.icon-btn` is `background: none; border: 0`
+   with its colour doing the work, `.head-nav` holds them 4px apart, and the only solid object in the row is
+   the ink disc that carries the face. The landing, whose header has one control on it, draws its doors as
+   filled white circles with a ring and a cast shadow 8px apart; that is what still made this band read as
+   another page's header even though its contents already landed at the same x. */
+body > .nav .nav-links { gap: 4px; }
 
-body > .nav .nav-links > a.nav-login:hover,
-body > .nav .nav-menu-btn:hover {
-    box-shadow: var(--hub-shadow-sm);
-}
-
-/* Both doors take the product bars' own size: market.css's `.icon-btn` and `.avatar-btn` measure 34px on a
-   desktop, and a row is only as tall as the tallest control in it — at the landing's 46px this band stood
-   twelve pixels taller than shop.kuikar.com's for no reason but the file it inherited. The landing wears the
-   big disc because it is that page's only control; here a second door sits beside it. On a thumb they go
-   back up to 44px, which is what the product bars do as well. */
-body > .nav .nav-links > a.nav-login,
 body > .nav .nav-menu-btn {
     width: 34px;
     height: 34px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--hub-ink);
 }
 
-body > .nav .nav-login > svg,
-body > .nav .nav-login .disc-glyph svg { width: 20px; height: 20px; }
 body > .nav .nav-menu-btn svg { width: 19px; height: 19px; }
-body > .nav .nav-links > a.nav-login.is-signed { font-size: 12px; }
+
+/* Open or hovered it takes the hub's own accent as ink, exactly as the market's link takes
+   `--head-accent`; it never picks up the landing's filled teal disc. */
+body > .nav .nav-menu-btn:hover,
+body > .nav .nav-menu-btn[aria-expanded="true"] {
+    color: var(--hub-teal);
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
 
 .account-main {
     flex: 1 0 auto;
@@ -482,26 +481,31 @@ body > .nav .nav-links > a.nav-login.is-signed { font-size: 12px; }
 
 /* Signed out the door is an anchor into the forms below; signed in it is a menu
    button, and landing.css can only reach an anchor. The disc is stated here once
-   for either element so the bar does not change size between the two states. */
+   for either element so the bar does not change size between the two states — and it
+   is stated as market.css states `.avatar-disc`, because that rule is what every other
+   KuikAR header puts at the end of its row: 34px, the band's ink, the page's paper punched
+   through it, no ring and no cast shadow. The teal gradient this door used to wear signed in
+   made the hub the only header on the platform whose face changed colour when you signed in. */
 body > .nav .nav-links > .nav-login {
     display: inline-grid;
     place-items: center;
-    width: 46px;
-    height: 46px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     overflow: hidden;
-    border: 2px solid var(--hub-line);
-    border-radius: 50%;
-    background: var(--hub-card);
-    box-shadow: var(--hub-shadow-sm);
-    color: var(--hub-teal);
+    border: 0;
+    border-radius: 999px;
+    background: var(--hub-ink);
+    box-shadow: none;
+    color: var(--hub-card);
     font-family: inherit;
-    font-size: 14px;
-    font-weight: 800;
+    font-size: 13px;
+    font-weight: 700;
     letter-spacing: 0.02em;
     line-height: 1;
     text-decoration: none;
     cursor: pointer;
+    transition: box-shadow 0.15s ease, color 0.15s ease;
 }
 
 body > .nav .nav-links > .nav-login:focus-visible {
@@ -509,24 +513,24 @@ body > .nav .nav-links > .nav-login:focus-visible {
     outline-offset: 2px;
 }
 
+/* Nothing on this bar moves either, so an open menu is marked with a ring on the disc, which is the
+   same signal shop.kuikar.com uses. Hover leaves the face alone: a header control that changes colour
+   because a mouse passed it is how a bar starts arguing with its page. */
+body > .nav .nav-links > .nav-login:hover {
+    background: var(--hub-ink);
+    color: var(--hub-card);
+}
+
+body > .nav .nav-links > .nav-login[aria-expanded="true"] {
+    box-shadow: 0 0 0 2px var(--hub-teal);
+}
+
 /* The mark inside is the Account drawing from landing/product-list.js — the same class every
-   other product bar uses for it — worn flat: a tile behind it would compete with the page's own
-   card tiles. */
+   other product bar uses for it — and it is inset at the half the market uses, so the signed-out
+   disc and the signed-in face take up the same room. */
 .disc-glyph { display: grid; place-items: center; color: inherit; }
-.disc-glyph svg { width: 24px; height: 24px; }
-
-/* A person who is signed in is the disc itself — their picture filling it, or the
-   same two letters the other product bars show. */
-body > .nav .nav-links > .nav-login.is-signed {
-    border-color: transparent;
-    background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
-    color: #ffffff;
-}
-
-body > .nav .nav-links > .nav-login.has-photo:hover {
-    border-color: transparent;
-    background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
-}
+body > .nav .nav-login > svg,
+body > .nav .nav-login .disc-glyph svg { width: 17px; height: 17px; }
 
 /* Both bar panels hang from the row, so their inset is the row's own gutter: a panel that opened
    at the edge of the glass would sit outside the column the page is built on. One token for both,
@@ -1096,11 +1100,13 @@ body > .nav .nav-menu {
     }
     .acc-card { padding: 20px; border-radius: 18px; }
     .nav-acct-row { min-height: 44px; }
-    /* The doors go back up for a thumb, as they do on the product bars. */
-    body > .nav .nav-links > a.nav-login,
-    body > .nav .nav-menu-btn { width: 44px; height: 44px; }
+    /* The doors go back up for a thumb, to the 40px the market's disc goes to at the same
+       width — and the selector covers the signed-in button as well, which the old anchor-only
+       rule left at its desktop size on a phone. */
+    body > .nav .nav-links > .nav-login,
+    body > .nav .nav-menu-btn { width: 40px; height: 40px; }
     body > .nav .nav-login > svg,
-    body > .nav .nav-login .disc-glyph svg { width: 24px; height: 24px; }
+    body > .nav .nav-login .disc-glyph svg { width: 20px; height: 20px; }
     body > .nav .nav-menu-btn svg { width: 22px; height: 22px; }
     .tool-grid { grid-template-columns: 1fr; }
     .biz-head { align-items: flex-start; }

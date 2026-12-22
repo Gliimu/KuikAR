@@ -13,8 +13,16 @@ const styles = readFileSync(resolve(FRONTEND, 'landing/landing.css'), 'utf8');
 const { PRODUCTS } = await import(pathToFileURL(resolve(FRONTEND, 'landing/product-list.js')).href);
 const resolver = createRequire(import.meta.url);
 const paths = process.env.SHARP_MODULE_DIR ? [process.env.SHARP_MODULE_DIR] : undefined;
-const entry = paths ? resolver.resolve('sharp', { paths }) : resolver.resolve('sharp');
-const sharp = (await import(pathToFileURL(entry).href)).default;
+/* Only the raster sizes need sharp — the tile and the bar glyph are plain string composition. A machine
+   that has lost the image library is not a machine that has to edit logos by hand, so the drawings still
+   build here and the script says which PNG sizes it could not render. */
+let sharp = null;
+try {
+    const entry = paths ? resolver.resolve('sharp', { paths }) : resolver.resolve('sharp');
+    sharp = (await import(pathToFileURL(entry).href)).default;
+} catch {
+    console.log('sharp is unavailable — writing the SVG files only');
+}
 
 // The tile every product wears is composed here: a 64px squircle in the product's own vertical
 // gradient with a white sheen across the crown and a shade along the foot, and the landing card's
@@ -53,9 +61,13 @@ for (const product of ['market', 'pos', 'jobs', 'ads', 'pay', 'blog', 'account']
     // `maskable` is the version that survives being cropped to a circle with nothing cut off.
     if (['pos', 'market'].includes(product)) outputs.push(['192', 192, false], ['512', 512, false], ['maskable', 512, true]);
     for (const [name, size, fullBleed] of outputs) {
+        if (!sharp) {
+            console.log(`platform-${product}-${name}.png skipped (${size}px, needs sharp)`);
+            continue;
+        }
         const drawing = fullBleed ? svg.replaceAll('rx="16"', 'rx="0"').replace(RIM, '') : svg;
         await sharp(Buffer.from(drawing), { density: Math.max(288, size * 72 / 64) })
             .resize(size, size).png({ compressionLevel: 9 }).toFile(`${stem}-${name}.png`);
     }
-    console.log(`platform-${product}: landing SVG + ${outputs.length} PNG sizes`);
+    console.log(`platform-${product}: landing SVG + glyph${sharp ? ` + ${outputs.length} PNG sizes` : ''}`);
 }

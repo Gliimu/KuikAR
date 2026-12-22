@@ -3633,3 +3633,78 @@ reached a returning visitor; the bump now carries both. 134 files rewritten, zer
 frontend, and this document. No migration, no database write, no backend change, no deploy config, no
 credential. `check-links` resolves, `check-order` clean over 11755 declarations, `check-tokens` 1124 `var()`
 / 71 tokens. **Committed, not pushed.**
+
+---
+
+## 2026-12-22 (latest) — the hub's bar doors become product-bar doors, and account.kuikar.com gets its own favicon
+
+**The owner's words, sent again:** *"The account header is still not resembling that of the other platforms. I
+want it to appear with contents displayed in distance to appear uniform as the other headers."* — and, added
+this pass: *"ensure that you fix the fav icon in the account page as well."*
+
+**What the previous pass had actually fixed, and what it had not.** It copied the *measure* — the 1560px cap,
+the `clamp(26px, 4vw, 54px)` inset, the 44px row floor, 34px controls — and it was right that the brand and the
+doors then landed at the same x as shop.kuikar.com. What it left alone was the **chrome** of the two doors, and
+for a person comparing two headers side by side the chrome is the whole difference. Measured in the local
+preview at 1280: `landing.css` draws its header controls as filled discs (`background: var(--surface)`, `border:
+1px/2px`, `border-radius: 50%`) standing 8px apart, while `market.css` draws its row as bare glyphs
+(`.icon-btn { background: none; border: 0 }`, `.head-nav { gap: 4px }`) with exactly one solid object in it —
+`.avatar-disc`, the bar's ink with the bar's paper punched through. The hub was therefore two white ringed
+circles at the end of a band the market keeps empty except for a face.
+
+**The bug inside that, which is why signing in made it worse.** The size override was written as
+`body > .nav .nav-links > a.nav-login`. Signed in, `account.js`'s `mountBar()` replaces the anchor with a
+**`<button class="nav-login is-signed">`**, which that selector cannot match — so the door fell through to the
+other block in the same file (`.nav-links > .nav-login`, 46px, white, hairline, cast shadow) plus the landing's
+`.is-signed` teal gradient. A signed-out visitor saw a 34px disc; the same person after signing in saw a 46px
+teal circle on a bar 12px taller. Both states are now stated once, for either element, in the door section.
+
+**The recipe the hub wears now, taken from `market.css` line for line.** `.nav-links` gap 4px; the Products
+toggle 34px with `border: 0; background: none; box-shadow: none` and the bar's ink for its glyph, taking
+`--hub-teal` as *ink* on hover and while open rather than the landing's filled disc; the account door 34px,
+`border-radius: 999px`, `background: var(--hub-ink)`, `color: var(--hub-card)`, 13px/700 letters, the Account
+drawing at 17px (half the disc, as the market insets it), a picture filling it 100%/100% with `object-fit:
+cover`, and an open menu marked by a ring (`0 0 0 2px`) instead of a colour change; at the narrow width the
+doors go to 40px — the size `market.css` takes `.avatar-disc` to under 760px — with the selector widened to
+`.nav-login` so the signed-in button goes up with the anchor instead of staying at desktop size on a phone.
+
+**Measured in the local preview** (same-origin 1280×800 and 390×844 frames on the account port; the account
+page, not production). Band 55px, row 54px, brand at x 51, the door group ends at **x 1229** — shop.kuikar.com's
+own 1229 at the same width. Signed out: group gap 4, toggle 34×34 with `rgba(0,0,0,0)` background and 0px border,
+disc 34×34 `rgb(22, 33, 31)` holding a 17×17 mark in `rgb(255, 254, 251)`. Forged signed in: same 34×34 disc,
+13px/700 letters, `aria-expanded="true"` gives `rgb(14, 93, 82) 0 0 0 2px`, an `<img>` fills 34×34 with cover.
+Products panel opens flush at right 1229 with the door and `scrollWidth` stays 1280. At 380 (after the scrollbar)
+both doors are 40×40, gap 4, mark 20, gutter 16 = the market's `--gut-narrow`, no sideways overflow.
+`POS`'s own topbar disc stays 32px/teal — the hub follows the shop and jobs bars because the hub band was built
+from those numbers, not from the till's.
+
+**Probe trap found this pass.** An open-state `box-shadow` read in the same call that set `aria-expanded` came
+back as `rgba(0, 0, 0, 0) 0px 0px 0px 0px` — the start of the rule's own transition. The
+`*{transition:none!important}` probe style has to be appended to the **frame's** document; the one in the parent
+page does nothing to a same-origin iframe's cascade.
+
+**The favicon.** `account/home.html` was the only product host still linking `/assets/favicon.png` and
+`/assets/logo.png` — the apex amber squircle — while shop, jobs, ads, pay, blog and the till all link
+`platform-<name>-favicon.png` / `platform-<name>.svg` / `platform-<name>-touch.png`. The Account tile had never
+been built: `tools/build-mark.mjs` already carries `account` in its loop but threw at the `sharp` import before
+writing anything, which is why only the bar glyph existed. **`sharp` is now optional in that script** — it
+composes the tile and the glyph as plain strings, needs the image library only for the raster sizes, and when
+sharp is missing it writes every SVG and prints which PNG sizes it skipped instead of failing.
+
+Run with a sharp installed outside the repo (`SHARP_MODULE_DIR=…`, temp dir, nothing added to
+`tools/package.json`), the regeneration was the check it needed to be: **every committed SVG came back
+byte-identical**, and so did the 180/192/512/maskable PNGs; only the five 64px favicons differed by a few bytes
+of re-encoding, so those five were restored from HEAD and the diff carries nothing but the Account marks. Added:
+`assets/platform-account.svg` (the slate tile, `#7c8593 → #454d59`, the same white line drawing the Products
+tile wears), `platform-account-favicon.png` (64×64) and `platform-account-touch.png` (180×180). All four account
+assets were asked for over HTTP in the preview: 200 with `image/svg+xml` / `image/png` and their real byte counts
+— not the shell-with-200 trap an undeployed module gives.
+
+**Token.** Still 161. Nothing written at 161 has reached a browser yet (it left the previous commit unpushed), so
+these files ride the same token instead of forcing another 134-file rewrite.
+
+**Ship state.** Frontend + tools only: `account/account.css`, `account/home.html`, three new `assets/` marks, the
+sharp-optional guard in `tools/build-mark.mjs`, and this document. No migration, no database write, no backend
+change, no credential. `check-links` resolves, `check-order` clean over 11755 declarations, `check-tokens` 1124
+`var()` / 71 tokens. Four commits now sit unpushed — the Filter badge, the hub measure, the market face, and this
+one — and **production is still at ?v=160** until the owner gives the word to push.
