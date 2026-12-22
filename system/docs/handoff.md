@@ -3505,3 +3505,65 @@ resolves, `check-order` is clean over 11755 declarations, `check-tokens` at 1124
 and `node --check` passes on all six edited files. No migration, no database write, no credential, no
 deploy config. **Committed, not pushed** -- shop.kuikar.com and jobs.kuikar.com still print the old badge
 until the owner gives the word.
+
+## 2026-12-22 (latest) -- the account hub's bar now measures the product bars, to the pixel
+
+The owner's standing words: *"The account header is still not resembling that of the other platforms. I
+want it to appear with contents displayed in distance to appear uniform as the other headers."* This is the
+second pass at it, so the first one (the flush glass band, `?v=160`) counted as unfinished: it fixed the
+**surface** and left the **measurements** alone.
+
+What was actually different, measured in the local previews through same-origin iframes (never production --
+nothing here was deployed):
+
+| at 1280 wide | shop.kuikar.com | account.kuikar.com before | after |
+| --- | --- | --- | --- |
+| brand's left edge | x 51 | x 128 | **x 51** |
+| right door's right edge | 1229 | 1152 | **1229** |
+| row height / band | 54 / 55 | 64 / 67 | **54 / 55** |
+| bar control height | 34 | 46 | **34** |
+
+The hub's row was capped to `min(1080px, 100%)` with a flat `padding: 10px 28px`, so on a wide screen it sat
+in the middle of the band with 100px of unused glass on each side while the shop's contents ran out to the
+gutter. Two tokens now carry the product recipe instead of a second opinion (`:root`):
+
+```css
+--hub-head-max: 1560px;                     /* market.css --head-max */
+--hub-head-gut: clamp(26px, 4vw, 54px);     /* clamp(var(--gut), 4vw, 54px) */
+```
+
+`.nav-row` is `width: min(var(--hub-head-max), 100%)`, `min-height: 44px`, `padding: 10px
+var(--hub-head-gut)`, `gap: clamp(10px, 2vw, 22px)` -- the same four numbers `.head-row` uses, and a row is
+only as tall as its tallest control, so `landing.css`'s 46px profile disc and 40px products button are
+overridden to **34px** inside `body > .nav` (glyphs 20/19px) and given back as **44px** under 700px, which is
+exactly what the product bars do for a thumb.
+
+Both panels hang off the same token (`body > .nav .nav-menu` and `.nav-acct-menu` take
+`right: var(--hub-head-gut)`), and the narrow give-away moved from **700px to 560px** because `market.css`
+swaps `--gut` for `--gut-narrow` at 560 -- at 700px a tablet used to see two different insets on the two
+hosts.
+
+**Measured after the change** (local preview, 4382 serving `/account/home.html`, frames at 1440/1280/700/520):
+band 55 at both desktop widths, brand x 54 / 51 / 28 / 16, doors' right edge 1386 / 1229 / 662 / 494 -- each
+one exactly `frame width - gutter`. Products panel 348 wide, right edge 1229 at 1280 (under the door, off the
+glass edge), 494 at 520. No horizontal overflow at any width (`scrollWidth == frame width`). A forged signed-in
+disc measured 34x34 with 12px initials and a 30x30 round photo at `object-fit: cover`, and a forged
+`.nav-acct-menu` hung at `top: 64` with right edge 1229 -- i.e. the row's bottom + 10, still under the door.
+
+**Not changed on purpose:** `.account-main` stays `max-width: 1080px` (account.css:149). The band is chrome and
+is scanned; the settings column is a form and is read, and the product pages separate the two the same way
+(the shop's `.wrap` is `--head-max`, its cards pack inside it). This retires the `?v=160` claim that the brand's
+x and the first card's edge "share x = 128" -- they no longer do, and that is the point of the pass.
+
+**Probe traps added.** (1) The browser bridge on 4382 was gone from the previous window; `node tools/serve.mjs
+--account 4382` bound the port happily, so a script talking `/new` + `/eval` to it got `{}` bodies back and
+looked like an eval syntax error. Check what answers a port (`curl /health`) before writing a driver against
+it. (2) An iframe at 4380 inside a page at 4382 has `contentDocument === null` even though both are
+`127.0.0.1` -- **different ports are different origins**; navigate the top tab to the host being measured and
+build same-origin frames. (3) A `navigate_page` result and the measurement that depends on it must be two
+calls.
+
+**Ship state.** CSS only, one file (`system/frontend/account/account.css`), no new files, no new import
+specifiers, so the token stays **160**. `check-links` resolves, `check-order` clean over 11755 declarations,
+`check-tokens` 1124 `var()` / 71 tokens. No migration, no database write, no credential, no deploy config.
+**Committed, not pushed.**
