@@ -9,10 +9,10 @@ import { icon } from '/market/js/icons.js?v=160';
 import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '/market/js/prefs.js?v=160';
 import { NIGERIAN_STATES } from '/market/js/format.js?v=160';
 import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=160';
-import { errorBox, readError, emptyBox, productsMenu, productsToggle } from '/market/js/views/parts.js?v=160';
+import { errorBox, readError, emptyBox, productsMenu, productsToggle, noteBoardResults, resultsProved, onBoardCount } from '/market/js/views/parts.js?v=160';
 import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=160';
 
-export { errorBox, readError, emptyBox, productsMenu, productsToggle };
+export { errorBox, readError, emptyBox, productsMenu, productsToggle, noteBoardResults };
 
 /* A vacancy is read as a line, not as a tile: what it pays and what it is are the two things a
    candidate is deciding on, so they sit at the two ends of the row and the company sits under the
@@ -367,10 +367,25 @@ export function regionSheet() {
 
 /* ---------- The bar's two switches ---------- */
 
-export function headFind() {
+/* The Filter mark counts the switches in force, and it is worn only once a read has come back with
+   vacancies under that same address — the proof itself lives in the market's parts.js, which both bars
+   read, so a filter that emptied the board shows nothing rather than advertising a dead end. */
+function activeFilters() {
     const params = new URLSearchParams(window.location.search);
-    const filters = [params.get('state') || getRegion() || '', params.get('type'), params.get('mode'),
-        params.get('min'), params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''].filter(Boolean).length;
+    return [
+        params.get('state') || getRegion() || '',
+        params.get('type') || '',
+        params.get('mode') || '',
+        params.get('min') || '',
+        params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''
+    ].filter(Boolean);
+}
+
+function filterCount() { return resultsProved() ? activeFilters().length : 0; }
+
+export function headFind() {
+    onBoardCount(filterCount);
+    const filters = filterCount();
     return `
         <div class="head-find" role="group" aria-label="Ways to narrow the board">
             <button class="icon-btn drawer-btn" type="button" data-drawer-toggle

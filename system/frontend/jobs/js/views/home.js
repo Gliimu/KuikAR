@@ -9,7 +9,7 @@ import { browsePostings } from '../api.js?v=160';
 import { esc } from '../format.js?v=160';
 import { getRegion } from '/market/js/prefs.js?v=160';
 import { icon } from '/market/js/icons.js?v=160';
-import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip } from './parts.js?v=160';
+import { errorBox, loadingRows, postingGrid, emptyBox, readError, safetyStrip, noteBoardResults } from './parts.js?v=160';
 
 function hero() {
     return `
@@ -72,6 +72,7 @@ export async function renderHome(page, { categories }) {
     const target = document.getElementById('home-list');
     try {
         const { items } = await browsePostings({ state: area });
+        noteBoardResults(items.length);
         if (items.length) {
             target.innerHTML = postingGrid(items) + safetyStrip();
         } else if (area) {
@@ -86,5 +87,6 @@ export async function renderHome(page, { categories }) {
         }
     } catch (error) {
         target.innerHTML = errorBox(readError(error, 'The vacancies could not be loaded.'));
+        noteBoardResults(0);
     }
 }

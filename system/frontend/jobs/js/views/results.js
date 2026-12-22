@@ -5,7 +5,7 @@
 import { browsePostings, PAGE_SIZE } from '../api.js?v=160';
 import { esc, naira } from '../format.js?v=160';
 import { icon } from '/market/js/icons.js?v=160';
-import { emptyBox, errorBox, loadingRows, postingGrid, readError, safetyStrip } from './parts.js?v=160';
+import { emptyBox, errorBox, loadingRows, postingGrid, readError, safetyStrip, noteBoardResults } from './parts.js?v=160';
 
 // What the bar's Filter sheet can set, in the words a candidate would use. The chips are removable and
 // each one writes through the same [data-param] switch the sheet uses, so there is one set of filters
@@ -74,6 +74,9 @@ export async function renderResults(page, { categories, categorySlug, query }) {
         try {
             const { items, hasMore } = await browsePostings({ ...params, offset });
             collected = first ? items : collected.concat(items);
+            // The bar's Filter mark is written here, because this is the only place that knows whether
+            // the filters in force brought anything back.
+            noteBoardResults(collected.length);
             list.innerHTML = collected.length
                 ? postingGrid(collected)
                 : emptyBox('Nothing matches yet',
@@ -95,6 +98,7 @@ export async function renderResults(page, { categories, categorySlug, query }) {
             }
         } catch (error) {
             list.innerHTML = errorBox(readError(error, 'These vacancies could not be loaded.'));
+            noteBoardResults(0);
         }
     }
 

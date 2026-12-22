@@ -3447,3 +3447,61 @@ across 13 tiles; the signed-in account panel is 288 wide, sits 10px under the ro
 Sign out inside it. The glyph serves as `image/svg+xml` 666 bytes (md5 `6f07bef9`) and `account.css` as
 `text/css` 31595 bytes (md5 `b15ed754`), both byte-identical to the repo. Before the build ran the same glyph
 URL answered 200 `text/html` with the shell -- the usual trap on a host that answers every path.
+
+## 2026-12-22 (latest) -- the Filter badge is only worn by a filter that found something
+
+The owner's words were *"the filter tab in the header should only get a badge when there are items
+(results) from a filter"*. Until now the chip was the count of switches set on the address, printed when
+the bar was built, so `/search?kind=service` -- a narrowing with nothing behind it -- wore the same amber
+disc as one with twenty listings. The bar was advertising a dead end.
+
+**The number stays the count of filters, not of results.** `api.js:73-76` says the board cannot know a
+true total -- `browseListings` answers `{items, hasMore}` and nothing else -- so inventing "12" would be
+the same lie in a different colour. What changed is *when* that count is allowed to show: a board page now
+reports what its read returned, and the mark is only painted when the read came back with something.
+
+- `market/js/views/parts.js` holds the proof: `noteBoardResults(items)` records `{key, items}` keyed to
+  `pathname + search + getRegion()` (the saved area is a filter too, so it belongs in the key), and
+  `resultsProved()` answers only for that same address. Change one switch and the mark retires until the
+  new list lands, rather than carrying over the old claim. `paintFilterCount()` writes the button that is
+  already on the page -- the bar is rebuilt per route, so `headFind()` draws it inline and a read paints it
+  afterwards, and both use one function so the label and the disc can never disagree.
+- `onBoardCount(fn)` is why the proof is worth sharing: the two boards filter by different params, so each
+  bar registers *its own* counting function and only the proof is common. Jobs' `headFind` now reads
+  `resultsProved()` exactly as Market's does, so neither can print a number it has not seen results for.
+- Four board pages report: `market/js/views/{home,results}.js` and `jobs/js/views/{home,results}.js` note
+  `items.length` / `collected.length` after their read and `0` in the `catch`, because a failed read proves
+  nothing. `views/posting.js` and `company.js` deliberately do not: their lists are related rows, not the
+  filtered board, and crediting them would put the badge on a filter nobody applied.
+
+**Measured in the local previews** (`node tools/serve.mjs --shop 4380`, `--jobs 4381`; desktop laid out in a
+same-origin 1280x900 iframe so the settled DOM could be read -- this surface holds ~529px):
+- Market `/` with no area saved: `aria-label "Filters"`, no `.btn-count` anywhere in the document.
+- `/search?kind=goods` (results): badge `1`, `aria-label "Filters, 1 active"`;
+  `/search?kind=service`, `/search?kind=goods&max=1`, `/search?q=xyzzy-not-real`, `/search?state=Kano`
+  (all "Nothing matches yet"): badge `null`, `aria-label "Filters"`.
+- The live path, no reload: on `/search`, clicking the sheet's Goods row put
+  `<span class="btn-count" aria-hidden="true">1</span>` on the bar's button; switching that row to Services
+  removed it in place; clearing it left nothing; `?sort=price_low` with results brought it back.
+- The saved-area case, because the region is a filter without a chip: `market-prefs` holding
+  `{"state":"FCT - Abuja"}` gave "Fresh on the board in FCT - Abuja" plus badge `1`; `{"state":"Sokoto"}`
+  gave "Nothing posted in Sokoto yet" and no badge. Key is `state`, not `region` -- `prefs.js:43` reads the
+  device copy and only `syncAccountPrefs` maps the account's `region` onto it, so a probe that writes
+  `{"region": ...}` proves nothing.
+- Jobs `/search?type=full_time` (results): badge `1`; `/search?type=contract&min=9000000`,
+  `/search?q=xyzzy-not-real`, `/search?state=Sokoto`: none. A click on the sheet's full-time row on the
+  live bar settled at `?type=full_time`, `aria-label "Filters, 1 active"`, badge `1`.
+- Console silent on both ports after a fresh load.
+
+**The trap this pass found is a measuring trap, not a product one.** A read taken ~2.5s after a hard
+navigation showed badge `1` and `aria-label "Filters"` together -- an impossible pair, since one function
+writes both. It was the bar of the previous route still in the document while the new one was being
+painted. Both numbers must be read from the *same* node after the board settles: enumerate
+`[...document.querySelectorAll('.filter-btn')]` with each node's own badge and label, and give the read
+5s+, not 2.5s.
+
+**Ship state.** No new files and no new import specifiers, so the token stays **160**. `check-links`
+resolves, `check-order` is clean over 11755 declarations, `check-tokens` at 1124 `var()` uses / 71 tokens,
+and `node --check` passes on all six edited files. No migration, no database write, no credential, no
+deploy config. **Committed, not pushed** -- shop.kuikar.com and jobs.kuikar.com still print the old badge
+until the owner gives the word.

@@ -503,17 +503,72 @@ export function regionSheet() {
    reading anything: the departments first, because picking one is how most people start, and the filter
    beside it because narrowing is the same job done from the other end. A hairline divides the pair, so the
    row reads as two separate switches rather than one long label. They wear the bar's ink like everything
-   else up there — quiet until you are on them, then amber — and the count of filters in force is the one
-   fill the bar carries.
+   else up there — quiet until you are on them, then amber — and the count of filters that have brought
+   something back is the one fill the bar carries.
 
    Both `aria-expanded` values start false and are written by the same [data-drawer-toggle] and
    [data-region-toggle] switches the panels are keyed to, so a panel cannot disagree with the button that
    opens it. Exactly one of each exists in the document: setOpen styles the first node it finds, so a
    control is moved with CSS rather than duplicated. */
-export function headFind() {
+/* The filters the bar's sheet can set, read the way the sheet reads them: the page you are looking at
+   wins over the saved area, and ordering newest first is how the board arrives anyway, so neither of
+   those two is a narrowing. */
+function activeFilters() {
     const params = new URLSearchParams(window.location.search);
-    const filters = [params.get('state') || getRegion() || '', params.get('kind'), params.get('max'),
-        params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''].filter(Boolean).length;
+    return [
+        params.get('state') || getRegion() || '',
+        params.get('kind') || '',
+        params.get('max') || '',
+        params.get('sort') && params.get('sort') !== 'newest' ? 'ordered' : ''
+    ].filter(Boolean);
+}
+
+/* A marker on the Filter switch says "this narrowing is on", and it is worth wearing only when there is
+   something behind it: a badge on a filter that emptied the board advertises a dead end. So the number
+   waits for a board to be read — noteBoardResults is what a page calls when it knows what the listing
+   read returned — and it is proved against the address it was read from. Change one switch, and the
+   mark goes until the new list lands. Both boards that wear this bar read and note through one proof;
+   each registers the filters it owns, so neither can print a count it has not seen results for. */
+let proof = { key: '', items: 0 };
+let countOnBar = () => 0;
+
+function boardKey() { return `${window.location.pathname}${window.location.search}|${getRegion()}`; }
+
+export function noteBoardResults(items) {
+    proof = { key: boardKey(), items: Number(items) || 0 };
+    paintFilterCount();
+}
+
+export function resultsProved() { return proof.items > 0 && proof.key === boardKey(); }
+
+export function onBoardCount(count) { countOnBar = count; }
+
+function filterCount() { return resultsProved() ? activeFilters().length : 0; }
+
+// The bar is rebuilt on every route, so the badge has two ways of being drawn: inside the button when
+// the bar is made, and onto the button that already exists when a board finishes loading under it.
+function paintFilterCount() {
+    const btn = document.querySelector('.filter-btn');
+    if (!btn) return;
+    const count = countOnBar();
+    const badge = btn.querySelector('.btn-count');
+    if (!count) {
+        if (badge) badge.remove();
+    } else if (badge) {
+        badge.textContent = count;
+    } else {
+        const mark = document.createElement('span');
+        mark.className = 'btn-count';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = count;
+        btn.appendChild(mark);
+    }
+    btn.setAttribute('aria-label', count ? `Filters, ${count} active` : 'Filters');
+}
+
+export function headFind() {
+    onBoardCount(filterCount);
+    const filters = filterCount();
     return `
         <div class="head-find" role="group" aria-label="Ways to narrow the board">
             <button class="icon-btn drawer-btn" type="button" data-drawer-toggle
@@ -521,7 +576,7 @@ export function headFind() {
                     aria-label="Categories">${icon('drawer')}<span class="btn-label">Categories</span></button>
             <button class="icon-btn filter-btn" type="button" data-region-toggle
                     aria-expanded="false" aria-controls="market-region"
-                    aria-label="Filters${filters ? `, ${filters} active` : ''}">${icon('filter')}<span class="btn-label">Filter</span>${filters
+                    aria-label="${filters ? `Filters, ${filters} active` : 'Filters'}">${icon('filter')}<span class="btn-label">Filter</span>${filters
                         ? `<span class="btn-count" aria-hidden="true">${filters}</span>` : ''}</button>
         </div>`;
 }

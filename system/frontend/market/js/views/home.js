@@ -4,7 +4,7 @@
 import { browseListings } from '../api.js?v=160';
 import { esc } from '../format.js?v=160';
 import { getRegion } from '../prefs.js?v=160';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox } from './parts.js?v=160';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox, noteBoardResults } from './parts.js?v=160';
 import { icon } from '../icons.js?v=160';
 
 // Each slide is one printed banner: the words are part of the artwork, so there is nothing here to lay
@@ -156,6 +156,7 @@ export async function renderHome(page) {
     const target = document.getElementById('home-grid');
     try {
         const { items } = await browseListings({ state: area });
+        noteBoardResults(items.length);
         if (items.length) {
             target.innerHTML = listingGrid(items);
         } else if (area) {
@@ -168,5 +169,6 @@ export async function renderHome(page) {
         }
     } catch (error) {
         target.innerHTML = errorBox(readError(error, 'The listings could not be loaded.'));
+        noteBoardResults(0);
     }
 }

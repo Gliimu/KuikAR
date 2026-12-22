@@ -3,7 +3,7 @@
 // filters. The address carries the state, so a filtered view can be shared.
 
 import { browseListings, PAGE_SIZE } from '../api.js?v=160';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip } from './parts.js?v=160';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox, safetyStrip, noteBoardResults } from './parts.js?v=160';
 import { esc, naira } from '../format.js?v=160';
 import { icon } from '../icons.js?v=160';
 
@@ -66,6 +66,9 @@ export async function renderResults(page, { categories, categorySlug, query }) {
         try {
             const { items, hasMore } = await browseListings({ ...params, offset });
             collected = first ? items : collected.concat(items);
+            // The bar's Filter mark is written here, because this is the only place that knows whether
+            // the filters in force brought anything back.
+            noteBoardResults(collected.length);
             grid.innerHTML = collected.length
                 ? listingGrid(collected)
                 : emptyBox('Nothing matches yet',
@@ -83,6 +86,7 @@ export async function renderResults(page, { categories, categorySlug, query }) {
             }
         } catch (error) {
             grid.innerHTML = errorBox(readError(error, 'These listings could not be loaded.'));
+            noteBoardResults(0);
         }
     }
 
