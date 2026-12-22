@@ -3440,5 +3440,10 @@ by a file that exists -- `check-order` clean over 11755 declarations, `check-tok
 uses / 71 tokens. `tools/build-mark.mjs` and the new asset were both touched by this pass; the asset was
 written sharp-free (only the SVG text was needed, and `sharp` is no longer in the temp module dir), so
 `platform-account.svg` and its PNG sizes do not exist yet and the hub needs neither. No migration, no
-database write, no credential. **Committed as `2a1d3ba6`, not pushed** -- this changes production chrome on account.kuikar.com, so
-it waits for the owner's word.
+database write, no credential. **Live at ?v=160 (`2a1d3ba6` + `805bc2ee`, pushed on the owner's word)** -- measured in production after the
+build: the band spans 0-1270 at a 1280 viewport, the row is centred at 1080 and the brand's x equals the first
+section's x (123); the Products panel hangs 2px into the row with its right edge on the content column (1147)
+across 13 tiles; the signed-in account panel is 288 wide, sits 10px under the row, and holds five 40px rows with
+Sign out inside it. The glyph serves as `image/svg+xml` 666 bytes (md5 `6f07bef9`) and `account.css` as
+`text/css` 31595 bytes (md5 `b15ed754`), both byte-identical to the repo. Before the build ran the same glyph
+URL answered 200 `text/html` with the shell -- the usual trap on a host that answers every path.
