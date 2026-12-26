@@ -2,15 +2,16 @@
 // The vendor's own shelf: what is posted, what it cost in views, and the
 // buttons that change it.
 
-import { loadVendorListings, chatSummary, setListingStatus, removeListing } from '../api.js?v=161';
-import { getPlan } from '../plan.js?v=161';
-import { go } from '../nav.js?v=161';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=161';
-import { tabs } from './tabs.js?v=161';
-import { emptyBox } from './parts.js?v=161';
-import { icon } from '../icons.js?v=161';
-import { discardListingVideo } from '../upload.js?v=161';
-import { isVideoUrl } from '../player.js?v=161';
+import { loadVendorListings, chatSummary, setListingStatus, removeListing } from '../api.js?v=162';
+import { getPlan } from '../plan.js?v=162';
+import { go } from '../nav.js?v=162';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=162';
+import { tabs } from './tabs.js?v=162';
+import { emptyBox } from './parts.js?v=162';
+import { icon } from '../icons.js?v=162';
+import { discardListingVideo } from '../upload.js?v=162';
+import { isVideoUrl } from '../player.js?v=162';
+import { shareDoor, shareUrl, wireShare } from '../share.js?v=162';
 
 // A row says how much a listing carries, because "3 photos + video" is what
 // tells a shop at a glance whether the media it meant to attach is there.
@@ -45,6 +46,11 @@ export async function renderDashboard(page, { vendor }) {
                 <p class="muted">Everything you post appears on the board at once. Buyers cannot see a listing you
                     have marked sold or taken down.</p>
                 <p><a class="btn btn-sm" href="/shop/${esc(vendor.shop_slug)}">${icon('external-link', { class: 'mk-ico-sm' })}View your shop</a>
+                   ${shareDoor({
+                       url: shareUrl(`/shop/${vendor.shop_slug}`),
+                       title: `${vendor.shop_name} on KuikAR Market`,
+                       label: 'Share your shop'
+                   })}
                    <a class="btn btn-sm" href="/dashboard/plan">${icon('banknote', { class: 'mk-ico-sm' })}${plan && plan.plan === 'pro' ? 'Your plan' : 'Upgrade to Pro'}</a></p>
             </div>
             <div id="dash-stats" class="dash-stats"></div>
@@ -73,6 +79,7 @@ export async function renderDashboard(page, { vendor }) {
 
     const target = document.getElementById('listing-rows');
     const stats = document.getElementById('dash-stats');
+    wireShare(page);
 
     async function refresh() {
         try {

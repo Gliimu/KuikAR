@@ -2,17 +2,18 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=161';
-import { icon } from '../icons.js?v=161';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=161';
-import { isSaved, shortlistCount } from '../shortlist.js?v=161';
-import { businessesOf, accountShopOf } from '../account.js?v=161';
-import { openChat, openOrderChat } from '../api.js?v=161';
-import { go } from '../nav.js?v=161';
-import { productOrigin } from '/js/utils/env.js?v=161';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=161';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=161';
-import { isVideoUrl } from '../player.js?v=161';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=162';
+import { icon } from '../icons.js?v=162';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=162';
+import { isSaved, shortlistCount } from '../shortlist.js?v=162';
+import { businessesOf, accountShopOf } from '../account.js?v=162';
+import { openChat, openOrderChat } from '../api.js?v=162';
+import { go } from '../nav.js?v=162';
+import { productOrigin } from '/js/utils/env.js?v=162';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=162';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=162';
+import { productLabel } from '/landing/product-list.js?v=162';
+import { isVideoUrl } from '../player.js?v=162';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -350,8 +351,6 @@ const PRODUCT_HOSTS = {
    Cloudflare has no address for those subdomains yet — so their tiles keep pointing at the brochure at
    kuikar.com, which is the only place a planned product can be read today. */
 
-const PRODUCT_TILES = { 'POS / Terminal': 'POS' };
-
 /* The switch that opens productsMenu(). Nine dots, which is the mark every clay header already uses for
    the same list, so the thing that says "the rest of KuikAR" looks the same on the four pages that offer
    it. Its `aria-expanded` starts from the class on <html>, which is the same answer the other bar
@@ -373,7 +372,7 @@ export function productsMenu(here, id = 'market-products') {
         const host = PRODUCT_HOSTS[product.name];
         const href = current ? '/' : host ? productOrigin(host) : product.href;
         return `<a class="prod-tile" href="${href}" data-product="${esc(product.name)}"${current ? ' aria-current="page"' : ''}>`
-            + `${product.svg}<span>${esc(PRODUCT_TILES[product.name] || product.name)}</span></a>`;
+            + `${product.svg}<span>${esc(productLabel(product.name))}</span></a>`;
     };
     return `
         <div class="prods" id="${id}" aria-label="KuikAR products">

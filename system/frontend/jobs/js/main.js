@@ -4,29 +4,29 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=161';
-import { supabase } from '/js/config/supabaseClient.js?v=161';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=161';
-import { esc, initials } from './format.js?v=161';
-import { icon } from '/market/js/icons.js?v=161';
-import { productMark } from '/landing/product-list.js?v=161';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=161';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=161';
-import { accountMenu, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=161';
-import { renderHome } from './views/home.js?v=161';
-import { renderResults } from './views/results.js?v=161';
-import { renderPosting } from './views/posting.js?v=161';
-import { renderCompany } from './views/company.js?v=161';
-import { renderRegister } from './views/register.js?v=161';
-import { renderSignIn } from './views/sign-in.js?v=161';
-import { renderDashboard } from './views/dashboard.js?v=161';
-import { renderApplicants } from './views/applicants.js?v=161';
-import { renderCompanyDetails } from './views/company-details.js?v=161';
-import { renderPostingForm } from './views/posting-form.js?v=161';
-import { renderVerify } from '/market/js/views/verify.js?v=161';
-import { renderSupport } from './views/support.js?v=161';
-import { renderSaved } from './views/saved.js?v=161';
-import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=161';
+import { currentEmployer, signOut } from './session.js?v=162';
+import { supabase } from '/js/config/supabaseClient.js?v=162';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=162';
+import { esc, initials } from './format.js?v=162';
+import { icon } from '/market/js/icons.js?v=162';
+import { productMark } from '/landing/product-list.js?v=162';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=162';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=162';
+import { accountMenu, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=162';
+import { renderHome } from './views/home.js?v=162';
+import { renderResults } from './views/results.js?v=162';
+import { renderPosting } from './views/posting.js?v=162';
+import { renderCompany } from './views/company.js?v=162';
+import { renderRegister } from './views/register.js?v=162';
+import { renderSignIn } from './views/sign-in.js?v=162';
+import { renderDashboard } from './views/dashboard.js?v=162';
+import { renderApplicants } from './views/applicants.js?v=162';
+import { renderCompanyDetails } from './views/company-details.js?v=162';
+import { renderPostingForm } from './views/posting-form.js?v=162';
+import { renderVerify } from '/market/js/views/verify.js?v=162';
+import { renderSupport } from './views/support.js?v=162';
+import { renderSaved } from './views/saved.js?v=162';
+import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=162';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -342,7 +342,7 @@ function header(employer, person) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=161" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=162" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

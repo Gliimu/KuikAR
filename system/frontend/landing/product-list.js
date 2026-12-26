@@ -15,6 +15,18 @@ const CHEVRONS = (x, y, scale) =>
 /* The drawing a product wears, in one ink, wrapped for the caller's own sizing.
    A door in a header and the tile in the Products menu both read this, so the
    same product is never two different pictures on two pages. */
+/* The catalogue keys on the short internal name: the reorder list, the host table
+   and every mark are written against it. What a menu prints can be a phrase, so the
+   two are kept apart here rather than renamed in place. */
+const LABELS = {
+    'POS / Terminal': 'POS',
+    Market: 'Shop/Market'
+};
+
+export function productLabel(name) {
+    return LABELS[name] || name;
+}
+
 export function productMark(name, cls) {
     const product = PRODUCTS.find((row) => row.name === name);
     return product ? `<span class="${cls}" aria-hidden="true">${product.svg}</span>` : '';

@@ -2679,6 +2679,7 @@ const marketApplyAttempts = new Map();
 const marketShopAttempts = new Map();
 const marketViewAttempts = new Map();
 const marketReportAttempts = new Map();
+const marketPreviewAttempts = new Map();
 
 function clientIp(req) {
   return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip;
@@ -2870,6 +2871,95 @@ app.post('/api/market/view', async (req, res) => {
     .eq('id', listing.id);
 
   res.json({ ok: true });
+});
+
+/* What a shared link shows where it lands. A board page is drawn by script and the readers WhatsApp,
+   Facebook, X and Telegram run never execute it, so the Worker asks these two doors for the words it writes
+   into the head of the document they do read. Public on purpose: every field is already on a page a stranger
+   opens without signing in. A sample shop answers nothing, because its name, pictures and numbers were
+   invented and an invented shop is not something to advertise. */
+const SHARE_CARD = 'https://kuikar.com/assets/share-kuikar.png';
+const SHARE_LIMIT = 160;
+
+// A stored picture is either a full address or a file one of these hosts serves. A crawler needs the first.
+function absolutePicture(value, base) {
+  const raw = String(value || '').trim();
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return raw.startsWith('/') ? `${base}${raw}` : '';
+}
+
+// One sentence, not the whole text: a preview card carries a line or two before it is cut off anyway.
+function shareWords(value, fallback) {
+  const clean = String(value || '').replace(/\s+/g, ' ').trim();
+  const chosen = (clean.split(/(?<=[.!?])\s/)[0] || clean) || fallback;
+  return chosen.length > SHARE_LIMIT ? `${chosen.slice(0, SHARE_LIMIT - 1).trimEnd()}…` : chosen;
+}
+
+app.get('/api/public/shop/:slug/preview', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(marketPreviewAttempts, ip, 10 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'Too many lookups. Try again in a few minutes.' });
+  }
+  const slug = String(req.params.slug || '').trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(slug)) {
+    return res.status(404).json({ error: 'No shop at this address' });
+  }
+
+  const { data: vendor, error } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('shop_name, description, city, state, banner_url, logo_url, app_icon_url, is_demo')
+    .eq('shop_slug', slug)
+    .eq('status', 'approved')
+    .maybeSingle();
+  if (error) return serverError(req, res, error);
+  if (!vendor || vendor.is_demo) return res.status(404).json({ error: 'No shop at this address' });
+
+  const town = [vendor.city, vendor.state].filter(Boolean).join(', ');
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({
+    title: `${vendor.shop_name} on KuikAR Market`,
+    description: shareWords(vendor.description, town
+      ? `See what ${vendor.shop_name} has for sale in ${town}, and message the shop inside the board.`
+      : `See what ${vendor.shop_name} has on the KuikAR board, and message the shop inside it.`),
+    image: absolutePicture(vendor.banner_url, MARKET_URL)
+      || absolutePicture(vendor.logo_url, MARKET_URL)
+      || absolutePicture(vendor.app_icon_url, MARKET_URL)
+      || SHARE_CARD,
+    url: `${MARKET_URL}/shop/${slug}`
+  });
+});
+
+app.get('/api/public/listing/:id/preview', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(marketPreviewAttempts, ip, 10 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'Too many lookups. Try again in a few minutes.' });
+  }
+  const id = String(req.params.id || '').trim();
+  if (!isUuid(id)) return res.status(404).json({ error: 'No listing at this address' });
+
+  const { data: item, error } = await supabaseAdmin
+    .from('marketplace_listings')
+    .select(`title, description, price, price_type, kind, city, state, images,
+      marketplace_vendors!inner ( shop_slug, shop_name, is_demo )`)
+    .eq('id', id)
+    .eq('status', 'live')
+    .maybeSingle();
+  if (error) return serverError(req, res, error);
+  const shop = item?.marketplace_vendors;
+  if (!item || shop?.is_demo) return res.status(404).json({ error: 'No listing at this address' });
+
+  const price = item.price_type === 'on_request' ? ''
+    : Number(item.price) > 0 ? `₦${Number(item.price).toLocaleString('en-NG')}${item.price_type === 'negotiable' ? ' negotiable' : ''}`
+      : 'Free';
+  const town = [item.city, item.state].filter(Boolean).join(', ');
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({
+    title: `${item.title} at ${shop.shop_name}`,
+    description: shareWords(item.description,
+      `${price || 'For sale'}${town ? ` in ${town}` : ''} — ${shop.shop_name} on KuikAR Market.`),
+    image: absolutePicture((item.images || [])[0], MARKET_URL) || SHARE_CARD,
+    url: `${MARKET_URL}/l/${id}`
+  });
 });
 
 // A buyer telling us a shop or a listing is wrong. The /support page has named

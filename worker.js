@@ -209,6 +209,57 @@ function sitemap(host) {
     );
 }
 
+/* A shop's page is drawn by script, and the readers that build a link preview never run it: WhatsApp,
+   Facebook, X and Telegram only read the head of the document. Left alone, every shop a vendor shares
+   travels as "KuikAR Market — buy and sell across Nigeria", which advertises the board rather than the
+   shop. So when one of those readers asks for a shop or a listing, the shell's own head is rewritten with
+   that page's words before it is handed back. A person gets the shell untouched. */
+const PREVIEW_UA = /(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview|Viber|Magic Bot)/i;
+const SHOP_PATH = /^\/shop\/([A-Za-z0-9][A-Za-z0-9-]{1,58}[A-Za-z0-9])$/;
+const LISTING_PATH = /^\/l\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+const quoted = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+// A card that is missing, refused or slow is no reason to hand back less than the page: the caller serves
+// the plain shell and the link still opens. The timeout matters here more than in a browser, because the
+// API sleeps when nobody has used it for a while and a crawler gives up long before it wakes.
+async function previewCard(request, url) {
+    if (!PREVIEW_UA.test(request.headers.get('user-agent') || '')) return null;
+    const shop = SHOP_PATH.exec(url.pathname);
+    const listing = LISTING_PATH.exec(url.pathname);
+    const path = shop ? `shop/${shop[1]}` : listing ? `listing/${listing[1]}` : '';
+    if (!path) return null;
+    try {
+        const res = await fetch(`${API_ORIGIN}/api/public/${path}/preview`, {
+            signal: AbortSignal.timeout(2500),
+            headers: { 'x-kuikar-host': url.hostname }
+        });
+        if (!res.ok) return null;
+        const card = await res.json();
+        return card?.url ? card : null;
+    } catch {
+        return null;
+    }
+}
+
+function withPreview(html, card) {
+    const swap = (body, tag, value) => value
+        ? body.replace(tag, (match) => match.replace(/content="[^"]*"/, `content="${quoted(value)}"`))
+        : body;
+    let out = html;
+    for (const [pattern, value] of [
+        [/<meta property="og:title"[^>]*>/, card.title],
+        [/<meta property="og:description"[^>]*>/, card.description],
+        [/<meta property="og:image"[^>]*>/, card.image],
+        [/<meta name="twitter:title"[^>]*>/, card.title],
+        [/<meta name="twitter:description"[^>]*>/, card.description],
+        [/<meta name="twitter:image"[^>]*>/, card.image],
+        [/<meta name="description"[^>]*>/, card.description]
+    ]) out = swap(out, pattern, value);
+    return out.replace(/<title>[^<]*<\/title>/, `<title>${quoted(card.title || '')}</title>`);
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
@@ -387,7 +438,22 @@ export default {
         if (MARKET_HOSTS.has(url.hostname) || JOBS_HOSTS.has(url.hostname)) {
             if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
             const page = MARKET_HOSTS.has(url.hostname) ? MARKET_PAGE : JOBS_PAGE;
-            return env.ASSETS.fetch(new Request(new URL(page, url), request));
+            const shell = new Request(new URL(page, url), request);
+            if (MARKET_HOSTS.has(url.hostname)) {
+                const card = await previewCard(request, url);
+                if (card) {
+                    // Rebuilt rather than patched: the asset layer hands back immutable headers, and the
+                    // body has changed anyway. Short life, because a vendor can edit a shop at any hour.
+                    const base = await env.ASSETS.fetch(shell);
+                    return new Response(withPreview(await base.text(), card), {
+                        headers: {
+                            'content-type': 'text/html; charset=utf-8',
+                            'cache-control': 'public, max-age=60, s-maxage=600'
+                        }
+                    });
+                }
+            }
+            return env.ASSETS.fetch(shell);
         }
 
         // Assets are served as-is; any other path falls back to index.html, which

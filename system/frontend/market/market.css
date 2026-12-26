@@ -1417,6 +1417,64 @@ select.input {
     color: var(--ink-3);
 }
 
+/* The share door's list. It hangs from the door instead of filling the screen because it asks for one
+   choice, not a setting: the drawer the area filter needs would swallow a person out of the shop they were
+   reading. It opens against the door's right edge, since every door wearing it stands in a right column. */
+.share-hold { position: relative; display: inline-flex; }
+/* The door fills its own holder so that, on a phone where the plate's doors are laid one across the
+   page, it takes the same width as the message door above it rather than sitting beside a gap. */
+.share-door { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+
+.share-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 176px;
+    max-width: min(268px, calc(100vw - 24px));
+    padding: 6px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    box-shadow: 0 12px 28px rgba(20, 18, 15, .16);
+}
+
+.share-row {
+    display: flex;
+    align-items: center;
+    /* 44px, the same floor the rest of the board's lit surfaces hold to. */
+    min-height: 44px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-14);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.share-row:hover,
+.share-row:focus-visible {
+    background: var(--accent-3);
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+
+/* Written only when the clipboard refused the page. `all` makes one tap take the whole address. */
+.share-addr {
+    margin: 2px 11px 6px;
+    color: var(--ink-3);
+    font-size: var(--fs-12);
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
 .section-head {
     display: flex;
     align-items: baseline;

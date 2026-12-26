@@ -5,7 +5,8 @@
 // opens the product itself where one is built; the planned ones open the page on
 // kuikar.com that says what they will be.
 
-import { editButton, editHint, orderedProducts } from './product-order.js?v=161';
+import { editButton, editHint, orderedProducts } from './product-order.js?v=162';
+import { productLabel } from './product-list.js?v=162';
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -59,7 +60,7 @@ function build() {
         icon.setAttribute('aria-hidden', 'true');
         icon.innerHTML = item.svg;
         const words = el('span', 'nav-tile-words');
-        words.append(el('span', 'nav-tile-name', item.name));
+        words.append(el('span', 'nav-tile-name', productLabel(item.name)));
         tile.append(icon, words);
         grid.append(tile);
     }

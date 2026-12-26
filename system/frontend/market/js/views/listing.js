@@ -2,12 +2,13 @@
 // One listing, the shop behind it, and the two ways to reach that shop: chat for
 // a member, and the number the shop published for anybody else.
 
-import { getListing, getRelated, countView } from '../api.js?v=161';
+import { getListing, getRelated, countView } from '../api.js?v=162';
 import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=161';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=161';
-import { icon } from '../icons.js?v=161';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=161';
+    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=162';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=162';
+import { icon } from '../icons.js?v=162';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=162';
+import { shareDoor, shareUrl, wireShare } from '../share.js?v=162';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -108,6 +109,11 @@ export async function renderListing(page, { id, account }) {
                             listingTitle: listing.title,
                             signedIn: !!account
                         })}
+                        ${demo ? '' : shareDoor({
+                            url: shareUrl(`/l/${listing.id}`),
+                            title: `${listing.title} at ${shop.shop_name || 'KuikAR shop'}`,
+                            label: 'Share'
+                        })}
                         ${shopContact(shop)}
                         <h3>${esc(shop.shop_name || 'KuikAR shop')}</h3>
                         <p class="small muted">${shopPill(shop)} <span class="pill">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(place(listing))}</span></p>
@@ -176,6 +182,7 @@ export async function renderListing(page, { id, account }) {
 
     initVideoPlayers(page);
     wireChatDoors(page);
+    wireShare(page);
 
     countView(listing.id);
 
