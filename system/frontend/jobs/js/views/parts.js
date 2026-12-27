@@ -11,6 +11,7 @@ import { NIGERIAN_STATES } from '/market/js/format.js?v=163';
 import { isSaved, shortlistCount } from '/market/js/shortlist.js?v=163';
 import { errorBox, readError, emptyBox, productsMenu, productsToggle, noteBoardResults, resultsProved, onBoardCount } from '/market/js/views/parts.js?v=163';
 import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=163';
+import { noticePanel } from '/market/js/notices.js?v=163';
 
 export { errorBox, readError, emptyBox, productsMenu, productsToggle, noteBoardResults };
 
@@ -202,6 +203,9 @@ export function accountMenu(employer, person) {
        disc's bubble rather than invented, so the two can never disagree, and on the shortlist page itself
        the row is not drawn — a door to the room you are standing in reads as a bug. */
     const kept = shortlistCount();
+    /* What is waiting, in words, at the top of the panel — the same block the shop's bar opens, because a
+       hirer can run a shop and a candidate can have a bill, and one person should read one list. */
+    const notices = employer || person ? noticePanel() : '';
     const savedRow = window.location.pathname.replace(/\/+$/, '') === '/saved' ? ''
         : `<a class="acct-link" href="/saved">${icon('bookmark', { class: 'mk-ico-sm' })}<span>Shortlist</span>${
             kept ? `<span class="acct-note">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
@@ -233,7 +237,7 @@ export function accountMenu(employer, person) {
     return `
         <div class="acct" id="jobs-account" aria-label="Account">
             <div class="acct-col">
-                ${who}
+                ${who}${notices}
                 <p class="acct-title">${employer ? 'Your company' : person ? 'Your account' : 'Your visit'}</p>
                 ${doors.map(row).join('')}${savedRow}${acctDoors}
             </div>

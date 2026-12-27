@@ -7,6 +7,7 @@ import { icon } from '../icons.js?v=163';
 import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=163';
 import { isSaved, shortlistCount } from '../shortlist.js?v=163';
 import { businessesOf, accountShopOf } from '../account.js?v=163';
+import { noticePanel } from '../notices.js?v=163';
 import { openChat, openOrderChat } from '../api.js?v=163';
 import { go } from '../nav.js?v=163';
 import { productOrigin } from '/js/utils/env.js?v=163';
@@ -280,6 +281,10 @@ export function accountMenu(vendor, account) {
        invented here, so the two can never disagree; on the shortlist page itself the row is not drawn, for
        the same reason the round tab is not: a door to the room you are standing in reads as a bug. */
     const kept = shortlistCount();
+    /* What is waiting, in words, at the top of the panel: the bar's bell says a thing arrived and this says
+       what it was, so nobody has to hunt for where a number on a glyph came from. Filled by notices.js
+       after the read returns — the panel is built before it, exactly as the badge is. */
+    const notices = vendor || account ? noticePanel() : '';
     const onShortlist = window.location.pathname.replace(/\/+$/, '') === '/shortlist';
     const savedRow = onShortlist ? '' : `<a class="acct-link" href="/shortlist">${icon('bookmark', { class: 'mk-ico-sm' })}<span>Saved</span>${
         kept ? `<span class="acct-note">${kept > 99 ? '99+' : kept}</span>` : ''}</a>`;
@@ -315,7 +320,7 @@ export function accountMenu(vendor, account) {
     return `
         <div class="acct" id="market-account" aria-label="Account">
             <div class="acct-col">
-                ${who}
+                ${who}${notices}
                 <p class="acct-title">${title}</p>
                 ${shop.map(row).join('')}${savedRow}${doors}
             </div>
