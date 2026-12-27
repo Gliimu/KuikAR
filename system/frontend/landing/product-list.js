@@ -19,7 +19,6 @@ const CHEVRONS = (x, y, scale) =>
    and every mark are written against it. What a menu prints can be a phrase, so the
    two are kept apart here rather than renamed in place. */
 const LABELS = {
-    'POS / Terminal': 'POS',
     Market: 'Shop/Market'
 };
 

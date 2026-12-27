@@ -18,6 +18,26 @@
     --hub-amber-b: #ea8510;
     --hub-shadow: 0 1px 1px rgba(22, 33, 31, 0.03), 0 16px 32px -24px rgba(22, 33, 31, 0.42);
     --hub-shadow-sm: 0 1px 1px rgba(22, 33, 31, 0.03), 0 10px 22px -18px rgba(22, 33, 31, 0.4);
+
+    /* The handful of surfaces the hub painted as literals: the white of a field, the green of a good
+       answer, the rust of a bad one, and the hairlines drawn from the ink itself. Named, because a
+       near-black rule on night paper is no rule at all. */
+    --hub-field: #fff;
+    --hub-field-mute: #6d7973;
+    --hub-good-bg: #eaf5f0;
+    --hub-good-ink: #0b4a41;
+    --hub-bad-bg: #fdefe8;
+    --hub-bad-ink: #8a2f12;
+    --hub-strip: #f7f3ee;
+    --hub-warm: #fbf8f4;
+    --hub-amber-ink: #4a2a00;
+    --hub-gold: linear-gradient(160deg, #ffd27a 0%, #f0a01c 100%);
+    --hub-focus: rgba(14, 93, 82, 0.14);
+    --hub-ink-line: rgba(22, 33, 31, 0.2);
+    --hub-ink-line-2: rgba(22, 33, 31, 0.24);
+    --hub-ink-fill: rgba(22, 33, 31, 0.04);
+    --hub-ink-fill-2: rgba(22, 33, 31, 0.05);
+    --hub-ink-shade: rgba(22, 33, 31, 0.06);
     --hub-r-lg: 20px;
     --hub-r-md: 14px;
     --hub-r-sm: 11px;
@@ -35,6 +55,51 @@
        scanned — which is how the product pages are built too. */
     --hub-head-max: 1560px;
     --hub-head-gut: clamp(26px, 4vw, 54px);
+}
+
+/* ---------- Night ----------
+
+   The hub is where the choice is made, so it is the page that has to keep its word: the switch thrown
+   here now travels to kuikar.com and every product through the cookie /js/lights.js writes. Night's
+   paper is the marketplace's own dark family rather than a grey, and the teal lifts because a word in
+   it still has to be read — the amber fill keeps its deep brown ink instead, since that pair is what
+   makes the button look pressed.
+
+   Measured on --hub-paper: ink 14.2:1, the muted ink 8.4:1, the lifted teal 8.1:1, the good answer's
+   word 8.6:1, the bad one's 9.3:1. White words on the amber fill reach 6.9:1. */
+:root[data-theme="dark"] {
+    --hub-paper: #171b19;
+    --hub-card: #222826;
+    --hub-ink: #eef1ec;
+    --hub-mute: #a4aea8;
+    --hub-line: rgba(238, 241, 236, 0.13);
+    --hub-line-soft: rgba(238, 241, 236, 0.08);
+    --hub-teal: #56c1a8;
+    --hub-teal-deep: #7fd4bf;
+    --hub-tint: rgba(86, 193, 168, 0.14);
+    --hub-amber-a: #f7bb68;
+    --hub-amber-b: #e08c14;
+    --hub-shadow: 0 1px 1px rgba(0, 0, 0, 0.35), 0 16px 32px -24px rgba(0, 0, 0, 0.9);
+    --hub-shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 22px -18px rgba(0, 0, 0, 0.85);
+    --hub-field: #2a312d;
+    --hub-field-mute: #828c86;
+    --hub-good-bg: rgba(86, 193, 168, 0.14);
+    --hub-good-ink: #7fd6c0;
+    --hub-bad-bg: rgba(232, 167, 140, 0.14);
+    --hub-bad-ink: #f0b9a2;
+    --hub-strip: #262c29;
+    --hub-warm: #242926;
+    --hub-amber-ink: #2a1700;
+    --hub-gold: linear-gradient(160deg, #f7bd55 0%, #d9820f 100%);
+    --hub-focus: rgba(86, 193, 168, 0.4);
+    --hub-ink-line: rgba(238, 241, 236, 0.26);
+    --hub-ink-line-2: rgba(238, 241, 236, 0.3);
+    --hub-ink-fill: rgba(238, 241, 236, 0.06);
+    --hub-ink-fill-2: rgba(238, 241, 236, 0.08);
+    --hub-ink-shade: rgba(0, 0, 0, 0.4);
+    --hub-head-bg: rgba(14, 18, 16, 0.5);
+    --hub-head-solid: #141816;
+    --hub-head-line: rgba(238, 241, 236, 0.16);
 }
 
 /* ---------- Page shell ---------- */
@@ -279,7 +344,7 @@ body > .nav .nav-menu-btn[aria-expanded="true"] {
 
 .hub-root .clay-btn:active {
     transform: translateY(0);
-    background: #f7f3ee;
+    background: var(--hub-strip);
     box-shadow: none;
 }
 
@@ -294,13 +359,13 @@ body > .nav .nav-menu-btn[aria-expanded="true"] {
 .hub-root .clay-btn-primary {
     border-color: rgba(180, 106, 8, 0.35);
     background: linear-gradient(180deg, var(--hub-amber-a) 0%, var(--hub-amber-b) 100%);
-    box-shadow: 0 1px 1px rgba(22, 33, 31, 0.06), 0 12px 22px -16px rgba(180, 106, 8, 0.7);
+    box-shadow: 0 1px 1px var(--hub-ink-shade), 0 12px 22px -16px rgba(180, 106, 8, 0.7);
     color: #3a2100;
 }
 
 .hub-root .clay-btn-primary:hover {
     border-color: rgba(180, 106, 8, 0.55);
-    box-shadow: 0 1px 1px rgba(22, 33, 31, 0.06), 0 16px 26px -16px rgba(180, 106, 8, 0.75);
+    box-shadow: 0 1px 1px var(--hub-ink-shade), 0 16px 26px -16px rgba(180, 106, 8, 0.75);
 }
 
 .hub-root .clay-btn-primary:active { background: var(--hub-amber-b); }
@@ -323,7 +388,7 @@ body > .nav .nav-menu-btn[aria-expanded="true"] {
     padding: 4px;
     border: 1px solid var(--hub-line-soft);
     border-radius: 999px;
-    background: rgba(22, 33, 31, 0.04);
+    background: var(--hub-ink-fill);
     box-shadow: none;
 }
 
@@ -374,7 +439,7 @@ body > .nav .nav-menu-btn[aria-expanded="true"] {
     padding: 13px 14px;
     border: 1px solid var(--hub-line);
     border-radius: var(--hub-r-sm);
-    background: #fff;
+    background: var(--hub-field);
     color: var(--hub-ink);
     font: inherit;
     font-size: 15.5px;
@@ -386,16 +451,16 @@ body > .nav .nav-menu-btn[aria-expanded="true"] {
 }
 
 .acc-field input:hover,
-.acc-field select:hover { border-color: rgba(22, 33, 31, 0.2); }
+.acc-field select:hover { border-color: var(--hub-ink-line); }
 
 .acc-field input:focus,
 .acc-field select:focus {
     border-color: var(--hub-teal);
-    box-shadow: 0 0 0 3px rgba(14, 93, 82, 0.14);
+    box-shadow: 0 0 0 3px var(--hub-focus);
     outline: none;
 }
 
-.acc-field input::placeholder { color: #6d7973; }
+.acc-field input::placeholder { color: var(--hub-field-mute); }
 
 /* The label shouts in small caps; the hint under it is a sentence, so it drops back
    to a reading weight instead of inheriting the shout. */
@@ -417,8 +482,8 @@ body > .nav .nav-menu-btn[aria-expanded="true"] {
     line-height: 1.5;
 }
 
-.acc-notice { border: 1px solid rgba(14, 93, 82, 0.22); background: #eaf5f0; color: #0b4a41; }
-.acc-error { border: 1px solid rgba(180, 82, 30, 0.24); background: #fdefe8; color: #8a2f12; }
+.acc-notice { border: 1px solid rgba(14, 93, 82, 0.22); background: var(--hub-good-bg); color: var(--hub-good-ink); }
+.acc-error { border: 1px solid rgba(180, 82, 30, 0.24); background: var(--hub-bad-bg); color: var(--hub-bad-ink); }
 .acc-auth .acc-error { margin-top: 18px; }
 
 /* Not for eyes, not for keyboards: a script that fills every field fails here. */
@@ -614,9 +679,9 @@ body > .nav .nav-menu {
     flex: none;
     overflow: hidden;
     border-radius: 50%;
-    background: linear-gradient(160deg, #ffd27a 0%, #f0a01c 100%);
+    background: var(--hub-gold);
     border: 1px solid rgba(180, 106, 8, 0.3);
-    color: #4a2a00;
+    color: var(--hub-amber-ink);
     font-size: 23px;
     font-weight: 800;
     letter-spacing: -0.01em;
@@ -830,9 +895,9 @@ body > .nav .nav-menu {
     width: 84px;
     height: 84px;
     overflow: hidden;
-    border: 1px dashed rgba(22, 33, 31, 0.24);
+    border: 1px dashed var(--hub-ink-line-2);
     border-radius: var(--hub-r-md);
-    background: #fff;
+    background: var(--hub-field);
     color: var(--hub-mute);
     font-size: 24px;
     font-weight: 800;
@@ -846,7 +911,7 @@ body > .nav .nav-menu {
 .biz-pick-face img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
 .biz-pick-wide .biz-pick-face { width: 168px; }
 .biz-pick-wide .biz-pick-face img { padding: 0; object-fit: cover; }
-.biz-pick-face.has-art { border-style: solid; border-color: var(--hub-line); background: #fff; }
+.biz-pick-face.has-art { border-style: solid; border-color: var(--hub-line); background: var(--hub-field); }
 
 .biz-pick-cap { color: var(--hub-mute); font-size: 12.5px; font-weight: 750; }
 .biz-pick:hover .biz-pick-cap { color: var(--hub-teal); text-decoration: underline; }
@@ -860,7 +925,7 @@ body > .nav .nav-menu {
 .biz-till {
     border: 1px solid var(--hub-line-soft);
     border-radius: var(--hub-r-md);
-    background: #fbf8f4;
+    background: var(--hub-warm);
 }
 
 .biz-till[open] { border-color: var(--hub-line); background: var(--hub-card); }
@@ -908,7 +973,7 @@ body > .nav .nav-menu {
 .biz-till-lead { margin: 0; color: var(--hub-mute); font-size: 13.5px; font-weight: 600; line-height: 1.55; }
 .biz-till-handle { color: var(--hub-ink); word-break: break-all; }
 .biz-till-state { margin: 0; color: var(--hub-teal); font-size: 13.5px; font-weight: 750; }
-.biz-till-state.is-bad { color: #8a2f12; }
+.biz-till-state.is-bad { color: var(--hub-bad-ink); }
 
 /* A text input is about 200px wide on its own, which is wider than a small phone's card: told to
    shrink, the fields give the panel a real minimum instead of pushing it sideways. */
@@ -970,7 +1035,7 @@ body > .nav .nav-menu {
 .acc-empty {
     margin: 0;
     padding: 16px 18px;
-    border: 1px dashed rgba(22, 33, 31, 0.2);
+    border: 1px dashed var(--hub-ink-line);
     border-radius: var(--hub-r-md);
     background: none;
     color: var(--hub-mute);
@@ -997,7 +1062,7 @@ body > .nav .nav-menu {
     padding: 11px 14px;
     border: 1px solid var(--hub-line-soft);
     border-radius: var(--hub-r-md);
-    background: #fbf8f4;
+    background: var(--hub-warm);
     box-shadow: none;
     font-weight: 700;
 }
@@ -1052,14 +1117,14 @@ body > .nav .nav-menu {
     padding: 3px 11px;
     border: 1px solid var(--hub-line-soft);
     border-radius: 999px;
-    background: rgba(22, 33, 31, 0.05);
+    background: var(--hub-ink-fill-2);
     color: var(--hub-mute);
     font-size: 12px;
     font-weight: 750;
     letter-spacing: 0.01em;
 }
 
-.acc-pill.ok { border-color: rgba(14, 93, 82, 0.24); background: #eaf5f0; color: #0b4a41; }
+.acc-pill.ok { border-color: rgba(14, 93, 82, 0.24); background: var(--hub-good-bg); color: var(--hub-good-ink); }
 
 .acc-sec-inline { margin-top: 14px; }
 

@@ -76,12 +76,17 @@ function setTheme(theme, remember) {
             || (theme === 'dark' ? '#ffffff' : '#0e1110'));
     }
     if (!remember) return;
-    try {
-        localStorage.setItem('jobs-theme', theme);
-    } catch {
-        /* private mode: the choice lasts for the visit, which is honest */
-    }
-    if (remember) pushAccountPrefs({ theme });
+    // One switch for the whole of KuikAR: the shared head script keeps the choice on this device
+    // and hands it to the sister hosts through a .kuikar.com cookie, which localStorage cannot do
+    // because it belongs to a single origin.
+    window.KuikarLights?.set(theme);
+    pushAccountPrefs({ theme });
+}
+
+// The account's saved choice, adopted rather than clicked. See the same note in the marketplace.
+function adoptTheme(theme) {
+    setTheme(theme, false);
+    window.KuikarLights?.sync(theme);
 }
 
 setTheme(document.documentElement.dataset.theme || 'light', false);
@@ -928,7 +933,7 @@ watchSession();
 const landed = await sessionReady();
 if (landed) {
     const fresh = await syncAccountPrefs().catch(() => null);
-    if (fresh?.theme === 'dark' || fresh?.theme === 'light') setTheme(fresh.theme, false);
+    if (fresh?.theme === 'dark' || fresh?.theme === 'light') adoptTheme(fresh.theme);
 }
 
 // One account follows the person: the lights, the money, the area and the
@@ -936,7 +941,7 @@ if (landed) {
 // paint, so a fresh device does not flicker into the person's own look.
 const accountPrefs = await syncAccountPrefs().catch(() => null);
 if (accountPrefs?.theme === 'dark' || accountPrefs?.theme === 'light') {
-    setTheme(accountPrefs.theme, false);
+    adoptTheme(accountPrefs.theme);
 }
 
 // A returning reader who left the board reading dollars should not have to ask twice, so the rate is

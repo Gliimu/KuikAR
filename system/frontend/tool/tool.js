@@ -23,13 +23,9 @@ const PRODUCTS_CLASS = 'show-products';
    Same answer every tool page reached for before this file existed. */
 export const API = location.hostname.endsWith('kuikar.com') ? '' : 'https://kuikar.com';
 
-const store = {
-    read(key) { try { return localStorage.getItem(key); } catch { return null; } },
-    write(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode: the choice lasts for the visit */ } }
-};
-
-/* The lights are the bar's own choice, kept under the tool's key so a page that has never set one still
-   starts on the day surface. The phone's chrome follows the bar, read from the token rather than repeated. */
+/* The lights are the member's one choice for all of KuikAR, read by the shared head script and written
+   back through it, so a tool page a visitor has never set a switch on still starts where the shop board
+   left off. The phone's chrome follows the bar, read from the token rather than repeated. */
 export function setTheme(theme, remember = true) {
     document.documentElement.dataset.theme = theme;
     const tint = document.querySelector('meta[name="theme-color"]');
@@ -37,7 +33,7 @@ export function setTheme(theme, remember = true) {
         tint.setAttribute('content',
             getComputedStyle(document.documentElement).getPropertyValue('--head-tint').trim() || '#f8f2e9');
     }
-    if (remember) store.write(`${document.documentElement.dataset.tool || 'tool'}-theme`, theme);
+    if (remember) window.KuikarLights?.set(theme);
     for (const opt of document.querySelectorAll('[data-theme-set]')) {
         opt.setAttribute('aria-pressed', String(opt.dataset.themeSet === theme));
     }

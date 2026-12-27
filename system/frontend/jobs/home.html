@@ -33,19 +33,7 @@
     <!-- The day value of the bar, opaque. setTheme() rewrites it from --head-tint as soon as the
          stylesheet is read, so a night visitor's chrome goes dark with the board. -->
     <meta name="theme-color" content="#f8f2e9">
-    <script>
-        /* The saved choice goes on <html> before the stylesheet is requested, so a night reader never
-           sees the white board first. Its own key, not the marketplace's: two boards on two hosts may
-           each be read in a different light by the same person. With no saved choice, the operating
-           system's preference wins and nothing is written. */
-        (() => {
-            let saved = null;
-            try { saved = localStorage.getItem('jobs-theme'); } catch { /* private mode */ }
-            const dark = saved ? saved === 'dark'
-                : window.matchMedia('(prefers-color-scheme: dark)').matches;
-            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        })();
-    </script>
+    <script src="/js/lights.js?v=163"></script>
     <link rel="stylesheet" href="/market/fonts.css?v=163">
     <link rel="stylesheet" href="/market/market.css?v=163">
     <link rel="stylesheet" href="/jobs/jobs.css?v=163">

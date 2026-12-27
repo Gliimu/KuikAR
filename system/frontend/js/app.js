@@ -16,8 +16,9 @@ await sessionReady();
 
 applyBranding(null);
 
-// Apply dark mode on initial load
-if (localStorage.getItem('darkMode') === 'true') {
+// The member's one Day/Night choice, read the same way every other product reads it:
+// the value the sister hosts shared, this device's own record, or the operating system's wish.
+if (window.KuikarLights?.get() === 'dark') {
     document.body.classList.add('dark-mode');
 }
 

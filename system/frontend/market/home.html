@@ -33,19 +33,7 @@
     <!-- The day value of the bar, opaque. setTheme() rewrites it from --head-tint as soon as the
          stylesheet is read, so a night visitor's chrome goes dark with the board. -->
     <meta name="theme-color" content="#f8f2e9">
-    <script>
-        /* The saved choice is put on <html> before the stylesheet is even
-           requested, so a night-mode visitor never sees the white board first.
-           With no saved choice, the operating system's own preference wins.
-           The toggle in the bar owns everything after this. */
-        (() => {
-            let saved = null;
-            try { saved = localStorage.getItem('market-theme'); } catch { /* private mode */ }
-            const dark = saved ? saved === 'dark'
-                : window.matchMedia('(prefers-color-scheme: dark)').matches;
-            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        })();
-    </script>
+    <script src="/js/lights.js?v=163"></script>
     <link rel="stylesheet" href="/market/fonts.css?v=163">
     <link rel="stylesheet" href="/market/market.css?v=163">
 </head>

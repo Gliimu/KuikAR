@@ -109,6 +109,12 @@ async function readPrefs() {
     const body = await response.json().catch(() => ({}));
     accountPrefs = body.preferences || {};
     prefsStored = response.ok && body.stored === true;
+    // The saved choice arrives after the head script has painted this device's own, so it is adopted
+    // only where nothing has been chosen here yet: an account written from this browser cannot undo a
+    // switch thrown a moment ago, and a browser that has never chosen gets the look it earns.
+    if (accountPrefs.theme === 'dark' || accountPrefs.theme === 'light') {
+        window.KuikarLights?.sync(accountPrefs.theme);
+    }
 }
 
 async function savePrefs(patch) {
@@ -1428,6 +1434,9 @@ function paintSignedIn() {
     });
 
     const prefsForm = document.getElementById('acc-prefs-form');
+    // Picking a surface repaints the hub at once and hands the choice to the sister hosts through the
+    // shared cookie, which is what one switch for all of KuikAR means; Save writes it to the account.
+    prefsForm?.theme?.addEventListener('change', (event) => window.KuikarLights?.set(event.target.value));
     prefsForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const button = prefsForm.querySelector('button[type="submit"]');
@@ -1440,6 +1449,11 @@ function paintSignedIn() {
                 currency: String(data.get('currency') || 'NGN'),
                 region: String(data.get('region') || '')
             });
+            // What the account now holds is what this device and every other product wears, so the
+            // switch, the cookie and the saved preference cannot end up telling three stories.
+            if (accountPrefs.theme === 'dark' || accountPrefs.theme === 'light') {
+                window.KuikarLights?.set(accountPrefs.theme);
+            }
             prefsStored = true;
             notice = 'Preferences saved.';
             paint();

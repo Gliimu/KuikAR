@@ -18,16 +18,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#f8f2e9">
-    <script>
-        /* The same key the shortening page uses: one tool, one light, whichever of its two pages you open. */
-        (() => {
-            let saved = null;
-            try { saved = localStorage.getItem('shorten-theme'); } catch { /* private mode */ }
-            const dark = saved ? saved === 'dark'
-                : window.matchMedia('(prefers-color-scheme: dark)').matches;
-            document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        })();
-    </script>
+    <script src="/js/lights.js?v=163"></script>
     <link rel="stylesheet" href="/market/fonts.css?v=163">
     <link rel="stylesheet" href="/market/market.css?v=163">
     <link rel="stylesheet" href="/tool/tool.css?v=163">

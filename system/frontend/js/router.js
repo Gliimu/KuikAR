@@ -43,9 +43,10 @@ async function applyAccountTheme() {
     const preferences = await pullAccountPrefs();
     const theme = preferences?.theme;
     if (theme !== 'dark' && theme !== 'light') return;
-    const dark = theme === 'dark';
-    try { localStorage.setItem('darkMode', String(dark)); } catch { /* private mode */ }
-    document.body.classList.toggle('dark-mode', dark);
+    // The same choice every product reads: the head script writes this device's record, the
+    // .kuikar.com cookie the sister hosts read, and the terminal's own 'darkMode' key.
+    window.KuikarLights?.set(theme);
+    document.body.classList.toggle('dark-mode', theme === 'dark');
 }
 
 const routes = {

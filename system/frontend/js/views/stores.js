@@ -56,7 +56,7 @@ export async function renderStores(container) {
             <header class="stores-bar">
                 <a class="stores-brand" href="/">
                     <img src="/assets/platform-pos-favicon.png" alt="">
-                    <span>KuikAR <strong>POS</strong></span>
+                    <span>KuikAR <strong>POS / Terminal</strong></span>
                 </a>
                 <nav class="stores-nav">
                     <a href="${esc(jobsOrigin())}">Jobs</a>

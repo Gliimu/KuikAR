@@ -38,7 +38,9 @@ export async function renderSettings(container) {
     const faceUrl = hasAccount ? (user.avatarUrl || '') : (ownProfile?.avatar_url || '');
     const faceName = hasAccount ? (user.name || '') : (ownProfile?.full_name || user.name);
 
-    const isDarkMode = localStorage.getItem('darkMode') === 'true';
+    // The switch shows the choice the member actually lives with, which the shop board or the
+    // hub may have made — not only one thrown on this origin.
+    const isDarkMode = window.KuikarLights?.get() === 'dark';
 
 
     container.innerHTML = `
@@ -165,13 +167,10 @@ export async function renderSettings(container) {
 
 
     document.getElementById('theme-toggle').addEventListener('change', (e) => {
-        if (e.target.checked) {
-            document.body.classList.add('dark-mode');
-            localStorage.setItem('darkMode', 'true');
-        } else {
-            document.body.classList.remove('dark-mode');
-            localStorage.setItem('darkMode', 'false');
-        }
+        // One switch for the whole of KuikAR: the shared head script keeps the choice on this
+        // device, on the sister hosts through the .kuikar.com cookie, and on the account below.
+        window.KuikarLights?.set(e.target.checked ? 'dark' : 'light');
+        document.body.classList.toggle('dark-mode', e.target.checked);
         pushAccountPrefs({ theme: e.target.checked ? 'dark' : 'light' });
     });
 

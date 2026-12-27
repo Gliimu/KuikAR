@@ -258,7 +258,7 @@
 .ad-look.tone-amber .ad-look-brand { background: linear-gradient(145deg, #ffbf45, #f08a12); color: #3d2200; }
 .ad-look.tone-teal .ad-look-brand { background: linear-gradient(145deg, #1c7f6f, #0e5d52); }
 .ad-look.tone-purple .ad-look-brand { background: linear-gradient(145deg, #7a45c8, #5a2f9e); }
-.ad-look.tone-ink .ad-look-brand { background: #1c2928; }
+.ad-look.tone-ink .ad-look-brand { background: var(--ink); color: var(--paper); }
 
 /* Why the prices on this page can be trusted, read as sentences rather than as a table of terms. */
 .why-list { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--ink-2); font-size: var(--fs-13); line-height: 1.55; }

@@ -3856,3 +3856,57 @@ emails (#18), and browser push would need VAPID keys plus a service worker, whic
 so a notice is currently in-box, and by email for the weightier ones. `account.kuikar.com` carries no bell yet
 (#29), which is why `billReaders` matters: the hub owner's rows are readable the moment they open either board.
 **Ship state: everything here is uncommitted and unpushed; production is still ?v=162.**
+
+---
+
+## 2026-12-27 — one Day/Night choice, read by every host
+
+**The ask.** *"pos should read as pos/terminal"* and *"all pages (products) pay attention to the member's
+selected theme so that account.kuikar.com and kuikar.com appear in dark theme when selected"*. Until this pass
+the choice belonged to a single origin: each board wrote its own `localStorage` key, `localStorage` is per-origin,
+and `kuikar_sso` is HttpOnly so it cannot carry a preference. A member who chose Night on the shop board landed
+on a white hub and a white landing page, and the POS switch — which had reached the account record, so it *was*
+the member's real choice — painted nothing outside the app.
+
+**`system/frontend/js/lights.js` (new) is the whole mechanism**, a classic script in every page's `<head>` before
+the first stylesheet, so the choice is applied before paint rather than after a flash. It resolves
+`cookie kuikar_theme` → `localStorage kuikar-theme` → the nine legacy per-product keys → `prefers-color-scheme`,
+writes `html[data-theme]` and the `theme-color` meta from `--head-tint`, and exposes
+`window.KuikarLights = { get, set, sync }`. `set` is a click; it writes the cookie (with `domain=.kuikar.com`
+only when the host is a real KuikAR host, so the local previews stay separate), the shared key, and **back into
+any legacy key that already exists** — the terminal's `darkMode` is written in its own words, `'true'/'false'`,
+so its stored value never goes stale. `sync` is adoption: it writes only when the device has never chosen, which
+is what keeps an account record from undoing a newer switch on the same phone.
+
+**23 entry pages** now carry the script; the nine inline `dataset.theme` decisions that used to sit in those
+heads are gone, so there is exactly one reader. The toggles changed to `KuikarLights.set`: `market/js/main.js`,
+`jobs/js/main.js`, `tool/tool.js` (the `${tool}-theme` store object is deleted), `js/app.js`, `js/router.js`,
+`js/views/settings.js`, and `account/account.js` — where the prefs form writes on change, and a read of the
+saved account preference *adopts* rather than overrides. Every call is guarded with `window.KuikarLights?.`.
+
+**`worker.js` is the part that would have shipped broken.** MARKET/JOBS/ADS/PAY/SHORT/BLOG pass any path with a
+file extension, but LANDING_HOSTS, ACCOUNT_HOSTS, SHORT_HOSTS, EARN_HOSTS and the product-page hosts take an
+explicit allowlist, so `/js/lights.js` would have returned a copy of the HTML page at kuikar.com,
+account.kuikar.com, the short links, earn.kuikar.com and every brochure — and the script tag would fail silently.
+Five lists each gained `|| url.pathname === '/js/lights.js'`.
+
+**Night paint for the two stylesheets that had none.** `landing.css` and `account.css` were light-only, so a
+`:root[data-theme="dark"]` token block was appended to each after the literals that recurred were pulled into
+named tokens (`--face`, `--rule`, `--drop*`, `--rim*`, `--wash`, `--blob*`, `--badge-face`, `--hub-field`,
+`--hub-good-*`, `--hub-ink-line`, …). **Every day value is the literal it replaced**, so day rendering is
+byte-identical. Three deliberate non-inversions: the amber calls-to-action keep brown ink, the "Soon" badges and
+the hub's sign-in disc stay light discs with dark glyphs, and `#3a2100` on the night gold is left literal.
+
+**Proof.** The cookie ignores the port while `localStorage` does not, which made the design testable in the
+previews: Night chosen at 4181 was read at 4182 (hub, `--hub-paper #171b19`) and at 4183 (shop board, painted
+night on arrival with `market-theme` still `null` — never written, because nothing stale was left behind). The
+POS shell at 4181 arrives with `body.dark-mode` and `--body-bg rgb(11,15,14)`. A walk of every element at night
+on the landing page, the hub and the Record brochure leaves only the blurred decorative blobs above 0.55
+luminance. `check-tokens` 1182 uses / 71 tokens, `check-links` resolves, `check-order` clean over 12428
+declarations, `node --check` clean on `worker.js` and on copies of the six modules.
+
+**Also here.** *POS* now reads **POS / Terminal** in the products list (`landing/product-list.js` `LABELS`) and
+in the terminal's own store header (`js/views/stores.js`), matching the words already used in the products menu.
+
+**Ship state: uncommitted, unpushed; production is still ?v=162 and the deployed worker has none of the five
+allowlist lines, so `lights.js` must go out with `worker.js` — not after it.**

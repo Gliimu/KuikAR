@@ -311,7 +311,10 @@ export default {
                the apex shows the landing page. /js/config/backend.js is allowed through on
                its own — the contact form needs the backend hostname and must not repeat it,
                while opening the whole /js tree would hand the apex the app bundle and turn a
-               mistyped path into a script instead of the page a visitor expected. The hub's
+               mistyped path into a script instead of the page a visitor expected. The head
+               script that paints the member's Day/Night choice is opened the same way, on its
+               own name: it must answer before the first stylesheet on every host, and a copy
+               of the landing page in its place would paint the wrong theme. The hub's
                own folder stays reachable here so a stale link to one of its modules gets the
                file rather than the brochure wearing a .js address. */
             const passthrough = url.pathname.startsWith('/assets/')
@@ -322,6 +325,7 @@ export default {
                 || url.pathname.startsWith('/success/')
                 || url.pathname.startsWith('/market/js/')
                 || url.pathname.startsWith('/js/utils/')
+                || url.pathname === '/js/lights.js'
                 || url.pathname === '/js/config/backend.js'
                 || url.pathname === '/js/config/supabaseClient.js';
             if (passthrough) return env.ASSETS.fetch(request);
@@ -331,7 +335,8 @@ export default {
         if (ACCOUNT_HOSTS.has(url.hostname)) {
             /* The hub is one page plus its own modules, and those reach into the shared
                look (landing.css, the Products menu), the two config files, the utils the
-               session bridge needs and the market's text formatter. Anything else on this
+               session bridge needs, the head script that paints the theme and the market's
+               text formatter. Anything else on this
                host is the hub, so a mistyped path lands on a sign-in instead of a blank
                tab — the same rule the apex follows for its own page. */
             const passthrough = url.pathname.startsWith('/assets/')
@@ -339,6 +344,7 @@ export default {
                 || url.pathname.startsWith('/landing/')
                 || url.pathname.startsWith('/market/js/')
                 || url.pathname.startsWith('/js/utils/')
+                || url.pathname === '/js/lights.js'
                 || url.pathname === '/js/config/backend.js'
                 || url.pathname === '/js/config/supabaseClient.js';
             if (passthrough) return env.ASSETS.fetch(request);
@@ -389,7 +395,8 @@ export default {
             }
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/ads/')
-                || url.pathname.startsWith('/landing/');
+                || url.pathname.startsWith('/landing/')
+                || url.pathname === '/js/lights.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL('/ads/s', url), request));
         }
@@ -410,7 +417,8 @@ export default {
         if (EARN_HOSTS.has(url.hostname)) {
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/earn/')
-                || url.pathname.startsWith('/landing/');
+                || url.pathname.startsWith('/landing/')
+                || url.pathname === '/js/lights.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(EARN_PAGE, url), request));
         }
@@ -430,7 +438,8 @@ export default {
         if (PRODUCT_PAGE_HOSTS.has(url.hostname)) {
             const passthrough = url.pathname.startsWith('/assets/')
                 || url.pathname.startsWith('/products/')
-                || url.pathname.startsWith('/landing/');
+                || url.pathname.startsWith('/landing/')
+                || url.pathname === '/js/lights.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(PRODUCT_PAGE_HOSTS.get(url.hostname), url), request));
         }

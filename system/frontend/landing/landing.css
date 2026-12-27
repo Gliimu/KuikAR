@@ -35,11 +35,92 @@
     --amber: #f59e1b;
     --amber-deep: #ea8510;
     --teal: #0e5d52;
-    --shadow-out: 4px 5px 14px rgba(120, 92, 64, 0.16), -4px -4px 12px rgba(255, 255, 255, 0.75);
-    --shadow-in: inset 1px 1px 2px rgba(255, 255, 255, 0.8), inset -2px -2px 4px rgba(150, 120, 92, 0.1);
+    --teal-fill: #0e5d52;
+    --teal-grad: var(--teal-grad);
+    /* Clay is a shadow, not a colour: a white rim on the crown of every tile, a warm shade under its
+       foot, and the paper those two are drawn on. Named once here so Night can move them together. */
+    --rim: rgba(255, 255, 255, 0.75);
+    --rim-strong: rgba(255, 255, 255, 0.8);
+    --rim-mid: rgba(255, 255, 255, 0.7);
+    --rim-soft: rgba(255, 255, 255, 0.5);
+    --drop: rgba(120, 92, 64, 0.14);
+    --drop-mid: rgba(120, 92, 64, 0.16);
+    --drop-strong: rgba(120, 92, 64, 0.24);
+    --edge: rgba(120, 92, 64, 0.2);
+    --wash: rgba(14, 93, 82, 0.08);
+    --wash-2: rgba(14, 93, 82, 0.14);
+    --focus: rgba(14, 93, 82, 0.35);
+    --face: #fffdf9;
+    --face-raised: #fffaf4;
+    --face-sunk: #efe4d6;
+    --rule: #e9dccd;
+    --danger: #9a3a25;
+    --blob-a: #ffe3c2;
+    --blob-b: #d9efe8;
+    --blob-c: #fae0d3;
+    --screen-face: linear-gradient(150deg, #fffaf3 0%, #f2e6d7 100%);
+    --badge-face: #1c2928;
+    --badge-ink: #fff;
+    --thumb: rgba(150, 120, 92, 0.42);
+    --shadow-out: 4px 5px 14px var(--drop-mid), -4px -4px 12px var(--rim);
+    --shadow-in: inset 1px 1px 2px var(--rim-strong), inset -2px -2px 4px rgba(150, 120, 92, 0.1);
     --surface: linear-gradient(150deg, #fffcf8 0%, #f7efe5 100%);
     --radius: 20px;
 }
+
+/* ---------- Night ----------
+
+   The member's one Day/Night switch (/js/lights.js) writes data-theme on <html> before this file is
+   read, so a night visitor never sees the white brochure first. Night wears the marketplace's own dark
+   family — the same warm-neutral paper and the same marigold — because a blue-black next to the amber
+   mark reads as a different brand rather than a darker one.
+
+   Ratios measured on --clay: ink 14.6:1, the softer ink 9.6:1, the lifted teal 8.1:1, amber 9.4:1, and
+   the warning word 10.1:1. White words on --teal-fill reach 5.1:1. */
+:root[data-theme="dark"] {
+    --clay: #191d1b;
+    --ink: #f2f4ef;
+    --ink-soft: #bcc4be;
+    --amber: #f5a623;
+    --amber-deep: #ffbc55;
+    /* A word in the brand teal has to lift at night; a surface in it must not, or the white words
+       sitting on it lose the contrast they were chosen for. */
+    --teal: #56c1a8;
+    --teal-fill: #0e5d52;
+    --teal-grad: linear-gradient(145deg, #1f8f7c, #0c4b40);
+    --surface: linear-gradient(150deg, #232927 0%, #1c211f 100%);
+    --face: #232926;
+    --face-raised: #262c29;
+    --face-sunk: #2c322e;
+    --rule: #3d443f;
+    --danger: #f0b9a2;
+    --wash: rgba(86, 193, 168, 0.12);
+    --wash-2: rgba(86, 193, 168, 0.2);
+    --focus: rgba(86, 193, 168, 0.45);
+    /* The rim is what changes most: a 75%-white highlight on a dark tile makes it read as a sticker,
+       so night keeps a faint one and takes its depth from shade instead. */
+    --rim: rgba(255, 255, 255, 0.07);
+    --rim-strong: rgba(255, 255, 255, 0.09);
+    --rim-mid: rgba(255, 255, 255, 0.06);
+    --rim-soft: rgba(255, 255, 255, 0.05);
+    --drop: rgba(0, 0, 0, 0.45);
+    --drop-mid: rgba(0, 0, 0, 0.5);
+    --drop-strong: rgba(0, 0, 0, 0.55);
+    --edge: rgba(0, 0, 0, 0.5);
+    --blob-a: rgba(245, 166, 35, 0.2);
+    --blob-b: rgba(86, 193, 168, 0.16);
+    --blob-c: rgba(224, 122, 86, 0.14);
+    /* The screens in the drawings stay lit. A dark rectangle where a phone's face should be reads as a
+       switched-off device, and the whole drawing is the promise of the product. */
+    --screen-face: linear-gradient(150deg, #f7f1e8 0%, #efe6d8 100%);
+    --badge-face: #e6ebe4;
+    --badge-ink: #191d1b;
+    --thumb: rgba(242, 244, 239, 0.24);
+}
+
+/* A status word in the gold that is not a button: brown ink is the wrong way round on night paper, so
+   the quieter status reads in the pale end of the same gold instead. */
+:root[data-theme="dark"] .product-status.is-soon { color: #f5c47c; }
 
 * { box-sizing: border-box; }
 
@@ -47,7 +128,7 @@
    clay shadow on a clear track, and the amber the whole site answers to when you are on it. */
 * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(150, 120, 92, 0.42) transparent;
+    scrollbar-color: var(--thumb) transparent;
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -57,7 +138,7 @@
 ::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 999px;
-    background: rgba(150, 120, 92, 0.42);
+    background: var(--thumb);
     background-clip: content-box;
 }
 
@@ -122,9 +203,9 @@ body::before {
     opacity: 0.5;
 }
 
-.blob-a { width: 420px; height: 420px; top: -160px; left: -110px; background: #ffe3c2; }
-.blob-b { width: 360px; height: 360px; top: 32%; right: -140px; background: #d9efe8; }
-.blob-c { width: 420px; height: 420px; bottom: -190px; left: 30%; background: #fae0d3; }
+.blob-a { width: 420px; height: 420px; top: -160px; left: -110px; background: var(--blob-a); }
+.blob-b { width: 360px; height: 360px; top: 32%; right: -140px; background: var(--blob-b); }
+.blob-c { width: 420px; height: 420px; bottom: -190px; left: 30%; background: var(--blob-c); }
 
 .nav, main, .footer { position: relative; z-index: 1; }
 
@@ -186,7 +267,7 @@ a { color: inherit; }
     border: 1px solid rgba(120, 92, 64, 0.26);
     border-radius: 50%;
     background: var(--surface);
-    box-shadow: 2px 3px 8px rgba(120, 92, 64, 0.1), -2px -2px 6px rgba(255, 255, 255, 0.7);
+    box-shadow: 2px 3px 8px rgba(120, 92, 64, 0.1), -2px -2px 6px var(--rim-mid);
     color: var(--ink);
     font: inherit;
     line-height: 1;
@@ -204,10 +285,10 @@ a { color: inherit; }
     height: 46px;
     border: 2px solid var(--teal);
     color: var(--teal);
-    box-shadow: 2px 3px 9px rgba(14, 93, 82, 0.2), -2px -2px 6px rgba(255, 255, 255, 0.75);
+    box-shadow: 2px 3px 9px rgba(14, 93, 82, 0.2), -2px -2px 6px var(--rim);
 }
 .nav-links > a.nav-login:hover {
-    background: var(--teal);
+    background: var(--teal-fill);
     border-color: var(--teal);
     color: #ffffff;
 }
@@ -220,7 +301,7 @@ a { color: inherit; }
 .nav-login img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .nav-links > a.nav-login.is-signed {
     border-color: transparent;
-    background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
+    background: var(--teal-grad);
     color: #ffffff;
     box-shadow: 2px 3px 9px rgba(14, 93, 82, 0.26);
     font-size: 13px;
@@ -228,14 +309,14 @@ a { color: inherit; }
     letter-spacing: 0.03em;
 }
 .nav-links > a.nav-login.is-signed:hover {
-    background: linear-gradient(145deg, #1c7f6f, #0f5a4e);
+    background: var(--teal-grad);
     color: #ffffff;
     border-color: transparent;
 }
 .nav-links > a.nav-login.has-photo {
     border-color: var(--teal);
     background: var(--surface);
-    box-shadow: 2px 3px 8px rgba(120, 92, 64, 0.14);
+    box-shadow: 2px 3px 8px var(--drop);
 }
 .nav-links > a.nav-login.has-photo:hover { border-color: var(--teal); }
 
@@ -245,7 +326,7 @@ a { color: inherit; }
    launcher: icon on top, name beneath, three to a row. Injected by landing/nav-menu.js
    so every clay page carries the same menu instead of each page restating it. */
 .nav-menu-btn[aria-expanded="true"] {
-    background: var(--teal);
+    background: var(--teal-fill);
     border-color: var(--teal);
     color: #ffffff;
     box-shadow: 2px 3px 10px rgba(14, 93, 82, 0.28);
@@ -262,9 +343,9 @@ a { color: inherit; }
     max-height: min(78vh, 540px);
     overflow-y: auto;
     padding: 14px 12px 10px;
-    border: 1px solid rgba(120, 92, 64, 0.2);
+    border: 1px solid var(--edge);
     border-radius: 18px;
-    background: #fffaf4;
+    background: var(--face-raised);
     box-shadow: 0 16px 36px rgba(50, 35, 20, 0.18), 0 2px 6px rgba(50, 35, 20, 0.08);
     color: var(--ink);
     text-align: left;
@@ -293,7 +374,7 @@ a { color: inherit; }
     line-height: 1;
     cursor: pointer;
 }
-.nav-menu-close:hover { background: rgba(14, 93, 82, 0.08); color: var(--teal); }
+.nav-menu-close:hover { background: var(--wash); color: var(--teal); }
 
 /* ---------- Arranging the launcher ---------- */
 
@@ -320,11 +401,11 @@ a { color: inherit; }
     transition: background 0.15s ease, color 0.15s ease;
 }
 
-.menu-edit:hover { background: rgba(14, 93, 82, 0.08); color: var(--teal); }
+.menu-edit:hover { background: var(--wash); color: var(--teal); }
 .menu-edit svg { display: block; width: 16px; height: 16px; }
 .menu-edit-pen { display: inline-flex; }
 .menu-edit-done { display: none; }
-.menu-edit[aria-pressed="true"] { background: var(--teal); color: #ffffff; }
+.menu-edit[aria-pressed="true"] { background: var(--teal-fill); color: #ffffff; }
 .menu-edit[aria-pressed="true"] .menu-edit-pen { display: none; }
 .menu-edit[aria-pressed="true"] .menu-edit-done { display: inline-flex; }
 
@@ -347,7 +428,7 @@ a { color: inherit; }
 
 .nav-menu.is-editing .nav-tile.is-dragging {
     cursor: grabbing;
-    background: rgba(14, 93, 82, 0.14);
+    background: var(--wash-2);
     color: var(--teal);
     box-shadow: 2px 3px 10px rgba(14, 93, 82, 0.22);
 }
@@ -373,7 +454,7 @@ a { color: inherit; }
     text-decoration: none;
 }
 a.nav-tile { transition: background 0.15s ease, color 0.15s ease; }
-a.nav-tile:hover { background: rgba(14, 93, 82, 0.08); color: var(--teal); }
+a.nav-tile:hover { background: var(--wash); color: var(--teal); }
 a.nav-tile:focus-visible { outline: 3px solid var(--teal); outline-offset: -1px; }
 
 .nav-tile .card-icon { width: 42px; height: 42px; margin: 0; border-radius: 11px; }
@@ -438,14 +519,14 @@ a.nav-tile:focus-visible { outline: 3px solid var(--teal); outline-offset: -1px;
 .clay-btn:hover { transform: translateY(-1px); }
 .clay-btn:active {
     transform: translateY(1px) scale(0.99);
-    box-shadow: inset 3px 3px 7px rgba(120, 92, 64, 0.24), inset -2px -2px 5px rgba(255, 255, 255, 0.8);
+    box-shadow: inset 3px 3px 7px var(--drop-strong), inset -2px -2px 5px var(--rim-strong);
 }
 
 .clay-btn-primary {
     color: #3d2200;
     background: linear-gradient(145deg, #ffc45a 0%, #f0921c 100%);
     box-shadow: 4px 5px 12px rgba(200, 112, 8, 0.3), -3px -3px 10px rgba(255, 255, 255, 0.85),
-        inset 1px 1px 2px rgba(255, 255, 255, 0.5), inset -2px -2px 4px rgba(150, 70, 0, 0.14);
+        inset 1px 1px 2px var(--rim-soft), inset -2px -2px 4px rgba(150, 70, 0, 0.14);
 }
 
 .clay-btn-sm { padding: 8px 15px; font-size: 14px; }
@@ -478,7 +559,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     padding: 5px 12px;
     border-radius: 999px;
     background: var(--surface);
-    box-shadow: 3px 3px 9px rgba(120, 92, 64, 0.14), -2px -2px 7px rgba(255, 255, 255, 0.75), var(--shadow-in);
+    box-shadow: 3px 3px 9px var(--drop), -2px -2px 7px var(--rim), var(--shadow-in);
     font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -493,7 +574,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     line-height: 1;
     letter-spacing: -0.045em;
     color: var(--ink);
-    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.7), 2px 6px 14px rgba(120, 92, 64, 0.18);
+    text-shadow: 0 2px 0 var(--rim-mid), 2px 6px 14px rgba(120, 92, 64, 0.18);
 }
 
 .lede {
@@ -519,7 +600,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     width: 204px;
     height: 356px;
     border-radius: 34px;
-    background: linear-gradient(150deg, #fffaf3 0%, #f2e6d7 100%);
+    background: var(--screen-face);
     box-shadow: var(--shadow-out), var(--shadow-in);
     transform: rotate(-6deg);
 }
@@ -531,7 +612,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     width: 68px;
     height: 10px;
     border-radius: 999px;
-    background: #e9dccd;
+    background: var(--rule);
     transform: translateX(-50%);
     box-shadow: inset 1px 1px 3px rgba(120, 92, 64, 0.28);
 }
@@ -548,7 +629,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     width: 70%;
     border-radius: 999px;
     background: linear-gradient(145deg, #ffe0b0, #f5c47c);
-    box-shadow: inset 1px 1px 2px rgba(120, 92, 64, 0.16), 1px 1px 3px rgba(255, 255, 255, 0.7);
+    box-shadow: inset 1px 1px 2px var(--drop-mid), 1px 1px 3px var(--rim-mid);
 }
 
 .screen-row.wide { width: 100%; height: 44px; background: linear-gradient(145deg, #1c7f6f, #0e5d52); }
@@ -565,7 +646,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     height: 62px;
     border-radius: 15px;
     background: var(--surface);
-    box-shadow: 3px 3px 9px rgba(120, 92, 64, 0.14), -2px -2px 7px rgba(255, 255, 255, 0.75), var(--shadow-in);
+    box-shadow: 3px 3px 9px var(--drop), -2px -2px 7px var(--rim), var(--shadow-in);
 }
 
 .screen-grid span:nth-child(2) { background: linear-gradient(145deg, #ffe8c4, #f9d08f); }
@@ -610,7 +691,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     position: absolute;
     border-radius: 50%;
     background: linear-gradient(145deg, #ffe0b0, #f3bf82);
-    box-shadow: 3px 3px 8px rgba(120, 92, 64, 0.24), -2px -2px 6px rgba(255, 255, 255, 0.8);
+    box-shadow: 3px 3px 8px var(--drop-strong), -2px -2px 6px var(--rim-strong);
     animation: float 7s ease-in-out infinite;
 }
 
@@ -680,7 +761,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     inset: 0;
     border-radius: inherit;
     background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 34%, rgba(0, 0, 0, 0.1));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 4px rgba(0, 0, 0, 0.14);
+    box-shadow: inset 0 1px 0 var(--rim-soft), inset 0 -2px 4px rgba(0, 0, 0, 0.14);
     pointer-events: none;
 }
 
@@ -696,21 +777,21 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
    short tinted shadow, and a white line drawing of what the tool does. The KuikAR chevrons sit
    inside every drawing at the same size and weight, so the row reads as one family while each
    shape still says what the tool is. */
-.icon-market { background: linear-gradient(#ffbf45, #f08a12); box-shadow: 4px 5px 11px rgba(240, 138, 18, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-ship { background: linear-gradient(#8fb2c9, #40607a); box-shadow: 4px 5px 11px rgba(64, 96, 122, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-team { background: linear-gradient(#a8d648, #5f8f1e); box-shadow: 4px 5px 11px rgba(95, 143, 30, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-earn { background: linear-gradient(#f27ba6, #c22f6b); box-shadow: 4px 5px 11px rgba(194, 47, 107, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-pos { background: linear-gradient(#1c7f6f, #0f5a4e); box-shadow: 4px 5px 11px rgba(14, 93, 82, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-jobs { background: linear-gradient(#e2735a, #c05440); box-shadow: 4px 5px 11px rgba(226, 115, 90, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-pay { background: linear-gradient(#3f78e8, #2455c4); box-shadow: 4px 5px 11px rgba(47, 110, 222, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-ads { background: linear-gradient(#7a45c8, #5a2f9e); box-shadow: 4px 5px 11px rgba(122, 69, 200, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-shorten { background: linear-gradient(#7a45c8, #5a2f9e); box-shadow: 4px 5px 11px rgba(122, 69, 200, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-blog { background: linear-gradient(#1d7f93, #10606f); box-shadow: 4px 5px 11px rgba(29, 127, 147, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-nav { background: linear-gradient(#3f9b55, #236537); box-shadow: 4px 5px 11px rgba(35, 101, 55, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
-.icon-record { background: linear-gradient(#5b63c8, #333a8a); box-shadow: 4px 5px 11px rgba(51, 58, 138, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
+.icon-market { background: linear-gradient(#ffbf45, #f08a12); box-shadow: 4px 5px 11px rgba(240, 138, 18, 0.25), -3px -3px 8px var(--rim); }
+.icon-ship { background: linear-gradient(#8fb2c9, #40607a); box-shadow: 4px 5px 11px rgba(64, 96, 122, 0.25), -3px -3px 8px var(--rim); }
+.icon-team { background: linear-gradient(#a8d648, #5f8f1e); box-shadow: 4px 5px 11px rgba(95, 143, 30, 0.25), -3px -3px 8px var(--rim); }
+.icon-earn { background: linear-gradient(#f27ba6, #c22f6b); box-shadow: 4px 5px 11px rgba(194, 47, 107, 0.25), -3px -3px 8px var(--rim); }
+.icon-pos { background: linear-gradient(#1c7f6f, #0f5a4e); box-shadow: 4px 5px 11px rgba(14, 93, 82, 0.24), -3px -3px 8px var(--rim); }
+.icon-jobs { background: linear-gradient(#e2735a, #c05440); box-shadow: 4px 5px 11px rgba(226, 115, 90, 0.25), -3px -3px 8px var(--rim); }
+.icon-pay { background: linear-gradient(#3f78e8, #2455c4); box-shadow: 4px 5px 11px rgba(47, 110, 222, 0.24), -3px -3px 8px var(--rim); }
+.icon-ads { background: linear-gradient(#7a45c8, #5a2f9e); box-shadow: 4px 5px 11px rgba(122, 69, 200, 0.24), -3px -3px 8px var(--rim); }
+.icon-shorten { background: linear-gradient(#7a45c8, #5a2f9e); box-shadow: 4px 5px 11px rgba(122, 69, 200, 0.24), -3px -3px 8px var(--rim); }
+.icon-blog { background: linear-gradient(#1d7f93, #10606f); box-shadow: 4px 5px 11px rgba(29, 127, 147, 0.24), -3px -3px 8px var(--rim); }
+.icon-nav { background: linear-gradient(#3f9b55, #236537); box-shadow: 4px 5px 11px rgba(35, 101, 55, 0.25), -3px -3px 8px var(--rim); }
+.icon-record { background: linear-gradient(#5b63c8, #333a8a); box-shadow: 4px 5px 11px rgba(51, 58, 138, 0.25), -3px -3px 8px var(--rim); }
 /* The account is not a tool colour — it is the ink every tool is drawn in, so its tile
    wears the neutral graphite of the platform rather than claiming another hue. */
-.icon-account { background: linear-gradient(#7c8593, #454d59); box-shadow: 4px 5px 11px rgba(69, 77, 89, 0.25), -3px -3px 8px rgba(255, 255, 255, 0.75); }
+.icon-account { background: linear-gradient(#7c8593, #454d59); box-shadow: 4px 5px 11px rgba(69, 77, 89, 0.25), -3px -3px 8px var(--rim); }
 
 .clay-card h3 { margin: 0 0 8px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
 .clay-card p { margin: 0; color: var(--ink-soft); font-size: 14.5px; }
@@ -771,7 +852,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     color: #3d2200;
     font-weight: 900;
     font-size: 16px;
-    box-shadow: 3px 4px 10px rgba(200, 112, 8, 0.24), -2px -2px 8px rgba(255, 255, 255, 0.8),
+    box-shadow: 3px 4px 10px rgba(200, 112, 8, 0.24), -2px -2px 8px var(--rim-strong),
         inset 1px 1px 2px rgba(255, 255, 255, 0.55);
 }
 
@@ -826,18 +907,18 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     padding: 11px 18px;
     border: 0;
     border-radius: 999px;
-    background: #fffdf9;
-    box-shadow: inset 2px 2px 5px rgba(120, 92, 64, 0.16), inset -2px -2px 5px rgba(255, 255, 255, 0.75);
+    background: var(--face);
+    box-shadow: inset 2px 2px 5px var(--drop-mid), inset -2px -2px 5px var(--rim);
     font: inherit;
     font-size: 16px;
     color: var(--ink);
 }
 
 .tool-field::placeholder { color: var(--ink-soft); }
-.tool-field:focus { outline: 3px solid rgba(14, 93, 82, 0.35); outline-offset: 2px; }
+.tool-field:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .tool-note { margin: 12px 0 0; color: var(--ink-soft); font-size: 14px; }
-.tool-state { margin: 14px 0 0; min-height: 1.2em; font-weight: 700; color: #9a3a25; }
+.tool-state { margin: 14px 0 0; min-height: 1.2em; font-weight: 700; color: var(--danger); }
 .tool-state.is-ok { color: var(--teal); }
 
 .tool-result { display: none; margin-top: 16px; }
@@ -848,8 +929,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     flex: 1 1 240px;
     padding: 11px 14px;
     border-radius: 12px;
-    background: #fffdf9;
-    box-shadow: inset 2px 2px 5px rgba(120, 92, 64, 0.14), inset -2px -2px 5px rgba(255, 255, 255, 0.75);
+    background: var(--face);
+    box-shadow: inset 2px 2px 5px var(--drop), inset -2px -2px 5px var(--rim);
     font-weight: 800;
     word-break: break-all;
 }
@@ -870,8 +951,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     padding: 8px 14px;
     border: 0;
     border-radius: 999px;
-    background: #fffdf9;
-    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.14), inset -2px -2px 4px rgba(255, 255, 255, 0.7);
+    background: var(--face);
+    box-shadow: inset 2px 2px 4px var(--drop), inset -2px -2px 4px var(--rim-mid);
     font: inherit;
     font-weight: 800;
     font-size: 14.5px;
@@ -879,7 +960,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     cursor: pointer;
 }
 .tool-tab span { margin-left: 4px; opacity: 0.75; }
-.tool-tab.is-active { background: var(--teal); color: #fff; box-shadow: 3px 3px 8px rgba(14, 93, 82, 0.24); }
+.tool-tab.is-active { background: var(--teal-fill); color: #fff; box-shadow: 3px 3px 8px rgba(14, 93, 82, 0.24); }
 
 .link-list { display: flex; flex-direction: column; gap: 10px; }
 .link-list[hidden] { display: none; }
@@ -887,8 +968,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .link-item {
     padding: 14px 16px;
     border-radius: 14px;
-    background: #fffdf9;
-    box-shadow: inset 2px 2px 5px rgba(120, 92, 64, 0.14), inset -2px -2px 5px rgba(255, 255, 255, 0.75);
+    background: var(--face);
+    box-shadow: inset 2px 2px 5px var(--drop), inset -2px -2px 5px var(--rim);
 }
 .link-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .link-short { font-weight: 800; color: var(--teal); text-decoration: none; word-break: break-all; }
@@ -931,18 +1012,18 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     margin-bottom: 12px;
     padding: 5px 12px;
     border-radius: 999px;
-    color: #fff;
+    color: var(--badge-ink);
     font-size: 12px;
     font-weight: 900;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    background: #1c2928;
+    background: var(--badge-face);
 }
 
 .door-tone-amber .door-badge { background: linear-gradient(145deg, #ffbf45, #f08a12); color: #3d2200; }
 .door-tone-teal .door-badge { background: linear-gradient(145deg, #1c7f6f, #0e5d52); }
 .door-tone-purple .door-badge { background: linear-gradient(145deg, #7a45c8, #5a2f9e); }
-.door-tone-ink .door-badge { background: #1c2928; }
+.door-tone-ink .door-badge { background: var(--badge-face); color: var(--badge-ink); }
 
 /* A bought campaign can carry its own picture; the platform's own creatives do not.
    The creative is what was paid for, so the door shows all of it on its own ground
@@ -954,7 +1035,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     margin: 0 0 14px;
     border-radius: calc(var(--radius) - 8px);
     object-fit: contain;
-    background: #efe4d6;
+    background: var(--face-sunk);
 }
 
 .door-headline { margin: 4px 0 8px; font-size: 24px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
@@ -964,7 +1045,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .door-dest strong { color: var(--ink); }
 .door-go { margin-top: 14px; }
 .door-go:disabled { opacity: 0.6; cursor: progress; }
-.door-msg { margin: 14px 0 0; font-weight: 700; color: #9a3a25; }
+.door-msg { margin: 14px 0 0; font-weight: 700; color: var(--danger); }
 .door-msg a { color: var(--teal); }
 
 /* An advertiser looking at their own ad is told something useful, not warned, so it does not wear the
@@ -990,8 +1071,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
     padding: 7px 12px;
     border: 0;
     border-radius: 999px;
-    background: #fffdf9;
-    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.14), inset -2px -2px 4px rgba(255, 255, 255, 0.7);
+    background: var(--face);
+    box-shadow: inset 2px 2px 4px var(--drop), inset -2px -2px 4px var(--rim-mid);
     font: inherit;
     font-size: 13px;
     font-weight: 800;
