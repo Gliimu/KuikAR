@@ -1,11 +1,11 @@
 // home.js
 // The front page: what is on the board right now, under the campaign banners.
 
-import { browseListings } from '../api.js?v=162';
-import { esc } from '../format.js?v=162';
-import { getRegion } from '../prefs.js?v=162';
-import { listingGrid, loadingGrid, errorBox, readError, emptyBox, noteBoardResults } from './parts.js?v=162';
-import { icon } from '../icons.js?v=162';
+import { browseListings, marketedShops } from '../api.js?v=163';
+import { esc } from '../format.js?v=163';
+import { getRegion } from '../prefs.js?v=163';
+import { listingGrid, loadingGrid, errorBox, readError, emptyBox, noteBoardResults } from './parts.js?v=163';
+import { icon } from '../icons.js?v=163';
 
 // Each slide is one printed banner: the words are part of the artwork, so there is nothing here to lay
 // out and the panel is simply a link. A phone gets a taller banner rather than a different one — the
@@ -15,70 +15,105 @@ const SLIDES = [
     {
         tone: 'amber',
         href: '/start-selling',
-        img: '/market/img/carousel-selling.jpg?v=162',
-        imgM: '/market/img/carousel-selling-m.jpg?v=162',
+        img: '/market/img/carousel-selling.jpg?v=163',
+        imgM: '/market/img/carousel-selling-m.jpg?v=163',
         alt: 'Rent space free on the board — open a shop. Three traders holding baskets and basins, with a water dispenser, fan and fridge behind them.'
     },
     {
         tone: 'teal',
         href: '/search',
-        img: '/market/img/carousel-verified.jpg?v=162',
-        imgM: '/market/img/carousel-verified-m.jpg?v=162',
+        img: '/market/img/carousel-verified.jpg?v=163',
+        imgM: '/market/img/carousel-verified-m.jpg?v=163',
         alt: 'Shop people you can check — browse the board. A smiling couple beside a blender of fruit, a television, trainers, a handbag and a watch.'
     },
     {
         tone: 'plum',
         href: 'https://ads.kuikar.com',
-        img: '/market/img/carousel-ads.jpg?v=162',
-        imgM: '/market/img/carousel-ads-m.jpg?v=162',
+        img: '/market/img/carousel-ads.jpg?v=163',
+        imgM: '/market/img/carousel-ads-m.jpg?v=163',
         alt: 'Ads that reach buyers nearby — see KuikAR Ads. A woman in a green dress holding a blender of fruit and a man beside her holding up a phone, on an amber ground.'
     },
     {
         tone: 'ink',
         href: '/c/services',
-        img: '/market/img/carousel-services.jpg?v=162',
-        imgM: '/market/img/carousel-services-m.jpg?v=162',
+        img: '/market/img/carousel-services.jpg?v=163',
+        imgM: '/market/img/carousel-services-m.jpg?v=163',
         alt: 'Tailors, fixers, photographers too — see services. A seamstress, a mechanic and a photographer with a sewing machine, tools and a camera.'
     },
     {
         tone: 'ink',
         href: 'https://shorten.kuikar.com',
-        img: '/market/img/carousel-links.jpg?v=162',
-        imgM: '/market/img/carousel-links-m.jpg?v=162',
+        img: '/market/img/carousel-links.jpg?v=163',
+        imgM: '/market/img/carousel-links-m.jpg?v=163',
         alt: 'Shorten a link, keep your word — open KuikAR Short Links. Two people beside a chain link, an empty address bar, a paper plane and a stack of coins, on a green ground.'
     },
     {
         tone: 'coal',
         href: 'https://gliimu.com',
-        img: '/market/img/carousel-gliimu.jpg?v=162',
-        imgM: '/market/img/carousel-gliimu-m.jpg?v=162',
+        img: '/market/img/carousel-gliimu.jpg?v=163',
+        imgM: '/market/img/carousel-gliimu-m.jpg?v=163',
         alt: 'Gliimu Cohort 2026/2027 on Full-Stack Media Architecture — onboarding December 23, classes December 26. A tutor at a wall screen of layouts while students at laptops look on.'
     }
 ];
 
-function board() {
-    // The first slide is what the board opens on, so it is fetched at once; the rest are off
-    // the edge of the track and can wait until a swipe brings them near.
-    const slides = SLIDES.map((slide, n) => `
-        <article class="carousel-slide slide-${slide.tone}">
-            <a class="slide-link" href="${esc(slide.href)}">
-                <picture>
-                    <source media="(max-width: 760px)" srcset="${esc(slide.imgM)}" width="1400" height="602">
-                    <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}"
-                        width="1600" height="458" loading="${n === 0 ? 'eager' : 'lazy'}"
-                        ${n === 0 ? 'fetchpriority="high"' : ''}>
-                </picture>
-            </a>
-        </article>`).join('');
+/* The wheel is printed banners plus, when the board is carrying one, the shop KuikAR is marketing today. A
+   printed slide is artwork with its words already drawn into it; a marketed shop has no artwork of ours, so it
+   wears its own picture and the words are laid here — which is also why it says it is promoted. Nothing about
+   it costs the shop a campaign: migration 056 puts these shops here because their month is paid for. */
+function promotedSlide(spot) {
+    if (!spot?.title || !spot?.href) return null;
+    return {
+        tone: 'amber',
+        href: spot.href,
+        img: spot.image || '',
+        alt: spot.image
+            ? `Promoted: ${spot.title} at ${spot.shop}, pictured on the shop's own listing.`
+            : `Promoted: ${spot.title} at ${spot.shop}.`,
+        over: {
+            tag: 'Promoted',
+            brand: spot.shop || 'KuikAR Market',
+            title: spot.title,
+            price: spot.price || '',
+            town: spot.town || '',
+            cta: 'Open the shop'
+        }
+    };
+}
 
+function slideMarkup(slide, n) {
+    const art = slide.img
+        ? `<picture>
+               <source media="(max-width: 760px)" srcset="${esc(slide.imgM || slide.img)}" width="1400" height="602">
+               <img class="slide-art" src="${esc(slide.img)}" alt="${esc(slide.alt)}"
+                   width="1600" height="458" loading="${n === 0 ? 'eager' : 'lazy'}"
+                   ${n === 0 ? 'fetchpriority="high"' : ''}>
+           </picture>`
+        // A marketed shop with no picture on its listing yet still holds the slide: the words are the offer.
+        : `<span class="slide-blank" aria-hidden="true"></span>`;
+    const over = slide.over
+        ? `<span class="slide-over">
+               <span class="slide-tag">${esc(slide.over.tag)}</span>
+               <strong class="slide-title">${esc(slide.over.title)}</strong>
+               <span class="slide-words">${esc(slide.over.brand)}${slide.over.price ? ` · ${esc(slide.over.price)}` : ''}${slide.over.town ? ` · ${esc(slide.over.town)}` : ''}</span>
+               <span class="slide-cta">${esc(slide.over.cta)}${icon('arrow-right', { class: 'mk-ico-sm' })}</span>
+           </span>`
+        : '';
+    return `
+        <article class="carousel-slide slide-${slide.tone}${over ? ' has-words' : ''}">
+            <a class="slide-link" href="${esc(slide.href)}">${art}${over}</a>
+        </article>`;
+}
+
+function board(promo) {
+    const slides = [promotedSlide(promo), ...SLIDES].filter(Boolean);
     return `
         <section class="carousel" aria-label="Campaign banners" aria-roledescription="carousel">
             <div class="carousel-track" tabindex="0">
-                ${slides}
+                ${slides.map(slideMarkup).join('')}
             </div>
             <div class="carousel-nav">
-                ${SLIDES.map((_, n) => `<button class="carousel-dot${n === 0 ? ' is-active' : ''}" type="button"
-                    data-to="${n}" aria-label="Message ${n + 1} of ${SLIDES.length}"></button>`).join('')}
+                ${slides.map((_, n) => `<button class="carousel-dot${n === 0 ? ' is-active' : ''}" type="button"
+                    data-to="${n}" aria-label="Message ${n + 1} of ${slides.length}"></button>`).join('')}
             </div>
         </section>`;
 }
@@ -141,7 +176,7 @@ export async function renderHome(page) {
     const area = getRegion();
     page.innerHTML = `
         <div class="wrap">
-            ${board()}
+            ${board(null)}
             <div class="section-head">
                 <h2>Fresh on the board${area ? ` in ${esc(area)}` : ''}</h2>
                 ${area
@@ -151,7 +186,18 @@ export async function renderHome(page) {
             <div id="home-grid">${loadingGrid(8)}</div>
         </div>`;
 
-    turnWheel(page.querySelector('.carousel'));
+    let wheel = page.querySelector('.carousel');
+    turnWheel(wheel);
+    /* Asked for after the wheel is on the screen rather than before it: a board waits for its own goods, not
+       for an advertisement. When an answer comes the wheel is rebuilt with the shop at the front, and the timer
+       on the node being thrown away clears itself when it finds itself orphaned. */
+    marketedShops(1).then(rows => {
+        const spot = rows[0];
+        if (!spot || !wheel.isConnected) return;
+        wheel.outerHTML = board(spot);
+        wheel = page.querySelector('.carousel');
+        turnWheel(wheel);
+    });
 
     const target = document.getElementById('home-grid');
     try {

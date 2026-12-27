@@ -3,13 +3,13 @@
 // ordered list on the row: the seller picks files in any order, each file's
 // kind is read from the file itself, and the gallery keeps that order.
 
-import { getOwnListing, saveListing } from '../api.js?v=162';
-import { getPlan } from '../plan.js?v=162';
-import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=162';
-import { go } from '../nav.js?v=162';
-import { esc, NIGERIAN_STATES } from '../format.js?v=162';
-import { icon } from '../icons.js?v=162';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=162';
+import { getOwnListing, saveListing } from '../api.js?v=163';
+import { getPlan } from '../plan.js?v=163';
+import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=163';
+import { go } from '../nav.js?v=163';
+import { esc, NIGERIAN_STATES } from '../format.js?v=163';
+import { icon } from '../icons.js?v=163';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=163';
 
 // Browsers only know a clip's length once its metadata has arrived, so the
 // form waits for that before it asks the backend for an upload address.
@@ -39,7 +39,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     // whole list, so a video takes one of the ten or three places.
     const plan = await getPlan().catch(() => null);
     const mediaCap = plan ? plan.photos : 3;
-    // Regular buys one clip and Pro two. A shop whose paid time has ended reads as
+    // Regular buys one clip and Pro or Promax two. A shop whose paid time has ended reads as
     // Free and gets none, whatever the row it is editing still carries.
     const clipCap = plan ? plan.videos : 0;
     const planLabel = plan ? plan.name : 'Free';
@@ -81,14 +81,14 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     const videoTeaser = !plan
         ? 'Video settings could not be read just now, so a video cannot be added here.'
         : videoCap.enabled
-            ? `Video comes with Regular and Pro — ${clipWords} on a listing, each up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds. <a href="/dashboard/plan">See your plan</a>.`
+            ? `Video comes with Regular, Pro and Promax — ${clipWords} on a listing, each up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds. <a href="/dashboard/plan">See your plan</a>.`
             : 'Video is not switched on yet. Photos work as they always have.';
     // The same refusal in a line that is escaped with the file's name, so it
     // carries no markup.
     const videoRefusal = !plan
         ? 'video settings could not be read just now'
         : (videoCap.enabled
-            ? `video comes with Regular or Pro, and this shop is on ${planLabel}`
+            ? `video comes with Regular, Pro or Promax, and this shop is on ${planLabel}`
             : 'video is not switched on yet');
 
     // The numbers are the same ones the checks enforce, written where the
@@ -104,7 +104,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     const postingNote = weekOver
         ? plan.free_posted
             ? `<div class="notice notice-warn">Your shop posted during its seven free days, and that week has ended, so a new
-                listing will not go up. What is on the board stays there. <a href="/dashboard/plan">Regular and Pro</a>
+                listing will not go up. What is on the board stays there. <a href="/dashboard/plan">Regular, Pro or Promax</a>
                 post without a limit.</div>`
             : `<div class="notice notice-trust">Your seven free posting days have passed and this shop has posted nothing,
                 so one item is still yours to put up.</div>`
@@ -239,7 +239,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     }
 
     // A clip is worth seeing play back before the listing is saved, and the
-    // same player the board uses is the honest way to check it. Regular and Pro
+    // same player the board uses is the honest way to check it. Pro and Promax
     // can carry more than one, so every clip gets its own player and its own
     // removal — a shop taking back the second video must not lose the first.
     function drawVideoPreview() {
@@ -387,7 +387,7 @@ export async function renderListingForm(page, { vendor, categories, id }) {
             // Same story as the cap: the 040 trigger refuses more clips than the
             // plan allows, so say it before the round trip does.
             state.textContent = clipCap === 0
-                ? `Video comes with Regular or Pro. Your ${planLabel} plan does not carry it — remove the video, or upgrade, before saving.`
+                ? `Video comes with Regular, Pro or Promax. Your ${planLabel} plan does not carry it — remove the video, or upgrade, before saving.`
                 : `A ${planLabel} listing holds ${clipWords}. This one has ${clips.length} — remove the extras before saving.`;
             return;
         }

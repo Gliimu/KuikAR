@@ -3708,3 +3708,63 @@ sharp-optional guard in `tools/build-mark.mjs`, and this document. No migration,
 change, no credential. `check-links` resolves, `check-order` clean over 11755 declarations, `check-tokens` 1124
 `var()` / 71 tokens. Four commits now sit unpushed — the Filter badge, the hub measure, the market face, and this
 one — and **production is still at ?v=160** until the owner gives the word to push.
+
+## 2026-12-27 (latest) — a fourth shop plan that buys the shop itself (?v=162 released, ?v=163 pending)
+
+**What went out at ?v=162** (`03d07868`…`8d5afa13`, pushed and live): the menu calls the product Shop/Market,
+a shop can be shared out to any platform, a Property department exists with a dealer word on the shop
+(migration 053), the plans are named **Free / Regular / Pro** (054), a free shop posts for seven days and keeps
+one post back if it used none of that week (055), and the plan page wears a *current* or *expired* badge instead
+of four look-alike cards. **The root cause of the shop that paid and stayed on Free** was `9053f5e0`: Paystack
+settled ₦913.71 for a ₦900 plan because the payer carried the gateway fee, while the verify compared the charge
+to the plan and refused it. Matching is now on `requested_amount`, one `creditPlanPurchase()` serves the browser
+return and a new collector that asks Paystack what settled, and Winaz Property's hand-written grant was
+reconciled to its real reference so the collector cannot stack a second month onto the one it bought.
+
+**Promax (₦3,000 a month) is the fourth word.** It carries Pro's media room — ten photos, two videos — and adds
+three rights the owner defined, nothing else:
+
+- the shop's own pages open **without the KuikAR bar** (footer and the report link stay — the ask was the header
+  only, so no other link was cut);
+- **Add to Home Screen** under the shop's own name and picture, which every other plan no longer offers;
+- the shop's **newest listing is placed in front of buyers** on the board carousel and on partner surfaces while
+  the plan runs, with no campaign to set up and no advertising budget to spend.
+
+**No flag, no scheduler.** Clean mode is read from the shop row the page already fetched: `planNow(vendor)` in
+`market/js/plan.js` mirrors the database's own `market_vendor_plan()` (word *and* `plan_expires_at > now()`), so a
+lapsed plan loses the bar's hiding on the next load without anything being run on a timer. RLS on
+`marketplace_vendors` is row-level only, so `plan` and `plan_expires_at` were already readable by anon and no new
+route was needed. `setShopPlain(on)` in `market/js/brand.js` toggles `html.shop-plain` **and** writes
+`--head-h/--find-h/--promo-h` as `0px`, because main.js sets those inline every route and an inline value beats
+any stylesheet rule; passing `false` re-measures, so leaving a shop needs no extra route tick.
+
+**Marketing is unbilled on purpose.** `/api/market/marketed` answers the board and never bills; the paid door
+`/api/ads/spot/:placement` keeps `ads_campaign_spot()` so a bought campaign still holds its spot first — money
+before perk — and only an unsold spot falls to a plan shop. `market_promax_spots(visitor, count)` (056) picks
+one listing per shop (`row_number() over partition by vendor`), skips `is_demo` shops so KuikAR never advertises
+its own fictional traders, and orders by `md5(visitor || current_date || listing_id)`, which is the rotation: no
+job, no state. `PROMAX_SLOTS` is 1 on `market_carousel`, 3 on `partner_site`.
+
+**Deploy order is the safety.** Apply 056 **after** the backend is live: until then the console's Promax price
+field is left blank and `POST /api/admin/settings` deletes the absent key instead of sending it, `marketedShops()`
+returns `[]` on any failure, and `planName()`/`SHOP_PLANS` fall back to a known word. The console ladder refuses
+Pro ≤ Regular and Promax ≤ Pro.
+
+**Checks.** 056 was proven by dry-run (`begin` + body + probe + `rollback`): the three prices read 900/1500/3000,
+all four words are accepted, a promax shop gets 2 videos but not 3, 11 photos are still refused, and a lapsed
+promax shop reads as `free` with an empty rotation while `plan` stays for the Expired badge. Nothing persisted.
+`node --check` passes on `server.js`, which is still pure CRLF (10904 pairs, 0 bare); every edited module parses
+as ESM; all frontend files stayed LF. `check-links` resolves, `check-order` clean over 12040 declarations,
+`check-tokens` 1142 uses / 71 tokens. Token is now **163** across 135 files. In the local shop preview
+(`--shop 4431`, production data): `setShopPlain(true)` gives `--head-h 0px --find-h 0px` and
+`getComputedStyle('.topbar').display === 'none'`, `setShopPlain(false)` restores 57px/53px and `block`; a
+synthetic promoted slide at 1100px paints 1100×473 with an absolutely-positioned overlay grid, the *Promoted*
+chip at 90×25 and the CTA in `--on-accent` `#2a1700` on the amber fill.
+
+**Ship state.** Uncommitted and unpushed: `server.js`, migration `056_market_promax.sql`, eleven market/POS/legal
+files, and this document. `node tools/db.mjs status` still lists 056 as pending. **Production is at ?v=162 until
+the owner gives the word** to commit, push, deploy the backend and apply 056.
+
+**Still owed here.** `partner_site` has no renderer in any frontend, so a plan shop reaches partner pages only
+once a partner page asks `/api/ads/spot/partner_site`; notifications (#15–18) and the team product (#19–24) are
+the owner's next two asks.

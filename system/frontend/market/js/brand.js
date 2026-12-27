@@ -4,18 +4,18 @@
 // shop instead — its name, its square picture — so a person who installs from a shop they buy from gets the
 // shop, which is what theme.js already does for a business on the terminal. Leaving the page takes the board's
 // own identity back: an install made from the board belongs to the board.
-import { esc } from './format.js?v=162';
-import { icon } from './icons.js?v=162';
+import { esc } from './format.js?v=163';
+import { icon } from './icons.js?v=163';
 
 const APP_NAME = 'KuikAR Market';
-const STATIC_MANIFEST = '/market/manifest.webmanifest?v=162';
+const STATIC_MANIFEST = '/market/manifest.webmanifest?v=163';
 // The three sizes a launcher asks for, and the two pictures the head already carries.
 const STOCK_ICONS = [
-    { src: '/assets/platform-market-192.png?v=162', sizes: '192x192', type: 'image/png' },
-    { src: '/assets/platform-market-512.png?v=162', sizes: '512x512', type: 'image/png' },
-    { src: '/assets/platform-market-maskable.png?v=162', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    { src: '/assets/platform-market-192.png?v=163', sizes: '192x192', type: 'image/png' },
+    { src: '/assets/platform-market-512.png?v=163', sizes: '512x512', type: 'image/png' },
+    { src: '/assets/platform-market-maskable.png?v=163', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
 ];
-const STOCK_TOUCH = '/assets/platform-market-touch.png?v=162';
+const STOCK_TOUCH = '/assets/platform-market-touch.png?v=163';
 /* Captured from the head before anything is written over it. There are two icon links — a png and the
    monochrome svg — and a browser picks between them itself, so replacing one and leaving the other would
    still show the KuikAR mark. Restoring puts back exactly what home.html asked for. */
@@ -111,6 +111,31 @@ export function applyShopBrand(shop) {
 }
 
 let deferredPrompt = null;
+
+/* A Promax shop buys a room of its own: the KuikAR bar — the name, the departments, the products, the
+   account — comes off the shop's pages, so a person who arrives from a link or a shared listing is looking at
+   the shop rather than at ways to leave it. The footer and the report line stay: who is hosting the sale is
+   still written at the bottom of the page and a buyer keeps the way to tell KuikAR something is wrong.
+   Nothing is hidden from the shop's own pages — /dashboard/* keeps its bar — and nothing is hidden by a
+   stylesheet alone: main.js measures the bar into `--head-h` as an inline property on the root, which a rule
+   cannot beat, so the numbers are written here from what is actually on screen and the next route change
+   measures the real bar back. */
+export function setShopPlain(on) {
+    document.documentElement.classList.toggle('shop-plain', !!on);
+    const style = document.documentElement.style;
+    if (on) {
+        style.setProperty('--head-h', '0px');
+        style.setProperty('--find-h', '0px');
+        style.setProperty('--promo-h', '0px');
+        return;
+    }
+    const bar = document.querySelector('.topbar');
+    const find = document.querySelector('.head-find');
+    const promo = document.querySelector('.promo');
+    if (bar) style.setProperty('--head-h', `${Math.round(bar.offsetHeight)}px`);
+    style.setProperty('--find-h', `${Math.round(find ? find.offsetHeight : 0)}px`);
+    style.setProperty('--promo-h', `${Math.round(promo ? promo.offsetHeight : 0)}px`);
+}
 
 window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();

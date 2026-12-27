@@ -5,40 +5,40 @@
 // which means a cold visit to /l/<id> from Google or a shared message works
 // even if the script fails.
 
-import { currentVendor } from './session.js?v=162';
-import { currentAccount, currentFace, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=162';
-import { supabase } from '/js/config/supabaseClient.js?v=162';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=162';
-import { esc, initials } from './format.js?v=162';
-import { packBoard, watchBoard } from './pack.js?v=162';
-import { icon } from './icons.js?v=162';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=162';
-import { renderHome } from './views/home.js?v=162';
-import { renderResults } from './views/results.js?v=162';
-import { renderListing } from './views/listing.js?v=162';
-import { renderShop } from './views/shop.js?v=162';
-import { renderApply } from './views/apply.js?v=162';
-import { renderSignIn } from './views/sign-in.js?v=162';
-import { renderJoin } from './views/join.js?v=162';
-import { renderAccount } from './views/account.js?v=162';
-import { renderDashboard } from './views/dashboard.js?v=162';
-import { renderEnquiries } from './views/enquiries.js?v=162';
-import { renderShopDetails } from './views/shop-details.js?v=162';
-import { renderPlan } from './views/plan.js?v=162';
-import { renderListingForm } from './views/listing-form.js?v=162';
-import { renderVerify } from './views/verify.js?v=162';
-import { renderSupport } from './views/support.js?v=162';
-import { renderShortlist } from './views/shortlist.js?v=162';
-import { renderCheckout } from './views/checkout.js?v=162';
-import { renderOrders } from './views/orders.js?v=162';
-import { renderVendorOrders } from './views/vendor-orders.js?v=162';
-import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=162';
-import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=162';
-import { askForStrip, hideStrip, paintStrip } from './promo.js?v=162';
-import { applyShopBrand, installDoor, wireInstallDoors } from './brand.js?v=162';
-import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=162';
-import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=162';
-import { productMark } from '/landing/product-list.js?v=162';
+import { currentVendor } from './session.js?v=163';
+import { currentAccount, currentFace, loadSaved, signOutAccount, loadBusinesses, openOwnedShop } from './account.js?v=163';
+import { supabase } from '/js/config/supabaseClient.js?v=163';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=163';
+import { esc, initials } from './format.js?v=163';
+import { packBoard, watchBoard } from './pack.js?v=163';
+import { icon } from './icons.js?v=163';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from './prefs.js?v=163';
+import { renderHome } from './views/home.js?v=163';
+import { renderResults } from './views/results.js?v=163';
+import { renderListing } from './views/listing.js?v=163';
+import { renderShop } from './views/shop.js?v=163';
+import { renderApply } from './views/apply.js?v=163';
+import { renderSignIn } from './views/sign-in.js?v=163';
+import { renderJoin } from './views/join.js?v=163';
+import { renderAccount } from './views/account.js?v=163';
+import { renderDashboard } from './views/dashboard.js?v=163';
+import { renderEnquiries } from './views/enquiries.js?v=163';
+import { renderShopDetails } from './views/shop-details.js?v=163';
+import { renderPlan } from './views/plan.js?v=163';
+import { renderListingForm } from './views/listing-form.js?v=163';
+import { renderVerify } from './views/verify.js?v=163';
+import { renderSupport } from './views/support.js?v=163';
+import { renderShortlist } from './views/shortlist.js?v=163';
+import { renderCheckout } from './views/checkout.js?v=163';
+import { renderOrders } from './views/orders.js?v=163';
+import { renderVendorOrders } from './views/vendor-orders.js?v=163';
+import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=163';
+import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=163';
+import { askForStrip, hideStrip, paintStrip } from './promo.js?v=163';
+import { applyShopBrand, installDoor, setShopPlain, wireInstallDoors } from './brand.js?v=163';
+import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=163';
+import { rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=163';
+import { productMark } from '/landing/product-list.js?v=163';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -431,7 +431,7 @@ function header(vendor, account, faceUrl) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Market">
-                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=162" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-market-glyph.svg?v=163" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
@@ -636,6 +636,9 @@ async function render(keepOverlays) {
        here when it has drawn its own card, so leaving a shop puts KuikAR Market on the Home Screen again
        rather than whatever shop was read last. */
     applyShopBrand(null);
+    // Every page starts with the bar. A Promax shop page takes it back off after its own read, and a page
+    // that is not a shop's has to leave nothing behind from the one before it.
+    setShopPlain(false);
     wireInstallDoors(root);
     // A term in the address is shown by the field, which the buyer opens when they want it: a dialog
     // sprung over the results it belongs to would hide the very thing the link was sent for.

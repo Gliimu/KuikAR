@@ -1,14 +1,14 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=162';
-import { uploadShopImage } from '../upload.js?v=162';
-import { squareIconBlob } from '/js/utils/appicon.js?v=162';
-import { go } from '../nav.js?v=162';
-import { esc, NIGERIAN_STATES } from '../format.js?v=162';
-import { tabs } from './tabs.js?v=162';
-import { hubBrandNote } from './parts.js?v=162';
-import { icon } from '../icons.js?v=162';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=163';
+import { uploadShopImage } from '../upload.js?v=163';
+import { squareIconBlob } from '/js/utils/appicon.js?v=163';
+import { go } from '../nav.js?v=163';
+import { esc, NIGERIAN_STATES } from '../format.js?v=163';
+import { tabs } from './tabs.js?v=163';
+import { hubBrandNote } from './parts.js?v=163';
+import { icon } from '../icons.js?v=163';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);
@@ -46,7 +46,8 @@ export async function renderShopDetails(page, { vendor }) {
 
                     <h3 class="pic-next">${icon('camera', { class: 'mk-ico-sm' })}Shop logo</h3>
                     <p class="small muted">Square pictures look best. It appears beside your shop name, and a square cut
-                        is made from it for the icon a buyer sees when they add your shop to their Home Screen.</p>
+                        is made from it for the icon a buyer sees when they add your shop to their Home Screen — the
+                        button that does that is part of the Promax plan.</p>
                     <div id="logo-preview" class="logo-preview">
                         ${vendor.logo_url
                             ? `<img src="${esc(vendor.logo_url)}" alt="" width="80" height="80">`

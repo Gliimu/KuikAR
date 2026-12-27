@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=162';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=162';
-import { getTopbar } from '../layouts/topbar.js?v=162';
-import { supabase } from '../config/supabaseClient.js?v=162';
-import { showModal, showConfirm } from '../utils/modal.js?v=162';
-import { getFooter } from '../layouts/footer.js?v=162';
-import { invalidate } from '../utils/cache.js?v=162';
-import { avatarDisc } from '../utils/avatar.js?v=162';
+import { state } from '../state.js?v=163';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=163';
+import { getTopbar } from '../layouts/topbar.js?v=163';
+import { supabase } from '../config/supabaseClient.js?v=163';
+import { showModal, showConfirm } from '../utils/modal.js?v=163';
+import { getFooter } from '../layouts/footer.js?v=163';
+import { invalidate } from '../utils/cache.js?v=163';
+import { avatarDisc } from '../utils/avatar.js?v=163';
 
-import { BACKEND_URL } from '../config/backend.js?v=162';
+import { BACKEND_URL } from '../config/backend.js?v=163';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -302,6 +302,9 @@ export async function renderAdmin(container) {
                             </label>
                             <label>Market Pro (₦ per month)
                                 <input type="number" id="market-pro-monthly" min="100" max="100000" style="width: 170px;">
+                            </label>
+                            <label>Market Promax (₦ per month)
+                                <input type="number" id="market-promax-monthly" min="100" max="100000" style="width: 170px;">
                             </label>
                             <button type="submit" class="btn primary">Save pricing</button>
                         </form>
@@ -1385,6 +1388,11 @@ export async function renderAdmin(container) {
             document.getElementById('trial-days').value = settings.trial_days;
             document.getElementById('market-regular-monthly').value = settings.market_regular_monthly;
             document.getElementById('market-pro-monthly').value = settings.market_pro_monthly;
+            // Left blank on a database that has not run 056 rather than filled with a number nobody chose; the
+            // save below sends no word for an empty box, so the column is never invented from this form.
+            if (Number.isInteger(settings.market_promax_monthly)) {
+                document.getElementById('market-promax-monthly').value = settings.market_promax_monthly;
+            }
             // The same row carries the board's announcement (migration 048), so one read fills both forms.
             document.getElementById('strip-text').value = settings.banner_text || '';
             document.getElementById('strip-href').value = settings.banner_href || '';
@@ -1397,17 +1405,20 @@ export async function renderAdmin(container) {
     document.getElementById('pricing-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
-            await api('/api/admin/settings', {
-                method: 'POST',
-                body: JSON.stringify({
-                    price_per_feature_member: Number(document.getElementById('price-per-feature').value),
-                    price_per_addon_member: Number(document.getElementById('price-per-addon').value),
-                    min_monthly: Number(document.getElementById('min-monthly').value),
-                    trial_days: Number(document.getElementById('trial-days').value),
-                    market_regular_monthly: Number(document.getElementById('market-regular-monthly').value),
-                    market_pro_monthly: Number(document.getElementById('market-pro-monthly').value)
-                })
-            });
+            const pricing = {
+                price_per_feature_member: Number(document.getElementById('price-per-feature').value),
+                price_per_addon_member: Number(document.getElementById('price-per-addon').value),
+                min_monthly: Number(document.getElementById('min-monthly').value),
+                trial_days: Number(document.getElementById('trial-days').value),
+                market_regular_monthly: Number(document.getElementById('market-regular-monthly').value),
+                market_pro_monthly: Number(document.getElementById('market-pro-monthly').value)
+            };
+            /* The Promax box is filled only when the settings row carries the column (056), so an empty one here
+               means the database has not been given it and nothing is sent for it — an unnumbered box would
+               otherwise be refused as a price that is not a whole number. */
+            const promax = Number(document.getElementById('market-promax-monthly').value);
+            if (Number.isInteger(promax) && promax > 0) pricing.market_promax_monthly = promax;
+            await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(pricing) });
             await showModal('Pricing saved');
         } catch (error) {
             await showModal(error.message);
@@ -1656,9 +1667,9 @@ export async function renderAdmin(container) {
 
     const ID_TYPE_WORDS = { nin: 'NIN', dl: "Driver's licence", passport: 'Passport' };
 
-    /* The three shop plans by the word the database stores. A word from a row this
+    /* The shop plans by the word the database stores. A word from a row this
        console does not know reads as Free here, which is what the shop actually is. */
-    const SHOP_PLANS = { free: 'Free', regular: 'Regular', pro: 'Pro' };
+    const SHOP_PLANS = { free: 'Free', regular: 'Regular', pro: 'Pro', promax: 'Promax' };
 
     async function loadMarketVendors() {
         const tbody = document.getElementById('market-vendors-table');
@@ -1683,8 +1694,9 @@ export async function renderAdmin(container) {
                         ? `<span class="badge ok" title="${esc(SHOP_PLANS[bought])} until ${esc(new Date(v.plan_expires_at).toLocaleDateString())}">${esc(SHOP_PLANS[bought])}</span>`
                         : `<span class="badge off">${esc(SHOP_PLANS[bought])} expired</span>`;
                 const actions = [
-                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}" data-tier="regular">Give 1 month Regular</button>`,
-                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}" data-tier="pro">Give 1 month Pro</button>`,
+                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}" data-tier="regular">+1 month Regular</button>`,
+                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}" data-tier="pro">+1 month Pro</button>`,
+                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}" data-tier="promax">+1 month Promax</button>`,
                     v.identity_status === 'verified'
                         ? `<button class="btn ghost sm mk-unverify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Remove ID mark</button>`
                         : `<button class="btn ghost sm mk-verify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Verify ID</button>`,

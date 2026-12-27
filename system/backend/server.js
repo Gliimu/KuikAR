@@ -350,6 +350,8 @@ async function getPlatformSettings() {
     // Migration 054 split the shop plan in two: ₦900 buys Regular, ₦1,500 buys Pro.
     market_regular_monthly: 900,
     market_pro_monthly: 1500,
+    // Migration 056 put a third paid tier above them: ₦3,000 buys Promax.
+    market_promax_monthly: 3000,
     // Migration 051 owns these on the row; repeating them here only keeps a price list
     // readable on a database that has not been migrated yet.
     ads_popup_per_mille: 600,
@@ -546,10 +548,14 @@ const MARKET_URL = process.env.MARKET_URL || 'https://shop.kuikar.com';
 const MARKET_PLANS = {
   free: { name: 'Free', photos: 3, videos: 0, monthly: 0 },
   regular: { name: 'Regular', photos: 10, videos: 1, monthly: 900 },
-  pro: { name: 'Pro', photos: 10, videos: 2, monthly: 1500 }
+  pro: { name: 'Pro', photos: 10, videos: 2, monthly: 1500 },
+  /* Promax buys the same room on a listing as Pro and three things around it: a shop page with no KuikAR bar,
+     the right to be added to a phone's Home Screen under the shop's own name, and a place in the rotation that
+     markets shops on the surfaces advertising sells. Migration 056 is the copy that binds. */
+  promax: { name: 'Promax', photos: 10, videos: 2, monthly: 3000, clean: true, install: true, marketed: true }
 };
-const MARKET_PRICE_COLUMN = { regular: 'market_regular_monthly', pro: 'market_pro_monthly' };
-const PLAN_RANK = { free: 0, regular: 1, pro: 2 };
+const MARKET_PRICE_COLUMN = { regular: 'market_regular_monthly', pro: 'market_pro_monthly', promax: 'market_promax_monthly' };
+const PLAN_RANK = { free: 0, regular: 1, pro: 2, promax: 3 };
 // A Free shop posts for its first week. Migration 055 refuses the write; this number only lets the shop
 // read the same window on its own plan page. Keep the two in step.
 const FREE_POST_DAYS = 7;
@@ -1884,6 +1890,7 @@ app.get('/api/pricing', async (req, res) => {
         free_photos: MARKET_PLANS.free.photos,
         regular_photos: MARKET_PLANS.regular.photos,
         pro_photos: MARKET_PLANS.pro.photos,
+        promax_photos: MARKET_PLANS.promax.photos,
         video: videoFacts(),
         months: [1, 3, 6, 12],
         currency: 'NGN'
@@ -1994,24 +2001,36 @@ app.post('/api/admin/settings', async (req, res) => {
 
   const {
     price_per_feature_member, price_per_addon_member, min_monthly, trial_days,
-    market_regular_monthly, market_pro_monthly
+    market_regular_monthly, market_pro_monthly, market_promax_monthly
   } = req.body;
   const values = {
     price_per_feature_member, price_per_addon_member, min_monthly, trial_days,
-    market_regular_monthly, market_pro_monthly
+    market_regular_monthly, market_pro_monthly, market_promax_monthly
   };
+  /* Promax is the one price a console may not have heard of yet: a database that has not run 056 has no column
+     to write, and a pricing form opened against it has nothing to send. An absent word leaves the column alone;
+     a present one is held to the same bounds as its two elders. */
+  const promaxGiven = market_promax_monthly !== undefined && market_promax_monthly !== null;
+  if (!promaxGiven) delete values.market_promax_monthly;
   for (const [key, value] of Object.entries(values)) {
     if (!Number.isInteger(value) || value < 1) {
       return res.status(400).json({ error: `${key} must be a positive whole number` });
     }
   }
-  for (const [key, word] of [['market_regular_monthly', 'Regular'], ['market_pro_monthly', 'Pro']]) {
-    if (values[key] < 100 || values[key] > 100000) {
+  for (const [key, word] of [['market_regular_monthly', 'Regular'], ['market_pro_monthly', 'Pro'], ['market_promax_monthly', 'Promax']]) {
+    if (values[key] !== undefined && (values[key] < 100 || values[key] > 100000)) {
       return res.status(400).json({ error: `The market ${word} price must be between ₦100 and ₦100,000 a month` });
     }
   }
+  /* The three paid plans are named in order of what they buy, so a console edit that puts Pro below Regular,
+     or Promax below Pro, would sell a dearer plan for less than the cheaper one and stop the ladder meaning
+     anything. Each step is checked against the one below it rather than against a fixed number, so a price
+     cut stays a price cut. */
   if (market_pro_monthly <= market_regular_monthly) {
-    return res.status(400).json({ error: 'Pro must cost more than Regular, or it is not the top plan' });
+    return res.status(400).json({ error: 'Pro must cost more than Regular, or it is not above it' });
+  }
+  if (promaxGiven && market_promax_monthly <= market_pro_monthly) {
+    return res.status(400).json({ error: 'Promax must cost more than Pro, or it is not the top plan' });
   }
 
   const { data, error } = await supabaseAdmin
@@ -3907,12 +3926,18 @@ function planFacts(vendor, settings) {
     expires_at: vendor?.plan_expires_at || null,
     photos: allowance.photos,
     videos: allowance.videos,
+    clean: !!allowance.clean,
+    install: !!allowance.install,
+    marketed: !!allowance.marketed,
     ...freeWindowFacts(vendor),
     tiers: Object.entries(MARKET_PLANS).map(([tier, plan]) => ({
       word: tier,
       name: plan.name,
       photos: plan.photos,
       videos: plan.videos,
+      clean: !!plan.clean,
+      install: !!plan.install,
+      marketed: !!plan.marketed,
       monthly: tier === 'free' ? 0 : planPrice(tier, settings)
     })),
     months: PLAN_MONTHS,
@@ -4454,7 +4479,7 @@ app.post('/api/admin/market/vendors/:id/plan', async (req, res) => {
   }
   const tier = String(req.body?.tier || 'regular');
   if (!MARKET_PRICE_COLUMN[tier]) {
-    return res.status(400).json({ error: 'Grant the Regular or the Pro plan' });
+    return res.status(400).json({ error: 'Grant Regular, Pro or Promax' });
   }
 
   const { data: vendor } = await supabaseAdmin
@@ -8725,7 +8750,7 @@ app.get('/api/ads/campaign/:slug/look', async (req, res) => {
 // A sponsored surface, asked for by the page that hosts it. Null means "nobody is
 // holding this spot", which also covers a database without 051 — a short link and a
 // market board must still open when advertising is switched off.
-async function adSpotCreative(placement, visitor) {
+async function adPaidSpot(placement, visitor) {
   const { data: served, error } = await supabaseAdmin.rpc('ads_campaign_spot', { p_placement: placement, p_visitor: visitor });
   if (error) {
     if (!['42P01', 'PGRST205', '42883', 'PGRST202'].includes(error.code)) console.error('Could not read the sponsored spot:', error.message);
@@ -8739,7 +8764,90 @@ async function adSpotCreative(placement, visitor) {
     .eq('id', served[0].out_campaign)
     .maybeSingle();
   if (!row) return null;
-  return { slug: row.slug, billed: Boolean(served[0].out_billed), creative: adDoorCreative(row) };
+  return { kind: 'campaign', slug: row.slug, billed: Boolean(served[0].out_billed), creative: adDoorCreative(row) };
+}
+
+/* The shops that buy reach with their plan rather than with a campaign. Migration 056 hands the surfaces
+   advertising sells to a Promax shop for as long as the plan holds: no campaign to open, no budget to spend,
+   nothing to mark. A spot somebody paid for is still served first — money before perk — and no view of these
+   is ever billed, since the month the shop paid is the whole payment. */
+const PROMAX_SLOTS = { market_carousel: 1, partner_site: 3 };
+
+function adPromaxSpot(row) {
+  const media = Array.isArray(row.images) ? row.images : [];
+  const clip = /\.(mp4|m4v|webm|mov)(\?|#|$)/i;
+  const picture = media.find(url => url && !clip.test(url)) || row.app_icon_url || row.logo_url || '';
+  const town = [row.city, row.state].filter(Boolean).join(', ');
+  return {
+    /* The listing is what is marketed, and a Promax listing page opens on the shop rather than on the board,
+       so the link stays inside the shop's own walls the way the plan promises. */
+    href: `${MARKET_URL}/l/${row.listing_id}`,
+    shop: row.shop_name,
+    shop_href: `${MARKET_URL}/shop/${row.shop_slug}`,
+    title: adClip(row.title, 90),
+    price: row.price_type === 'on_request' || !(Number(row.price) > 0) ? '' : `₦${Number(row.price).toLocaleString('en-NG')}`,
+    town,
+    image: absolutePicture(picture, MARKET_URL),
+    brand: adClip(row.shop_name, 60) || 'KuikAR Market',
+    headline: adClip(row.title, 90),
+    body: adClip(town ? `For sale in ${town}` : 'On the board now', 160),
+    cta: 'Open the shop',
+    tone: 'amber'
+  };
+}
+
+async function adPromaxSpots(placement, visitor) {
+  const count = PROMAX_SLOTS[placement];
+  if (!count) return null;
+  const spots = await promaxSpots(visitor, count);
+  if (!spots.length) return null;
+  /* `creative` is the shape a partner door already knows how to paint, so a shop carried by its plan fills an
+     unsold spot without every partner having to learn a second response. `spots` is the same news told properly,
+     for a page that wants more than one shop. */
+  const first = spots[0];
+  return {
+    kind: 'promax',
+    spots,
+    creative: {
+      brand: first.brand,
+      headline: first.headline,
+      body: first.body,
+      cta: first.cta,
+      href: first.href,
+      tone: first.tone,
+      image_url: first.image
+    }
+  };
+}
+
+// The shops themselves, rotated by who is asking and by the day. Null rows are not a fault: a plan with no
+// shops on it is the ordinary state of a board that has only just started selling the plan.
+async function promaxSpots(visitor, count) {
+  const { data, error } = await supabaseAdmin.rpc('market_promax_spots', { p_visitor: visitor, p_count: count });
+  if (error) {
+    if (!['42P01', 'PGRST205', '42883', 'PGRST202'].includes(error.code)) console.error('Could not read the shops marketed by their plan:', error.message);
+    return [];
+  }
+  return (data || []).map(adPromaxSpot).filter(spot => spot.title);
+}
+
+/* The board's own question: which shops is KuikAR carrying today because their plan buys it. Kept apart from
+   /api/ads/spot on purpose — there a campaign that somebody paid for holds the spot and every view of it is
+   billed against their budget. A market board must never spend an advertiser's money by looking at it, and a
+   shop on Promax has already paid for the month, so nothing here bills anything. */
+app.get('/api/market/marketed', async (req, res) => {
+  const count = Math.min(Math.max(Number(req.query?.count) || 1, 1), 6);
+  if (limited(adSpotAttempts, clientIp(req), 60 * 60 * 1000, 1200)) {
+    return res.status(429).json({ error: 'Too many requests. Try again in a while.' });
+  }
+  const spots = await promaxSpots(adVisitorKey(req), count);
+  res.set('cache-control', 'no-store');
+  res.json({ spots });
+});
+
+// Which ever of the two holds the spot: the campaign bought for it, or a shop whose plan carries it.
+async function adSpotCreative(placement, visitor) {
+  return await adPaidSpot(placement, visitor) || await adPromaxSpots(placement, visitor);
 }
 
 // A sponsored surface. shop.kuikar.com asks for its carousel slide and a partner page asks
@@ -8753,6 +8861,7 @@ app.get('/api/ads/spot/:placement', async (req, res) => {
     return res.status(429).json({ error: 'Too many requests. Try again in a while.' });
   }
 
+  // Whichever of the two holds it: the campaign paid for the spot, or a shop on the plan that buys reach.
   const spot = await adSpotCreative(placement, adVisitorKey(req));
   if (!spot) return res.status(404).json({ error: 'This spot is open.' });
 
@@ -9134,6 +9243,7 @@ app.get('/api/pay/summary', async (req, res) => {
         min_monthly: settings.min_monthly,
         market_regular_monthly: planPrice('regular', settings),
         market_pro_monthly: planPrice('pro', settings),
+        market_promax_monthly: planPrice('promax', settings),
         due_day: BILL_DUE_DAY,
         grace_days: BILL_GRACE_DAYS
       },

@@ -2,13 +2,15 @@
 // One listing, the shop behind it, and the two ways to reach that shop: chat for
 // a member, and the number the shop published for anybody else.
 
-import { getListing, getRelated, countView } from '../api.js?v=162';
+import { getListing, getRelated, countView } from '../api.js?v=163';
 import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=162';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=162';
-import { icon } from '../icons.js?v=162';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=162';
-import { shareDoor, shareUrl, wireShare } from '../share.js?v=162';
+    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=163';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=163';
+import { icon } from '../icons.js?v=163';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=163';
+import { shareDoor, shareUrl, wireShare } from '../share.js?v=163';
+import { setShopPlain } from '../brand.js?v=163';
+import { planNow } from '../plan.js?v=163';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 
@@ -51,6 +53,10 @@ export async function renderListing(page, { id, account }) {
     // Printed only when the reader has asked to read prices in another money.
     const alt = moneyPlain(listing);
     const demo = isSample(shop);
+    /* A Promax shop's listing is inside that shop, so it opens the same way — shared straight to a buyer or
+       reached from the shop page, with no KuikAR bar between the person and the thing for sale. An example
+       shop's plan is KuikAR's own writing, so its listings stay on the board. */
+    setShopPlain(!demo && planNow(shop) === 'promax');
     const report = reportButton({
         listingId: listing.id,
         listingTitle: listing.title,

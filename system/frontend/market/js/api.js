@@ -6,8 +6,8 @@
 // application, a report) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=162';
-import { BACKEND_URL } from '/js/config/backend.js?v=162';
+import { supabase } from '/js/config/supabaseClient.js?v=163';
+import { BACKEND_URL } from '/js/config/backend.js?v=163';
 
 export const PAGE_SIZE = 24;
 
@@ -25,7 +25,7 @@ const LISTING_SELECT = `
     id, title, description, kind, condition, price_type, price, city, state,
     images, video_url, video_seconds, views, status, created_at, category_id,
     marketplace_categories ( slug, name ),
-    marketplace_vendors!inner ( id, shop_slug, shop_name, city, state, phone, email, is_demo, identity_status )
+    marketplace_vendors!inner ( id, shop_slug, shop_name, city, state, phone, email, is_demo, identity_status, plan, plan_expires_at )
 `;
 
 function cleanTerm(term) {
@@ -133,7 +133,7 @@ export async function getRelated(listing) {
 export async function getShop(slug) {
     const { data: vendor, error } = await supabase
         .from('marketplace_vendors')
-        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, phone, email, status, is_demo, plan, created_at')
+        .select('id, shop_slug, shop_name, owner_name, city, state, category, description, logo_url, phone, email, status, is_demo, plan, plan_expires_at, created_at')
         .eq('shop_slug', slug)
         .eq('status', 'approved')
         .maybeSingle();
@@ -465,4 +465,25 @@ export async function directoryVisibility(vendorId) {
         .eq('id', vendorId)
         .maybeSingle();
     return error ? null : !!data?.hide_from_directory;
+}
+
+/* The shops KuikAR is carrying today because their plan buys the reach (migration 056) — no campaign, no
+   budget, nothing for the shop to set up. Asked of the backend rather than read from the shops table because
+   which shop is shown rotates by visitor and by day, and that rotation is a database rule the plan is billed
+   against. An empty list is the normal answer on a board where nobody has bought the plan yet, and every
+   failure returns empty too: a missing advertisement must never cost a buyer their board. */
+export async function marketedShops(count = 1) {
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/market/marketed?count=${Number(count) || 1}`, {
+            headers: { accept: 'application/json' }
+        });
+        if (!response.ok) return [];
+        // A product host answers an unknown path with the app shell at 200, so the shape has to be checked
+        // rather than the status.
+        if (!String(response.headers.get('content-type') || '').includes('json')) return [];
+        const data = await response.json();
+        return Array.isArray(data?.spots) ? data.spots : [];
+    } catch {
+        return [];
+    }
 }

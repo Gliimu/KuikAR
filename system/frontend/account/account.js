@@ -10,13 +10,13 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=162';
-import { BACKEND_URL } from '/js/config/backend.js?v=162';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=162';
-import { squareIconBlob } from '/js/utils/appicon.js?v=162';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=162';
-import { productMark } from '/landing/product-list.js?v=162';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=162';
+import { supabase } from '/js/config/supabaseClient.js?v=163';
+import { BACKEND_URL } from '/js/config/backend.js?v=163';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=163';
+import { squareIconBlob } from '/js/utils/appicon.js?v=163';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=163';
+import { productMark } from '/landing/product-list.js?v=163';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=163';
 
 /* The page talks to the API through its own address. worker.js hands /api/* to the
    service on every kuikar.com host, so a call here is same-origin: no preflight

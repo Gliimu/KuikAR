@@ -4,10 +4,10 @@
 // Paystack hands the shop back to this same address with a reference, and the
 // backend asks Paystack what happened before the plan moves.
 
-import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=162';
-import { esc, naira } from '../format.js?v=162';
-import { icon } from '../icons.js?v=162';
-import { tabs } from './tabs.js?v=162';
+import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=163';
+import { esc, naira } from '../format.js?v=163';
+import { icon } from '../icons.js?v=163';
+import { tabs } from './tabs.js?v=163';
 
 function dateLabel(iso) {
     if (!iso) return '';
@@ -36,8 +36,10 @@ function receipts(payments) {
 
 // The word for a tier, from the plan facts this page already has. A receipt older than the three-tier split
 // is Regular, because ₦900 never bought anything else.
+const PLAN_WORDS = { regular: 'Regular', pro: 'Pro', promax: 'Promax' };
+
 function planName(word) {
-    return word === 'pro' ? 'Pro' : 'Regular';
+    return PLAN_WORDS[word] || 'Regular';
 }
 
 export async function renderPlan(page, { vendor }) {
@@ -87,6 +89,23 @@ export async function renderPlan(page, { vendor }) {
         return '';
     }
 
+    /* The plans a shop can buy, and the one worth the accent. A shop already paying is shown only what it could
+       move to — the Free card is a description of a state it has left, and a person renewing should not have to
+       hunt past it to find the button. A shop that has never paid, or whose months have run out, still sees Free:
+       it is living there, and the card says what it is worth before it decides. */
+    const buying = tiers.filter(tier => plan.active ? tier.word !== 'free' : true);
+    const accent = plan.active ? plan.plan : 'regular';
+
+    // What the top plan adds around a listing rather than on it, drawn from the same table the checkout
+    // prices from, so a card cannot promise a right the backend does not hand out.
+    function perkLines(tier) {
+        const rows = [];
+        if (tier.clean) rows.push(['store', 'Your shop opens without the KuikAR bar: buyers see your goods, not our links']);
+        if (tier.install) rows.push(['smartphone', 'Buyers can add your shop to their Home Screen under your own name and picture']);
+        if (tier.marketed) rows.push(['megaphone', 'Your listings go in front of buyers on the board and on partner pages — no campaign, no ad budget']);
+        return rows.map(([glyph, words]) => `<li>${icon(glyph, { class: 'mk-ico-sm' })}${words}</li>`).join('');
+    }
+
     // The posting week 055 gives a free shop, said once about this shop rather than three times about every
     // plan. A shop whose paid months have ended is a free shop again, so it is said for those too.
     function postingLine() {
@@ -102,7 +121,7 @@ export async function renderPlan(page, { vendor }) {
     function tierCard(tier) {
         const held = tier.word === plan.plan;
         return `
-            <section class="card plan-card${held ? ' plan-card-held' : ''}${tier.word === 'pro' ? ' plan-pro-card' : ''}">
+            <section class="card plan-card${held ? ' plan-card-held' : ''}${tier.word === accent ? ' plan-card-next' : ''}">
                 <h2>${esc(tier.name)}${badgeFor(tier)}</h2>
                 <h2 class="plan-price">${tier.monthly
                     ? `${naira(tier.monthly)}<span class="small muted"> / month</span>`
@@ -112,6 +131,7 @@ export async function renderPlan(page, { vendor }) {
                     <li>${icon('camera', { class: 'mk-ico-sm' })}${esc(clipLine(tier))}</li>
                     ${tier.word === 'free' && plan.free_closes_at
                         ? `<li>${icon('clock', { class: 'mk-ico-sm' })}Posting for the first 7 days, then one more listing</li>` : ''}
+                    ${perkLines(tier)}
                 </ul>
             </section>`;
     }
@@ -120,8 +140,8 @@ export async function renderPlan(page, { vendor }) {
         <div class="wrap">
             <div class="page-head">
                 <h1>Your plan</h1>
-                <p class="muted">Selling is free: chat, orders and the board cost nothing on any plan. A paid plan
-                    only adds room on each listing.</p>
+                <p class="muted">Selling is free: chat, orders and the board cost nothing on any plan. Regular and
+                    Pro add room on each listing; Promax adds a shop of its own and markets it for you.</p>
                 ${postingLine() ? `<p class="muted">${postingLine()}</p>` : ''}
             </div>
 
@@ -130,7 +150,7 @@ export async function renderPlan(page, { vendor }) {
             ${outcome ? `<div class="notice ${outcome.ok ? 'notice-trust' : 'notice-warn'}">${icon(outcome.ok ? 'check' : 'triangle-alert', { class: 'mk-ico-sm' })}${esc(outcome.text)}</div>` : ''}
 
             <div class="plan-grid">
-                ${tiers.map(tierCard).join('')}
+                ${buying.map(tierCard).join('')}
             </div>
 
             <div class="card card-gap">

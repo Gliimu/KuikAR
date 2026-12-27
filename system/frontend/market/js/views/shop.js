@@ -1,13 +1,14 @@
 // shop.js
 // A vendor's own page on the board: its cover band, who it is, how to reach it, and what it has for sale.
 
-import { getShop } from '../api.js?v=162';
+import { getShop } from '../api.js?v=163';
 import { listingGrid, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=162';
-import { esc, initials } from '../format.js?v=162';
-import { icon } from '../icons.js?v=162';
-import { applyShopBrand, installDoor, wireInstallDoors } from '../brand.js?v=162';
-import { shareDoor, shareUrl, wireShare } from '../share.js?v=162';
+    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=163';
+import { esc, initials } from '../format.js?v=163';
+import { icon } from '../icons.js?v=163';
+import { applyShopBrand, installDoor, setShopPlain, wireInstallDoors } from '../brand.js?v=163';
+import { shareDoor, shareUrl, wireShare } from '../share.js?v=163';
+import { planNow } from '../plan.js?v=163';
 
 // "Since Mar 2026" rather than a date: a shop's age is the fact, the day it was written is nobody's business.
 function since(iso) {
@@ -61,12 +62,21 @@ export async function renderShop(page, { slug, account }) {
        made for the install icon. */
     const mark = sample ? '' : (vendor.app_icon_url || vendor.logo_url || '');
 
-    applyShopBrand({
-        name: vendor.shop_name,
-        start: `/shop/${vendor.shop_slug}`,
-        logoUrl: sample ? '' : vendor.logo_url,
-        appIconUrl: sample ? '' : vendor.app_icon_url
-    });
+    /* Only the top plan is a shop of its own. A Promax page opens with the KuikAR bar gone and is the one shop
+       a buyer can put on their Home Screen under the shop's own name and picture; every other plan is a stall on
+       the board and keeps the board's chrome and the board's install. `planNow` is the shop's live word rather
+       than the one it once bought, because a month that has run out has stopped paying for either. An example
+       shop is neither: its goods and pictures are written by KuikAR, so it stays inside the board it belongs to. */
+    const own = planNow(vendor) === 'promax' && !sample;
+    setShopPlain(own);
+    if (own) {
+        applyShopBrand({
+            name: vendor.shop_name,
+            start: `/shop/${vendor.shop_slug}`,
+            logoUrl: vendor.logo_url,
+            appIconUrl: vendor.app_icon_url
+        });
+    }
 
     page.innerHTML = `
         <div class="wrap">
@@ -92,7 +102,7 @@ export async function renderShop(page, { slug, account }) {
                             title: `${vendor.shop_name} on KuikAR Market`,
                             label: 'Share this shop'
                         })}
-                        ${installDoor('Add to Home Screen', 'btn btn-sm')}
+                        ${own ? installDoor('Add to Home Screen', 'btn btn-sm') : ''}
                     </div>
                 </div>
                 ${stats(vendor, town)}

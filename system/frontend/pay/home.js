@@ -6,7 +6,7 @@
 //
 // Every server string is written with textContent: a business name is typed by somebody, somewhere else.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=162';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=163';
 
 const $ = (id) => document.getElementById(id);
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
@@ -25,7 +25,7 @@ const returnLine = $('pay-return-line');
 const reference = new URLSearchParams(location.search).get('reference') || '';
 
 let summary = null;
-let rates = { per_feature_member: 1000, per_addon_member: 500, min_monthly: 5000, market_regular_monthly: 900, market_pro_monthly: 1500, due_day: 28, grace_days: 3 };
+let rates = { per_feature_member: 1000, per_addon_member: 500, min_monthly: 5000, market_regular_monthly: 900, market_pro_monthly: 1500, market_promax_monthly: 3000, due_day: 28, grace_days: 3 };
 
 // A Pay button asks once. The second tap on the same row is the instruction to open the card page.
 let armed = '';
@@ -383,7 +383,7 @@ paintRules();
         here: 'Payments',
         product: 'Payments',
         tool: 'pay',
-        glyph: '/assets/platform-pay-glyph.svg?v=162',
+        glyph: '/assets/platform-pay-glyph.svg?v=163',
         person,
         doors: person
             ? [['#pay-bills', 'Your bills', 'banknote'], ['#pay-history', 'Paid so far', 'clock']]

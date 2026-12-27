@@ -466,6 +466,15 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
     .topbar { background: var(--head-tint); }
 }
 
+/* A shop on the plan that buys a room of its own: every way out of the shop comes off the top of the page —
+   the name, the search, the departments, the products, the account — and on a phone that is the bottom nav too,
+   since it is the same element moved. `display: none` rather than a height of zero because a bar a thumb can
+   still tap is not a bar that has been removed. The footer, the report line and the shop's own doors are
+   nobody's business to hide, so they are not touched here. The three height properties main.js measures are
+   written inline on the root, which a rule cannot beat, so brand.js sets them to zero when it sets this class. */
+html.shop-plain .topbar { display: none !important; }
+html.shop-plain .promo { display: none !important; }
+
 /* The name, then the two ways to narrow the board, then — pushed to the end of the row — the three ways
    out. On a phone the row becomes the bottom nav and keeps only the last three: the switches leave it for
    a strip of their own at the top of the screen. */
@@ -1267,10 +1276,77 @@ select.input {
     height: auto;
 }
 
+/* The shop the board is marketing today brings no artwork of ours: it wears its own listing picture and the
+   words are laid here, over a scrim, because a seller's photo cannot be printed into a file in advance. The
+   frame is the wheel's own ratio rather than the picture's, so a portrait photo and a landscape one hold the
+   same height and the panel does not jump as the wheel turns; the picture is cropped to it from the centre,
+   which is where a good is usually standing. The dots keep their band, so the words stop short of them. */
+.carousel-slide.has-words {
+    aspect-ratio: 1600 / 458;
+    overflow: hidden;
+}
+
+.carousel-slide.has-words .slide-link { display: block; height: 100%; position: relative; }
+.carousel-slide.has-words picture { display: block; height: 100%; }
+.carousel-slide.has-words .slide-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+/* A marketed shop with nothing to show yet still holds the slide: the words are the offer. */
+.slide-blank { display: block; height: 100%; }
+
+.slide-over {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    padding: 46px clamp(var(--gut), 4vw, 54px) 42px;
+    background: linear-gradient(to top, rgba(11, 11, 12, 0.8), rgba(11, 11, 12, 0));
+    color: #fff;
+    text-shadow: 0 1px 12px rgba(11, 11, 12, 0.45);
+}
+
+.slide-tag {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: var(--fs-12);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.slide-title {
+    font-size: clamp(17px, 2.6vw, 26px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.slide-words { font-size: var(--fs-14); opacity: 0.9; }
+
+.slide-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--fs-14);
+    font-weight: 700;
+}
+
 /* No step buttons: a board of goods is not a slideshow you flip through, and the dots already say how
    many slides there are and where you are. They ride a dark pill centred under the panel so the row is
-   legible over a flat colour, a product cluster or both at once, and the current one stretches. */
-.carousel-nav {
+   legible over a flat colour, a product cluster or both at once, and the current one stretches. */.carousel-nav {
     position: absolute;
     left: 50%;
     bottom: 14px;
@@ -2580,7 +2656,8 @@ button.acct-link {
 .plan-list { margin: 12px 0 0; }
 .plan-list li { display: flex; gap: 8px; align-items: flex-start; }
 .plan-list .mk-ico { flex: none; margin-top: 3px; color: var(--accent-ink); }
-.plan-pro-card { border-color: var(--accent-2); }
+/* The card this shop would move to next, whichever of the paid plans that is. */
+.plan-card-next { border-color: var(--accent-2); }
 /* Three plans side by side need one that says which column the shop is standing in; the amber tint is the
    same wash a chosen row wears everywhere else on the board. */
 .plan-card-held { border-color: var(--accent-ink); background: var(--accent-3); }
@@ -3773,6 +3850,9 @@ fieldset.field legend { font-size: var(--fs-12); font-weight: 600; color: var(--
    edge because the art now runs to it. */
 @media (max-width: 760px) {
     .slide-art { aspect-ratio: 1400 / 602; }
+    /* The marketed shop's frame follows the file it would have been given, so the row does not change depth
+       mid-scroll between a printed banner and a shop's own picture. */
+    .carousel-slide.has-words { aspect-ratio: 1400 / 602; }
     .carousel-nav { bottom: 13px; }
 }
 

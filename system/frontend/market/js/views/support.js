@@ -6,10 +6,10 @@
 // a buyer can chat with a shop or place an order, KuIKAR never holds the money, and there is no
 // returns desk to explain.
 
-import { esc } from '../format.js?v=162';
-import { icon } from '../icons.js?v=162';
-import { reportButton } from './parts.js?v=162';
-import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=162';
+import { esc } from '../format.js?v=163';
+import { icon } from '../icons.js?v=163';
+import { reportButton } from './parts.js?v=163';
+import { CURRENCIES, LANGUAGES_SOON, getCurrency, getRegion } from '../prefs.js?v=163';
 
 const FAQS = [
     [
@@ -46,7 +46,7 @@ const FAQS = [
     ],
     [
         'Does KuikAR charge a shop today?',
-        'Opening a shop, posting, selling and chatting with buyers are free, with no rent and no commission. A free shop posts for the seven days after it opens, and keeps one post back if it used none of that week. Two optional plans only add room on a listing: Regular raises it from three photos to ten and adds a video, Pro adds a second one. Their prices are shown on the shop\'s own plan page, not here.'
+        'Opening a shop, posting, selling and chatting with buyers are free, with no rent and no commission. A free shop posts for the seven days after it opens, and keeps one post back if it used none of that week. Three optional plans exist. Regular and Pro add room on a listing: ten photos instead of three, and one video on Regular or two on Pro. Promax carries the same room and adds a shop of its own — no KuikAR bar across the top of your pages, an Add to Home Screen button under your own name and picture, and your newest listing placed in front of buyers on the board and on partner pages for as long as the plan runs, with no campaign to set up and no ad budget to spend. Their prices are shown on the shop\'s own plan page, not here.'
     ],
     [
         'What happens when a paid plan runs out?',
@@ -111,7 +111,7 @@ export async function renderSupport(page) {
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
                     'Buyers message you in Shop chat, and you answer there. A buyer who would rather call uses the phone number you publish on your listings — you set it under Shop details.',
                     'Orders arrive in your Orders tab: confirm, mark ready, then complete when the buyer has the item. Completing an order records the sale, and in a POS shop it lands in your takings.',
-                    'Opening, posting and selling are free — no rent and no commission. The optional Regular and Pro plans are described on your own plan page.'
+                    'Opening, posting and selling are free — no rent and no commission. The optional Regular, Pro and Promax plans are described on your own plan page.'
                 ])}
                 ${helpCard('safety', 'Before you pay', 'Staying safe on a board of strangers', [
                     'Deal with one shop at a time and keep the conversation about the thing you are buying.',
