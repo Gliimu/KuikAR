@@ -20,6 +20,9 @@ function stats(vendor, town) {
     const rows = [];
     if (town) rows.push(`${icon('map-pin', { class: 'mk-ico-sm' })}${esc(town)}`);
     if (vendor.category) rows.push(`${icon('tag', { class: 'mk-ico-sm' })}${esc(vendor.category)}`);
+    /* A dealer is the shop's own word for itself — it deals in this rather than clearing out its own — and
+       nothing checks it (053), so it reads as a line among the others instead of a mark like the shield. */
+    if (vendor.is_dealer) rows.push(`${icon('building-2', { class: 'mk-ico-sm' })}Dealer`);
     const opened = since(vendor.created_at);
     if (opened) rows.push(`${icon('clock', { class: 'mk-ico-sm' })}On the board since ${esc(opened)}`);
     if (!rows.length) return '';

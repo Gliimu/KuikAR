@@ -140,13 +140,13 @@ export async function getShop(slug) {
     if (error) throw error;
     if (!vendor) return null;
 
-    /* Migration 027 adds the identity word and 049 the cover band and the square cut for an installed
-       app. Read apart from the card select so a shop page keeps opening on a database that has not been
-       given them yet: a missing answer is "new shop" and "no picture", which is what the page draws
-       anyway. One read, because each column costs the same request. */
+    /* Migration 027 adds the identity word, 049 the cover band and the square cut for an installed app, and
+       053 the dealer word. Read apart from the card select so a shop page keeps opening on a database that
+       has not been given them yet: a missing answer is "new shop", "no picture" and "not a dealer", which is
+       what the page draws anyway. One read, because each column costs the same request. */
     const { data: extras, error: extrasError } = await supabase
         .from('marketplace_vendors')
-        .select('identity_status, banner_url, app_icon_url')
+        .select('identity_status, banner_url, app_icon_url, is_dealer')
         .eq('id', vendor.id)
         .maybeSingle();
     if (extrasError) vendor.identity_status = 'unknown';
@@ -154,6 +154,7 @@ export async function getShop(slug) {
         vendor.identity_status = extras?.identity_status || 'none';
         vendor.banner_url = extras?.banner_url || '';
         vendor.app_icon_url = extras?.app_icon_url || '';
+        vendor.is_dealer = extras?.is_dealer === true;
     }
 
     const { data: listings, error: listError } = await supabase

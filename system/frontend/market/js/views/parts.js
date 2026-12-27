@@ -122,6 +122,7 @@ const CAT_ICONS = {
     'health-medical': 'heart-pulse',
     'baby-kids': 'baby',
     services: 'wrench',
+    property: 'building-2',
     other: 'ellipsis'
 };
 
@@ -146,6 +147,7 @@ const SUB_CATEGORIES = {
     'health-medical': ['Medicine and supplements', 'First aid', 'Wheelchairs and crutches', 'Sanitary wear'],
     'baby-kids': ['Diapers and wipes', 'Baby clothes', 'Cribs and cots', 'Toys', 'Strollers and carriers'],
     services: ['Tailors and fashion designers', 'Plumbers', 'Electricians', 'Photographers', 'Movers', 'Cleaners', 'Mechanics'],
+    property: ['Land and plots', 'Duplex and bungalows', 'Flats and apartments to rent', 'Shortlet apartments', 'Offices and warehouses', 'Buildings for sale'],
     other: ['Odds and ends', 'Second-hand lots', 'Bulk and wholesale', 'Cartons and pallets']
 };
 

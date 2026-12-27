@@ -94,6 +94,11 @@ export async function renderShopDetails(page, { vendor }) {
                     <label class="field">Main line of business
                         <input class="input" name="category" maxlength="60" value="${esc(vendor.category || '')}">
                     </label>
+                    ${'is_dealer' in vendor ? `
+                    <label class="pick-row">
+                        <input type="checkbox" name="is_dealer" ${vendor.is_dealer ? 'checked' : ''}>
+                        I deal in what I sell &mdash; it is my trade, not things I am clearing out
+                    </label>` : ''}
                     ${hiddenFromDirectory === null ? '' : `
                     <label class="pick-row">
                         <input type="checkbox" name="hide_from_directory" ${hiddenFromDirectory ? 'checked' : ''}>
@@ -130,6 +135,10 @@ export async function renderShopDetails(page, { vendor }) {
             if ('hide_from_directory' in patch) {
                 patch.hide_from_directory = form.querySelector('[name="hide_from_directory"]').checked;
             }
+            /* A box that is ticked off sends nothing at all, so this one is read from the control rather than
+               the form data — otherwise a shop could say it deals and never take that back. */
+            const dealer = form.querySelector('[name="is_dealer"]');
+            if (dealer) patch.is_dealer = dealer.checked;
             const { skipped } = await saveShopDetails(vendor.id, patch);
             state.textContent = skipped.length
                 ? `Saved, except the ${skipped.join(' and ')} — this database does not have that yet.`
