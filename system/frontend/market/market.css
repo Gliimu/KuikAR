@@ -475,8 +475,8 @@ h2 .mk-ico, h3 .mk-ico, .row-title .mk-ico { margin-right: 7px; }
 html.shop-plain .topbar { display: none !important; }
 html.shop-plain .promo { display: none !important; }
 
-/* The name, then the two ways to narrow the board, then — pushed to the end of the row — the three ways
-   out. On a phone the row becomes the bottom nav and keeps only the last three: the switches leave it for
+/* The name, then the two ways to narrow the board, then — pushed to the end of the row — the ways
+   out. On a phone the row becomes the bottom nav and keeps only those: the switches leave it for
    a strip of their own at the top of the screen. */
 .head-row {
     display: flex;
@@ -4452,4 +4452,81 @@ select.input { background-position: right 12px center; }
     .listing-price { font-size: var(--fs-15); }
     .tab { padding: 9px 10px; font-size: var(--fs-13); }
     .section-head h2 { font-size: var(--fs-17); }
+}
+
+/* ============================================================================
+   THE BELL
+   ============================================================================ */
+
+/* The number a notice count wears, on the glyph's own shoulder — the same trick the avatar plays with
+   what you kept, because a figure sitting inside a row of words would push the bar wider than the bar
+   is measured. It is painted after the bar, so it takes no room until it has a number. */
+.notice-btn { position: relative; }
+
+.notice-badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    display: inline-grid;
+    place-items: center;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--fs-11);
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* `hidden` is a class-level display in this sheet, so an empty bell has to be stated: a bubble reading
+   "0" would promise a list nobody was told anything for. */
+.notice-badge[hidden] { display: none; }
+
+.notice-list { display: grid; gap: 0; border-top: 1px solid var(--rule); }
+
+.notice-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 2px;
+    border-bottom: 1px solid var(--rule);
+    color: inherit;
+    text-decoration: none;
+}
+
+.notice-row:hover { background: var(--paper-2); color: inherit; text-decoration: none; }
+.notice-row:hover .notice-title { color: var(--accent-ink); }
+
+.notice-main { flex: 1 1 200px; min-width: 0; display: grid; gap: 3px; }
+
+.notice-title { font-size: var(--fs-15); font-weight: 600; color: var(--ink); }
+.notice-row.is-new .notice-title { font-weight: 700; }
+.notice-body { font-size: var(--fs-13); color: var(--ink-2); }
+.notice-meta { font-size: var(--fs-12); color: var(--ink-3); }
+
+/* A ring is something you have read; a filled dot is something still waiting. The colour is the notice's
+   own weight, which is the one judgement KuikAR made when it wrote the row: money and a takedown arrive in
+   the warning hue, a good outcome in the house amber. */
+.notice-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 5px;
+    border: 2px solid var(--rule-2);
+    border-radius: 999px;
+}
+
+.notice-row.is-new .notice-dot { background: var(--accent); border-color: var(--accent); }
+.notice-row.is-new[data-tone="warn"] .notice-dot { background: var(--warn-2); border-color: var(--warn-2); }
+.notice-row.is-new[data-tone="info"] .notice-dot { background: var(--ink-3); border-color: var(--ink-3); }
+
+.notice-go { flex: none; align-self: center; color: var(--ink-3); display: inline-flex; }
+.notice-go .mk-ico { width: 18px; height: 18px; }
+
+@media (max-width: 760px) {
+    .notice-badge { top: 6px; right: 8px; }
+    .notice-row { padding: 13px 2px; }
 }

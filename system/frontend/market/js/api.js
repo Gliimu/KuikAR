@@ -487,3 +487,53 @@ export async function marketedShops(count = 1) {
         return [];
     }
 }
+
+/* The bell. One table holds what a person has been told, and migration 057's policies let only the
+   addressee read a row — so a signed-out visit simply comes back empty and the board never has to
+   decide whether to ask. Every failure here is silence rather than a thrown word: a board that
+   cannot show its notices is still a board, and until 057 has run the table is not even there. */
+export async function getNotices(limit = 80) {
+    try {
+        const { data, error } = await supabase
+            .from('market_notifications')
+            .select('id, kind, tone, title, body, href, created_at, read_at')
+            .order('created_at', { ascending: false })
+            .limit(Math.min(Number(limit) || 80, 120));
+        if (error) return [];
+        return data || [];
+    } catch {
+        return [];
+    }
+}
+
+// Counted in the database rather than off the rows above, because a person can hold more unread
+// notices than one page carries. The function takes no argument on purpose: it answers for whoever
+// is asking and for nobody else, which is what makes it safe to hand to a stranger.
+export async function noticeUnread() {
+    try {
+        const { data, error } = await supabase.rpc('market_notifications_unread');
+        if (error || !Array.isArray(data)) return { total: 0, byKind: {} };
+        const byKind = {};
+        let total = 0;
+        for (const row of data) {
+            const count = Number(row.unread) || 0;
+            byKind[row.kind] = count;
+            total += count;
+        }
+        return { total, byKind };
+    } catch {
+        return { total: 0, byKind: {} };
+    }
+}
+
+// No ids means everything of mine, which is what "Mark all read" is. The answer is only ever a
+// number, so the caller treats a failure as "the badge did not change" and stays on the page.
+export async function markNoticesRead(ids) {
+    try {
+        const { data, error } = await supabase.rpc('market_notifications_mark_read',
+            { p_ids: Array.isArray(ids) && ids.length ? ids : null });
+        return error ? 0 : Number(data) || 0;
+    } catch {
+        return 0;
+    }
+}

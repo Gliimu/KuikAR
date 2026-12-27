@@ -12,6 +12,10 @@ import { icon } from '/market/js/icons.js?v=163';
 import { productMark } from '/landing/product-list.js?v=163';
 import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=163';
 import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=163';
+/* The bell is the market's module, not a copy: a hirer can also run a shop, and one person reading
+   either board should see the same notices, because a notice carries the address of the page it is
+   about — including the other board's. */
+import { noticeBell, refreshNoticeCount, renderNotices } from '/market/js/notices.js?v=163';
 import { accountMenu, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=163';
 import { renderHome } from './views/home.js?v=163';
 import { renderResults } from './views/results.js?v=163';
@@ -33,6 +37,7 @@ const ROUTES = [
     [/^\/search$/, () => ({ view: renderResults })],
     [/^\/support$/, () => ({ view: renderSupport })],
     [/^\/saved$/, () => ({ view: renderSaved })],
+    [/^\/notices$/, () => ({ view: renderNotices, anySignIn: true })],
     [/^\/c\/([a-z0-9-]+)$/, m => ({ view: renderResults, categorySlug: m[1] })],
     [/^\/j\/([0-9a-f-]{36})$/, m => ({ view: renderPosting, id: m[1] })],
     [/^\/company\/([a-z0-9-]+)$/, m => ({ view: renderCompany, slug: m[1] })],
@@ -313,9 +318,9 @@ function header(employer, person) {
                 aria-label="Search the job board">${icon('search')}<span class="btn-label">Search</span></button>`;
 
     /* The shortlist keeps no seat of its own, exactly as it does on the shop: the round tab is that door
-       on a wide screen and the panel under the face is it on a phone, so the row is three controls here too
-       and the number rides the disc, because a face wearing a count says something is waiting without
-       asking for a fourth glyph to read. */
+       on a wide screen and the panel under the face is it on a phone, so the row stays a handful of
+       controls and the number rides the disc, because a face wearing a count says something is waiting
+       without asking for another glyph to read. */
     const kept = shortlistCount();
     const count = `<span class="avatar-count" aria-hidden="true"${kept ? '' : ' hidden'}>${kept > 99 ? '99+' : kept}</span>`;
 
@@ -336,6 +341,12 @@ function header(employer, person) {
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
 
+    /* The bell takes the seat beside the search, exactly as it does on the shop: it is the one control
+       here that can be full of something not yet seen, so it wears a figure instead of a word. A hirer
+       is told about an application, a review of their company, or an identity check; and the same
+       person running a shop on the other board sees those too, because one table holds both. */
+    const bell = (employer || person) ? noticeBell() : '';
+
     // Searching is what a candidate comes here to do, so it takes the first seat of the right group and the
     // dots lead out of the board — the same order the shop's row uses, so one bar reads the same on both.
     return `
@@ -347,6 +358,7 @@ function header(employer, person) {
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
                     ${searchBtn}
+                    ${bell}
                     ${productsToggle('jobs-products')}
                     ${accountBtn}
                 </nav>
@@ -490,6 +502,10 @@ async function render(keepOverlays) {
     paintFind();
     categories().then(() => paintDrawer(categorySlug)).catch(() => {});
     paintHot();
+    /* The bell's figure arrives after the bar, because the bar has to exist to wear it, and it is re-read
+       on every route so a hirer sitting on their applicant list while a candidate writes sees the number
+       move without a reload. The read is one grouped count of that person's own rows. */
+    if (employer || person) refreshNoticeCount(true);
     const page = document.getElementById('jobs-page');
 
     if (!matched) {
@@ -503,6 +519,17 @@ async function render(keepOverlays) {
     if (spec.signOutHere) {
         await signOut();
         window.location.assign('/');
+        return;
+    }
+
+    // Either door of the bar carries the bell, so either door has to open the list: a candidate who gave a
+    // shop their number has notices, and so does a hirer, without holding a personal account.
+    if (spec.anySignIn && !employer && !person) {
+        const next = encodeURIComponent(path);
+        page.innerHTML = noticePage('Your notices need a sign-in',
+            'This page holds what KuikAR has written to you: applications to answer, a company reviewed, a plan or a check that needs you. Whoever you signed in as, that is whose notices these are.',
+            `<a class="btn btn-primary" href="/sign-in?next=${next}">Sign in</a>
+             <a class="btn" href="/start-hiring">Register a company instead</a>`);
         return;
     }
 

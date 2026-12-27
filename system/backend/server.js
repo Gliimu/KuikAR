@@ -465,6 +465,26 @@ async function getBill(organizationId) {
     }
   }
 
+  /* The bill speaks here, in the same breath that sets the till hold, so no business is ever
+     locked out without a bell having gone first. Money KuikAR cannot find a manager for stays
+     silent — there is nobody to tell, and the Usage page still shows the figure. */
+  if ((state === 'due' || state === 'overdue') && claimBillNews(org?.id, state, windowStart)) {
+    const readers = await billReaders(organizationId);
+    if (readers.length) {
+      const dueNow = Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH) + adsNaira;
+      for (const to of readers) {
+        noticeBill(to, organizationId, org?.name || 'Your business', state, dueNow,
+          billWindowMonth(windowStart), billWindowDay(windowStart));
+        if (state === 'overdue') {
+          mailPerson(to, `${org?.name || 'Your business'} is locked until the bill is paid`,
+            `${dueNow.toLocaleString('en-NG')} naira for ${billWindowMonth(windowStart)} is outstanding, `
+            + `and the grace days have passed.\n\nThe till refuses a sale until it is settled: `
+            + `https://pay.kuikar.com\n\nKuikAR`);
+        }
+      }
+    }
+  }
+
   return {
     org,
     features,
@@ -966,7 +986,23 @@ async function recordBillPayment({ userId, organizationId, metadata, reference }
   // A bill settled from a phone and a closed tab used to leave the business still
   // locked out of its till, because nothing recomputed the hold. Recompute here,
   // in the one function both the callback and the webhook pass through.
-  await getBill(organizationId);
+  const { org } = await getBill(organizationId);
+  /* The payer has the confirmation on the screen they came back to; the bell and, when a
+     manager is someone else, their inbox are for the person who kept getting refused at the till. */
+  const settled = metadata?.bill_window_start ? new Date(metadata.bill_window_start) : coverageEnd;
+  const naira = Number(metadata?.amount) || 0;
+  /* Whoever paid sees the confirmation on the screen they came back to; the bell and, when a manager is
+     someone else, their inbox, are for the people who kept being refused at the till. */
+  const readers = [userId, ...await billReaders(organizationId)].filter(Boolean);
+  for (const to of new Set(readers)) {
+    noticeBill(to, organizationId, org?.name || 'Your business', 'paid', naira,
+      billWindowMonth(settled), billWindowDay(settled));
+  }
+  if (userId) {
+    mailPerson(userId, `Payment received for ${org?.name || 'your business'}`,
+      `${naira.toLocaleString('en-NG')} naira for ${billWindowMonth(settled)} is settled and the `
+      + `till is open again.\n\nYour businesses: https://account.kuikar.com\n\nKuikAR`);
+  }
   return coverageEnd;
 }
 
@@ -3522,7 +3558,7 @@ app.post('/api/market/orders', async (req, res) => {
 
   const { data: listings, error: listError } = await supabaseAdmin
     .from('marketplace_listings')
-    .select('id, vendor_id, title, price, price_type, status, images, inventory_item_id, marketplace_vendors!inner ( id, shop_name, shop_slug, status, business_id )')
+    .select('id, vendor_id, title, price, price_type, status, images, inventory_item_id, marketplace_vendors!inner ( id, user_id, shop_name, shop_slug, status, business_id )')
     .in('id', [...wanted.keys()]);
   if (listError) return res.status(500).json({ error: listError.message });
 
@@ -3607,6 +3643,15 @@ app.post('/api/market/orders', async (req, res) => {
     return res.status(500).json({ error: 'That order could not be saved. Try again.' });
   }
 
+  /* The shop hears first. An order nobody answers is a lost sale, and a shop owner who is
+     not sitting on their dashboard has no reason to know one arrived — so the bell and,
+     where mail is switched on, a line in their inbox. */
+  await noticeOrder(order.id, 'placed');
+  mailPerson(vendor.user_id, `New order ${order.code} for ${vendor.shop_name}`,
+    `${name} ordered from ${vendor.shop_name} for ₦${Number(subtotal).toLocaleString('en-NG')} (${fulfilment}).\n\n`
+    + `Answer it in your shop: ${MARKET_URL}/vendor/orders\n\n`
+    + `KuikAR holds no money for this order — you and the buyer settle it between you.`);
+
   res.json({
     order: { id: order.id, code: order.code, subtotal: Number(subtotal.toFixed(2)) },
     shop: { name: vendor.shop_name, slug: vendor.shop_slug }
@@ -3621,6 +3666,69 @@ async function restock(rows) {
       console.error('Stock return error:', error);
     }
   }
+}
+
+/* Migration 057 keeps the wording of every notice in the database, so the till, the board and
+   the console cannot tell one event three different ways, and so a notice raised by a retrying
+   button is one notice. Nothing in here may break the work it announces: an alert that could
+   not be written is a line in the log, because the order, the payment or the approval already
+   happened and the inbox is only its echo. */
+async function raiseNotice(rpc, args, what) {
+  try {
+    const { error } = await supabaseAdmin.rpc(rpc, args);
+    if (error) console.error(`Notice not raised (${what}):`, error.message);
+  } catch (error) {
+    console.error(`Notice not raised (${what}):`, error?.message || error);
+  }
+}
+
+const noticeOrder = (id, event, actor = null) =>
+  raiseNotice('market_order_notice', { p_order: id, p_event: event, p_actor: actor }, `order ${event}`);
+const noticePlan = (vendorId) =>
+  raiseNotice('market_plan_notice', { p_vendor: vendorId }, 'plan');
+const noticeShop = (vendorId, event, note = '') =>
+  raiseNotice('market_shop_notice', { p_vendor: vendorId, p_event: event, p_note: note }, `shop ${event}`);
+const noticeListing = (listingId, event, note = '') =>
+  raiseNotice('market_listing_notice', { p_listing: listingId, p_event: event, p_note: note }, `listing ${event}`);
+const noticeCompany = (companyId, event, note = '') =>
+  raiseNotice('market_company_notice', { p_company: companyId, p_event: event, p_note: note }, `company ${event}`);
+const noticeApplication = (employerId, title, applicant) =>
+  raiseNotice('market_application_notice',
+    { p_employer: employerId, p_posting: String(title || '').slice(0, 80), p_applicant: String(applicant || '').slice(0, 60) },
+    'application');
+const noticeBill = (to, org, name, state, amount, period, key) =>
+  raiseNotice('market_bill_notice',
+    { p_to: to, p_org: org, p_name: name, p_state: state, p_amount: amount, p_period: period, p_key: key },
+    `bill ${state}`);
+
+/* A bill is computed on every till load, so "tell the owner" needs a memory or one warning
+   turns into hundreds. The key is the window and the state, held for the life of the process:
+   a restart can write the same line twice, and the database's own unique key absorbs that. */
+const billNews = new Set();
+function claimBillNews(orgId, state, windowStart) {
+  if (!orgId || !windowStart) return false;
+  const key = `${orgId}:${state}:${utcDay(windowStart).toISOString().slice(0, 7)}`;
+  if (billNews.has(key)) return false;
+  billNews.add(key);
+  return true;
+}
+const billWindowDay = (day) => utcDay(day).toISOString().slice(0, 10);
+const billWindowMonth = (day) => utcDay(day).toLocaleDateString('en-NG', { month: 'long', year: 'numeric' });
+
+/* The bell only reaches a person who is already looking at a KuikAR page. An email is the same
+   news for the shop owner checking their phone between customers, so the weighty events — money
+   and a shop's standing — are mirrored. Chat is not: a buyer who sends five messages would send
+   five emails, while the bell already counts them. Nothing here is awaited by the caller, and a
+   mailbox KuikAR cannot find is simply no mail. */
+async function mailPerson(userId, subject, text) {
+  if (!userId || !mailConfigured()) return;
+  try {
+    const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const to = data?.user?.email;
+    if (!to) return;
+    const sent = await sendMail({ to, subject, text });
+    if (sent && sent.ok === false) console.error('Notice mail refused:', sent.error);
+  } catch { /* no address, no send */ }
 }
 
 async function ordersWithItems(orders) {
@@ -3662,7 +3770,7 @@ app.post('/api/market/orders/:id/cancel', async (req, res) => {
   if (order.status !== 'placed') {
     return res.status(400).json({ error: 'The shop has already answered this order. Ask them directly to cancel it.' });
   }
-  await cancelOrder(order);
+  await cancelOrder(order, user.id);
   res.json({ message: 'Order cancelled' });
 });
 
@@ -3685,12 +3793,13 @@ app.post('/api/market/orders/:id/receipt', async (req, res) => {
     .update({ transfer_receipt_url: url, payment_status: 'receipt_sent', payment_method: 'transfer', updated_at: new Date().toISOString() })
     .eq('id', order.id);
   if (error) return serverError(req, res, error);
+  await noticeOrder(order.id, 'receipt');
   res.json({ message: 'Receipt sent to the shop' });
 });
 
 // Ends a placed order and returns its counted stock. Used by the buyer and by
 // the shop, so the restock rule lives in one place.
-async function cancelOrder(order) {
+async function cancelOrder(order, actor = null) {
   // Cancelling hands stock back, so it may only happen once. The row moves to
   // cancelled and only the request that wins that race restocks: a buyer and a
   // platform admin cancelling together would otherwise give back the goods twice.
@@ -3707,6 +3816,9 @@ async function cancelOrder(order) {
     .select('item_id, quantity')
     .eq('order_id', order.id);
   await restock((items || []).filter(row => row.item_id));
+  // The other side loses an order they may have already prepared, and only this
+  // function knows who ended it, so the notice belongs here rather than at each door.
+  await noticeOrder(order.id, 'cancelled', actor);
   return true;
 }
 
@@ -3749,7 +3861,7 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
     if (order.status === 'completed' || order.status === 'cancelled') {
       return res.status(400).json({ error: 'This order is already closed' });
     }
-    await cancelOrder(order);
+    await cancelOrder(order, user.id);
     return res.json({ message: 'Order cancelled and stock returned' });
   }
   if (action === 'paid') {
@@ -3758,6 +3870,7 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
       .from('market_orders')
       .update({ payment_status: 'paid', updated_at: new Date().toISOString() })
       .eq('id', order.id);
+    await noticeOrder(order.id, 'paid');
     return res.json({ message: 'Marked paid' });
   }
 
@@ -3778,6 +3891,9 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
   if (!moved || !moved.length) {
     return res.status(409).json({ error: 'That order had already moved on. Reload the list.' });
   }
+
+  // The buyer is waiting on exactly this — whether the shop said yes.
+  await noticeOrder(order.id, step.status);
 
   // A completed order is a sale in the business's own ledger, so the terminal
   // dashboard and analytics count what the market sold without a second report.
@@ -3802,7 +3918,6 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
     }]);
     if (saleError) console.error('Market sale ledger error:', saleError);
   }
-
   res.json({ message: step.word });
 });
 
@@ -3971,6 +4086,10 @@ app.get('/api/market/plan', async (req, res) => {
     .eq('id', vendor.id)
     .maybeSingle();
   const facts = collected?.facts || planFacts(vendor, settings);
+  /* The plan page is where a shop looks to ask where it stands, so it is also where the clock
+     gets to answer: "ends in 3 days" and "has ended" are written the first time anyone asks
+     after that day arrives, which is why nothing has to run at midnight for a shop to hear it. */
+  await noticePlan(vendor.id);
   res.json({ ...facts, ...freeWindowFacts({ ...vendor, ...(marks || {}) }), payments: payments || [] });
 });
 
@@ -4101,7 +4220,7 @@ async function creditPlanPurchase(vendor, tx) {
   // found by the collector can be days older than anything this request has seen.
   const { data: fresh } = await supabaseAdmin
     .from('marketplace_vendors')
-    .select('id, plan, plan_expires_at')
+    .select('id, user_id, plan, plan_expires_at')
     .eq('id', vendor.id)
     .maybeSingle();
   const row = fresh || vendor;
@@ -4123,6 +4242,13 @@ async function creditPlanPurchase(vendor, tx) {
       await supabaseAdmin.from('market_plan_payments').delete().eq('reference', reference);
       return { failed: updateError };
     }
+    /* The money only ever arrives by the payer noticing a card on their own screen, so a
+       receipt nobody reads is a renewal that looks like it failed. Say it in both places. */
+    await noticePlan(vendor.id);
+    mailPerson(row.user_id, `${MARKET_PLANS[word].name} is on your shop until ${expiry.toDateString()}`,
+      `Payment ${reference} is credited.\n\n`
+      + `Plan: ${MARKET_PLANS[word].name}\nRuns to: ${expiry.toDateString()}\n`
+      + `Manage it here: ${MARKET_URL}/vendor/plans\n\nKuikAR`);
     return {
       message: `${MARKET_PLANS[word].name} is on this shop until ${expiry.toDateString()}.`,
       facts: planFacts({ ...row, plan: word, plan_expires_at: expiry.toISOString() }, settings)
@@ -4426,7 +4552,7 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
 
   const { data: before } = await supabaseAdmin
     .from('marketplace_vendors')
-    .select('id, shop_name, shop_slug, status')
+    .select('id, user_id, shop_name, shop_slug, status')
     .eq('id', req.params.id)
     .maybeSingle();
   if (!before) return res.status(404).json({ error: 'No shop by that id' });
@@ -4459,6 +4585,18 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
     `${before.shop_name} (${before.shop_slug}): ${before.status} to ${status}`
     + (takenDown ? `, ${takenDown} listing${takenDown === 1 ? '' : 's'} taken down with it` : '')
     + (req.body?.note ? ` — ${String(req.body.note).slice(0, 300)}` : ''));
+
+  /* A shop that was closed without its owner being told is a shop that keeps trading on a
+     board it is no longer on. The console's own note is the reason, so it travels with the
+     news instead of staying in a log the vendor cannot read — and a suspension costs an
+     inbox line too, since the seller only finds out at the next sale otherwise. */
+  await noticeShop(req.params.id, status, String(req.body?.note || '').slice(0, 300));
+  if (status !== 'approved' && status !== 'pending' && before.user_id) {
+    mailPerson(before.user_id, `KuikAR ${status === 'suspended' ? 'suspended' : 'rejected'} your shop`,
+      `${before.shop_name} is ${status} on the KuikAR board.\n\n`
+      + (req.body?.note ? `Reason given: ${String(req.body.note).slice(0, 500)}\n\n` : '')
+      + `Answer or ask about it here: ${MARKET_URL}/support\n\nKuikAR`);
+  }
 
   res.json({ message: `Shop marked ${status}` });
 });
@@ -4576,7 +4714,7 @@ app.post('/api/admin/market/listings/:id/status', async (req, res) => {
 
   const { data: before } = await supabaseAdmin
     .from('marketplace_listings')
-    .select('id, title, status, marketplace_vendors ( shop_name )')
+    .select('id, title, status, marketplace_vendors ( shop_name, user_id )')
     .eq('id', req.params.id)
     .maybeSingle();
   if (!before) return res.status(404).json({ error: 'No listing by that id' });
@@ -4589,6 +4727,15 @@ app.post('/api/admin/market/listings/:id/status', async (req, res) => {
 
   await logMarketModeration(caller, `listing.${status}`, 'listing', req.params.id,
     `"${before.title}" in ${before.marketplace_vendors?.shop_name || 'a shop'}: ${before.status} to ${status}${reason ? ` — ${reason}` : ''}`);
+
+  await noticeListing(req.params.id, status === 'live' ? 'restored' : 'removed', reason);
+  if (status === 'removed') {
+    mailPerson(before.marketplace_vendors?.user_id, 'KuikAR took one of your listings down',
+      `"${before.title}" is no longer on the board.\n\n`
+      + `Reason: ${reason}\n\n`
+      + `Your listings: ${MARKET_URL}/dashboard/listings\n`
+      + `Disagree with this? ${MARKET_URL}/support\n\nKuikAR`);
+  }
 
   res.json({ message: status === 'live' ? 'Listing put back' : 'Listing taken down' });
 });
@@ -4666,6 +4813,7 @@ app.post('/api/admin/market/reports/:id/status', async (req, res) => {
     if (downError) console.error('Marketplace report takedown error:', downError);
     else {
       takenDown = 1;
+      await noticeListing(report.listing_id, 'removed', resolution);
       await logMarketModeration(caller, 'listing.removed', 'listing', report.listing_id,
         `taken down from report ${report.id} (${report.reason}) — ${resolution}`);
     }
@@ -7118,6 +7266,40 @@ app.post('/api/admin/identity/:id/decide', async (req, res) => {
 
     await deleteIdentityDocs([check.document_path, check.selfie_path]);
 
+    /* A check that came back either way is news somebody is waiting on, and a refusal they
+       never read leaves them thinking the board is simply not answering. Only a market shop
+       has a bell of its own here; a Jobs company is told the way it always was. */
+    if (table === 'marketplace_vendors') {
+      const event = decision === 'verified' ? 'verified' : 'identity_rejected';
+      await noticeShop(check.subject_id, event, note);
+      if (decision !== 'verified') {
+        const { data: shop } = await supabaseAdmin
+          .from('marketplace_vendors')
+          .select('id, user_id, shop_name')
+          .eq('id', check.subject_id)
+          .maybeSingle();
+        mailPerson(shop?.user_id, 'KuikAR could not accept your identity check',
+          `${shop?.shop_name || 'Your shop'} is still on the board, but the tick needs documents `
+          + `KuikAR can read.\n\n`
+          + (note ? `What was wrong: ${note}\n\n` : '')
+          + `Send them again from here: ${MARKET_URL}/support\n\nKuikAR`);
+      }
+    } else {
+      const { data: company } = await supabaseAdmin
+        .from('job_employers')
+        .select('id, user_id, company_name')
+        .eq('id', check.subject_id)
+        .maybeSingle();
+      await noticeCompany(check.subject_id, decision === 'verified' ? 'verified' : 'identity_rejected', note);
+      if (decision !== 'verified') {
+        mailPerson(company?.user_id, 'KuikAR could not accept your identity check',
+          `${company?.company_name || 'Your company'} can still be seen on KuikAR Jobs, but the tick `
+          + `needs documents KuikAR can read.\n\n`
+          + (note ? `What was wrong: ${note}\n\n` : '')
+          + `Send them again from here: https://jobs.kuikar.com/dashboard/verify\n\nKuikAR`);
+      }
+    }
+
     res.json({ id: check.id, status: decision });
   } catch (error) {
     console.error('Admin identity decide error:', error);
@@ -9143,6 +9325,29 @@ async function payPayer(organizationId) {
   return data || null;
 }
 
+/* Everyone who should hear about this business's money. The manager login is who the POS knows, but the
+   personal KuIKAR account that owns the business is who actually pays and who carries a bell on both boards,
+   so a bill is addressed to both when they are two people. A duplicate costs nothing: the notice's own key
+   is per person, so one address never receives the same sentence twice from one call. */
+async function billReaders(organizationId) {
+  const ids = [];
+  const payer = await payPayer(organizationId);
+  if (payer?.id) ids.push(payer.id);
+  const { data: org } = await supabaseAdmin
+    .from('organizations')
+    .select('business_id')
+    .eq('id', organizationId)
+    .maybeSingle();
+  const { data: business } = org?.business_id
+    ? await supabaseAdmin.from('kuikar_businesses').select('owner_account_id').eq('id', org.business_id).maybeSingle()
+    : {};
+  const { data: account } = business?.owner_account_id
+    ? await supabaseAdmin.from('kuikar_accounts').select('user_id').eq('id', business.owner_account_id).maybeSingle()
+    : {};
+  if (account?.user_id && !ids.includes(account.user_id)) ids.push(account.user_id);
+  return ids;
+}
+
 // Each business this person owns, with the bill it is carrying right now. getBill writes the
 // overdue hold as it reads, which is the same side effect the till page already has, so a bill seen
 // here is as true as one seen there. A business with no organization behind it is reported as such
@@ -9664,6 +9869,10 @@ app.post('/api/jobs/apply', async (req, res) => {
     return res.status(500).json({ error: 'Your application was not sent. Try again.' });
   }
 
+  /* The candidate has the confirmation on their screen; the company is the one who does not
+     know yet. An application nobody sees is a person who stopped waiting for an answer. */
+  await noticeApplication(posting.employer_id, posting.title, applicantName);
+
   res.json({ message: 'Sent', company_name: posting.job_employers.company_name, posting_title: posting.title });
 });
 
@@ -9846,7 +10055,7 @@ app.post('/api/admin/jobs/companies/:id/status', async (req, res) => {
 
   const { data: before } = await supabaseAdmin
     .from('job_employers')
-    .select('id, company_name, company_slug, status')
+    .select('id, user_id, company_name, company_slug, status')
     .eq('id', req.params.id)
     .maybeSingle();
   if (!before) return res.status(404).json({ error: 'No company by that id' });
@@ -9879,6 +10088,19 @@ app.post('/api/admin/jobs/companies/:id/status', async (req, res) => {
     `${before.company_name} (${before.company_slug}): ${before.status} to ${status}`
     + (closed ? `, ${closed} posting${closed === 1 ? '' : 's'} taken down with it` : '')
     + (req.body?.note ? ` — ${String(req.body.note).slice(0, 300)}` : ''));
+
+  await noticeCompany(req.params.id, status, String(req.body?.note || '').slice(0, 300));
+  if (status !== 'approved' && status !== 'pending' && before.user_id) {
+    mailPerson(before.user_id,
+      status === 'rejected' ? `KuikAR could not approve ${before.company_name}`
+        : status === 'suspended' ? `${before.company_name} is on hold on KuikAR Jobs`
+        : `${before.company_name} is approved on KuikAR Jobs`,
+      `${before.company_name} is now ${status} on KuikAR Jobs.`
+      + (closed ? `\n${closed} vacancy${closed === 1 ? '' : 's'} went off the board with it.` : '')
+      + `\n\n`
+      + (req.body?.note ? `Reason given: ${String(req.body.note).slice(0, 500)}\n\n` : '')
+      + `Open your dashboard: https://jobs.kuikar.com/dashboard\n\nKuikAR`);
+  }
 
   res.json({ message: `Company marked ${status}` });
 });

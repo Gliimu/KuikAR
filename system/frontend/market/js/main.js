@@ -34,6 +34,7 @@ import { renderOrders } from './views/orders.js?v=163';
 import { renderVendorOrders } from './views/vendor-orders.js?v=163';
 import { renderBuyerChats, renderVendorChats, renderChat } from './views/chats.js?v=163';
 import { clearShortlist, shortlistCount, toggleSaved } from './shortlist.js?v=163';
+import { noticeBell, refreshNoticeCount, renderNotices } from './notices.js?v=163';
 import { askForStrip, hideStrip, paintStrip } from './promo.js?v=163';
 import { applyShopBrand, installDoor, setShopPlain, wireInstallDoors } from './brand.js?v=163';
 import { accountMenu, cartFab, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, subPanel } from './views/parts.js?v=163';
@@ -49,6 +50,7 @@ const ROUTES = [
     [/^\/l\/([0-9a-f-]{36})$/, m => ({ view: renderListing, id: m[1] })],
     [/^\/checkout\/([0-9a-f-]{36})$/, m => ({ view: renderCheckout, id: m[1], accountOnly: true })],
     [/^\/orders$/, () => ({ view: renderOrders, accountOnly: true })],
+    [/^\/notices$/, () => ({ view: renderNotices, anySignIn: true })],
     [/^\/messages$/, () => ({ view: renderBuyerChats, accountOnly: true })],
     // A thread is read by whichever party holds the session — the policies decide,
     // so the route asks for no role of its own.
@@ -397,7 +399,7 @@ function header(vendor, account, faceUrl) {
     /* What you kept no longer has a place of its own in the row: the round tab is that door on a wide
        screen and the panel under the avatar is it on a phone, so the bar was holding a third way to one
        page. The count moves onto the avatar — where the list is opened from below 760px — because a face
-       wearing a number says "something is waiting here" without asking for a fourth glyph to read. */
+       wearing a number says "something is waiting here" without asking for another glyph to read. */
     const kept = shortlistCount();
     const count = `<span class="avatar-count" aria-hidden="true"${kept ? '' : ' hidden'}>${kept > 99 ? '99+' : kept}</span>`;
 
@@ -424,6 +426,12 @@ function header(vendor, account, faceUrl) {
                 <span class="avatar-caret" aria-hidden="true">${icon('chevron-down')}</span>
             </button>`;
 
+    /* The bell takes the seat beside the search: it is the only control on the bar that can be full of
+       something the person has not seen, so it wears a number rather than a word, and on a phone — where
+       the group's words are gone — a figure on a glyph is what tells them to open it. It is not shown to a
+       stranger: notices belong to a person, and an empty bell would be a door to nothing. */
+    const bell = (vendor || account) ? noticeBell() : '';
+
     // The search is the thing a buyer comes to do, so it takes the first seat of the right group; the dots
     // lead out of the board and the disc into what you are. The departments and the filter sit beside the
     // name with a hairline between them, and the lights are inside the account drop.
@@ -436,6 +444,7 @@ function header(vendor, account, faceUrl) {
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">
                     ${searchBtn}
+                    ${bell}
                     ${productsToggle()}
                     ${accountBtn}
                 </nav>
@@ -650,6 +659,10 @@ async function render(keepOverlays) {
     paintFind();
     categories().then(cats => paintDrawer(categorySlug)).catch(() => {});
     paintHot();
+    /* The bell's number arrives after the bar, because the bar has to exist to wear it. Re-read on every
+       route: a shop owner who has been sitting on their orders list while a buyer messaged should see the
+       figure move without a reload, and the read is one grouped count of their own rows. */
+    if (vendor || account) refreshNoticeCount(true);
     const page = document.getElementById('market-page');
 
     if (!matched) {
@@ -665,6 +678,17 @@ async function render(keepOverlays) {
         // is one call and the buyer's cached row goes with it.
         await signOutAccount();
         window.location.assign('/');
+        return;
+    }
+
+    // Not a buyer gate and not a shop gate: notices are addressed to whoever is signed in, and a shop
+    // opened with its own login is a person with rows waiting even though they hold no buyer account.
+    if (spec.anySignIn && !vendor && !account) {
+        const next = encodeURIComponent(path);
+        page.innerHTML = noticePage('Your notices need a sign-in',
+            'This page holds what KuikAR has written to you: a shop replying about an order, a bill to settle, a plan about to end. Whoever you signed in as, that is whose notices these are.',
+            `<a class="btn btn-primary" href="/sign-in?next=${next}">Sign in</a>
+             <a class="btn" href="/join?next=${next}">Create an account</a>`);
         return;
     }
 

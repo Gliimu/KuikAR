@@ -3761,10 +3761,98 @@ as ESM; all frontend files stayed LF. `check-links` resolves, `check-order` clea
 synthetic promoted slide at 1100px paints 1100×473 with an absolutely-positioned overlay grid, the *Promoted*
 chip at 90×25 and the CTA in `--on-accent` `#2a1700` on the amber fill.
 
-**Ship state.** Uncommitted and unpushed: `server.js`, migration `056_market_promax.sql`, eleven market/POS/legal
-files, and this document. `node tools/db.mjs status` still lists 056 as pending. **Production is at ?v=162 until
-the owner gives the word** to commit, push, deploy the backend and apply 056.
+**Ship state.** Committed locally as `6f605be4`; **not pushed**. `node tools/db.mjs status` lists 056 as pending.
+**Production is at ?v=162 until the owner gives the word** to push, deploy the backend and apply 056.
 
 **Still owed here.** `partner_site` has no renderer in any frontend, so a plan shop reaches partner pages only
 once a partner page asks `/api/ads/spot/partner_site`; notifications (#15–18) and the team product (#19–24) are
 the owner's next two asks.
+
+## 2026-12-27 (latest) — KuikAR tells people what is waiting for them (migration 057, ?v=163 pending)
+
+The owner's ask: *"add notifications where it makes sense so that users get notified when they need to pay their
+balance, orders, when someone messages/replies and anything that requires notifying the user."*
+
+**One table, `public.market_notifications`** (057): `to_user` → `auth.users` on delete cascade, `kind`
+(`chat`/`order`/`payment`/`shop`/`listing`/`company`), `tone` (`info`/`warn`), a `title` ≤140 and `body` ≤300, an
+`href`, a `dedupe` key, and the ids it is about. A unique partial index on `(to_user, dedupe) where dedupe is not
+null` is what makes every raiser safely re-runnable: a tapped twice writes once. Read + own-row select/update
+policies, so a person sees their own rows and nothing else, and `read_at` is the only thing they may write.
+
+**Nothing decides wording in the browser and nothing runs on a timer.** The rules live in six
+`security definer` functions — `market_notice()` (the writer), `market_order_notice`, `market_plan_notice`,
+`market_shop_notice`, `market_listing_notice`, `market_bill_notice`, plus `market_company_notice` and
+`market_application_notice`. All are revoked from `anon`/`authenticated` and granted to `service_role` only, so
+no client can forge an alert to another person; a copied sentence is worth more than a tunable one. The two
+functions a browser *does* call, `market_notifications_unread()` and `market_notifications_mark_read(uuid[])`,
+take **no identity argument** — they answer for `auth.uid()` or not at all. server.js calls them through
+`raiseNotice()`, which logs and moves on: a notice is never allowed to fail the action it reports.
+
+**When each one speaks.** Orders: placed/confirmed/ready/completed/cancelled/receipt/paid, raised inside the
+routes that already change the row (`SELLER_ACTIONS` steps pass their own status; `cancelOrder()` tells the
+other party by itself). Chats: a database trigger on `market_chats` inserts one row per participant **except the
+author**, so a reply is never counted as a notice to yourself — it is granted to `authenticated` because the
+sender is the only writer. Plans: `market_plan_notice` reads the vendor row itself, so `GET /api/market/plan`
+and every credit path can just ask; it says *"Pro on Gliimu ends in 3 days"* once per day, and a **lapsed** plan
+now gets its own sentence about falling back to Free. Shops and listings: every admin decision (approved,
+rejected, suspended, verified, identity rejected, featured, removed after a report). Money: `getBill()` raises
+due and overdue in the same breath in which it writes the 037 till hold — no business is ever locked without a
+bell going first — and `recordBillPayment()` raises the settlement.
+
+**A bill is addressed to two people.** `billReaders(organizationId)` = the oldest manager `profiles` row (who
+the POS knows) **plus** the `kuikar_accounts.user_id` behind `organizations.business_id →
+kuikar_businesses.owner_account_id` — the personal account that actually pays and that carries a bell on both
+boards. Previously only the manager was told, and a manager login has no inbox anywhere. Overdue also emails,
+and a payment confirms by email to whoever paid, through `mailPerson()`, which returns silently when
+`RESEND_API_KEY`/`MAIL_FROM` are unset.
+
+**A notice carries a whole address, not a path.** One person can run a shop *and* a company, and the bell they
+happen to be reading might be on either board, so every `href` is `https://shop.kuikar.com/…` or
+`https://jobs.kuikar.com/…` (or pay/account). The frontend will only follow an `https` link onto a KuikAR host —
+`KUIKAR_LINK` in notices.js — whatever a row happens to hold.
+
+**The bell.** `market/js/notices.js` is one module imported by both bars (jobs.kuikar.com already loads
+`/market/js/*`, so it is the same instance, not a copy). A glyph beside search wearing an amber count, plus a
+real `/notices` page rather than another overlay — the panels needed measured anchors, a page needs none. The
+bar is painted before the read returns, so `refreshNoticeCount()` repaints every `[data-notice-badge]` after the
+fact, and it is re-read on each route so an owner sitting on their orders list sees the figure move. Clicking an
+unread row marks it and *then* navigates. Below 760px the bell simply joins the bottom nav: the group's rules
+are `.head-nav > *`, so nothing was enumerated to break. A Promax shop in clean mode hides the bar and with it
+the bell, which is what the owner asked for on that page.
+
+**Both boards gate the page the same way, and not with `accountOnly`.** A shop opened with its own login is a
+person with rows waiting even though they hold no `kuikar_accounts` row, so `/notices` uses a new route flag,
+`anySignIn`: market checks `vendor || account`, jobs checks `employer || person`. A stranger gets an explained
+door, never an empty inbox that reads as "nothing happened to you".
+
+**Every read fails into silence**, and that is tested rather than assumed: production has no 057 yet, and the
+preview's console shows `404` on both `/rest/v1/market_notifications` and `/rest/v1/rpc/market_notifications_unread`
+while the bar renders, the page renders and the count reads 0. `getNotices`/`noticeUnread`/`markNoticesRead` in
+`market/js/api.js` go straight to PostgREST with the visitor's own session — like chat does — so no new backend
+route was needed and row policies do the authorising.
+
+**Checks.** 057 was dry-run proven twice against production (`begin` + body + `raise exception` probe +
+`rollback`, nothing persisted): dedupe 1→1 for a repeated key, the chat trigger writing one row with its
+absolute href, **0** notes for a self-message, 7 rows across the five order events, *"Pro on Gliimu has ended"*
+and *"ends in 3 days"*, 3 bill-due rows from three windows (per-window keys, not per-month), and 4 company
+events → 4 distinct keys. The company path had to be proved against a synthetic in-transaction row: production's
+two `job_employers` have **no `user_id`** — they are console-seeded demos, so they cannot be notified. Frontend:
+`node --check` on server.js (still pure CRLF, 11126 pairs, 0 bare) and ESM parse on all four modules;
+`check-links` resolves, `check-order` clean over 12232 declarations, `check-tokens` 1163 uses / 71 tokens. In the
+local previews (jobs `4382`, shop `4381`, production data): signed out, neither bar carries a bell and both
+`/notices` pages answer the sign-in door; with five synthetic rows fed through the real module, rows paint at
+97–117px with a filled amber dot + 700-weight title when unread and a hollow ring + 600 when read, *Mark all 4 as
+read* counts only the unread, the badge measures 15×15 at the glyph's top-right with `aria-label`
+*"Notices, 6 unread"*, and the four-control bottom nav at 504px overflows nothing (nav 196px in a 494px bar).
+A click on an unread row was proved to call `market_notifications_mark_read` with **that row's id and to await
+it** before navigating, by stubbing the write so it never settles and observing that the page stayed put.
+
+**Deploy order is safe either way, but backend first.** server.js calls the new rpcs and logs if they are
+absent; the frontend reads tables that do not exist yet and shows nothing. So: push → deploy → `db.mjs apply
+056` → `db.mjs apply 057` → `verify`. After 057 the bell needs no flag.
+
+**Still owed.** The owner must switch the channels on: `RESEND_API_KEY` + `MAIL_FROM` on Render for the new
+emails (#18), and browser push would need VAPID keys plus a service worker, which no product host has today —
+so a notice is currently in-box, and by email for the weightier ones. `account.kuikar.com` carries no bell yet
+(#29), which is why `billReaders` matters: the hub owner's rows are readable the moment they open either board.
+**Ship state: everything here is uncommitted and unpushed; production is still ?v=162.**
