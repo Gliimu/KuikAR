@@ -46,11 +46,11 @@ const FAQS = [
     ],
     [
         'Does KuikAR charge a shop today?',
-        'Opening a shop, posting, selling and chatting with buyers are free, with no rent and no commission. Two optional plans only add room on a listing: Regular raises it from three photos to ten and adds a video, Pro adds a second one. Their prices are shown on the shop\'s own plan page, not here.'
+        'Opening a shop, posting, selling and chatting with buyers are free, with no rent and no commission. A free shop posts for the seven days after it opens, and keeps one post back if it used none of that week. Two optional plans only add room on a listing: Regular raises it from three photos to ten and adds a video, Pro adds a second one. Their prices are shown on the shop\'s own plan page, not here.'
     ],
     [
         'What happens when a paid plan runs out?',
-        'The shop goes back to Free when the paid months end. Listings already on the board stay up; the smaller photo and video limits apply the next time a listing is saved. Buying more months stacks them on whatever time is left, so renewing early loses nothing.'
+        'The shop goes back to Free when the paid months end. Listings already on the board stay up; the smaller photo and video limits apply the next time a listing is saved, and so does the seven-day posting window. Buying more months stacks them on whatever time is left, so renewing early loses nothing.'
     ],
     [
         'I forgot my shop password.',

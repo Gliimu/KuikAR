@@ -23,6 +23,17 @@ function mediaLine(item) {
     return clip ? `${photoWord} + video` : photoWord;
 }
 
+// The badge says what a free shop may still do, because migration 055 closes posting after a shop's first
+// week and keeps one post back for a week it never used. A plan read without those marks — the file has not
+// run yet — keeps the plain wording rather than inventing a date.
+function freePill(plan) {
+    if (!plan.free_closes_at) return `Free — up to ${plan.photos} photos a listing`;
+    if (plan.free_days_left) {
+        return `Free — ${plan.photos} photos a listing, ${plan.free_days_left} day${plan.free_days_left === 1 ? '' : 's'} left to post`;
+    }
+    return plan.free_posted ? 'Free — posting week over' : 'Free — one post left';
+}
+
 const STATUS_PILLS = {
     live: `<span class="pill pill-live">${icon('check', { class: 'mk-ico-sm' })}On the board</span>`,
     sold: `<span class="pill pill-sold">${icon('box', { class: 'mk-ico-sm' })}Marked sold</span>`,
@@ -36,7 +47,7 @@ export async function renderDashboard(page, { vendor }) {
     const plan = await getPlan().catch(() => null);
     const planLine = plan
         ? (plan.plan === 'free'
-            ? `<span class="pill">Free — up to ${plan.photos} photos a listing</span>`
+            ? `<span class="pill">${freePill(plan)}</span>`
             : `<span class="pill pill-verified">${esc(plan.name)} until ${esc(new Date(plan.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</span>`)
         : '';
     page.innerHTML = `

@@ -78,6 +78,20 @@ export async function renderPlan(page, { vendor }) {
         return `${tier.videos} video${tier.videos === 1 ? '' : 's'} a listing, up to ${plan.video.max_seconds} seconds`;
     };
 
+    // A Free shop posts for its first week, then once more only if it posted nothing inside it. This is the
+    // rule migration 055 refuses with, written here so a shop reads the date before a save tells it. Said
+    // only about the shop's own column, and only when the marks exist: no deadline is shown for a week the
+    // database has not started counting.
+    function windowLine(tier) {
+        if (tier.word !== 'free' || plan.plan !== 'free' || !plan.free_closes_at) return '';
+        if (plan.free_days_left) {
+            return `<li>${icon('clock', { class: 'mk-ico-sm' })}Free posting until ${esc(dateLabel(plan.free_closes_at))} — ${plan.free_days_left} day${plan.free_days_left === 1 ? '' : 's'} left</li>`;
+        }
+        return `<li>${icon('clock', { class: 'mk-ico-sm' })}${plan.free_posted
+            ? 'Your posting week ended. What is up stays up; posting more needs a plan.'
+            : 'Your posting week ended. One post is still yours — after that a plan posts without a limit.'}</li>`;
+    }
+
     function tierCard(tier) {
         const held = tier.word === plan.plan;
         return `
@@ -90,6 +104,7 @@ export async function renderPlan(page, { vendor }) {
                 <ul class="point-list plan-list">
                     <li>${icon('image', { class: 'mk-ico-sm' })}${tier.photos} photos a listing</li>
                     <li>${icon('camera', { class: 'mk-ico-sm' })}${esc(clipLine(tier))}</li>
+                    ${windowLine(tier)}
                     <li>${icon('check', { class: 'mk-ico-sm' })}Chat, orders and the board stay free on every plan</li>
                 </ul>
             </section>`;
@@ -103,6 +118,13 @@ export async function renderPlan(page, { vendor }) {
             </div>
 
             ${tabs('plan')}
+
+            ${plan.plan === 'free' && plan.free_closes_at && !plan.free_days_left ? `
+                <div class="notice notice-warn">${icon('triangle-alert', { class: 'mk-ico-sm' })}
+                    ${plan.free_posted
+                        ? "This shop's seven free posting days are over and it has posted in them. Everything already on the board stays there; posting again needs a plan."
+                        : "This shop's seven free posting days are over. It has posted nothing, so one post is still its own."}
+                </div>` : ''}
 
             ${outcome ? `<div class="notice ${outcome.ok ? 'notice-trust' : 'notice-warn'}">${icon(outcome.ok ? 'check' : 'triangle-alert', { class: 'mk-ico-sm' })}${esc(outcome.text)}</div>` : ''}
 

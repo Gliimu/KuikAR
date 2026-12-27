@@ -97,6 +97,19 @@ export async function renderListingForm(page, { vendor, categories, id }) {
         ? `Up to ${mediaCap} items in the order you pick them — photos and ${clipWords}. Photos are shrunk to ${PHOTO_MAX_MB} MB or less each; a video can be up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds.`
         : `Up to ${mediaCap} photos, each at most ${PHOTO_MAX_MB} MB once stored (large camera files are shrunk first). ${videoTeaser}`;
 
+    // Migration 055 closes posting for a free shop after its first week — with one post kept back for a shop
+    // that posted nothing in it. Said here so a seller is not left filling a form that cannot save; the
+    // database is what refuses, and it refuses an edit of an existing listing never at all.
+    const weekOver = !editing && plan && plan.plan === 'free' && plan.free_closes_at && !plan.free_days_left;
+    const postingNote = weekOver
+        ? plan.free_posted
+            ? `<div class="notice notice-warn">Your shop posted during its seven free days, and that week has ended, so a new
+                listing will not go up. What is on the board stays there. <a href="/dashboard/plan">Regular and Pro</a>
+                post without a limit.</div>`
+            : `<div class="notice notice-trust">Your seven free posting days have passed and this shop has posted nothing,
+                so one item is still yours to put up.</div>`
+        : '';
+
     page.innerHTML = `
         <div class="wrap">
             <div class="page-head">
@@ -104,6 +117,8 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 <p class="muted">Listings appear on the board as soon as you save them, so write what you would want
                     to read as a buyer.</p>
             </div>
+
+            ${postingNote}
 
             <form class="card form-grid" id="listing-form">
                 <label class="field">Title

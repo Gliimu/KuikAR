@@ -550,6 +550,9 @@ const MARKET_PLANS = {
 };
 const MARKET_PRICE_COLUMN = { regular: 'market_regular_monthly', pro: 'market_pro_monthly' };
 const PLAN_RANK = { free: 0, regular: 1, pro: 2 };
+// A Free shop posts for its first week. Migration 055 refuses the write; this number only lets the shop
+// read the same window on its own plan page. Keep the two in step.
+const FREE_POST_DAYS = 7;
 
 // What a shop is on right now: the word it bought while its prepaid time lasts, Free after that. A plan
 // the table does not know reads as Free rather than as an unknown allowance.
@@ -3871,6 +3874,20 @@ function addPlanMonths(base, months) {
 // Everything a shop needs to know about its own standing, in one answer, so the plan page, the listing
 // form and the pay host cannot disagree about what a tier buys. `photos` and `videos` are what this shop
 // may attach right now; `tiers` is the price list it can move to.
+// A Free shop posts for its first week, then once more only if it posted nothing in it. The marks are read
+// apart from the shop row because until 055 has run the columns are not there, and a shop must still see its
+// plan: a row without them simply reports no window, which the plan page leaves unsaid.
+function freeWindowFacts(vendor) {
+  const closesAt = vendor?.free_window_start
+    ? new Date(vendor.free_window_start).getTime() + FREE_POST_DAYS * 86400000
+    : null;
+  return {
+    free_closes_at: closesAt ? new Date(closesAt).toISOString() : null,
+    free_days_left: closesAt ? Math.max(0, Math.ceil((closesAt - Date.now()) / 86400000)) : null,
+    free_posted: Boolean(vendor?.first_listing_at)
+  };
+}
+
 function planFacts(vendor, settings) {
   const word = effectivePlan(vendor);
   const allowance = MARKET_PLANS[word];
@@ -3882,6 +3899,7 @@ function planFacts(vendor, settings) {
     expires_at: vendor?.plan_expires_at || null,
     photos: allowance.photos,
     videos: allowance.videos,
+    ...freeWindowFacts(vendor),
     tiers: Object.entries(MARKET_PLANS).map(([tier, plan]) => ({
       word: tier,
       name: plan.name,
@@ -3912,7 +3930,13 @@ app.get('/api/market/plan', async (req, res) => {
     .order('paid_at', { ascending: false })
     .limit(8);
   if (error) return serverError(req, res, error);
-  res.json({ ...(collected?.facts || planFacts(vendor, settings)), payments: payments || [] });
+  const { data: marks } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('free_window_start, first_listing_at')
+    .eq('id', vendor.id)
+    .maybeSingle();
+  const facts = collected?.facts || planFacts(vendor, settings);
+  res.json({ ...facts, ...freeWindowFacts({ ...vendor, ...(marks || {}) }), payments: payments || [] });
 });
 
 app.post('/api/market/plan/initialize', async (req, res) => {
