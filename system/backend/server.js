@@ -3132,7 +3132,7 @@ async function vendorOfUser(userId) {
 async function readVendorOfUser(userId) {
   const { data } = await supabaseAdmin
     .from('marketplace_vendors')
-    .select('id, user_id, business_id, shop_slug, shop_name, city, state, email, status, identity_status, plan, plan_expires_at')
+    .select('id, user_id, business_id, shop_slug, shop_name, city, state, email, status, identity_status, created_at, plan, plan_expires_at')
     .eq('user_id', userId)
     .maybeSingle();
   return data || null;
@@ -3874,17 +3874,25 @@ function addPlanMonths(base, months) {
 // Everything a shop needs to know about its own standing, in one answer, so the plan page, the listing
 // form and the pay host cannot disagree about what a tier buys. `photos` and `videos` are what this shop
 // may attach right now; `tiers` is the price list it can move to.
-// A Free shop posts for its first week, then once more only if it posted nothing in it. The marks are read
-// apart from the shop row because until 055 has run the columns are not there, and a shop must still see its
-// plan: a row without them simply reports no window, which the plan page leaves unsaid.
+// A Free shop posts for its first week, then once more only if it posted nothing in it. The week runs from the
+// later of the day the shop opened and the day its paid months ended, so a plan that expires falls back into
+// this rule with a week of its own rather than meeting a deadline it was never given. Migration 055 refuses the
+// write; these figures only let the shop read the same thing first. No marks means no window said: until that
+// file has run a shop is not shown a limit the database is not keeping.
 function freeWindowFacts(vendor) {
-  const closesAt = vendor?.free_window_start
-    ? new Date(vendor.free_window_start).getTime() + FREE_POST_DAYS * 86400000
-    : null;
+  if (!vendor || !('last_post_at' in vendor)) {
+    return { free_closes_at: null, free_days_left: null, free_posted: false };
+  }
+  const opened = Date.parse(vendor.created_at || '');
+  const lapsed = Date.parse(vendor.plan_expires_at || '');
+  let startsAt = Number.isFinite(opened) ? opened : null;
+  if (Number.isFinite(lapsed) && lapsed < Date.now() && (!startsAt || lapsed > startsAt)) startsAt = lapsed;
+  const closesAt = startsAt === null ? null : startsAt + FREE_POST_DAYS * 86400000;
+  const posted = Date.parse(vendor.last_post_at || '');
   return {
     free_closes_at: closesAt ? new Date(closesAt).toISOString() : null,
     free_days_left: closesAt ? Math.max(0, Math.ceil((closesAt - Date.now()) / 86400000)) : null,
-    free_posted: Boolean(vendor?.first_listing_at)
+    free_posted: Number.isFinite(posted) && startsAt !== null && posted >= startsAt
   };
 }
 
@@ -3930,9 +3938,11 @@ app.get('/api/market/plan', async (req, res) => {
     .order('paid_at', { ascending: false })
     .limit(8);
   if (error) return serverError(req, res, error);
+  // Read apart from the shop row because until 055 has run the column is not there, and a shop must still see
+  // its plan.
   const { data: marks } = await supabaseAdmin
     .from('marketplace_vendors')
-    .select('free_window_start, first_listing_at')
+    .select('last_post_at')
     .eq('id', vendor.id)
     .maybeSingle();
   const facts = collected?.facts || planFacts(vendor, settings);

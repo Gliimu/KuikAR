@@ -1,57 +1,61 @@
 -- ============================================================================
 -- 055_market_free_window.sql
 --
--- A Free shop may post for seven days from the day it opened. After that it may
--- post once more only if it posted nothing inside its week — the shop that never
--- found the board keeps its one shot, the shop that used its week has used it.
--- Regular and Pro are untouched.
+-- A Free shop may post for seven days, and once more only if it posted nothing in
+-- them. Regular and Pro are untouched.
 --
--- Two marks on the shop row carry the whole rule:
+-- The week is not stored. It runs from the later of two dates the shop row already
+-- carries — the day the shop opened, and the day its last paid month ended — so a
+-- shop whose plan expires falls back into the free rule with a week of its own
+-- rather than meeting a deadline it was never given. A shop that pays again is not
+-- Free, and a shop that lets that renewal run out gets a fresh week from that date.
+-- No scheduler is involved, which is the same shape as the expiry rules of 038 and
+-- 054: the answer is computed whenever it is asked for.
 --
---   `free_window_start` — the day the seven days begin, and
---   `first_listing_at`  — the moment the shop put a listing on the board.
+-- One column is added, and it is the one thing that cannot be derived:
 --
--- A column rather than a count of rows, because `removeListing` deletes a listing
--- outright: a rule built on "does this shop have any rows" would reset itself for
--- anyone who posted, deleted, and posted again. The mark is written once and is
--- never cleared, so a grace cannot be renewed.
+--   `last_post_at` — the moment this shop last put a live listing on the board.
 --
--- The seven days start at `created_at` for a new shop. Shops that already exist
--- are given the week from the day this file runs, because a window nobody was ever
--- told about is not a limit, it is a lock-out: `greatest(created_at, now())`.
+-- It is a column rather than a count of `marketplace_listings` because
+-- `removeListing` deletes a row outright: a rule built on "does this shop have any
+-- listings" would hand the grace back to anyone who posted, deleted, and posted
+-- again. The row keeps the fact even after the listing is gone.
 --
--- Enforcement lives here, not in the page, for the same reason the caps of 021 and
--- 038 do — every write the board makes goes through this table, and a browser is
--- the one thing that cannot be trusted to count its own posts. The trigger skips a
--- caller with no shop session, exactly as `guard_market_listing_cap` does, so the
+-- "Posted in them" is measured against the current week, not against the shop's
+-- whole life, so the listings a shop put up while it was paying do not spend a free
+-- grace it never used.
+--
+-- Enforcement lives here rather than in the page, for the same reason the caps of
+-- 021 and 038 do: every write the board makes goes through this table, and a browser
+-- is the one thing that cannot be trusted to count its own posts. Like
+-- `guard_market_listing_cap`, the gate skips a caller with no shop session, so the
 -- console can still put an item back on the board for a shop it manages.
 --
--- Apply with `node tools/db.mjs apply` alongside 054. Nothing in this file depends
--- on the three-tier rename: it asks `market_vendor_plan()` whether the shop is Free,
--- a question both the two-word and the three-word version answer the same way.
+-- Apply with `node tools/db.mjs apply` alongside 054. Nothing here depends on the
+-- three-tier rename: it asks `market_vendor_plan()` whether the shop is Free, a
+-- question both the two-word and the three-word versions answer the same way.
 -- ============================================================================
 
 begin;
 
--- 1. The two marks -------------------------------------------------------------
+-- 1. The mark ------------------------------------------------------------------
 
 alter table public.marketplace_vendors
-  add column if not exists free_window_start timestamptz,
-  add column if not exists first_listing_at timestamptz;
+  add column if not exists last_post_at timestamptz;
 
-update public.marketplace_vendors
-  set free_window_start = greatest(created_at, now())
-  where free_window_start is null;
+-- Shops that have already posted keep that fact, so the rule does not arrive as a
+-- fresh grace. Deleted listings cannot be recovered here; the worst this does is
+-- treat a shop as newer than it is, which is the generous side.
+update public.marketplace_vendors v
+  set last_post_at = s.newest
+  from (select vendor_id, max(created_at) as newest
+          from public.marketplace_listings
+         group by vendor_id) s
+ where s.vendor_id = v.id
+   and v.last_post_at is null;
 
-alter table public.marketplace_vendors
-  alter column free_window_start set not null,
-  alter column free_window_start set default now();
-
-comment on column public.marketplace_vendors.free_window_start is
-  'the day this shop''s seven days of free posting began; a shop older than the rule was given its week from the day the rule landed';
-
-comment on column public.marketplace_vendors.first_listing_at is
-  'the first time this shop ever put a listing on the board, including listings since deleted; null means the shop has never posted';
+comment on column public.marketplace_vendors.last_post_at is
+  'the last time this shop put a live listing on the board, including listings since deleted; compared against the current free week, not against the shop''s whole life';
 
 -- 2. The gate ------------------------------------------------------------------
 
@@ -62,42 +66,44 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_free    boolean;
-  v_started timestamptz;
-  v_posted  timestamptz;
+  v_free boolean;
+  v_from timestamptz;   -- the day this shop's free week began
+  v_last timestamptz;
 begin
   if new.status <> 'live' then
-    return new;
+    return new;                          -- a listing taken down posts nothing
   end if;
 
-  select (public.market_vendor_plan(new.vendor_id) = 'free'),
-         free_window_start, first_listing_at
-    into v_free, v_started, v_posted
-    from public.marketplace_vendors
-   where id = new.vendor_id;
+  select public.market_vendor_plan(v.id) = 'free',
+         case when v.plan_expires_at is not null
+                   and v.plan_expires_at < now()
+                   and v.plan_expires_at > v.created_at
+              then v.plan_expires_at
+              else v.created_at end,
+         v.last_post_at
+    into v_free, v_from, v_last
+    from public.marketplace_vendors v
+   where v.id = new.vendor_id;
 
   if not found then
-    return new;                       -- the console, or a listing with no shop behind it
+    return new;                          -- the console, or a listing with no shop behind it
   end if;
 
-  if public.current_market_vendor_id() is not null
-     and v_free
-     and v_started is not null
-     and now() >= v_started + interval '7 days'
-     and v_posted is not null then
-    raise exception 'A free shop posts for its first 7 days, and once more if it posted nothing in them. This shop''s window has closed — Regular and Pro post without a limit.'
+  if v_free
+     and public.current_market_vendor_id() is not null
+     and now() >= v_from + interval '7 days'
+     and v_last is not null
+     and v_last >= v_from then
+    raise exception 'A free shop posts for 7 days, and once more if it posted nothing in them. This shop''s week is used up — Regular and Pro post without a limit.'
       using errcode = '23514',
             hint = 'Buy a plan on the shop''s plan page to keep posting.';
   end if;
 
-  -- Stamped after the decision, and on every path that stores a live listing, so a
-  -- post made through the backend spends the grace just as a post from the board does.
-  if v_posted is null then
-    update public.marketplace_vendors
-      set first_listing_at = now()
-      where id = new.vendor_id
-        and first_listing_at is null;
-  end if;
+  -- Stamped on every path that stores a live listing, including the console's, so a
+  -- post made anywhere spends the week the same way.
+  update public.marketplace_vendors
+    set last_post_at = now()
+    where id = new.vendor_id;
 
   return new;
 end
@@ -114,79 +120,83 @@ create trigger market_free_window
 
 commit;
 
--- Verification (after applying). Every write the probes make is undone by the
--- `raise` at the end of each block, so nothing survives; run the whole file with
--- `node tools/db.mjs exec <file>`.
+-- Verification. Each block ends in a `raise`, so nothing it writes survives; the
+-- live rows it touches must be handed back afterwards from the same read that
+-- picked them. Run with `node tools/db.mjs exec <file>`.
 --
---   -- the columns, the default, the trigger
---   select column_name, is_nullable, column_default
---     from information_schema.columns
---    where table_name = 'marketplace_vendors'
---      and column_name in ('free_window_start', 'first_listing_at');
+--   -- the column, the trigger, and the date each shop's week ends on
+--   select shop_slug, plan,
+--          greatest(created_at, coalesce(case when plan_expires_at < now() then plan_expires_at end, created_at))
+--            + interval '7 days' as free_posts_until,
+--          last_post_at
+--     from public.marketplace_vendors order by created_at;
 --
---   select tgname, pg_trigger.tgtype from pg_trigger
---    where tgrelid = 'public.marketplace_listings'::regclass
---      and tgname = 'market_free_window';
+--   select tgname from pg_trigger where tgname = 'market_free_window';
 --
---   -- nobody was locked out on the day it landed: the earliest window ends in the future
---   select min(free_window_start) + interval '7 days' as first_lockout, now() as at
---     from public.marketplace_vendors;
---
--- Behaviour, against one Free shop at a time:
+-- The branches below are the whole rule. Note `set local role authenticated` and the
+-- faked claim: the gate only binds a caller that has a shop session, so a probe run
+-- as the table owner proves the stamp but never the refusal.
 --
 --   do $$
---   declare v uuid; probe text := ''; begin
---     select id into v from public.marketplace_vendors
---      where plan = 'free' order by created_at limit 1;
+--   declare v uuid; owner uuid; probe text := '';
+--   begin
+--     select id, user_id into v, owner from public.marketplace_vendors
+--      where user_id is not null order by created_at limit 1;
+--     perform set_config('request.jwt.claims', json_build_object('sub', owner)::text, true);
 --
---     -- inside the week: a post is allowed and the mark lands
---     update public.marketplace_vendors set free_window_start = now() - interval '1 hour',
---                                          first_listing_at = null where id = v;
---     insert into public.marketplace_listings (vendor_id, title, price)
---       values (v, 'probe inside week', 100);
---     probe := probe || 'inside=' || (select first_listing_at is not null
---                                     from public.marketplace_vendors where id = v) || '(want true); ';
+--     -- 1. inside the week: allowed, and the post is recorded
+--     update public.marketplace_vendors set plan = 'free', plan_expires_at = null,
+--            created_at = now() - interval '1 hour', last_post_at = null where id = v;
+--     insert into public.marketplace_listings (vendor_id, title, price) values (v, 'probe055 inside', 100);
+--     probe := probe || 'inside=ok stamp=' || (select last_post_at is not null
+--                                             from public.marketplace_vendors where id = v) || '; ';
 --
---     -- past the week, having posted: refused
---     update public.marketplace_vendors set free_window_start = now() - interval '8 days' where id = v;
+--     -- 2. eight days in, having posted inside the week: refused
+--     update public.marketplace_vendors set created_at = now() - interval '8 days' where id = v;
 --     begin
---       insert into public.marketplace_listings (vendor_id, title, price)
---         values (v, 'probe too late', 100);
+--       insert into public.marketplace_listings (vendor_id, title, price) values (v, 'probe055 late', 100);
 --       probe := probe || 'late-posted=ALLOWED(BAD); ';
 --     exception when check_violation then probe := probe || 'late-posted=refused(ok); '; end;
 --
---     -- past the week, but never posted: the one grace post is allowed
---     update public.marketplace_vendors set first_listing_at = null where id = v;
+--     -- 3. eight days in but nothing posted inside the week: the one grace post
+--     update public.marketplace_vendors set last_post_at = now() - interval '9 days' where id = v;
 --     begin
---       insert into public.marketplace_listings (vendor_id, title, price)
---         values (v, 'probe grace post', 100);
+--       insert into public.marketplace_listings (vendor_id, title, price) values (v, 'probe055 grace', 100);
 --       probe := probe || 'grace=ok; ';
 --     exception when others then probe := probe || 'grace=REFUSED(' || sqlerrm || '); '; end;
 --
---     -- the grace is spent: a second post after it is refused
+--     -- 4. the grace spent: refused again
 --     begin
---       insert into public.marketplace_listings (vendor_id, title, price)
---         values (v, 'probe after grace', 100);
+--       insert into public.marketplace_listings (vendor_id, title, price) values (v, 'probe055 after', 100);
 --       probe := probe || 'after-grace=ALLOWED(BAD); ';
 --     exception when check_violation then probe := probe || 'after-grace=refused(ok); '; end;
+--
+--     -- 5. a paid shop posts whatever the calendar says
+--     update public.marketplace_vendors set plan = 'pro', plan_expires_at = now() + interval '20 days' where id = v;
+--     begin
+--       insert into public.marketplace_listings (vendor_id, title, price) values (v, 'probe055 paid', 100);
+--       probe := probe || 'paid=ok; ';
+--     exception when others then probe := probe || 'paid=REFUSED(' || sqlerrm || '); '; end;
+--
+--     -- 6. the month ran out yesterday: Free again, with a week of its own starting then
+--     update public.marketplace_vendors set plan = 'pro', plan_expires_at = now() - interval '1 day',
+--            created_at = now() - interval '300 days', last_post_at = now() - interval '2 days' where id = v;
+--     begin
+--       insert into public.marketplace_listings (vendor_id, title, price) values (v, 'probe055 lapsed', 100);
+--       probe := probe || 'lapsed-week=ok; ';
+--     exception when others then probe := probe || 'lapsed-week=REFUSED(' || sqlerrm || '); '; end;
+--
+--     -- 7. eight days after that lapse, with a post inside the new week: refused
+--     update public.marketplace_vendors set plan_expires_at = now() - interval '8 days' where id = v;
+--     begin
+--       insert into public.marketplace_listings (vendor_id, title, price) values (v, 'probe055 lapsed-over', 100);
+--       probe := probe || 'lapsed-over=ALLOWED(BAD); ';
+--     exception when check_violation then probe := probe || 'lapsed-over=refused(ok); '; end;
 --
 --     raise exception 'PROBE %', probe;
 --   end $$;
 --
--- Note the probes write as the table owner, so `current_market_vendor_id()` is null
--- and the gate is skipped: they prove the mark is stamped, not the refusal. The
--- refusal is a browser-path rule and is proved by posting from a shop dashboard
--- whose `free_window_start` has been pushed into the past — set it back afterwards:
---
---   update public.marketplace_vendors set free_window_start = created_at where id = '<shop>';
---
--- A paid shop is verified separately: set `plan` to 'regular' with a future
--- `plan_expires_at`, push the window eight days back with `first_listing_at` set,
--- and post — it must go through.
---
 -- Undo:
 --   drop trigger if exists market_free_window on public.marketplace_listings;
 --   drop function if exists public.guard_market_free_window();
---   alter table public.marketplace_vendors
---     drop column if exists free_window_start,
---     drop column if exists first_listing_at;
+--   alter table public.marketplace_vendors drop column if exists last_post_at;

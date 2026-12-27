@@ -69,6 +69,7 @@ export async function renderPlan(page, { vendor }) {
     const byWord = Object.fromEntries(tiers.map(tier => [tier.word, tier]));
     const paid = tiers.filter(tier => tier.word !== 'free');
     const current = byWord[plan.plan] || byWord.free;
+    const boughtName = (byWord[plan.plan_bought] || byWord.free).name;
     const videoOn = !!plan.video?.enabled;
 
     // One card per plan, in the order a shop moves through them. What each buys is written from the
@@ -78,34 +79,39 @@ export async function renderPlan(page, { vendor }) {
         return `${tier.videos} video${tier.videos === 1 ? '' : 's'} a listing, up to ${plan.video.max_seconds} seconds`;
     };
 
-    // A Free shop posts for its first week, then once more only if it posted nothing inside it. This is the
-    // rule migration 055 refuses with, written here so a shop reads the date before a save tells it. Said
-    // only about the shop's own column, and only when the marks exist: no deadline is shown for a week the
-    // database has not started counting.
-    function windowLine(tier) {
-        if (tier.word !== 'free' || plan.plan !== 'free' || !plan.free_closes_at) return '';
+    // One badge per card, and only where it is true: the plan this shop is living on now reads Current, the
+    // plan it bought and let run out reads Expired. A card with neither is simply what the next plan costs.
+    function badgeFor(tier) {
+        if (tier.word === plan.plan) return '<span class="pill pill-verified">Current</span>';
+        if (!plan.active && plan.plan_bought === tier.word) return '<span class="pill pill-warn">Expired</span>';
+        return '';
+    }
+
+    // The posting week 055 gives a free shop, said once about this shop rather than three times about every
+    // plan. A shop whose paid months have ended is a free shop again, so it is said for those too.
+    function postingLine() {
+        if (plan.plan !== 'free' || !plan.free_closes_at) return '';
         if (plan.free_days_left) {
-            return `<li>${icon('clock', { class: 'mk-ico-sm' })}Free posting until ${esc(dateLabel(plan.free_closes_at))} — ${plan.free_days_left} day${plan.free_days_left === 1 ? '' : 's'} left</li>`;
+            return `A free shop posts for its first 7 days. This one has <strong>${plan.free_days_left} day${plan.free_days_left === 1 ? '' : 's'}</strong> left — until ${esc(dateLabel(plan.free_closes_at))}, then one post if none was used.`;
         }
-        return `<li>${icon('clock', { class: 'mk-ico-sm' })}${plan.free_posted
-            ? 'Your posting week ended. What is up stays up; posting more needs a plan.'
-            : 'Your posting week ended. One post is still yours — after that a plan posts without a limit.'}</li>`;
+        return plan.free_posted
+            ? 'The 7 free posting days are over and this shop posted in them, so a new listing needs a plan. What is already on the board stays there.'
+            : 'The 7 free posting days are over and this shop posted nothing in them, so <strong>one listing</strong> is still its own to put up.';
     }
 
     function tierCard(tier) {
         const held = tier.word === plan.plan;
         return `
             <section class="card plan-card${held ? ' plan-card-held' : ''}${tier.word === 'pro' ? ' plan-pro-card' : ''}">
-                <p class="help-kicker">${held ? 'Your shop today' : `${tier.word === 'free' ? 'Included' : 'Upgrade'}`}</p>
-                <h2>${esc(tier.name)}${held ? ' <span class="pill pill-verified">Active</span>' : ''}</h2>
+                <h2>${esc(tier.name)}${badgeFor(tier)}</h2>
                 <h2 class="plan-price">${tier.monthly
                     ? `${naira(tier.monthly)}<span class="small muted"> / month</span>`
                     : 'Free'}</h2>
                 <ul class="point-list plan-list">
                     <li>${icon('image', { class: 'mk-ico-sm' })}${tier.photos} photos a listing</li>
                     <li>${icon('camera', { class: 'mk-ico-sm' })}${esc(clipLine(tier))}</li>
-                    ${windowLine(tier)}
-                    <li>${icon('check', { class: 'mk-ico-sm' })}Chat, orders and the board stay free on every plan</li>
+                    ${tier.word === 'free' && plan.free_closes_at
+                        ? `<li>${icon('clock', { class: 'mk-ico-sm' })}Posting for the first 7 days, then one more listing</li>` : ''}
                 </ul>
             </section>`;
     }
@@ -114,17 +120,12 @@ export async function renderPlan(page, { vendor }) {
         <div class="wrap">
             <div class="page-head">
                 <h1>Your plan</h1>
-                <p class="muted">Selling is free. Regular and Pro only add room on each listing${videoOn ? ', including video' : ''}.</p>
+                <p class="muted">Selling is free: chat, orders and the board cost nothing on any plan. A paid plan
+                    only adds room on each listing.</p>
+                ${postingLine() ? `<p class="muted">${postingLine()}</p>` : ''}
             </div>
 
             ${tabs('plan')}
-
-            ${plan.plan === 'free' && plan.free_closes_at && !plan.free_days_left ? `
-                <div class="notice notice-warn">${icon('triangle-alert', { class: 'mk-ico-sm' })}
-                    ${plan.free_posted
-                        ? "This shop's seven free posting days are over and it has posted in them. Everything already on the board stays there; posting again needs a plan."
-                        : "This shop's seven free posting days are over. It has posted nothing, so one post is still its own."}
-                </div>` : ''}
 
             ${outcome ? `<div class="notice ${outcome.ok ? 'notice-trust' : 'notice-warn'}">${icon(outcome.ok ? 'check' : 'triangle-alert', { class: 'mk-ico-sm' })}${esc(outcome.text)}</div>` : ''}
 
@@ -133,12 +134,15 @@ export async function renderPlan(page, { vendor }) {
             </div>
 
             <div class="card card-gap">
-                <h2>${plan.plan === 'free' ? 'Buy a plan' : `Change or extend: you are on ${esc(current.name)}`}</h2>
-                ${plan.plan === 'free'
-                    ? `<p class="muted">Nothing is due until you choose, and nothing is taken automatically. Listings
-                        you already posted stay up whichever plan you leave.</p>`
-                    : `<p class="muted">Paid until <strong>${esc(dateLabel(plan.expires_at))}</strong>. Months bought now
-                        add to the end of that date rather than starting again today.</p>`}
+                <h2>Buy a plan</h2>
+                ${plan.active
+                    ? `<p class="muted">On <strong>${esc(current.name)}</strong> until <strong>${esc(dateLabel(plan.expires_at))}</strong>.
+                        Months bought now add to the end of that date rather than starting again today.</p>`
+                    : plan.plan_bought !== 'free'
+                        ? `<p class="muted">Your <strong>${esc(boughtName)}</strong> ran out on <strong>${esc(dateLabel(plan.expires_at))}</strong>, so
+                            the shop posts as Free again — buying it back starts from today, and everything already posted stays on the board.</p>`
+                        : `<p class="muted">Nothing is due until you choose, and nothing is taken automatically. Listings
+                            you already posted stay up whichever plan you choose.</p>`}
                 <form id="plan-form" class="plan-buy">
                     <div class="form-two">
                         <label class="field">Which plan
@@ -159,12 +163,6 @@ export async function renderPlan(page, { vendor }) {
                     <p class="small muted" id="plan-state">Prepaid, no auto-renew, no refund once active. Card,
                         transfer or USSD via Paystack.</p>
                 </form>
-            </div>
-
-            <div class="card card-gap">
-                <h2>What stays free</h2>
-                <p class="muted">Opening a shop, posting, buyer chat, orders and the board are free. No rent, no
-                    commission. A plan only changes what one listing can carry.</p>
             </div>
 
             ${receipts(plan.payments || [])}

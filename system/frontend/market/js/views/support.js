@@ -50,7 +50,7 @@ const FAQS = [
     ],
     [
         'What happens when a paid plan runs out?',
-        'The shop goes back to Free when the paid months end. Listings already on the board stay up; the smaller photo and video limits apply the next time a listing is saved, and so does the seven-day posting window. Buying more months stacks them on whatever time is left, so renewing early loses nothing.'
+        'The shop goes back to Free when the paid months end. Listings already on the board stay up; the smaller photo and video limits apply the next time a listing is saved, and so does the seven-day posting window — counted from the day the plan ended, so a lapsed shop still gets its week. Buying more months stacks them on whatever time is left, so renewing early loses nothing.'
     ],
     [
         'I forgot my shop password.',
