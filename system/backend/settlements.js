@@ -45,13 +45,22 @@ export function isBillPayment(tx, organizationId) {
     );
 }
 
+export async function listSettledBillPayments({ organizationId, since, perPage = MAX_PER_PAGE }) {
+    if (!organizationId) return { ok: false, reason: 'no business', rows: [] };
+    return listSettled({ match: tx => isBillPayment(tx, organizationId), since, perPage });
+}
+
 // Newest first, so the walk stops as soon as it is older than the window it was asked
 // to look back over. `since` is what keeps this cheap: a settled bill is days old, not
 // years, and the page count grows with the account's whole history.
-export async function listSettledBillPayments({ organizationId, since, perPage = MAX_PER_PAGE }) {
+//
+// `match` decides what counts as one of ours, because the same list carries every
+// product's money: a bill, a shop plan, a partner's top-up. Nothing here interprets a
+// row beyond handing its reference back — a settlement has to be proven against the
+// transaction itself, one at a time, before anything is credited.
+export async function listSettled({ match, since, perPage = MAX_PER_PAGE }) {
     const key = process.env.PAYSTACK_SECRET_KEY;
     if (!key) return { ok: false, reason: 'paystack key missing', rows: [] };
-    if (!organizationId) return { ok: false, reason: 'no business', rows: [] };
 
     const limit = Math.min(Math.max(Number(perPage) || 1, 1), MAX_PER_PAGE);
     const floor = since ? new Date(since).getTime() : null;
@@ -80,7 +89,7 @@ export async function listSettledBillPayments({ organizationId, since, perPage =
             if (floor && when && new Date(when).getTime() < floor) {
                 return { ok: true, rows, stoppedAt: when };
             }
-            if (isBillPayment(tx, organizationId)) {
+            if (match(tx)) {
                 rows.push({
                     reference: tx.reference,
                     paid_at: tx.paid_at || null,

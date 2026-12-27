@@ -25,7 +25,7 @@ function receipts(payments) {
                         <div class="row-main">
                             <p class="row-title">${row.months} month${row.months === 1 ? '' : 's'} of ${esc(planName(row.tier))}</p>
                             <p class="row-sub">${esc(dateLabel(row.paid_at))} &middot;
-                                ${row.source === 'admin' ? 'Granted by KuikAR' : 'Paid by card'} &middot;
+                                ${row.source === 'admin' ? 'Granted by KuikAR' : 'Paid through Paystack'} &middot;
                                 ${esc(row.reference)}</p>
                         </div>
                         <div>${naira(row.amount)}</div>

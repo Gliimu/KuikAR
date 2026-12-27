@@ -7,7 +7,7 @@ import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import { kycConfigured, verifyNigeriaId } from './kyc.js';
 import { mailConfigured, sendMail } from './mail.js';
-import { listSettledBillPayments, paystackReadable } from './settlements.js';
+import { listSettledBillPayments, listSettled, paystackReadable } from './settlements.js';
 
 dotenv.config();
 
@@ -1132,8 +1132,15 @@ async function settleConfirmedPayment(reference, expectedOrganizationId) {
   const metadata = tx.metadata || {};
   const userId = metadata.user_id;
   if (!userId) return { credited: false, reason: 'unattributable' };
-  if (metadata.amount && tx.amount !== Math.round(Number(metadata.amount) * 100)) {
-    return { credited: false, reason: 'amount-mismatch' };
+  /* A payer who carries the gateway fee is charged more than the bill: a ₦900 window settles as
+     ₦913.71 over a bank transfer. `requested_amount` is what the checkout asked for, so that is
+     the number matched; the charge only has to cover it. Comparing the charge to the bill alone
+     refused payments that had gone through, which is a bill still open and a till still locked. */
+  if (metadata.amount) {
+    const asked = Number(tx.requested_amount ?? tx.amount);
+    if (asked !== Math.round(Number(metadata.amount) * 100) || Number(tx.amount) < Math.round(Number(metadata.amount) * 100)) {
+      return { credited: false, reason: 'amount-mismatch' };
+    }
   }
 
   const { data: buyer } = await supabaseAdmin
@@ -3894,6 +3901,9 @@ app.get('/api/market/plan', async (req, res) => {
   const vendor = await vendorOfUser(user.id);
   if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
 
+  // A payment that settled while nobody was watching is found here, so the shop is shown the plan
+  // it bought rather than the plan it is still recorded on. Nothing else in the product asks.
+  const collected = await collectPaidPlans(vendor).catch(() => null);
   const settings = await getPlatformSettings();
   const { data: payments, error } = await supabaseAdmin
     .from('market_plan_payments')
@@ -3902,7 +3912,7 @@ app.get('/api/market/plan', async (req, res) => {
     .order('paid_at', { ascending: false })
     .limit(8);
   if (error) return serverError(req, res, error);
-  res.json({ ...planFacts(vendor, settings), payments: payments || [] });
+  res.json({ ...(collected?.facts || planFacts(vendor, settings)), payments: payments || [] });
 });
 
 app.post('/api/market/plan/initialize', async (req, res) => {
@@ -3982,6 +3992,92 @@ app.post('/api/market/plan/initialize', async (req, res) => {
   }
 });
 
+/* Credit one proven Paystack transaction to a shop's plan. Two doors use it: the payer's browser
+   coming back from the checkout, and the collector that asks Paystack what settled when nobody came
+   back. The unique reference on the receipt table (038) is what makes a second attempt at the same
+   payment a repeat rather than a longer plan. */
+async function creditPlanPurchase(vendor, tx) {
+  const metadata = tx.metadata || {};
+  const reference = String(tx.reference || '').trim();
+  if (!reference || reference.length > 120) return { error: 'That payment reference is missing' };
+  if (metadata.kind !== 'market_pro' || metadata.vendor_id !== vendor.id) {
+    return { error: 'That payment is not for this shop' };
+  }
+  const months = Number(metadata.months);
+  const amount = Number(metadata.amount);
+  if (!PLAN_MONTHS.includes(months) || !Number.isInteger(amount) || amount <= 0) {
+    return { error: 'That payment does not describe a plan' };
+  }
+  /* A checkout opened before the plan split in two carries no tier, and every one of those was the ₦900
+     plan, which is now called Regular. Anything else the price list does not know is refused rather than
+     guessed at. */
+  const tier = metadata.tier === undefined ? 'regular' : String(metadata.tier);
+  if (!MARKET_PRICE_COLUMN[tier]) return { error: 'That payment names a plan this board does not sell' };
+  if (tx.currency && tx.currency !== 'NGN') return { error: 'That payment was not in naira' };
+  /* The price the payer saw is the price that counts: a console change while a checkout sat open must not
+     make their payment look short. And a payer who carries the gateway fee is charged MORE than the plan
+     costs — a ₦900 month settled as ₦913.71 over a bank transfer — so the number the checkout asked for is
+     matched against `requested_amount` and the charge only has to cover it. Comparing the charge to the
+     plan refused a payment that had succeeded and left the shop free with the money sitting here. */
+  const asked = Number(tx.requested_amount ?? tx.amount);
+  if (asked !== amount * 100 || Number(tx.amount) < amount * 100) {
+    return { error: 'The amount paid does not match the plan' };
+  }
+
+  const settings = await getPlatformSettings();
+  const { error: recordError } = await supabaseAdmin
+    .from('market_plan_payments')
+    .insert({
+      vendor_id: vendor.id,
+      months,
+      amount,
+      tier,
+      reference,
+      source: 'paystack',
+      paid_at: tx.paid_at || new Date().toISOString()
+    });
+  if (recordError && recordError.code !== '23505') return { failed: recordError };
+
+  // Read the shop back rather than trusting the row either door came in with, because a payment
+  // found by the collector can be days older than anything this request has seen.
+  const { data: fresh } = await supabaseAdmin
+    .from('marketplace_vendors')
+    .select('id, plan, plan_expires_at')
+    .eq('id', vendor.id)
+    .maybeSingle();
+  const row = fresh || vendor;
+  if (!recordError) {
+    // A renewal stacks on whatever is left, never on today, so buying early loses no days.
+    const held = effectivePlan(row);
+    /* Months bought for a cheaper plan while a dearer one is still running do not cancel the dearer one:
+       the shop keeps the higher word and the time simply gets longer. Nothing here can take away paid
+       room, which is the only way a payer and a reader can agree on it. */
+    const word = PLAN_RANK[tier] >= PLAN_RANK[held] ? tier : held;
+    const base = held !== 'free' ? new Date(row.plan_expires_at) : new Date();
+    const expiry = addPlanMonths(base, months);
+    const { error: updateError } = await supabaseAdmin
+      .from('marketplace_vendors')
+      .update({ plan: word, plan_expires_at: expiry.toISOString() })
+      .eq('id', vendor.id);
+    if (updateError) {
+      // The receipt cannot outlive the plan it paid for.
+      await supabaseAdmin.from('market_plan_payments').delete().eq('reference', reference);
+      return { failed: updateError };
+    }
+    return {
+      message: `${MARKET_PLANS[word].name} is on this shop until ${expiry.toDateString()}.`,
+      facts: planFacts({ ...row, plan: word, plan_expires_at: expiry.toISOString() }, settings)
+    };
+  }
+
+  // A reference already credited: answer with the current truth rather than extending twice.
+  return {
+    message: 'That payment is already on your plan.',
+    facts: planFacts(row, settings),
+    repeated: true
+  };
+}
+
 app.post('/api/market/plan/verify', async (req, res) => {
   const user = await tokenUser(req);
   if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
@@ -3995,100 +4091,98 @@ app.post('/api/market/plan/verify', async (req, res) => {
   }
 
   try {
-    const verifyResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
-      headers: { 'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`, 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(10000)
-    });
-    const verified = await verifyResponse.json().catch(() => null);
-    if (!verifyResponse.ok) {
-      return res.status(400).json({ error: verified?.message || 'That payment could not be checked' });
+    let tx;
+    try {
+      tx = await paystackVerifyTx(reference);
+    } catch (error) {
+      return res.status(400).json({ error: error.message || 'That payment could not be checked' });
     }
 
-    const tx = verified?.data;
     if (tx?.status !== 'success') {
       return res.status(400).json({ error: 'That payment has not gone through', status: tx?.status || 'unknown' });
     }
-    const metadata = tx.metadata || {};
-    if (metadata.kind !== 'market_pro' || metadata.vendor_id !== vendor.id) {
-      return res.status(400).json({ error: 'That payment is not for this shop' });
-    }
-    const months = Number(metadata.months);
-    const amount = Number(metadata.amount);
-    if (!PLAN_MONTHS.includes(months) || !Number.isInteger(amount) || amount <= 0) {
-      return res.status(400).json({ error: 'That payment does not describe a plan' });
-    }
-    /* A checkout opened before the plan split in two carries no tier, and every one of those was the ₦900
-       plan, which is now called Regular. Anything else the price list does not know is refused rather than
-       guessed at. */
-    const tier = metadata.tier === undefined ? 'regular' : String(metadata.tier);
-    if (!MARKET_PRICE_COLUMN[tier]) {
-      return res.status(400).json({ error: 'That payment names a plan this board does not sell' });
-    }
-    // The price the payer saw is the price that counts; a console change while
-    // the checkout was open must not make their payment look short.
-    if (Number(tx.amount) !== amount * 100) {
-      return res.status(400).json({ error: 'The amount paid does not match the plan' });
-    }
-    if (tx.currency && tx.currency !== 'NGN') {
-      return res.status(400).json({ error: 'That payment was not in naira' });
-    }
 
-    const settings = await getPlatformSettings();
-    const { error: recordError } = await supabaseAdmin
-      .from('market_plan_payments')
-      .insert({
-        vendor_id: vendor.id,
-        months,
-        amount,
-        tier,
-        reference,
-        source: 'paystack',
-        paid_at: tx.paid_at || new Date().toISOString()
-      });
-
-    if (recordError && recordError.code !== '23505') return serverError(req, res, recordError);
-
-    if (!recordError) {
-      // A renewal stacks on whatever is left, never on today, so buying early
-      // loses no days.
-      const held = effectivePlan(vendor);
-      /* Months bought for a cheaper plan while a dearer one is still running do not cancel the dearer one:
-         the shop keeps the higher word and the time simply gets longer. Nothing here can take away paid
-         room, which is the only way a payer and a reader can agree on it. */
-      const word = PLAN_RANK[tier] >= PLAN_RANK[held] ? tier : held;
-      const base = held !== 'free' ? new Date(vendor.plan_expires_at) : new Date();
-      const expiry = addPlanMonths(base, months);
-      const { error: updateError } = await supabaseAdmin
-        .from('marketplace_vendors')
-        .update({ plan: word, plan_expires_at: expiry.toISOString() })
-        .eq('id', vendor.id);
-      if (updateError) {
-        // The receipt cannot outlive the plan it paid for.
-        await supabaseAdmin.from('market_plan_payments').delete().eq('reference', reference);
-        return serverError(req, res, updateError);
-      }
-      return res.json({
-        message: `${MARKET_PLANS[word].name} is on this shop until ${expiry.toDateString()}.`,
-        ...planFacts({ ...vendor, plan: word, plan_expires_at: expiry.toISOString() }, settings)
-      });
-    }
-
-    // A reference we have already credited: answer with the current truth
-    // rather than extending twice.
-    const { data: fresh } = await supabaseAdmin
-      .from('marketplace_vendors')
-      .select('id, plan, plan_expires_at')
-      .eq('id', vendor.id)
-      .maybeSingle();
-    res.json({
-      message: 'That payment is already on your plan.',
-      ...planFacts(fresh || vendor, settings)
-    });
+    const result = await creditPlanPurchase(vendor, tx);
+    if (result.error) return res.status(400).json({ error: result.error });
+    if (result.failed) return serverError(req, res, result.failed);
+    res.json({ message: result.message, ...result.facts });
   } catch (error) {
     console.error('Market plan verify error:', error);
     return serverError(req, res, error);
   }
 });
+
+// Ask Paystack itself what became of one reference. The list endpoint is a summary; this
+// is the record, and nothing is credited from anything less.
+async function paystackVerifyTx(reference, timeoutMs = 10000) {
+  const verifyResponse = await fetch(`${PAYSTACK_BASE_URL}/transaction/verify/${encodeURIComponent(reference)}`, {
+    headers: { 'Authorization': `Bearer ${PAYSTACK_SECRET_KEY}`, 'Accept': 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const verified = await verifyResponse.json().catch(() => null);
+  if (!verifyResponse.ok) {
+    throw new Error(verified?.message || `Paystack verify answered ${verifyResponse.status}`);
+  }
+  return verified?.data;
+}
+
+/* A shop plan is collected the way a bill is, for the same reason: the payer's browser coming back
+   from Paystack is one door, and a payer who pays on a phone then never opens that tab again leaves
+   no door at all. The money is taken and nothing on this side knows. The list of settled
+   transactions is the other door.
+   It runs on the shop's own plan read, at a rate, and only ever credits what Paystack says was
+   actually paid for that shop — a reference already on the receipt table is skipped, so this can
+   be asked as often as the page is opened. */
+const lastPlanCollectedAt = new Map();
+
+async function collectPaidPlans(vendor) {
+  if (!vendor?.id || !paystackReadable()) return null;
+  const last = lastPlanCollectedAt.get(vendor.id) || 0;
+  if (Date.now() - last < COLLECT_EVERY_MS) return null;
+  lastPlanCollectedAt.set(vendor.id, Date.now());
+
+  const found = await listSettled({
+    match: tx => Boolean(tx?.reference)
+        && tx?.metadata?.kind === 'market_pro'
+        && tx.metadata.vendor_id === vendor.id,
+    since: Date.now() - COLLECT_LOOKBACK_DAYS * 86400000
+  });
+  if (!found.ok) {
+    // A read that failed leaves the plan exactly as it was and is tried again on the next look.
+    console.warn(`Plan collection for ${vendor.shop_slug || vendor.id} failed: ${found.reason}`);
+    return null;
+  }
+  if (!found.rows.length) return null;
+
+  const { data: recorded } = await supabaseAdmin
+    .from('market_plan_payments')
+    .select('reference')
+    .eq('vendor_id', vendor.id)
+    .limit(200);
+  const known = new Set((recorded || []).map(row => row.reference).filter(Boolean));
+
+  let credited = null;
+  for (const candidate of found.rows) {
+    if (known.has(candidate.reference)) continue;
+    let tx;
+    try {
+      tx = await paystackVerifyTx(candidate.reference, 8000);
+    } catch (error) {
+      console.error(`Plan collection could not verify ${candidate.reference}:`, error && error.message);
+      continue;
+    }
+    if (tx?.status !== 'success') continue;
+    try {
+      const result = await creditPlanPurchase(vendor, tx);
+      if (result.failed) console.error(`Plan collection could not credit ${candidate.reference}:`, result.failed.message);
+      else if (result.error) console.warn(`Plan collection refused ${candidate.reference}: ${result.error}`);
+      else credited = result;
+    } catch (error) {
+      console.error(`Plan collection errored on ${candidate.reference}:`, error && error.message);
+    }
+  }
+  return credited;
+}
 
 // One signed PUT per video. The shop never names itself: the vendor is read
 // from the bearer token, and only a paid plan gets a signature. The size and
