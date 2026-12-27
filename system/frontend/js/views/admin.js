@@ -297,6 +297,9 @@ export async function renderAdmin(container) {
                             <label>Default trial (days)
                                 <input type="number" id="trial-days" min="1" style="width: 120px;">
                             </label>
+                            <label>Market Regular (₦ per month)
+                                <input type="number" id="market-regular-monthly" min="100" max="100000" style="width: 170px;">
+                            </label>
                             <label>Market Pro (₦ per month)
                                 <input type="number" id="market-pro-monthly" min="100" max="100000" style="width: 170px;">
                             </label>
@@ -1380,6 +1383,7 @@ export async function renderAdmin(container) {
             document.getElementById('price-per-addon').value = settings.price_per_addon_member;
             document.getElementById('min-monthly').value = settings.min_monthly;
             document.getElementById('trial-days').value = settings.trial_days;
+            document.getElementById('market-regular-monthly').value = settings.market_regular_monthly;
             document.getElementById('market-pro-monthly').value = settings.market_pro_monthly;
             // The same row carries the board's announcement (migration 048), so one read fills both forms.
             document.getElementById('strip-text').value = settings.banner_text || '';
@@ -1400,6 +1404,7 @@ export async function renderAdmin(container) {
                     price_per_addon_member: Number(document.getElementById('price-per-addon').value),
                     min_monthly: Number(document.getElementById('min-monthly').value),
                     trial_days: Number(document.getElementById('trial-days').value),
+                    market_regular_monthly: Number(document.getElementById('market-regular-monthly').value),
                     market_pro_monthly: Number(document.getElementById('market-pro-monthly').value)
                 })
             });
@@ -1651,6 +1656,10 @@ export async function renderAdmin(container) {
 
     const ID_TYPE_WORDS = { nin: 'NIN', dl: "Driver's licence", passport: 'Passport' };
 
+    /* The three shop plans by the word the database stores. A word from a row this
+       console does not know reads as Free here, which is what the shop actually is. */
+    const SHOP_PLANS = { free: 'Free', regular: 'Regular', pro: 'Pro' };
+
     async function loadMarketVendors() {
         const tbody = document.getElementById('market-vendors-table');
         tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
@@ -1664,14 +1673,18 @@ export async function renderAdmin(container) {
                 const shop = v.shop_slug
                     ? `<a href="${MARKET_ORIGIN}/shop/${encodeURIComponent(v.shop_slug)}" target="_blank" rel="noopener">${esc(v.shop_name)}</a>`
                     : esc(v.shop_name);
-                // Expiry is the truth, not the stored word: a Pro row whose date
+                // Expiry is the truth, not the stored word: a paid row whose date
                 // has passed reads as expired here, the same as on the plan page.
-                const proActive = v.plan === 'pro' && v.plan_expires_at && new Date(v.plan_expires_at) > new Date();
-                const planBadge = proActive
-                    ? `<span class="badge ok" title="Pro until ${esc(new Date(v.plan_expires_at).toLocaleDateString())}">Pro</span>`
-                    : (v.plan === 'pro' ? '<span class="badge off">Pro expired</span>' : '<span class="badge">Free</span>');
+                const bought = SHOP_PLANS[v.plan] ? v.plan : 'free';
+                const live = bought !== 'free' && v.plan_expires_at && new Date(v.plan_expires_at) > new Date();
+                const planBadge = bought === 'free'
+                    ? '<span class="badge">Free</span>'
+                    : live
+                        ? `<span class="badge ok" title="${esc(SHOP_PLANS[bought])} until ${esc(new Date(v.plan_expires_at).toLocaleDateString())}">${esc(SHOP_PLANS[bought])}</span>`
+                        : `<span class="badge off">${esc(SHOP_PLANS[bought])} expired</span>`;
                 const actions = [
-                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}">Give 1 month Pro</button>`,
+                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}" data-tier="regular">Give 1 month Regular</button>`,
+                    `<button class="btn ghost sm mk-plan" data-id="${v.id}" data-name="${esc(v.shop_name)}" data-tier="pro">Give 1 month Pro</button>`,
                     v.identity_status === 'verified'
                         ? `<button class="btn ghost sm mk-unverify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Remove ID mark</button>`
                         : `<button class="btn ghost sm mk-verify" data-id="${v.id}" data-name="${esc(v.shop_name)}">Verify ID</button>`,
@@ -1769,14 +1782,15 @@ export async function renderAdmin(container) {
             /* A month at a time, by hand: the comp switch for a seller KuikAR
                invited, and the remedy when a card payment could not be verified. */
             tbody.querySelectorAll('.mk-plan').forEach(b => b.addEventListener('click', async (e) => {
-                const { id, name } = e.currentTarget.dataset;
-                if (!(await showConfirm(`Give ${name || 'this shop'} one month of Pro, free? It stacks on whatever time is left.`, 'Give Pro'))) return;
+                const { id, name, tier } = e.currentTarget.dataset;
+                const word = SHOP_PLANS[tier] || SHOP_PLANS.regular;
+                if (!(await showConfirm(`Give ${name || 'this shop'} one month of ${word}, free? It stacks on whatever time is left.`, `Give ${word}`))) return;
                 try {
                     const result = await api(`/api/admin/market/vendors/${id}/plan`, {
                         method: 'POST',
-                        body: JSON.stringify({ months: 1 })
+                        body: JSON.stringify({ months: 1, tier })
                     });
-                    await showModal(result.message || 'Pro granted');
+                    await showModal(result.message || `${word} granted`);
                     await loadMarketVendors();
                 } catch (error) {
                     await showModal(error.message);

@@ -35,9 +35,9 @@ export async function renderDashboard(page, { vendor }) {
     // not keep a shop out of its own shelf.
     const plan = await getPlan().catch(() => null);
     const planLine = plan
-        ? (plan.plan === 'pro'
-            ? `<span class="pill pill-verified">Pro until ${esc(new Date(plan.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</span>`
-            : `<span class="pill">Free — up to ${plan.limits.free_photos} photos a listing</span>`)
+        ? (plan.plan === 'free'
+            ? `<span class="pill">Free — up to ${plan.photos} photos a listing</span>`
+            : `<span class="pill pill-verified">${esc(plan.name)} until ${esc(new Date(plan.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}</span>`)
         : '';
     page.innerHTML = `
         <div class="wrap">
@@ -51,7 +51,7 @@ export async function renderDashboard(page, { vendor }) {
                        title: `${vendor.shop_name} on KuikAR Market`,
                        label: 'Share your shop'
                    })}
-                   <a class="btn btn-sm" href="/dashboard/plan">${icon('banknote', { class: 'mk-ico-sm' })}${plan && plan.plan === 'pro' ? 'Your plan' : 'Upgrade to Pro'}</a></p>
+                   <a class="btn btn-sm" href="/dashboard/plan">${icon('banknote', { class: 'mk-ico-sm' })}${plan && plan.plan !== 'free' ? 'Your plan' : 'Upgrade your shop'}</a></p>
             </div>
             <div id="dash-stats" class="dash-stats"></div>
             ${tabs('listings')}

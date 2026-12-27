@@ -347,7 +347,9 @@ async function getPlatformSettings() {
     price_per_addon_member: 500,
     min_monthly: 5000,
     trial_days: 3,
-    market_pro_monthly: 900,
+    // Migration 054 split the shop plan in two: ₦900 buys Regular, ₦1,500 buys Pro.
+    market_regular_monthly: 900,
+    market_pro_monthly: 1500,
     // Migration 051 owns these on the row; repeating them here only keeps a price list
     // readable on a database that has not been migrated yet.
     ads_popup_per_mille: 600,
@@ -538,13 +540,33 @@ const SUCCESS_URL = process.env.SUCCESS_URL || 'https://kuikar.com/successful';
 // plan live in prose. The plan page verifies the reference on return.
 const MARKET_URL = process.env.MARKET_URL || 'https://shop.kuikar.com';
 
-// The photo caps are a product rule, not a price: they live here and in the
-// 038 trigger, which is the copy that actually binds. They are served through
-// /api/pricing so the form and the page explain the same number.
-const MARKET_FREE_PHOTOS = 3;
-const MARKET_PRO_PHOTOS = 10;
+// The caps are a product rule, not a price: they live here and in the 054 triggers, which are the copy
+// that actually binds. They are served through /api/pricing and the plan facts so the form, the plan page
+// and the pay host all explain the same number.
+const MARKET_PLANS = {
+  free: { name: 'Free', photos: 3, videos: 0, monthly: 0 },
+  regular: { name: 'Regular', photos: 10, videos: 1, monthly: 900 },
+  pro: { name: 'Pro', photos: 10, videos: 2, monthly: 1500 }
+};
+const MARKET_PRICE_COLUMN = { regular: 'market_regular_monthly', pro: 'market_pro_monthly' };
+const PLAN_RANK = { free: 0, regular: 1, pro: 2 };
 
-// Listing video for Pro shops. The bytes live in Cloudflare R2: the browser
+// What a shop is on right now: the word it bought while its prepaid time lasts, Free after that. A plan
+// the table does not know reads as Free rather than as an unknown allowance.
+function effectivePlan(vendor) {
+  const bought = MARKET_PLANS[vendor?.plan] ? vendor.plan : 'free';
+  if (bought === 'free') return 'free';
+  const until = vendor?.plan_expires_at ? new Date(vendor.plan_expires_at) : null;
+  return until && until > new Date() ? bought : 'free';
+}
+
+function planPrice(word, settings) {
+  const column = MARKET_PRICE_COLUMN[word];
+  if (!column) return 0;
+  return Number(settings?.[column]) || MARKET_PLANS[word].monthly;
+}
+
+// Listing video for the paid plans. The bytes live in Cloudflare R2: the browser
 // asks here for one short-lived PUT and uploads straight to the bucket. Until
 // every R2_* value is present the feature reads as "not switched on" everywhere
 // (plan facts, pricing, form), so the dark launch is honest rather than a
@@ -1841,9 +1863,17 @@ app.get('/api/pricing', async (req, res) => {
       min_monthly: settings.min_monthly,
       trial_days: settings.trial_days,
       market: {
-        pro_monthly: settings.market_pro_monthly,
-        free_photos: MARKET_FREE_PHOTOS,
-        pro_photos: MARKET_PRO_PHOTOS,
+        plans: Object.entries(MARKET_PLANS).map(([word, plan]) => ({
+          word,
+          name: plan.name,
+          monthly: word === 'free' ? 0 : planPrice(word, settings),
+          photos: plan.photos,
+          videos: plan.videos
+        })),
+        // Kept for the words the plan page already speaks; the numbers come from the table above.
+        free_photos: MARKET_PLANS.free.photos,
+        regular_photos: MARKET_PLANS.regular.photos,
+        pro_photos: MARKET_PLANS.pro.photos,
         video: videoFacts(),
         months: [1, 3, 6, 12],
         currency: 'NGN'
@@ -1952,15 +1982,26 @@ app.post('/api/admin/settings', async (req, res) => {
     return res.status(403).json({ error: 'Platform admins only' });
   }
 
-  const { price_per_feature_member, price_per_addon_member, min_monthly, trial_days, market_pro_monthly } = req.body;
-  const values = { price_per_feature_member, price_per_addon_member, min_monthly, trial_days, market_pro_monthly };
+  const {
+    price_per_feature_member, price_per_addon_member, min_monthly, trial_days,
+    market_regular_monthly, market_pro_monthly
+  } = req.body;
+  const values = {
+    price_per_feature_member, price_per_addon_member, min_monthly, trial_days,
+    market_regular_monthly, market_pro_monthly
+  };
   for (const [key, value] of Object.entries(values)) {
     if (!Number.isInteger(value) || value < 1) {
       return res.status(400).json({ error: `${key} must be a positive whole number` });
     }
   }
-  if (market_pro_monthly < 100 || market_pro_monthly > 100000) {
-    return res.status(400).json({ error: 'The market Pro price must be between ₦100 and ₦100,000 a month' });
+  for (const [key, word] of [['market_regular_monthly', 'Regular'], ['market_pro_monthly', 'Pro']]) {
+    if (values[key] < 100 || values[key] > 100000) {
+      return res.status(400).json({ error: `The market ${word} price must be between ₦100 and ₦100,000 a month` });
+    }
+  }
+  if (market_pro_monthly <= market_regular_monthly) {
+    return res.status(400).json({ error: 'Pro must cost more than Regular, or it is not the top plan' });
   }
 
   const { data, error } = await supabaseAdmin
@@ -3808,10 +3849,6 @@ function r2SignPut(key, expiresSeconds = 600) {
 
 const videoUploads = new Map();
 
-function planIsActive(vendor) {
-  return vendor?.plan === 'pro' && !!vendor.plan_expires_at && new Date(vendor.plan_expires_at) > new Date();
-}
-
 // Calendar months with the day clamped, so 31 January plus one month is the
 // last day of February rather than a leap into March.
 function addPlanMonths(base, months) {
@@ -3824,16 +3861,28 @@ function addPlanMonths(base, months) {
   return start;
 }
 
+// Everything a shop needs to know about its own standing, in one answer, so the plan page, the listing
+// form and the pay host cannot disagree about what a tier buys. `photos` and `videos` are what this shop
+// may attach right now; `tiers` is the price list it can move to.
 function planFacts(vendor, settings) {
-  const active = planIsActive(vendor);
+  const word = effectivePlan(vendor);
+  const allowance = MARKET_PLANS[word];
   return {
-    plan: active ? 'pro' : 'free',
-    plan_bought: vendor?.plan || 'free',
-    active,
+    plan: word,
+    name: allowance.name,
+    plan_bought: MARKET_PLANS[vendor?.plan] ? vendor.plan : 'free',
+    active: word !== 'free',
     expires_at: vendor?.plan_expires_at || null,
-    price: settings.market_pro_monthly,
+    photos: allowance.photos,
+    videos: allowance.videos,
+    tiers: Object.entries(MARKET_PLANS).map(([tier, plan]) => ({
+      word: tier,
+      name: plan.name,
+      photos: plan.photos,
+      videos: plan.videos,
+      monthly: tier === 'free' ? 0 : planPrice(tier, settings)
+    })),
     months: PLAN_MONTHS,
-    limits: { free_photos: MARKET_FREE_PHOTOS, pro_photos: MARKET_PRO_PHOTOS },
     video: videoFacts(),
     currency: 'NGN'
   };
@@ -3848,7 +3897,7 @@ app.get('/api/market/plan', async (req, res) => {
   const settings = await getPlatformSettings();
   const { data: payments, error } = await supabaseAdmin
     .from('market_plan_payments')
-    .select('id, months, amount, source, paid_at, reference')
+    .select('id, months, amount, tier, source, paid_at, reference')
     .eq('vendor_id', vendor.id)
     .order('paid_at', { ascending: false })
     .limit(8);
@@ -3867,13 +3916,18 @@ app.post('/api/market/plan/initialize', async (req, res) => {
   if (!Number.isInteger(months) || !PLAN_MONTHS.includes(months)) {
     return res.status(400).json({ error: 'Choose 1, 3, 6 or 12 months' });
   }
+  // Free is not bought, and a word the price list does not know must not reach the gateway.
+  const tier = String(req.body?.tier || 'regular');
+  if (!MARKET_PRICE_COLUMN[tier]) {
+    return res.status(400).json({ error: 'Choose the Regular or the Pro plan' });
+  }
   if (limited(planCheckouts, vendor.id, 10 * 60 * 1000, 6)) {
     return res.status(429).json({ error: 'Too many checkout attempts. Try again in a few minutes.' });
   }
 
   try {
     const settings = await getPlatformSettings();
-    const unitPrice = settings.market_pro_monthly;
+    const unitPrice = planPrice(tier, settings);
     const amount = unitPrice * months;
     // The shop's own contact address when it looks like one, otherwise the
     // login handle — Paystack prints whichever it gets on the checkout page.
@@ -3890,14 +3944,19 @@ app.post('/api/market/plan/initialize', async (req, res) => {
         amount: amount * 100, // Paystack counts kobo
         callback_url: `${MARKET_URL}/dashboard/plan`,
         metadata: {
+          /* `market_pro` names a market plan purchase, not the Pro tier — it was written before the plan
+             split in two, and a checkout that is already sitting with a payer carries this word. The tier
+             travels beside it. */
           kind: 'market_pro',
+          tier,
           vendor_id: vendor.id,
           months,
           unit_price: unitPrice,
           amount,
           custom_fields: [
             { display_name: 'Shop', variable_name: 'shop', value: vendor.shop_name },
-            { display_name: 'Pro months', variable_name: 'months', value: String(months) }
+            { display_name: 'Plan', variable_name: 'plan', value: MARKET_PLANS[tier].name },
+            { display_name: 'Months', variable_name: 'months', value: String(months) }
           ]
         }
       })
@@ -3914,7 +3973,8 @@ app.post('/api/market/plan/initialize', async (req, res) => {
       authorization_url: paystackData.data.authorization_url,
       reference: paystackData.data.reference,
       amount,
-      months
+      months,
+      tier
     });
   } catch (error) {
     console.error('Market plan initialize error:', error);
@@ -3957,6 +4017,13 @@ app.post('/api/market/plan/verify', async (req, res) => {
     if (!PLAN_MONTHS.includes(months) || !Number.isInteger(amount) || amount <= 0) {
       return res.status(400).json({ error: 'That payment does not describe a plan' });
     }
+    /* A checkout opened before the plan split in two carries no tier, and every one of those was the ₦900
+       plan, which is now called Regular. Anything else the price list does not know is refused rather than
+       guessed at. */
+    const tier = metadata.tier === undefined ? 'regular' : String(metadata.tier);
+    if (!MARKET_PRICE_COLUMN[tier]) {
+      return res.status(400).json({ error: 'That payment names a plan this board does not sell' });
+    }
     // The price the payer saw is the price that counts; a console change while
     // the checkout was open must not make their payment look short.
     if (Number(tx.amount) !== amount * 100) {
@@ -3973,6 +4040,7 @@ app.post('/api/market/plan/verify', async (req, res) => {
         vendor_id: vendor.id,
         months,
         amount,
+        tier,
         reference,
         source: 'paystack',
         paid_at: tx.paid_at || new Date().toISOString()
@@ -3983,11 +4051,16 @@ app.post('/api/market/plan/verify', async (req, res) => {
     if (!recordError) {
       // A renewal stacks on whatever is left, never on today, so buying early
       // loses no days.
-      const base = planIsActive(vendor) ? new Date(vendor.plan_expires_at) : new Date();
+      const held = effectivePlan(vendor);
+      /* Months bought for a cheaper plan while a dearer one is still running do not cancel the dearer one:
+         the shop keeps the higher word and the time simply gets longer. Nothing here can take away paid
+         room, which is the only way a payer and a reader can agree on it. */
+      const word = PLAN_RANK[tier] >= PLAN_RANK[held] ? tier : held;
+      const base = held !== 'free' ? new Date(vendor.plan_expires_at) : new Date();
       const expiry = addPlanMonths(base, months);
       const { error: updateError } = await supabaseAdmin
         .from('marketplace_vendors')
-        .update({ plan: 'pro', plan_expires_at: expiry.toISOString() })
+        .update({ plan: word, plan_expires_at: expiry.toISOString() })
         .eq('id', vendor.id);
       if (updateError) {
         // The receipt cannot outlive the plan it paid for.
@@ -3995,8 +4068,8 @@ app.post('/api/market/plan/verify', async (req, res) => {
         return serverError(req, res, updateError);
       }
       return res.json({
-        message: `Pro is on this shop until ${expiry.toDateString()}.`,
-        ...planFacts({ ...vendor, plan: 'pro', plan_expires_at: expiry.toISOString() }, settings)
+        message: `${MARKET_PLANS[word].name} is on this shop until ${expiry.toDateString()}.`,
+        ...planFacts({ ...vendor, plan: word, plan_expires_at: expiry.toISOString() }, settings)
       });
     }
 
@@ -4018,17 +4091,18 @@ app.post('/api/market/plan/verify', async (req, res) => {
 });
 
 // One signed PUT per video. The shop never names itself: the vendor is read
-// from the bearer token, and only an active Pro plan gets a signature. The
-// size and length the form promised are re-checked here, so a doctored form
-// cannot ask for a bigger allowance than the product states.
+// from the bearer token, and only a paid plan gets a signature. The size and
+// length the form promised are re-checked here, so a doctored form cannot ask for
+// a bigger allowance than the product states. How many clips one listing may carry
+// is not decided here — that needs the listing, and 054's trigger is where it binds.
 app.post('/api/market/video/sign', async (req, res) => {
   const user = await tokenUser(req);
   if (!user) return res.status(401).json({ error: 'Sign in to your shop first' });
   const vendor = await vendorOfUser(user.id);
   if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
   if (!R2_CONFIGURED) return res.status(503).json({ error: 'Listing video is not switched on here yet' });
-  if (!planIsActive(vendor)) {
-    return res.status(403).json({ error: 'Video comes with Pro — your plan page can turn it on.' });
+  if (effectivePlan(vendor) === 'free') {
+    return res.status(403).json({ error: 'Video comes with Regular or Pro — your plan page can turn it on.' });
   }
 
   const type = String(req.body?.type || '').toLowerCase();
@@ -4049,7 +4123,8 @@ app.post('/api/market/video/sign', async (req, res) => {
   }
 
   const key = `market-video/${vendor.id}/${Date.now().toString(36)}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
-  res.json({ ...r2SignPut(key), key, seconds, ...videoFacts() });
+  const word = effectivePlan(vendor);
+  res.json({ ...r2SignPut(key), key, seconds, videos: MARKET_PLANS[word].videos, ...videoFacts() });
 });
 
 // A listing video a buyer can actually play. Rows saved while R2_PUBLIC_BASE
@@ -4235,9 +4310,9 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
   res.json({ message: `Shop marked ${status}` });
 });
 
-// Give or extend Pro by hand: the console's comp switch, and the way a shop is
-// made whole after a payment that could not be verified. A grant leaves the
-// same kind of receipt a purchase does, so the shop's history tells one story.
+// Give or extend a paid plan by hand: the console's comp switch, and the way a shop is made whole after a
+// payment that could not be verified. A grant leaves the same kind of receipt a purchase does, so the shop's
+// history tells one story.
 app.post('/api/admin/market/vendors/:id/plan', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
@@ -4249,6 +4324,10 @@ app.post('/api/admin/market/vendors/:id/plan', async (req, res) => {
   if (!Number.isInteger(months) || months < 1 || months > 12) {
     return res.status(400).json({ error: 'Give between 1 and 12 months' });
   }
+  const tier = String(req.body?.tier || 'regular');
+  if (!MARKET_PRICE_COLUMN[tier]) {
+    return res.status(400).json({ error: 'Grant the Regular or the Pro plan' });
+  }
 
   const { data: vendor } = await supabaseAdmin
     .from('marketplace_vendors')
@@ -4259,24 +4338,28 @@ app.post('/api/admin/market/vendors/:id/plan', async (req, res) => {
 
   try {
     const settings = await getPlatformSettings();
+    const word = MARKET_PLANS[tier].name;
     const reference = `admin-${vendor.id}-${Date.now()}`;
     const { error: recordError } = await supabaseAdmin
       .from('market_plan_payments')
       .insert({
         vendor_id: vendor.id,
         months,
-        amount: months * settings.market_pro_monthly,
+        amount: months * planPrice(tier, settings),
+        tier,
         reference,
         source: 'admin',
         granted_by: caller.user.id
       });
     if (recordError) return serverError(req, res, recordError);
 
-    const base = planIsActive(vendor) ? new Date(vendor.plan_expires_at) : new Date();
+    const held = effectivePlan(vendor);
+    const kept = PLAN_RANK[tier] >= PLAN_RANK[held] ? tier : held;
+    const base = held !== 'free' ? new Date(vendor.plan_expires_at) : new Date();
     const expiry = addPlanMonths(base, months);
     const { error: updateError } = await supabaseAdmin
       .from('marketplace_vendors')
-      .update({ plan: 'pro', plan_expires_at: expiry.toISOString() })
+      .update({ plan: kept, plan_expires_at: expiry.toISOString() })
       .eq('id', vendor.id);
     if (updateError) {
       await supabaseAdmin.from('market_plan_payments').delete().eq('reference', reference);
@@ -4284,9 +4367,13 @@ app.post('/api/admin/market/vendors/:id/plan', async (req, res) => {
     }
 
     await logMarketModeration(caller, 'vendor.plan', 'vendor', vendor.id,
-      `${vendor.shop_name}: ${months} month${months === 1 ? '' : 's'} of Pro granted, until ${expiry.toISOString().slice(0, 10)}`);
+      `${vendor.shop_name}: ${months} month${months === 1 ? '' : 's'} of ${word} granted, until ${expiry.toISOString().slice(0, 10)}`);
 
-    res.json({ message: `Pro granted until ${expiry.toDateString()}`, expires_at: expiry.toISOString() });
+    res.json({
+      message: `${MARKET_PLANS[kept].name} granted until ${expiry.toDateString()}`,
+      plan: kept,
+      expires_at: expiry.toISOString()
+    });
   } catch (error) {
     return serverError(req, res, error);
   }
@@ -8791,8 +8878,8 @@ app.delete('/api/admin/ads/links/:slug', async (req, res) => {
 // business and proves the signer-in owns it before a number is read or a charge is made. An
 // organization id is never taken on trust from the browser.
 //
-// Market Pro is listed here and paid on the board. Its checkout, its confirmation and the trigger
-// that lifts a shop's photo cap all answer to a shop session, and a second door that credited a
+// A shop's paid plan is listed here and bought on the board. Its checkout, its confirmation and the triggers
+// that lift a shop's caps all answer to a shop session, and a second door that credited a
 // plan would be a second way for the same month to be bought. So this page shows the price and the
 // expiry and hands the click to the shop's own plan page.
 
@@ -8857,7 +8944,7 @@ async function payBills(account) {
   return { businesses };
 }
 
-// The shops whose Pro plan falls to this person, whether the shop hangs off one of their businesses
+// The shops whose paid plan falls to this person, whether the shop hangs off one of their businesses
 // or was opened by the account directly.
 async function payPlans(account, businesses) {
   const settings = await getPlatformSettings();
@@ -8869,16 +8956,25 @@ async function payPlans(account, businesses) {
     ? query.or(`user_id.eq.${account.user_id},business_id.in.(${ids.join(',')})`)
     : query.eq('user_id', account.user_id));
 
-  return (data || []).map((shop) => ({
-    vendor_id: shop.id,
-    shop_name: shop.shop_name,
-    shop_slug: shop.shop_slug,
-    plan: planIsActive(shop) ? 'pro' : 'free',
-    expires_at: shop.plan_expires_at || null,
-    price_monthly: settings.market_pro_monthly,
-    months: PLAN_MONTHS,
-    renew_url: `${MARKET_URL}/dashboard/plan`
-  }));
+  return (data || []).map((shop) => {
+    const word = effectivePlan(shop);
+    // A Free shop is quoted the plan it would move to first, so the money page never shows ₦0.
+    const offer = word === 'free' ? 'regular' : word;
+    return {
+      vendor_id: shop.id,
+      shop_name: shop.shop_name,
+      shop_slug: shop.shop_slug,
+      plan: word,
+      name: MARKET_PLANS[word].name,
+      expires_at: shop.plan_expires_at || null,
+      price_monthly: planPrice(offer, settings),
+      // The word this price belongs to: a Free shop is quoted the plan it moves into, so
+      // the money page can say it without reading a number back into a tier.
+      offer_name: MARKET_PLANS[offer].name,
+      months: PLAN_MONTHS,
+      renew_url: `${MARKET_URL}/dashboard/plan`
+    };
+  });
 }
 
 app.get('/api/pay/summary', async (req, res) => {
@@ -8908,7 +9004,8 @@ app.get('/api/pay/summary', async (req, res) => {
         per_feature_member: settings.price_per_feature_member,
         per_addon_member: settings.price_per_addon_member,
         min_monthly: settings.min_monthly,
-        market_pro_monthly: settings.market_pro_monthly,
+        market_regular_monthly: planPrice('regular', settings),
+        market_pro_monthly: planPrice('pro', settings),
         due_day: BILL_DUE_DAY,
         grace_days: BILL_GRACE_DAYS
       },
@@ -8920,7 +9017,7 @@ app.get('/api/pay/summary', async (req, res) => {
   }
 });
 
-// Everything paid for, in one list: bills from every business of theirs and the months of Pro from
+// Everything paid for, in one list: bills from every business of theirs and the prepaid months from
 // every shop. Two ledgers merged newest first, because they are two products that people buy
 // separately and remember as one money story.
 app.get('/api/pay/history', async (req, res) => {
@@ -8953,7 +9050,7 @@ app.get('/api/pay/history', async (req, res) => {
     const { data: planRows, error: planError } = vendorIds.length
       ? await supabaseAdmin
         .from('market_plan_payments')
-        .select('vendor_id, months, amount, source, paid_at, reference')
+        .select('vendor_id, months, amount, tier, source, paid_at, reference')
         .in('vendor_id', vendorIds)
         .order('paid_at', { ascending: false })
         .limit(30)
@@ -8969,16 +9066,21 @@ app.get('/api/pay/history', async (req, res) => {
         amount: row.amount_paid || 0,
         through: row.subscription_end_date || null
       })),
-      ...(planRows || []).map(row => ({
-        kind: 'plan',
-        what: shopNames.get(row.vendor_id) || 'Shop',
-        detail: row.source === 'admin'
-          ? 'Pro, included by KuikAR'
-          : `Pro for ${row.months} ${row.months === 1 ? 'month' : 'months'}`,
-        at: row.paid_at,
-        amount: row.source === 'admin' ? 0 : (row.amount || 0),
-        through: null
-      }))
+      ...(planRows || []).map(row => {
+        // The receipt says which plan it bought. A row written before the split carries the column
+        // default, which is Regular — the only plan ₦900 ever bought.
+        const word = (MARKET_PLANS[row.tier] || MARKET_PLANS.regular).name;
+        return {
+          kind: 'plan',
+          what: shopNames.get(row.vendor_id) || 'Shop',
+          detail: row.source === 'admin'
+            ? `${word}, included by KuikAR`
+            : `${word} for ${row.months} ${row.months === 1 ? 'month' : 'months'}`,
+          at: row.paid_at,
+          amount: row.source === 'admin' ? 0 : (row.amount || 0),
+          through: null
+        };
+      })
     ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30);
 
     res.set('cache-control', 'no-store');

@@ -46,11 +46,11 @@ const FAQS = [
     ],
     [
         'Does KuikAR charge a shop today?',
-        'Opening a shop, posting, selling and chatting with buyers are free, with no rent and no commission. There is one optional paid plan: Pro, which raises a listing from three photos to ten and adds a video to each one. Its price is shown on the shop\'s own plan page, not here.'
+        'Opening a shop, posting, selling and chatting with buyers are free, with no rent and no commission. Two optional plans only add room on a listing: Regular raises it from three photos to ten and adds a video, Pro adds a second one. Their prices are shown on the shop\'s own plan page, not here.'
     ],
     [
-        'What happens when Pro runs out?',
-        'The shop goes back to the free tier when the paid months end. Listings already on the board stay up; the three-photo limit applies the next time a listing is saved. Buying more months stacks them on whatever time is left, so renewing early loses nothing.'
+        'What happens when a paid plan runs out?',
+        'The shop goes back to Free when the paid months end. Listings already on the board stay up; the smaller photo and video limits apply the next time a listing is saved. Buying more months stacks them on whatever time is left, so renewing early loses nothing.'
     ],
     [
         'I forgot my shop password.',
@@ -111,7 +111,7 @@ export async function renderSupport(page) {
                     'Post a listing from your dashboard: title, what it is, price or "price on request", photos, department, city and state.',
                     'Buyers message you in Shop chat, and you answer there. A buyer who would rather call uses the phone number you publish on your listings — you set it under Shop details.',
                     'Orders arrive in your Orders tab: confirm, mark ready, then complete when the buyer has the item. Completing an order records the sale, and in a POS shop it lands in your takings.',
-                    'Opening, posting and selling are free — no rent and no commission. The optional Pro plan is described on your own plan page.'
+                    'Opening, posting and selling are free — no rent and no commission. The optional Regular and Pro plans are described on your own plan page.'
                 ])}
                 ${helpCard('safety', 'Before you pay', 'Staying safe on a board of strangers', [
                     'Deal with one shop at a time and keep the conversation about the thing you are buying.',

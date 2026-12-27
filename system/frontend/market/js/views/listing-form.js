@@ -33,19 +33,21 @@ function readVideoSeconds(file) {
 }
 
 export async function renderListingForm(page, { vendor, categories, id }) {
-    // The cap is the database's (038 trigger); this read is how the form says
-    // the same number before a save fails. An unreadable plan falls back to the
-    // free cap, which is the safe side of the line. The cap counts the whole
-    // list, so a video takes one of the ten or three places.
+    // The caps are the database's (the 038 and 040 triggers); this read is how the
+    // form says the same numbers before a save fails. An unreadable plan falls back
+    // to the free caps, which is the safe side of the line. The photo cap counts the
+    // whole list, so a video takes one of the ten or three places.
     const plan = await getPlan().catch(() => null);
-    const mediaCap = plan
-        ? (plan.plan === 'pro' ? plan.limits.pro_photos : plan.limits.free_photos)
-        : 3;
-    const isPro = plan?.plan === 'pro';
+    const mediaCap = plan ? plan.photos : 3;
+    // Regular buys one clip and Pro two. A shop whose paid time has ended reads as
+    // Free and gets none, whatever the row it is editing still carries.
+    const clipCap = plan ? plan.videos : 0;
+    const planLabel = plan ? plan.name : 'Free';
+    const clipWords = clipCap === 1 ? 'one video' : `${clipCap} videos`;
     // Video is two switches: the plan and the storage behind it. Until both
     // are on, the form says so instead of offering a button that fails.
     const videoCap = plan?.video || { enabled: false, max_mb: 50, max_seconds: 60 };
-    const videoOn = isPro && !!videoCap.enabled;
+    const videoOn = clipCap > 0 && !!videoCap.enabled;
 
     const editing = id ? await getOwnListing(id, vendor.id) : null;
     if (id && !editing) {
@@ -79,18 +81,20 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     const videoTeaser = !plan
         ? 'Video settings could not be read just now, so a video cannot be added here.'
         : videoCap.enabled
-            ? `Video comes with Pro, up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds. <a href="/dashboard/plan">See your plan</a>.`
+            ? `Video comes with Regular and Pro — ${clipWords} on a listing, each up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds. <a href="/dashboard/plan">See your plan</a>.`
             : 'Video is not switched on yet. Photos work as they always have.';
     // The same refusal in a line that is escaped with the file's name, so it
     // carries no markup.
     const videoRefusal = !plan
         ? 'video settings could not be read just now'
-        : (videoCap.enabled ? 'video comes with Pro' : 'video is not switched on yet');
+        : (videoCap.enabled
+            ? `video comes with Regular or Pro, and this shop is on ${planLabel}`
+            : 'video is not switched on yet');
 
     // The numbers are the same ones the checks enforce, written where the
     // seller picks the file rather than after an upload has failed.
     const mediaNote = videoOn
-        ? `Up to ${mediaCap} items in the order you pick them — photos and one video. Photos are shrunk to ${PHOTO_MAX_MB} MB or less each; the video can be up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds.`
+        ? `Up to ${mediaCap} items in the order you pick them — photos and ${clipWords}. Photos are shrunk to ${PHOTO_MAX_MB} MB or less each; a video can be up to ${videoCap.max_mb} MB and ${videoCap.max_seconds} seconds.`
         : `Up to ${mediaCap} photos, each at most ${PHOTO_MAX_MB} MB once stored (large camera files are shrunk first). ${videoTeaser}`;
 
     page.innerHTML = `
@@ -189,7 +193,6 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     const mediaMeter = document.getElementById('media-meter');
     const mediaState = document.getElementById('media-state');
     const meterFill = meter => meter.querySelector('span');
-    const storeLabel = isPro ? 'Pro' : 'Free';
     const megabytes = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
     function mediaPoster() {
@@ -221,14 +224,33 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     }
 
     // A clip is worth seeing play back before the listing is saved, and the
-    // same player the board uses is the honest way to check it.
+    // same player the board uses is the honest way to check it. Regular and Pro
+    // can carry more than one, so every clip gets its own player and its own
+    // removal — a shop taking back the second video must not lose the first.
     function drawVideoPreview() {
         const slot = document.getElementById('video-slot');
-        const clip = media.find(item => item.kind === 'video');
-        slot.innerHTML = clip
-            ? `<div class="video-preview">${videoPlayerMarkup({ src: videoSrc(clip.url), label: 'your video' })}</div>`
-            : '';
-        if (clip) initVideoPlayers(slot);
+        const clips = [];
+        media.forEach((item, index) => { if (item.kind === 'video') clips.push({ ...item, index }); });
+        if (!clips.length) {
+            slot.innerHTML = '';
+            return;
+        }
+        slot.innerHTML = clips.map((clip, n) => `
+            <div class="video-preview">
+                ${videoPlayerMarkup({
+                    src: videoSrc(clip.url),
+                    label: clips.length > 1 ? `video ${n + 1} of ${clips.length}` : 'your video'
+                })}
+                <button type="button" class="thumb-remove" data-drop="${clip.index}"
+                    aria-label="Remove this video">${icon('x')}</button>
+            </div>`).join('');
+        slot.querySelectorAll('[data-drop]').forEach(button => {
+            button.addEventListener('click', () => {
+                media.splice(Number(button.dataset.drop), 1);
+                drawMedia();
+            });
+        });
+        initVideoPlayers(slot);
     }
     drawMedia();
 
@@ -268,17 +290,17 @@ export async function renderListingForm(page, { vendor, categories, id }) {
                 continue;
             }
             if (media.length >= mediaCap) {
-                problems.push(`A ${storeLabel} shop can keep up to ${mediaCap} items on one listing — the rest were not added`);
+                problems.push(`A ${planLabel} shop can keep up to ${mediaCap} items on one listing — the rest were not added`);
                 break;
             }
 
             if (kind === 'video') {
-                if (media.some(item => item.kind === 'video')) {
-                    problems.push(`A listing holds one video — ${name} was not added`);
-                    continue;
-                }
                 if (!videoOn) {
                     problems.push(`${name} was not added: ${videoRefusal}`);
+                    continue;
+                }
+                if (media.filter(item => item.kind === 'video').length >= clipCap) {
+                    problems.push(`A ${planLabel} listing holds ${clipWords} — ${name} was not added`);
                     continue;
                 }
                 if (file.size > videoCap.max_mb * 1024 * 1024) {
@@ -339,17 +361,19 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button[type="submit"]');
-        const clip = media.find(item => item.kind === 'video') || null;
+        const clips = media.filter(item => item.kind === 'video');
         if (media.length > mediaCap) {
-            // A listing may have been saved under a Pro plan that has since run
+            // A listing may have been saved under a paid plan that has since run
             // out; saving it again is what the database refuses.
-            state.textContent = `This listing has ${media.length} items — a ${storeLabel} shop can keep up to ${mediaCap}. Remove the extras first.`;
+            state.textContent = `This listing has ${media.length} items — a ${planLabel} shop can keep up to ${mediaCap}. Remove the extras first.`;
             return;
         }
-        if (clip && plan && plan.plan !== 'pro') {
-            // Same story as the cap: the 040 trigger refuses a video from a
-            // Free shop, so say it before the round trip does.
-            state.textContent = 'Video is a Pro feature. Your Pro time has ended — remove the video, or renew, before saving.';
+        if (clips.length > clipCap) {
+            // Same story as the cap: the 040 trigger refuses more clips than the
+            // plan allows, so say it before the round trip does.
+            state.textContent = clipCap === 0
+                ? `Video comes with Regular or Pro. Your ${planLabel} plan does not carry it — remove the video, or upgrade, before saving.`
+                : `A ${planLabel} listing holds ${clipWords}. This one has ${clips.length} — remove the extras before saving.`;
             return;
         }
         button.disabled = true;
@@ -372,8 +396,10 @@ export async function renderListingForm(page, { vendor, categories, id }) {
             city: String(fields.get('city') || '').trim() || null,
             state: String(fields.get('state') || '').trim() || null,
             images: media.map(item => item.url),
-            video_url: clip ? clip.url : null,
-            video_seconds: clip ? (clip.seconds || null) : null
+            /* `video_url` names the clip a card opens first; every clip is in `images`
+               with it, which is what the board plays and what the trigger counts. */
+            video_url: clips[0] ? clips[0].url : null,
+            video_seconds: clips[0] ? (clips[0].seconds || null) : null
         };
         if (editing) payload.id = editing.id;
 

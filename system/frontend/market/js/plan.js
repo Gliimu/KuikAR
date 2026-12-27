@@ -26,8 +26,8 @@ export function getPlan() {
     return call('/api/market/plan');
 }
 
-export function startPlanCheckout(months) {
-    return call('/api/market/plan/initialize', { method: 'POST', body: { months } });
+export function startPlanCheckout(months, tier) {
+    return call('/api/market/plan/initialize', { method: 'POST', body: { months, tier } });
 }
 
 export function confirmPlanPayment(reference) {

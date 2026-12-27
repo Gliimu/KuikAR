@@ -25,7 +25,7 @@ const returnLine = $('pay-return-line');
 const reference = new URLSearchParams(location.search).get('reference') || '';
 
 let summary = null;
-let rates = { per_feature_member: 1000, per_addon_member: 500, min_monthly: 5000, market_pro_monthly: 900, due_day: 28, grace_days: 3 };
+let rates = { per_feature_member: 1000, per_addon_member: 500, min_monthly: 5000, market_regular_monthly: 900, market_pro_monthly: 1500, due_day: 28, grace_days: 3 };
 
 // A Pay button asks once. The second tap on the same row is the instruction to open the card page.
 let armed = '';
@@ -178,15 +178,19 @@ function billRow(business) {
 }
 
 function planRow(plan) {
-    const pro = plan.plan === 'pro';
+    const paid = plan.plan !== 'free';
     const live = plan.expires_at && new Date(plan.expires_at) >= new Date();
-    const lines = [pro ? 'Market Pro' : 'Free shop'];
+    const lines = [paid ? `Market ${plan.name}` : 'Free shop'];
     if (plan.expires_at) {
         lines.push(live ? `covered to ${when(plan.expires_at, true)}` : `ran out ${when(plan.expires_at, true)}`);
     }
-    lines.push(`${naira(plan.price_monthly)} a month`);
+    // A Free shop is quoted the plan it would move into, not its own ₦0, because the
+    // number a person wants on the money page is what leaving free costs.
+    lines.push(paid
+        ? `${naira(plan.price_monthly)} a month on this plan`
+        : `${naira(plan.price_monthly)} a month buys ${plan.offer_name || 'Regular'}`);
     return row(plan.shop_name || plan.shop_slug, lines,
-        [button(pro ? 'Renew on Market' : 'Get Pro', { href: plan.renew_url })]);
+        [button(paid ? 'Change plan on Market' : 'Get Regular', { href: plan.renew_url })]);
 }
 
 function historyRow(payment) {
@@ -221,7 +225,7 @@ function render() {
     const plans = summary.plans || [];
     fill($('plan-list'), plans, 'No market shop sits on this account yet.', planRow);
     $('plans-foot').textContent = plans.length
-        ? 'A Pro month is bought on the board, where the shop is. What it covers and when it runs out is read back here.'
+        ? 'A shop plan is bought on the board, where the shop is. What it covers and when it runs out is read back here.'
         : '';
     plansCard.hidden = !plans.length;
 }
