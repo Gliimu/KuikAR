@@ -3,7 +3,7 @@
 // pages and the grid shown in the landing hero both read this list, so a name,
 // icon or link changes in one place.
 //
-// A product that answers on its own host is opened there. The four still only
+// A product that answers on its own host is opened there. The three still only
 // planned link to their brochure on kuikar.com, which says what they will be.
 
 const ICON = (body) =>
@@ -167,7 +167,7 @@ export const PRODUCTS = [
     },
     {
         name: 'Record',
-        href: 'https://kuikar.com/record',
+        href: 'https://record.kuikar.com',
         icon: 'icon-record',
         svg: ICON(
             '<rect x="4.4" y="3.6" width="15.2" height="16.8" rx="2"></rect>' +

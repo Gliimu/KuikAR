@@ -351,12 +351,13 @@ const PRODUCT_HOSTS = {
     Earn: 'earn',
     Account: 'account',
     Payments: 'pay',
-    Blog: 'blog'
+    Blog: 'blog',
+    Record: 'record'
 };
 
-/* Every name above has a hostname that answers. Nav and Record do not — the Worker is ready for them but
-   Cloudflare has no address for those subdomains yet — so their tiles keep pointing at the brochure at
-   kuikar.com, which is the only place a planned product can be read today. */
+/* Every name above has a hostname that answers. Nav does not — the Worker is ready for it but Cloudflare has no
+   address for that subdomain yet — so its tile keeps pointing at the brochure at kuikar.com, which is the only
+   place a planned product can be read today. */
 
 /* The switch that opens productsMenu(). Nine dots, which is the mark every clay header already uses for
    the same list, so the thing that says "the rest of KuikAR" looks the same on the four pages that offer

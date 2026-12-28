@@ -137,7 +137,7 @@ $('pf-print').addEventListener('click', () => window.print());
         tool: 'record',
         glyph: '/assets/platform-record-glyph.svg?v=165',
         person,
-        doors: [['/', 'Records home', 'file-text'], ['https://kuikar.com/record', 'What Records is', 'info']],
+        doors: [['/', 'Records home', 'file-text'], ['https://kuikar.com', 'About KuikAR', 'info']],
         note: 'You are reading one proof, not an account.',
         trust: [['shield-check', 'KuikAR holds no copy of the document'],
             ['clock', 'The day the ledger took it is kept apart from the date on the paper']],

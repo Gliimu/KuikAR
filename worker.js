@@ -106,11 +106,10 @@ const LANDING_DOCS = {
     // it is opened there, see BUILT_PRODUCTS below.
     '/delivery': '/products/delivery',
     '/team': '/products/team',
-    '/record': '/products/record',
     '/nav': '/products/nav'
 };
 
-/* Eight products are built and answer on their own host, so the apex's brochure for
+/* Nine products are built and answer on their own host, so the apex's brochure for
    them is a step that only repeats what the product already shows. The files are
    gone; the addresses stay, moved at the edge, because they were indexed, printed
    on cards and written into other people's notes while the product was being made. */
@@ -123,7 +122,9 @@ const BUILT_PRODUCTS = {
     '/earn': 'https://earn.kuikar.com/',
     // The apex's brochure said what a payments page would be; pay.kuikar.com now is it.
     '/payments': 'https://pay.kuikar.com/',
-    '/blog': 'https://blog.kuikar.com/'
+    '/blog': 'https://blog.kuikar.com/',
+    // Its brochure said what Records would be; record.kuikar.com now is it.
+    '/record': 'https://record.kuikar.com/'
 };
 // Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
 const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
@@ -204,7 +205,7 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console, the account hub nor the money
     // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery', '/team', '/nav', '/record']
+        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery', '/team', '/nav']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)

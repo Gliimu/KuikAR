@@ -4123,10 +4123,17 @@ before the hostname is attached still proves itself.
   four `platform-record*` marks exist. The mark's chevrons moved to the document's lower left, where they do not
   land on the bars.
 
-**Deliberately not switched on.** `PRODUCT_HOSTS` in `market/js/views/parts.js`, `BUILT_PRODUCTS['/record']`,
-removal of `/record` from `LANDING_DOCS` and the apex sitemap, and the landing tile's href all still say
-`kuikar.com/record`. The hostname has no DNS record yet, so every one of those would send a reader to a dead
-address. They move the day Cloudflare attaches it — the same order `team.`/`ship.` went through.
+**Switched on the day the hostname resolved.** The four doors that had to wait were `PRODUCT_HOSTS` in
+`market/js/views/parts.js`, `BUILT_PRODUCTS['/record']`, `/record` leaving `LANDING_DOCS` and the apex sitemap,
+and the landing tile's href — plus `system/frontend/products/record.html` deleted, since a built product's
+brochure is a step that repeats what the product shows. All were still pointing at `kuikar.com/record` while
+Cloudflare had no address for the subdomain, which would have sent every reader to a dead name. The owner then
+attached it, and the measured state before the flip was: DoH answering `104.21.50.61` / `172.67.157.138` for the
+name, yet `https://record.kuikar.com/` returning the **164 brochure** (200, `Server: cloudflare`, 5,306 bytes,
+seven `?v=164` tokens) — attached, but the Worker was not yet the build that knows the host. A resolver that
+still serves a cached negative answer is worth knowing about: re-checking too soon can report the name as
+missing. The tile paths that ride those switches now read `https://record.kuikar.com`, and the two record pages
+no longer link a reader to a brochure that no longer exists.
 
 **Found while measuring.** A `display` written by a sheet outranks the browser's own `[hidden]`: `#rec-figures`
 (`.figure-row`, grid) and every `.rec-end` form (`.tool-row-form`, flex) laid out while hidden, which would have
@@ -4140,3 +4147,8 @@ reference resolve with the right content-type and the module graph is complete. 
 proof" unless the answer is JSON — a proxy page reads as unreachable instead.
 **Unverified:** the signed-in ledger, the attest draft and a filled certificate, which need a real sign-in and one
 real proof. That is a post-deploy check, not a code gap.
+
+**After the flip.** `tools/check-links.mjs` (all file links resolve), `check-order.mjs` (no collisions across
+12,633 declarations) and `check-tokens.mjs` (1,213 `var()` uses, 71 tokens) all pass; the `--apex` preview 301s
+`/record`, `/record/` and the deleted brochure's own file name to `https://record.kuikar.com/`, and the rendered
+landing grid shows the Record tile at `https://record.kuikar.com` with no dead link.

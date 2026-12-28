@@ -500,7 +500,7 @@ $('rec-switch').addEventListener('click', async () => {
         note: session ? '' : (person ? 'Pick the business that is attesting.' : 'A proof is free, and so is signing in.'),
         trust: [['shield-check', 'The document never leaves this device — only its fingerprint is kept'],
             ['eye-off', 'No field in the ledger could hold what your file says']],
-        links: [['https://pos.kuikar.com', 'Open the till'], ['https://kuikar.com/record', 'What Records is']]
+        links: [['https://pos.kuikar.com', 'Open the till'], ['https://account.kuikar.com', 'Your account']]
     });
     wireAttest();
     wireLedger();

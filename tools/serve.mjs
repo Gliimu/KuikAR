@@ -28,7 +28,7 @@ const SHELLS = {
    preview answers the landing page for /terms, so a link check passes for the
    wrong reason. The account hub is not in it: the apex only forwards that path
    to account.kuikar.com now, and the preview mirrors the forward below. Neither
-   are the eight built products: their brochure is deleted, and the apex forwards
+   are the nine built products: their brochure is deleted, and the apex forwards
    each path to the host that answers it, as BUILT_PRODUCTS says. */
 const APEX_DOCS = {
     '/terms': '/legal/terms.html',
@@ -36,7 +36,6 @@ const APEX_DOCS = {
     '/contact': '/legal/contact.html',
     '/delivery': '/products/delivery.html',
     '/team': '/products/team.html',
-    '/record': '/products/record.html',
     '/nav': '/products/nav.html'
 };
 // Copied from worker.js — the preview that disagrees with the Worker is worse than no preview.
@@ -48,7 +47,8 @@ const BUILT_PRODUCTS = {
     '/ads': 'https://ads.kuikar.com/',
     '/earn': 'https://earn.kuikar.com/',
     '/payments': 'https://pay.kuikar.com/',
-    '/blog': 'https://blog.kuikar.com/'
+    '/blog': 'https://blog.kuikar.com/',
+    '/record': 'https://record.kuikar.com/'
 };
 /* A deleted brochure's own file name moves with it: here a missing file is a 404, but the
    Worker's asset layer answers a miss with index.html, and the preview has to model the
