@@ -4176,3 +4176,25 @@ single 404 in the resource log is the answer it was built to translate.
 **Still unproven:** one real proof, its slip, and the pair an ending makes. Those need a write, and the ledger is
 append-only by design — nothing deletes a row, so a test proof stays in it forever and can only be voided, which
 adds a second row. That is the owner's call, not a routine check.
+
+## 2026-12-28 — sealed vault: the round-trip was proved before anything was built
+
+The owner asked how Records helps a business that cannot get its own document back, and chose the direction that
+keeps the answer honest: a **sealed vault** — the file is encrypted on the business's own device, KuikAR holds the
+sealed blob, and a restored file still carries the fingerprint Records sealed the day it was proved. Nothing was
+built. A disposable script kept outside the repository ran against the live bucket and reported a 4,871-byte file
+sealed with PBKDF2-SHA256 (210,000 rounds) into AES-256-GCM, `PUT` 200 through a fifteen-minute presigned link,
+`GET` 200 returning byte-identical ciphertext, unsealed to **the same SHA-256 as the original** with the text equal
+to the source, a wrong passphrase refused outright, then `DELETE` 204 and a 404 on re-read — the probe left nothing
+behind.
+
+Two facts about our own storage came out of measuring rather than remembering. The hand-rolled presigner at
+`system/backend/server.js:3937` already signs PUT, GET and DELETE, so a vault needs no SDK and no new supplier. And
+`R2_PUBLIC_BASE` is set to the raw bucket endpoint, which `R2_PUBLIC_OK` rejects — the bucket has **no public
+gateway**, so listing videos are proxied through the backend today while an unsigned read of an object is refused.
+That is the right posture for a vault and worth correcting for video. Cost settled which shelf to use: R2 gives
+10 GB free with no egress charge at all, Supabase Storage gives 1 GB with traffic billed past 5 GB.
+
+Open as decisions for the owner, not as code: the recovery model (a twelve-word phrase wrapping the vault key, with
+"lose both and it is gone" said plainly at set-up), the price tiers, and the wording split — the certificate states
+*"KuikAR holds no copy of the document"*, which only stays true if a vault is a separate surface a business chooses.
