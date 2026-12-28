@@ -291,9 +291,6 @@ export async function renderAdmin(container) {
                             <label>Add-on price (₦ per member)
                                 <input type="number" id="price-per-addon" min="1" style="width: 170px;">
                             </label>
-                            <label>Minimum monthly bill (₦)
-                                <input type="number" id="min-monthly" min="1" style="width: 170px;">
-                            </label>
                             <label>Default trial (days)
                                 <input type="number" id="trial-days" min="1" style="width: 120px;">
                             </label>
@@ -1384,7 +1381,6 @@ export async function renderAdmin(container) {
             const settings = await api('/api/admin/settings');
             document.getElementById('price-per-feature').value = settings.price_per_feature_member;
             document.getElementById('price-per-addon').value = settings.price_per_addon_member;
-            document.getElementById('min-monthly').value = settings.min_monthly;
             document.getElementById('trial-days').value = settings.trial_days;
             document.getElementById('market-regular-monthly').value = settings.market_regular_monthly;
             document.getElementById('market-pro-monthly').value = settings.market_pro_monthly;
@@ -1408,7 +1404,6 @@ export async function renderAdmin(container) {
             const pricing = {
                 price_per_feature_member: Number(document.getElementById('price-per-feature').value),
                 price_per_addon_member: Number(document.getElementById('price-per-addon').value),
-                min_monthly: Number(document.getElementById('min-monthly').value),
                 trial_days: Number(document.getElementById('trial-days').value),
                 market_regular_monthly: Number(document.getElementById('market-regular-monthly').value),
                 market_pro_monthly: Number(document.getElementById('market-pro-monthly').value)

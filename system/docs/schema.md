@@ -17,7 +17,7 @@ moved the accounts that were built under `@ramsypos.app`.
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. Post-paid bill payments land here as `plan = 'postpaid'` with `subscription_end_date` = the day the paid bill covers up to. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 | `platform_admins` | user_id | Platform-level operators; `permissions text[]` (migration `028`, default `{all}`) limits which console sections each may open, `added_by` names who granted it. Enforced per request in `backend/server.js`. |
-| `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, min_monthly, trial_days | Billing + trial defaults. No RLS policies: backend-only via service role. |
+| `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, trial_days, market_* plan prices, ads_* rates, banner_* (`min_monthly` is retired, unread) | Billing + trial defaults. No RLS policies: backend-only via service role. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at, sender_role, sender_name, sender_avatar_url | The support conversation between a business and KuikAR, read and written through `/api/support/*`. |
 | `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. `020_role_gating.sql` kept writing these to the manager alone; `034_admin_item_categories.sql`, **applied 2026-12-11**, widened the insert and delete policies to `('manager','admin')` so an admin can file the category an enlistment needs. |
@@ -108,9 +108,10 @@ Billing is post-paid: a business pays at the end of each period for the days it 
 used, never upfront. The rate is `price_per_feature_member` (₦1,000) for each of the 3
 workspace features plus `price_per_addon_member` (₦500) for each chosen add-on, applied
 per billed member — the sum is the *per member* rate. Every 9th member is free
-(`billed_members = members - floor(members / 9)`), and the full-month total is floored at
-`min_monthly` (₦5,000). All three prices are editable in `#admin` → Pricing Settings; the
-frontend never hardcodes them.
+(`billed_members = members - floor(members / 9)`), and there is **no minimum on a bill**: the
+full-month total is simply `per_member × billed_members`. The two prices are editable in
+`#admin` → Pricing Settings; the frontend never hardcodes them. The `min_monthly` column from
+migration 006 is retired — nothing reads it, and the console no longer offers a box for it.
 
 A bill window opens the day after the trial ends, or the day after the last paid bill was
 covered, and closes on the next 28th (`BILL_DUE_DAY`). `amount_due = full-month total ×

@@ -345,7 +345,6 @@ async function getPlatformSettings() {
   return {
     price_per_feature_member: 1000,
     price_per_addon_member: 500,
-    min_monthly: 5000,
     trial_days: 3,
     // Migration 054 split the shop plan in two: ₦900 buys Regular, ₦1,500 buys Pro.
     market_regular_monthly: 900,
@@ -389,7 +388,10 @@ async function getBill(organizationId) {
   const billedMembers = memberCount - freeMembers;
 
   const perMember = basicCount * settings.price_per_feature_member + addonCount * settings.price_per_addon_member;
-  const monthlyTotal = Math.max(perMember * billedMembers, settings.min_monthly);
+  /* There is no floor under a bill. A one-person business pays exactly one person's price, and an
+     add-on costs what it costs whoever switches it on. The `min_monthly` column still sits on the
+     settings row from migration 006, but nothing reads it any more: it is retired, not tunable. */
+  const monthlyTotal = perMember * billedMembers;
 
   const { data: ledger } = await supabaseAdmin
     .from('subscriptions')
@@ -496,7 +498,6 @@ async function getBill(organizationId) {
     billed_members: billedMembers,
     price_per_feature_member: settings.price_per_feature_member,
     price_per_addon_member: settings.price_per_addon_member,
-    min_monthly: settings.min_monthly,
     monthly_total: monthlyTotal,
     per_member: perMember,
     ads_naira: adsNaira,
@@ -1912,7 +1913,6 @@ app.get('/api/pricing', async (req, res) => {
       default_features: DEFAULT_FEATURES,
       price_per_feature_member: settings.price_per_feature_member,
       price_per_addon_member: settings.price_per_addon_member,
-      min_monthly: settings.min_monthly,
       trial_days: settings.trial_days,
       market: {
         plans: Object.entries(MARKET_PLANS).map(([word, plan]) => ({
@@ -2036,11 +2036,11 @@ app.post('/api/admin/settings', async (req, res) => {
   }
 
   const {
-    price_per_feature_member, price_per_addon_member, min_monthly, trial_days,
+    price_per_feature_member, price_per_addon_member, trial_days,
     market_regular_monthly, market_pro_monthly, market_promax_monthly
   } = req.body;
   const values = {
-    price_per_feature_member, price_per_addon_member, min_monthly, trial_days,
+    price_per_feature_member, price_per_addon_member, trial_days,
     market_regular_monthly, market_pro_monthly, market_promax_monthly
   };
   /* Promax is the one price a console may not have heard of yet: a database that has not run 056 has no column
@@ -10084,7 +10084,6 @@ app.get('/api/pay/summary', async (req, res) => {
       rates: {
         per_feature_member: settings.price_per_feature_member,
         per_addon_member: settings.price_per_addon_member,
-        min_monthly: settings.min_monthly,
         market_regular_monthly: planPrice('regular', settings),
         market_pro_monthly: planPrice('pro', settings),
         market_promax_monthly: planPrice('promax', settings),

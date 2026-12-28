@@ -56,7 +56,6 @@ async function setAddon(feature, add) {
 const PRICING_FALLBACK = {
     price_per_feature_member: 1000,
     price_per_addon_member: 500,
-    min_monthly: 5000,
     trial_days: 3,
     features: {
         analytics: { label: 'Analytics', group: 'basic' },
@@ -113,10 +112,6 @@ function ratesCard(p) {
                         <tr>
                             <td>Free members</td>
                             <td>every ${ordinal(b.free_member_every)} member is not billed</td>
-                        </tr>
-                        <tr>
-                            <td>Monthly minimum</td>
-                            <td>${naira(p.min_monthly)}</td>
                         </tr>
                         <tr>
                             <td>Trial</td>

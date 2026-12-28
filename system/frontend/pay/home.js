@@ -25,7 +25,7 @@ const returnLine = $('pay-return-line');
 const reference = new URLSearchParams(location.search).get('reference') || '';
 
 let summary = null;
-let rates = { per_feature_member: 1000, per_addon_member: 500, min_monthly: 5000, market_regular_monthly: 900, market_pro_monthly: 1500, market_promax_monthly: 3000, due_day: 28, grace_days: 3 };
+let rates = { per_feature_member: 1000, per_addon_member: 500, market_regular_monthly: 900, market_pro_monthly: 1500, market_promax_monthly: 3000, due_day: 28, grace_days: 3 };
 
 // A Pay button asks once. The second tap on the same row is the instruction to open the card page.
 let armed = '';
@@ -114,8 +114,8 @@ function paintRules() {
     $('why-members').textContent = 'A person on your team costs '
         + `${naira(rates.per_feature_member)} a month for each feature they can open, or `
         + `${naira(rates.per_addon_member)} for an add-on one.`;
-    $('why-min').textContent = 'A business with something to pay never pays less than '
-        + `${naira(rates.min_monthly)} a month, and a part month is counted by the day.`;
+    $('why-part').textContent = 'There is no minimum to a bill: a small team pays a small bill, '
+        + 'and a part month is counted by the day.';
     $('why-ads').textContent = 'Ads you buy are added to this same bill, so one payment settles the till and '
         + 'the advertising together.';
 }

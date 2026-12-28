@@ -4198,3 +4198,23 @@ That is the right posture for a vault and worth correcting for video. Cost settl
 Open as decisions for the owner, not as code: the recovery model (a twelve-word phrase wrapping the vault key, with
 "lose both and it is gone" said plainly at set-up), the price tiers, and the wording split — the certificate states
 *"KuikAR holds no copy of the document"*, which only stays true if a vault is a separate surface a business chooses.
+
+## 2026-12-28 — the monthly minimum was removed from the till bill
+
+The owner's instruction: *"remove the 5000 naira least fee from the pos and simply charge based on their usage and
+add-on(s)."* `getBill()` now computes `monthly_total = (basics × ₦1,000 + add-ons × ₦500) × billed_members`, with a
+billed member being every member but every ninth, and **no floor of any kind**. The `min_monthly` column from
+migration 006 is left in the database but nothing reads it: it was removed from the defaults, from the bill payload,
+from `/api/pricing`, from the console's allowlist (which otherwise refuses an undefined number), from the Pricing
+Settings form, from the Usage card, and from the pay host's rules line — so no dead dial is left claiming to control
+it. `terms.html` and `schema.md` were rewritten to match, because both state the rules.
+
+Measured against the live database, not assumed: four businesses exist, and the change costs KuikAR ₦4,500 of
+theoretical monthly revenue — gliimu-merch (2 members, 4 features) stays ₦7,000; ramsy-paradise-hotel-and-suite
+(1 member, 4 features) drops ₦5,000 → ₦3,500; winaz-property (1 member, 3 features) drops ₦5,000 → ₦3,000;
+baibatr (1 member, 5 features) drops ₦5,000 → ₦4,000. That is the point: **below two members the floor had been
+hiding every add-on price**, since ₦4,500 of features still billed as ₦5,000.
+
+Consequences to watch: a small bill now shows the true price of an add-on, so a price change on the console is
+visible to a customer for the first time; and a bill of ₦3,000 is not a rounding error at Paystack's card fee, but it
+is small enough that the gateway's own per-transaction charge is a real percentage of the collection.
