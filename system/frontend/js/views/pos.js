@@ -1,14 +1,14 @@
 // pos.js
-import { state } from '../state.js?v=166';
-import { getItems, saveSale } from '../api.js?v=166';
-import { getSidebar } from '../layouts/sidebar.js?v=166';
-import { getTopbar } from '../layouts/topbar.js?v=166';
-import { printReceipt } from '../utils/print.js?v=166';
-import { supabase } from '../config/supabaseClient.js?v=166';
-import { showModal } from '../utils/modal.js?v=166';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=166';
-import { getFooter } from '../layouts/footer.js?v=166';
-import { getItemCategories } from '../utils/categories.js?v=166';
+import { state } from '../state.js?v=167';
+import { getItems, saveSale } from '../api.js?v=167';
+import { getSidebar } from '../layouts/sidebar.js?v=167';
+import { getTopbar } from '../layouts/topbar.js?v=167';
+import { printReceipt } from '../utils/print.js?v=167';
+import { supabase } from '../config/supabaseClient.js?v=167';
+import { showModal } from '../utils/modal.js?v=167';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=167';
+import { getFooter } from '../layouts/footer.js?v=167';
+import { getItemCategories } from '../utils/categories.js?v=167';
 
 let cart = [];
 let currentCategory = 'all';

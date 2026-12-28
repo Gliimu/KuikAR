@@ -6,7 +6,7 @@
 //
 // Every server string is written with textContent: a business name is typed by somebody, somewhere else.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=166';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=167';
 
 const $ = (id) => document.getElementById(id);
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
@@ -25,7 +25,13 @@ const returnLine = $('pay-return-line');
 const reference = new URLSearchParams(location.search).get('reference') || '';
 
 let summary = null;
-let rates = { per_feature_member: 1000, per_addon_member: 500, market_regular_monthly: 900, market_pro_monthly: 1500, market_promax_monthly: 3000, due_day: 28, grace_days: 3 };
+let rates = {
+    price_base_business: 3000, members_included: 3, price_per_extra_member: 700,
+    addon_management_monthly: 2500, addon_forum_monthly: 1000, addon_port_monthly: 1500,
+    turnover_rate_pct: 1, turnover_cap_monthly: 25000, days_per_window: 30,
+    market_regular_monthly: 900, market_pro_monthly: 1500, market_promax_monthly: 3000,
+    due_day: 28, grace_days: 3
+};
 
 // A Pay button asks once. The second tap on the same row is the instruction to open the card page.
 let armed = '';
@@ -111,11 +117,13 @@ const owedCount = () => billable().filter(owedBy).length;
    cannot quote a rate the server did not use. Called before the first read as well, from the fallbacks, so
    the card below is never a list of empty bullets. */
 function paintRules() {
-    $('why-members').textContent = 'A person on your team costs '
-        + `${naira(rates.per_feature_member)} a month for each feature they can open, or `
-        + `${naira(rates.per_addon_member)} for an add-on one.`;
-    $('why-part').textContent = 'There is no minimum to a bill: a small team pays a small bill, '
-        + 'and a part month is counted by the day.';
+    $('why-members').textContent = `The workspace costs ${naira(rates.price_base_business)} a month and covers your first `
+        + `${rates.members_included} staff; each person after that is ${naira(rates.price_per_extra_member)}, `
+        + `and an add-on is one flat price for the business — Management ${naira(rates.addon_management_monthly)}, `
+        + `Forum ${naira(rates.addon_forum_monthly)}, Port ${naira(rates.addon_port_monthly)}.`;
+    $('why-part').textContent = 'There is no minimum to a bill: a part month is counted by the day, each day is billed '
+        + 'for the team it actually had, and the only percentage is on what the till rings up — '
+        + `${naira(Math.round(rates.turnover_rate_pct * 10))} per ${naira(1000)}, capped at ${naira(rates.turnover_cap_monthly)} a month.`;
     $('why-ads').textContent = 'Ads you buy are added to this same bill, so one payment settles the till and '
         + 'the advertising together.';
 }
@@ -144,12 +152,19 @@ function billRow(business) {
     const lines = [];
 
     if (bill.state === 'trial') lines.push(`Billing starts ${when(bill.window_start)} — a trial costs nothing`);
+    else if (bill.state === 'ahead') lines.push(`Cleared — the next bill opens ${when(bill.window_start)} and closes ${when(bill.due_date)}`);
     else if (bill.state === 'overdue') lines.push(`Was due ${when(bill.due_date)} — the till is locked until it settles`);
     else if (bill.state === 'due') lines.push(`Due ${when(bill.due_date)}, grace to ${when(bill.grace_end)}`);
     else lines.push(`Next bill ${when(bill.due_date)}`);
 
-    lines.push(`${business.member_count} member${business.member_count === 1 ? '' : 's'}`
-        + (business.free_members ? `, ${business.billed_members} counted` : ''));
+    if (bill.waived) {
+        const why = { launch_gift: 'launch gift', goodwill: 'goodwill', correction: 'a correction' }[bill.waived.reason]
+            || 'written off';
+        lines.push(`${naira(bill.waived.naira)} for ${when(bill.waived.window_start)} was waived as ${why}`);
+    }
+
+    lines.push(`${business.member_count} staff`
+        + (bill.turnover_naira ? `, ${naira(bill.turnover_naira)} rung through the till` : ''));
     lines.push(`${business.feature_count} feature${business.feature_count === 1 ? '' : 's'} · `
         + `${naira(business.monthly_total)} a month`);
     if (bill.ads_naira) lines.push(`${naira(bill.ads_naira)} on ${bill.ads_views || 0} ad views`);
@@ -383,7 +398,7 @@ paintRules();
         here: 'Payments',
         product: 'Payments',
         tool: 'pay',
-        glyph: '/assets/platform-pay-glyph.svg?v=166',
+        glyph: '/assets/platform-pay-glyph.svg?v=167',
         person,
         doors: person
             ? [['#pay-bills', 'Your bills', 'banknote'], ['#pay-history', 'Paid so far', 'clock']]

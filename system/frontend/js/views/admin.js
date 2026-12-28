@@ -1,18 +1,35 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=166';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=166';
-import { getTopbar } from '../layouts/topbar.js?v=166';
-import { supabase } from '../config/supabaseClient.js?v=166';
-import { showModal, showConfirm } from '../utils/modal.js?v=166';
-import { getFooter } from '../layouts/footer.js?v=166';
-import { invalidate } from '../utils/cache.js?v=166';
-import { avatarDisc } from '../utils/avatar.js?v=166';
+import { state } from '../state.js?v=167';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=167';
+import { getTopbar } from '../layouts/topbar.js?v=167';
+import { supabase } from '../config/supabaseClient.js?v=167';
+import { showModal, showConfirm } from '../utils/modal.js?v=167';
+import { getFooter } from '../layouts/footer.js?v=167';
+import { invalidate } from '../utils/cache.js?v=167';
+import { avatarDisc } from '../utils/avatar.js?v=167';
 
-import { BACKEND_URL } from '../config/backend.js?v=166';
+import { BACKEND_URL } from '../config/backend.js?v=167';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* The pricing form in one list: the box, the column it writes. One list means a dial cannot be
+   added to the markup here and quietly left out of the save — which is exactly how the retired
+   per-member prices survived in this form for a release after migration 060 took them away. */
+const PRICING_FIELDS = [
+    ['price-base', 'price_base_business'],
+    ['members-included', 'members_included'],
+    ['price-per-extra', 'price_per_extra_member'],
+    ['addon-management', 'addon_management_monthly'],
+    ['addon-forum', 'addon_forum_monthly'],
+    ['addon-port', 'addon_port_monthly'],
+    ['turnover-rate', 'turnover_rate_pct'],
+    ['turnover-cap', 'turnover_cap_monthly'],
+    ['market-regular-monthly', 'market_regular_monthly'],
+    ['market-pro-monthly', 'market_pro_monthly'],
+    ['market-promax-monthly', 'market_promax_monthly']
+];
 
 const FEATURE_LABELS = {
     analytics: 'Analytics',
@@ -283,16 +300,39 @@ export async function renderAdmin(container) {
 
                 <section class="admin-panel hidden" data-panel="pricing">
                     <div class="card">
-                        <h3 style="margin-bottom: 15px;">Pricing settings</h3>
+                        <h3 style="margin-bottom: 8px;">Pricing settings</h3>
+                        <p class="muted" style="font-size: 13px; margin-bottom: 14px;">
+                            These are the published prices. A bill is priced by the list its month opened with, so
+                            moving a figure here changes the bills that start after it — never one already accruing,
+                            and never a statement that has closed.
+                        </p>
                         <form id="pricing-form" class="inline-form">
-                            <label>Basic feature price (₦ per member)
-                                <input type="number" id="price-per-feature" min="1" style="width: 170px;">
+                            <label>Workspace (₦ per month)
+                                <input type="number" id="price-base" min="100" max="1000000" style="width: 170px;">
                             </label>
-                            <label>Add-on price (₦ per member)
-                                <input type="number" id="price-per-addon" min="1" style="width: 170px;">
+                            <label>Staff the workspace includes
+                                <input type="number" id="members-included" min="1" max="100" style="width: 130px;">
+                            </label>
+                            <label>Each extra staff (₦ per month)
+                                <input type="number" id="price-per-extra" min="0" max="100000" style="width: 170px;">
+                            </label>
+                            <label>Management (₦ flat per month)
+                                <input type="number" id="addon-management" min="0" max="1000000" style="width: 170px;">
+                            </label>
+                            <label>Forum (₦ flat per month)
+                                <input type="number" id="addon-forum" min="0" max="1000000" style="width: 170px;">
+                            </label>
+                            <label>Port (₦ flat per month)
+                                <input type="number" id="addon-port" min="0" max="1000000" style="width: 170px;">
+                            </label>
+                            <label>Turnover (% of till takings)
+                                <input type="number" id="turnover-rate" min="0" max="10" style="width: 130px;">
+                            </label>
+                            <label>Turnover cap (₦ per month)
+                                <input type="number" id="turnover-cap" min="0" max="100000000" style="width: 170px;">
                             </label>
                             <label>Default trial (days)
-                                <input type="number" id="trial-days" min="1" style="width: 120px;">
+                                <input type="number" id="trial-days" min="0" max="90" style="width: 120px;">
                             </label>
                             <label>Market Regular (₦ per month)
                                 <input type="number" id="market-regular-monthly" min="100" max="100000" style="width: 170px;">
@@ -1376,19 +1416,23 @@ export async function renderAdmin(container) {
         if (activeThreadOrg) openThread(activeThreadOrg);
     });
 
+    /* Migration 060's dials. A database that has not run it answers nothing for them, so the box stays
+       blank and the save sends no word for it — an empty field must never become a price nobody chose,
+       which is the same reason the Promax box below is guarded. */
+    const fillPrice = (id, value) => {
+        const box = document.getElementById(id);
+        if (box && Number.isInteger(Number(value)) && value !== null && value !== '') box.value = Number(value);
+    };
+    const readPrice = (id) => {
+        const raw = String(document.getElementById(id).value).trim();
+        return raw === '' ? null : Number(raw);
+    };
+
     async function loadSettings() {
         try {
             const settings = await api('/api/admin/settings');
-            document.getElementById('price-per-feature').value = settings.price_per_feature_member;
-            document.getElementById('price-per-addon').value = settings.price_per_addon_member;
+            for (const [id, key] of PRICING_FIELDS) fillPrice(id, settings[key]);
             document.getElementById('trial-days').value = settings.trial_days;
-            document.getElementById('market-regular-monthly').value = settings.market_regular_monthly;
-            document.getElementById('market-pro-monthly').value = settings.market_pro_monthly;
-            // Left blank on a database that has not run 056 rather than filled with a number nobody chose; the
-            // save below sends no word for an empty box, so the column is never invented from this form.
-            if (Number.isInteger(settings.market_promax_monthly)) {
-                document.getElementById('market-promax-monthly').value = settings.market_promax_monthly;
-            }
             // The same row carries the board's announcement (migration 048), so one read fills both forms.
             document.getElementById('strip-text').value = settings.banner_text || '';
             document.getElementById('strip-href').value = settings.banner_href || '';
@@ -1401,18 +1445,15 @@ export async function renderAdmin(container) {
     document.getElementById('pricing-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         try {
-            const pricing = {
-                price_per_feature_member: Number(document.getElementById('price-per-feature').value),
-                price_per_addon_member: Number(document.getElementById('price-per-addon').value),
-                trial_days: Number(document.getElementById('trial-days').value),
-                market_regular_monthly: Number(document.getElementById('market-regular-monthly').value),
-                market_pro_monthly: Number(document.getElementById('market-pro-monthly').value)
-            };
-            /* The Promax box is filled only when the settings row carries the column (056), so an empty one here
-               means the database has not been given it and nothing is sent for it — an unnumbered box would
-               otherwise be refused as a price that is not a whole number. */
-            const promax = Number(document.getElementById('market-promax-monthly').value);
-            if (Number.isInteger(promax) && promax > 0) pricing.market_promax_monthly = promax;
+            const pricing = { trial_days: Number(document.getElementById('trial-days').value) };
+            /* One list, so a dial cannot be added to the form here and quietly left out of the save.
+               A blank box sends nothing rather than the 0 that Number('') would give. */
+            for (const [id, key] of PRICING_FIELDS) {
+                const value = readPrice(id);
+                if (value !== null) pricing[key] = value;
+            }
+            /* A Promax box left empty means the database has not been given the column (056): the loop sends
+               nothing for it rather than a price that is not a whole number. */
             await api('/api/admin/settings', { method: 'POST', body: JSON.stringify(pricing) });
             await showModal('Pricing saved');
         } catch (error) {

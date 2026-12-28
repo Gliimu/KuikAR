@@ -1,17 +1,23 @@
 // payments.js
-import { state, setOrganization } from '../state.js?v=166';
-import { getSidebar } from '../layouts/sidebar.js?v=166';
-import { getTopbar } from '../layouts/topbar.js?v=166';
-import { supabase } from '../config/supabaseClient.js?v=166';
-import { showModal } from '../utils/modal.js?v=166';
-import { initializePayment, verifyPayment, clearSubscriptionCache, collectPayments } from '../utils/subscription.js?v=166';
-import { brandingOf } from '../utils/theme.js?v=166';
-import { getFooter } from '../layouts/footer.js?v=166';
-import { cached, invalidate } from '../utils/cache.js?v=166';
+import { state, setOrganization } from '../state.js?v=167';
+import { getSidebar } from '../layouts/sidebar.js?v=167';
+import { getTopbar } from '../layouts/topbar.js?v=167';
+import { supabase } from '../config/supabaseClient.js?v=167';
+import { showModal } from '../utils/modal.js?v=167';
+import { initializePayment, verifyPayment, clearSubscriptionCache, collectPayments } from '../utils/subscription.js?v=167';
+import { brandingOf } from '../utils/theme.js?v=167';
+import { getFooter } from '../layouts/footer.js?v=167';
+import { cached, invalidate } from '../utils/cache.js?v=167';
 
-import { BACKEND_URL } from '../config/backend.js?v=166';
+import { BACKEND_URL } from '../config/backend.js?v=167';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const ADDON_DIAL_KEYS = {
+    management: 'addon_management_monthly',
+    forum: 'addon_forum_monthly',
+    port: 'addon_port_monthly'
+};
 
 const ADDON_CATALOG = [
     {
@@ -52,10 +58,21 @@ async function setAddon(feature, add) {
 }
 
 // The rates come from the platform settings, so this page cannot drift away from what the backend
-// actually charges; the figures below are only used if the backend cannot be reached.
+// actually charges; the figures below are only used if the backend cannot be reached. They are a copy
+// of billing.mjs's published price list — the fallback has to be the real prices, or a cold backend
+// would show a business a bill we would never send.
 const PRICING_FALLBACK = {
-    price_per_feature_member: 1000,
-    price_per_addon_member: 500,
+    rates: {
+        price_base_business: 3000,
+        members_included: 3,
+        price_per_extra_member: 700,
+        addon_management_monthly: 2500,
+        addon_forum_monthly: 1000,
+        addon_port_monthly: 1500,
+        turnover_rate_pct: 1,
+        turnover_cap_monthly: 25000,
+        days_per_window: 30
+    },
     trial_days: 3,
     features: {
         analytics: { label: 'Analytics', group: 'basic' },
@@ -65,7 +82,7 @@ const PRICING_FALLBACK = {
         forum: { label: 'Forum', group: 'addon' },
         port: { label: 'Port', group: 'addon' }
     },
-    billing: { due_day: 28, grace_days: 3, days_per_month: 30, free_member_every: 9 }
+    billing: { due_day: 28, grace_days: 3, days_per_month: 30 }
 };
 
 async function loadPricing() {
@@ -74,8 +91,13 @@ async function loadPricing() {
             const response = await fetch(`${BACKEND_URL}/api/pricing`);
             if (!response.ok) throw new Error('pricing unavailable');
             const data = await response.json();
-            if (!data?.price_per_feature_member) throw new Error('pricing incomplete');
-            return { ...PRICING_FALLBACK, ...data, billing: { ...PRICING_FALLBACK.billing, ...(data.billing || {}) } };
+            if (!data?.rates?.price_base_business) throw new Error('pricing incomplete');
+            return {
+                ...PRICING_FALLBACK,
+                ...data,
+                rates: { ...PRICING_FALLBACK.rates, ...(data.rates || {}) },
+                billing: { ...PRICING_FALLBACK.billing, ...(data.billing || {}) }
+            };
         });
     } catch (error) {
         console.error('Error loading pricing:', error);
@@ -93,25 +115,37 @@ function ordinal(n) {
 function ratesCard(p) {
     const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
     const names = (group) => Object.values(p.features).filter(f => f.group === group).map(f => f.label).join(', ');
+    const r = p.rates;
     const b = p.billing;
+    // The dial is a percentage of takings; what a business reads is the naira that percentage
+    // costs for a round ₦1,000 rung through the till, because "1%" is a rate and "₦10" is a price.
+    const perThousand = Math.round(Number(r.turnover_rate_pct) * 10);
+    const addonWords = ADDON_CATALOG.map(a => `${a.label} ${naira(r[ADDON_DIAL_KEYS[a.key]])}`).join(' · ');
     return `
                 <div class="card" style="margin-bottom: 20px;">
                     <h3 style="margin-bottom: 6px;">What you pay for</h3>
                     <p class="muted small" style="margin-bottom: 16px;">
-                        Charges are per person on your team, per month, and only for the days that person could use the feature.
+                        One price for the business rather than one per person. The workspace covers your first
+                        ${r.members_included} staff, an add-on costs the same whether you have two people or twenty,
+                        and the only percentage on a bill is on what the till rings up — capped, so the worst case
+                        is a figure printed here rather than something you have to trust a meter to stay under.
                     </p>
                     <table class="bill-lines">
                         <tr>
                             <td>Workspace — ${names('basic')}</td>
-                            <td>${naira(p.price_per_feature_member)} per member, per feature</td>
+                            <td>${naira(r.price_base_business)} a month, ${r.members_included} staff included</td>
                         </tr>
                         <tr>
-                            <td>Add-ons — ${names('addon')}</td>
-                            <td>${naira(p.price_per_addon_member)} per member, per add-on</td>
+                            <td>Extra staff</td>
+                            <td>${naira(r.price_per_extra_member)} each, per month</td>
                         </tr>
                         <tr>
-                            <td>Free members</td>
-                            <td>every ${ordinal(b.free_member_every)} member is not billed</td>
+                            <td>Add-ons</td>
+                            <td>${addonWords} — flat, whatever the headcount</td>
+                        </tr>
+                        <tr>
+                            <td>Turnover</td>
+                            <td>${naira(perThousand)} per ${naira(1000)} rung through the till, capped at ${naira(r.turnover_cap_monthly)} a month</td>
                         </tr>
                         <tr>
                             <td>Trial</td>
@@ -124,7 +158,9 @@ function ratesCard(p) {
                         <li>KuikAR is post-paid: you use the app first and settle the bill after. The amount grows daily and closes on the ${ordinal(b.due_day)} of each month. Once it is paid, a fresh count starts the next day.</li>
                         <li>Usage after the due date is billed for ${b.grace_days} more days. If the bill is still unpaid then, selling stops — the Point of Sale, Port and Forum stay closed until it is settled.</li>
                         <li>A business that starts mid-month pays for the days it ran, counted against a ${b.days_per_month}-day month.</li>
-                        <li>An add-on you switch off stops being charged on the next bill; the tab it opens closes once that bill is settled.</li>
+                        <li>Each day is billed for the team and the add-ons that day actually had, so the person you removed on the 12th is not on your bill for the rest of the month — and a switch you turned off is still billed for the days it was on.</li>
+                        <li>The rates on a bill are the ones that month opened with. If we change a price, your next bill moves and the one already running does not.</li>
+                        <li>Money a customer pays for a Market order is billed by the shop's plan, so it is not counted again as till turnover.</li>
                         <li>Payments are processed by Paystack. Cards, bank transfer and USSD are accepted.</li>
                     </ul>
                 </div>`;
@@ -159,11 +195,15 @@ export async function renderPayments(container) {
     const bill = usage?.bill || null;
     const rates = ratesCard(pricing || PRICING_FALLBACK);
     const brand = brandingOf(state.organization);
-    const addonPrice = usage?.price_per_addon_member || 500;
+    // An add-on's price is read from the same rate list the bill was priced with, so a card
+    // and the statement underneath it cannot disagree.
+    const liveRates = bill?.rates || pricing?.rates || PRICING_FALLBACK.rates;
+    const addonPrice = (key) => Number(liveRates[ADDON_DIAL_KEYS[key]]) || 0;
     const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
     const day = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     const [billLabel, billTone] = ({
         trial: ['Trial', 'ok'],
+        ahead: ['Cleared', 'ok'],
         current: ['Accruing', 'ok'],
         due: ['Payment due', ''],
         overdue: ['Overdue', 'off']
@@ -208,7 +248,12 @@ export async function renderPayments(container) {
                                 <p class="muted small">
                                     ${bill.state === 'trial'
                                         ? `Your trial is running — billing starts on ${day(bill.window_start)}.`
-                                        : `Covers ${day(bill.window_start)} to ${day(bill.coverage_end)} · ${bill.days_used} of ${bill.days_per_month} days`}
+                                        : bill.state === 'ahead'
+                                            ? `Nothing has accrued yet — the next statement opens ${day(bill.window_start)} and closes ${day(bill.due_date)}.`
+                                            : `Covers ${day(bill.window_start)} to ${day(bill.coverage_end)} · ${bill.days_used} of ${bill.days_per_month} days`}
+                                    ${bill.waived
+                                        ? ` · Your ${day(bill.waived.window_start)} bill of ${naira(bill.waived.naira)} was written off`
+                                        : ''}
                                 </p>
                             </div>
                             <div class="bill-action">
@@ -218,7 +263,9 @@ export async function renderPayments(container) {
                                 <p class="small ${bill.state === 'overdue' ? 'urgent' : ''}">
                                     ${bill.state === 'overdue'
                                         ? `Unpaid since ${day(bill.due_date)}. Selling stays paused until this bill is settled.`
-                                        : `Pay by ${day(bill.due_date)}. Use after that is billed for ${bill.grace_days ?? 3} more days, then selling pauses.`}
+                                        : bill.state === 'ahead'
+                                            ? `Nothing is owed. The till stays open — the figure appears when the window closes.`
+                                            : `Pay by ${day(bill.due_date)}. Use after that is billed for ${bill.grace_days ?? 3} more days, then selling pauses.`}
                                 </p>
                                 ${billCheck}
                             </div>
@@ -237,19 +284,21 @@ export async function renderPayments(container) {
                 <div class="card" style="margin-bottom: 20px;">
                     <h3 style="margin-bottom: 6px;">Add-ons</h3>
                     <p class="muted small" style="margin-bottom: 16px;">
-                        Optional extras for your business. Each add-on adds ${naira(addonPrice)} per billed member per month
-                        to the bill, and is only charged for the days you keep it on.
+                        Optional extras for your business. Each add-on carries one flat monthly price for
+                        the whole business — the same figure whether you have two staff or twenty — and is
+                        charged only for the days it stays on.
                     </p>
                     <div class="addon-grid">
                         ${ADDON_CATALOG.map(a => {
                             const on = brand.features.includes(a.key);
+                            const price = naira(addonPrice(a.key));
                             return `
                             <div class="addon-card" style="border-color: ${on ? 'var(--primary)' : 'var(--border)'};">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                                     <h4 style="margin: 0;">${a.label}</h4>
                                     ${on
                                         ? '<span class="badge ok small">Active</span>'
-                                        : `<span class="muted small">+${naira(addonPrice)}/member/mo</span>`}
+                                        : `<span class="muted small">+${price}/mo</span>`}
                                 </div>
                                 <p class="muted small" style="margin: 0; line-height: 1.5;">${a.summary}</p>
                                 <button class="btn ${on ? 'ghost' : 'primary'} addon-toggle" data-key="${a.key}" data-on="${on}" style="align-self: flex-start; margin-top: auto;">
@@ -262,7 +311,7 @@ export async function renderPayments(container) {
                 </div>
 
                 <div class="card">
-                    <h3 style="margin-bottom: 15px;">Payment History</h3>
+                    <h3 style="margin-bottom: 15px;">Statements</h3>
                     <div id="payment-history" class="muted">Loading...</div>
                 </div>
 
@@ -354,7 +403,7 @@ export async function renderPayments(container) {
         }
     }
 
-    renderPaymentHistory(historyRows);
+    renderPaymentHistory(historyRows, bill?.statements);
 }
 
 async function loadPaymentHistoryRows() {
@@ -373,38 +422,71 @@ async function loadPaymentHistoryRows() {
     }
 }
 
-function renderPaymentHistory(data) {
+function renderPaymentHistory(subRows, statements) {
     const historyContainer = document.getElementById('payment-history');
     if (!historyContainer) return;
 
-    const paid = (data || []).filter(row => row.paystack_reference);
-    if (paid.length === 0) {
-        historyContainer.innerHTML = '<p style="color: var(--text-muted);">No bills have been paid yet.</p>';
+    /* A statement is what a window was owed and how it ended; a `subscriptions` row is proof
+       money arrived. Every closed window now writes a statement, and only payments made before
+       that was built exist solely in the ledger — so both are read, and one reference that
+       appears in each prints once. */
+    const seen = new Set();
+    const rows = (statements || []).map(st => {
+        if (st.reference) seen.add(st.reference);
+        return st;
+    });
+    for (const sub of (subRows || []).filter(r => r.paystack_reference && !seen.has(r.paystack_reference))) {
+        rows.push({
+            code: '',
+            window_start: sub.subscription_start_date,
+            due_date: sub.subscription_end_date,
+            naira: Number(sub.amount_paid) || 0,
+            days: 0,
+            lines: [],
+            state: 'settled',
+            reference: sub.paystack_reference,
+            closed_on: sub.created_at,
+            reason: ''
+        });
+    }
+    rows.sort((a, b) => new Date(b.closed_on || 0) - new Date(a.closed_on || 0));
+
+    if (rows.length === 0) {
+        historyContainer.innerHTML = '<p style="color: var(--text-muted);">No bill has been closed yet. Until one is, the figure above is still moving.</p>';
         return;
     }
 
+    const WAIVED_WORDS = { launch_gift: 'a launch gift', goodwill: 'goodwill', correction: 'a correction' };
+    const stamp = (iso) => iso ? new Date(iso).toLocaleDateString() : '—';
     historyContainer.innerHTML = `
         <div class="table-wrap">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Paid on</th>
+                    <th>Closed</th>
+                    <th>Statement</th>
                     <th>Period covered</th>
                     <th>Amount</th>
-                    <th>Reference</th>
+                    <th>How it settled</th>
                 </tr>
             </thead>
             <tbody>
-                ${paid.map(row => `
+                ${rows.map(row => `
                     <tr>
-                        <td>${new Date(row.created_at).toLocaleDateString()}</td>
+                        <td>${stamp(row.closed_on)}</td>
                         <td>
-                            ${row.subscription_start_date && row.subscription_end_date
-                                ? `${new Date(row.subscription_start_date).toLocaleDateString()} – ${new Date(row.subscription_end_date).toLocaleDateString()}`
+                            ${row.code ? esc(row.code) : '<span class="muted small">payment</span>'}
+                            <span class="badge ${row.state === 'waived' ? '' : 'ok'}">${row.state === 'waived' ? 'Waived' : 'Paid'}</span>
+                        </td>
+                        <td>
+                            ${row.window_start && row.due_date
+                                ? `${stamp(row.window_start)} – ${stamp(row.due_date)}${row.days ? ` · ${row.days} days` : ''}`
                                 : '—'}
                         </td>
-                        <td>₦${(row.amount_paid || 0).toLocaleString()}</td>
-                        <td class="muted small">${esc(row.paystack_reference)}</td>
+                        <td>₦${(row.naira || 0).toLocaleString()}</td>
+                        <td class="muted small">${row.state === 'waived'
+                            ? `written off as ${WAIVED_WORDS[row.reason] || 'goodwill'}`
+                            : esc(row.reference || '—')}</td>
                     </tr>
                 `).join('')}
             </tbody>

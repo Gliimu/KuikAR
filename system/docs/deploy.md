@@ -699,10 +699,10 @@ That is the failure to look for if a signed-in hub still shows an ad or pay page
 **A purchase has never been completed on any of these hosts**, in production or test, so nothing here
 has moved money; the first real payment is still the owner's verification step (task #261).
 
-The branded tool's page states its own rule rather than a price invented for a release: creating a
-link costs **₦500**. Renewing one at year end, and the click volume a link includes, are written on
-the page as **Not priced**. The Paystack reference prefix is what separates kinds of charge —
-`bil` a bill, `sub` a plan, `lnk` a link — so a future purchase must get its own prefix rather than
+Nothing on the links product is priced today: a short link and a branded name both cost nothing to make, and no
+backend route charges for one — the owner's decision is that a branded name will be billed **per month** when it is
+built, so the figure is written once at the same moment the charge is. The Paystack reference prefix is what separates
+kinds of charge — `bil` a bill, `sub` a plan — so a future purchase must get its own prefix rather than
 reuse one, because the verification path already reads that prefix back off the transaction.
 
 ## Hostnames

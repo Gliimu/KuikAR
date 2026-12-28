@@ -4218,3 +4218,77 @@ hiding every add-on price**, since ₦4,500 of features still billed as ₦5,000
 Consequences to watch: a small bill now shows the true price of an add-on, so a price change on the console is
 visible to a customer for the first time; and a bill of ₦3,000 is not a rounding error at Paystack's card fee, but it
 is small enough that the gateway's own per-transaction charge is a real percentage of the collection.
+
+## 2026-12-28 — migrations 060 and 061: a bill that cannot be quietly rewritten
+
+The owner's word: *"shoot, build the pricing change with the rate freeze, daily bill rows and immutable invoice
+first, then job one's sealing \*\*\*\*\*\*\*\*\*\*\*\* clear everyones current bill as a christmas bonus."*
+
+Three faults were being fixed, and only the first is about money. A price moved on the 27th repriced the 26 days
+before it, because nothing recorded what the rate had been. Staff were counted at read time, so a business that
+deleted its team on the 27th paid the 28th for one person while the Usage page promised the opposite — the past was
+editable by anyone with a manager's login. And a settled bill stored a total and two dates, so a dispute about March
+in June could only be answered with "trust us".
+
+**The price list (all editable at admin → Pricing, bounded by `RATE_BOUNDS`, mirrored by `DEFAULT_RATES` in
+`backend/billing.mjs`):** workspace ₦3,000 a month including 3 staff, ₦700 for each person above that, then flat
+per-business add-ons — Management ₦2,500, Forum ₦1,000, Port ₦1,500 — and turnover at 1% of what the till rang up
+(₦10 per ₦1,000) capped at ₦25,000 a window. The cap is what makes a percentage safe to sell: the worst case is
+printed beside the rate. Takings are metered rather than checkouts on purpose — a fee per sale taxes the act of
+writing a sale down, which is the one behaviour a recording device must never buy. `price_per_feature_member`,
+`price_per_addon_member`, `min_monthly` are retired and read by nothing; the columns stay because dropping one would be
+the only destructive act in a file whose subject is not destroying history.
+
+**060** adds `kuikar_bill_days` (one row per business per day: headcount, switches, takings), `kuikar_invoices` (one
+row per window, holding `rates` frozen at window open, the statement `lines`, and a state of
+`open → final → settled | waived` with `waived_for` as an enum rather than prose) and `sales.source`
+(`till`/`market`). Both tables are RLS-on with no policies and revoked from anon/authenticated — a business reaches
+its own bill through `/api/subscription`, `/api/usage` and pay.kuikar.com, never by selecting those rows.
+`kuikar_invoice_guard()` is a BEFORE UPDATE trigger that refuses any change to a closed row's money, lines, rates or
+window columns and forbids a state moving backwards; it is written as a trigger because `service_role` bypasses every
+policy and this is the one rule that has to hold against our own code.
+
+**061** is the reason the ledger can be trusted: a POS sale goes browser → PostgREST straight into `sales`, so the
+backend never sees the money. `kuikar_bill_day_credit` (BEFORE INSERT) and `kuikar_bill_day_debit` (AFTER DELETE) keep
+the day's `turnover_naira` in step, skipping any row whose `source` is not `till`. A bill day is a Nigerian calendar
+day — `(created_at at time zone 'UTC' + interval '1 hour')::date` — stated identically in `till_turnover_for_day()`
+(060), both 061 triggers and `billDayKey()` (billing.mjs), because a bill and a receipt that disagree about a 23:30
+sale are two different bills.
+
+**`backend/billing.mjs` is now the only place a bill becomes numbers.** It imports nothing, touches no database and
+no clock: `billWindow()` anchors a window to the later of the trial end and the last settled day, `ratesFrom()` filters
+the nine dials (and falls back to the published price for an absent, blank or negative one — a database that has not
+run 060 must not hand out the workspace for nothing, which is what `Number(null) === 0` nearly caused), and
+`priceWindow()` prices each day at that day's recorded shape, rounds once and reconciles the remainder onto the base
+line so a statement's lines always add up to its total. `getBill()` only gathers facts and hands them over.
+`billing.test.mjs` covers 19 cases, including a headcount that changed mid-window (15 days × 3 staff + 15 × 12 = ₦6,150),
+a switch turned off on the 20th, the cap biting at ₦500m of takings, and a console rate rise that moves the unfrozen
+bill from ₦3,700 to ₦14,000 while the frozen window stays at ₦3,700.
+
+**Doors that write the day:** the 061 triggers (takings), `/api/features` (a switch), `upsertProfile()` and both
+delete-member paths (headcount, via `recordBillShape()`), and `getBill()` itself on every read. A day's recorded
+`members` and `features` only ever move **upward** for a day already written, so deleting a person at 6pm cannot make
+the morning cheaper. Nothing in the app updates or deletes a `sales` row — they are append-only — so there is no fourth
+door; the delete trigger covers a manual correction from the database.
+
+**Not yet exercised live.** `sales` holds 0 rows, `organizations` 4, and `subscriptions` has never carried a non-zero
+`amount_paid`, so no bill has ever been settled and no production read has run through the new `getBill()`. The
+guard, both triggers and the shape of the new rows were proved against production **inside rolled-back transactions**
+(`begin` … `rollback`), and `node tools/db.mjs verify` reports every 060/061 object present. A manager password belongs
+to the owner, so the first authenticated Usage read is still a live check to make after the release.
+
+**Waiving is a record, not a delete.** The Christmas bonus ran on 2026-12-28 with `node tools/bill.mjs waive --yes`:
+four open windows written as `state='waived'`, `waived_for='launch_gift'` — INV-202612-3736-04 ₦5,417,
+INV-202612-1752-14 ₦2,750, INV-202612-6316-19 ₦1,833, INV-202612-4390-25 ₦400, ₦10,400 in total — each carrying the
+frozen `rates`, the closed `lines` and `days_billed`, and read back from the table afterwards. Nothing was deleted, and
+the ledger keeps the fact that money was owed and knowingly not asked for, which is the only version of this that a
+future dispute can be answered from. `tools/bill.mjs` (LF, service-role, gitignored `.env`) is the operator door:
+`status` prints every business's window, shape, bill and statement without writing, `waive` dry-runs unless given
+`--yes` and refuses a window already settled, already waived, or still on trial.
+
+The waiver also proved a window can end without a payment, so `billWindow()` now distinguishes it: an empty window whose
+start came from a settled or waived bill reads **`ahead`** ("Cleared") rather than being mislabelled a trial, and
+`getBill()` returns `bill.statements` — every closed invoice, newest first, with its stored `lines` — which the Usage
+page prints in place of the old "Payment History" table. A row settled by card shows its Paystack reference; a row
+written off shows *waived as a launch gift*, and a payment recorded before invoices existed still appears because the
+two sources are merged on the reference and one never prints twice.

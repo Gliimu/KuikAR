@@ -3,11 +3,11 @@
 // job_postings, and the two rules the database enforces are asked here first: a number needs a
 // period, and a company keeps fifteen live vacancies at a time.
 
-import { getOwnPosting, savePosting } from '../api.js?v=166';
-import { go } from '/market/js/nav.js?v=166';
-import { EMPLOYMENT_TYPES, NIGERIAN_STATES, SALARY_PERIODS, WORK_MODES, esc } from '../format.js?v=166';
-import { icon } from '/market/js/icons.js?v=166';
-import { dashTabs } from './parts.js?v=166';
+import { getOwnPosting, savePosting } from '../api.js?v=167';
+import { go } from '/market/js/nav.js?v=167';
+import { EMPLOYMENT_TYPES, NIGERIAN_STATES, SALARY_PERIODS, WORK_MODES, esc } from '../format.js?v=167';
+import { icon } from '/market/js/icons.js?v=167';
+import { dashTabs } from './parts.js?v=167';
 
 export async function renderPostingForm(page, { employer, categories, id }) {
     const editing = id ? await getOwnPosting(id, employer.id) : null;

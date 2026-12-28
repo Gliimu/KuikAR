@@ -8,6 +8,11 @@ import { createClient } from '@supabase/supabase-js';
 import { kycConfigured, verifyNigeriaId } from './kyc.js';
 import { mailConfigured, sendMail } from './mail.js';
 import { listSettledBillPayments, listSettled, paystackReadable } from './settlements.js';
+import {
+  BILL_DUE_DAY, BILL_GRACE_DAYS, DEFAULT_RATES,
+  utcDay, billDayKey, billWindow,
+  ratesFrom, priceWindow, billLines
+} from './billing.mjs';
 
 dotenv.config();
 
@@ -228,7 +233,12 @@ async function upsertProfile(row) {
     const attempt = { ...row };
     drop.forEach(column => delete attempt[column]);
     const { error } = await supabaseAdmin.from('profiles').upsert(attempt, { onConflict: 'id' });
-    if (!error) return null;
+    if (!error) {
+      // Migration 060: the day a business grew is the day its bill should start counting
+      // the new person, not the day somebody next opens the Usage page.
+      await recordBillShape(row.organization_id);
+      return null;
+    }
     lastError = error;
     // PostgREST reports unknown columns as "Could not find the 'x' column of
     // 'profiles' in the schema cache", which the old narrower pattern missed —
@@ -256,9 +266,9 @@ async function findAuthUserByEmail(email) {
   return null;
 }
 
-// Feature catalog. Workspace features (group 'basic') are included in every
-// business; only add-ons are selectable. Pricing = enabled features x members
-// x unit price, with a platform-configurable monthly minimum.
+// Feature catalog. Workspace features (group 'basic') are included in every business's
+// base price; only add-ons are selectable, and each is a flat sum per business rather
+// than a price per head. See billing.mjs for what a bill is made of.
 const FEATURES = {
   analytics: { label: 'Analytics', group: 'basic' },
   pos: { label: 'Point of Sale', group: 'basic' },
@@ -269,28 +279,12 @@ const FEATURES = {
 };
 const DEFAULT_FEATURES = ['analytics', 'pos', 'inventory'];
 
-// Post-paid billing. A business uses the app first and settles the bill on the
-// 28th of the month; the 3 grace days after that still count as usage, and
-// selling stops if it is still unpaid. Amounts are prorated against a 30-day
-// month so a business that joined mid-month only pays for the days it ran.
-const BILL_DUE_DAY = 28;
-const BILL_GRACE_DAYS = 3;
-const DAYS_PER_MONTH = 30;
-const FREE_MEMBER_EVERY = 9;
-
-const utcDay = (value) => {
-  const d = new Date(value);
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-};
-const addDays = (date, days) => new Date(date.getTime() + days * 86400000);
-const dayDiff = (from, to) => Math.round((to.getTime() - from.getTime()) / 86400000);
-
-function nextBillDueDay(windowStart) {
-  const thisMonth = new Date(Date.UTC(windowStart.getUTCFullYear(), windowStart.getUTCMonth(), BILL_DUE_DAY));
-  return windowStart <= thisMonth
-    ? thisMonth
-    : new Date(Date.UTC(windowStart.getUTCFullYear(), windowStart.getUTCMonth() + 1, BILL_DUE_DAY));
-}
+// Post-paid billing. A business uses the app first and settles the bill on the 28th of
+// the month; the 3 grace days after that still count as usage, and selling stops if it is
+// still unpaid. A part month is prorated against the platform's own `days_per_window`, and
+// every day of a window is priced at the team and switches that day actually had. The
+// dates and the money both live in billing.mjs, so the console's waiver tool and the
+// Usage page cannot fall out of agreement about which window a business is in.
 
 function sanitizeFeatures(list) {
   const addons = Array.isArray(list)
@@ -343,8 +337,9 @@ async function getPlatformSettings() {
     .eq('id', 1)
     .maybeSingle();
   return {
-    price_per_feature_member: 1000,
-    price_per_addon_member: 500,
+    // Migration 060's price list. Repeating it here keeps a bill readable on a database
+    // that has not run 060 yet, and `ratesFrom` still vetoes any dial the row leaves null.
+    ...DEFAULT_RATES,
     trial_days: 3,
     // Migration 054 split the shop plan in two: ₦900 buys Regular, ₦1,500 buys Pro.
     market_regular_monthly: 900,
@@ -366,8 +361,139 @@ async function getPlatformSettings() {
   };
 }
 
-// The current post-paid bill for a business: what the features cost per member,
-// how many members are billable, and the window of usage accrued so far.
+// The days this window was already recorded. Absent days are not treated as zero: they
+// are priced at the shape the business has now, which is all anyone can honestly say
+// about a day that predates migration 060.
+async function readBillDays(organizationId, days) {
+  if (!days.length) return [];
+  const { data, error } = await supabaseAdmin
+    .from('kuikar_bill_days')
+    .select('day, members, features, turnover_naira')
+    .eq('organization_id', organizationId)
+    .gte('day', days[0])
+    .lte('day', days[days.length - 1]);
+  if (error) {
+    console.error('Could not read the daily bill ledger:', error.message);
+    return [];
+  }
+  return data || [];
+}
+
+/* Record today's shape. The headcount and the switches only ever move upwards for a day
+   that is already written — the biggest team and the widest set of add-ons the business
+   showed today are what today is billed for — so deleting staff at 6pm does not make the
+   morning cheaper, and switching an add-on off on the 20th still bills the 20.
+   Anything not supplied is left out of the write rather than written as zero: a day whose
+   headcount was never observed stays unrecorded and is priced at the current team, which
+   is the honest answer, whereas a spurious `1` would be a claim. Turnover is never written
+   here either; migration 061's trigger owns that figure from the till itself. */
+async function countBillDay(organizationId, shape = {}) {
+  const day = billDayKey(new Date());
+  try {
+    const { data: seen } = await supabaseAdmin
+      .from('kuikar_bill_days')
+      .select('members, features')
+      .eq('organization_id', organizationId)
+      .eq('day', day)
+      .maybeSingle();
+    const patch = { organization_id: organizationId, day, counted_at: new Date().toISOString() };
+    if (shape.members !== undefined && shape.members !== null) {
+      patch.members = Math.max(Number(seen?.members) || 0, Number(shape.members) || 1);
+    }
+    if (Array.isArray(shape.features) && shape.features.length) {
+      patch.features = [...new Set([...(seen?.features || []), ...shape.features])];
+    }
+    const { error } = await supabaseAdmin
+      .from('kuikar_bill_days')
+      .upsert(patch, { onConflict: 'organization_id,day' });
+    if (error) console.error('Could not record the bill day:', error.message);
+  } catch (e) {
+    // A database that has not run 060 still bills, at today's shape.
+    console.error('Bill day ledger unavailable:', e.message);
+  }
+}
+
+// Where a headcount changed, note it on the day it changed rather than leaving the bill to
+// guess from whoever happens to be in the database next time the page is opened.
+async function recordBillShape(organizationId) {
+  if (!organizationId) return;
+  const [{ count }, { data: org }] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true }).eq('organization_id', organizationId),
+    supabaseAdmin.from('organizations').select('enabled_features').eq('id', organizationId).maybeSingle()
+  ]);
+  await countBillDay(organizationId, {
+    members: Math.max(count ?? 1, 1),
+    features: sanitizeFeatures(org?.enabled_features)
+  });
+}
+
+/* One statement per window, opened the first time the window is read. The rates it opens
+   with are copied into the row and used for every later reading of that window, so a dial
+   moved in the console on the 27th prices next month and not this one. */
+async function openInvoice(org, period, settings) {
+  if (!org?.id || !period?.window_start) return null;
+  const windowKey = period.window_key;
+  const wanted = {
+    organization_id: org.id,
+    org_name: String(org.name || org.slug || 'Business').slice(0, 120),
+    window_start: windowKey,
+    due_date: billDayKey(period.due_date),
+    grace_end: billDayKey(period.grace_end)
+  };
+  const { data: existing } = await supabaseAdmin
+    .from('kuikar_invoices')
+    .select('*')
+    .eq('organization_id', org.id)
+    .eq('window_start', windowKey)
+    .maybeSingle();
+  if (existing) return existing;
+
+  const rates = ratesFrom(settings);
+  // INV-YYYYMM-<business code>-<day>: quotable, and unique per window because a business
+  // never opens two windows that start on the same day.
+  const code = `INV-${windowKey.replace(/-/g, '').slice(0, 6)}-${org.code || 'ORG'}-${windowKey.slice(8)}`;
+  const { data: opened, error } = await supabaseAdmin
+    .from('kuikar_invoices')
+    .insert([{ ...wanted, code, rates, state: 'open' }])
+    .select('*')
+    .maybeSingle();
+  if (error) {
+    // Two tabs opening the same window at once is ordinary; the first row wins.
+    const { data: raced } = await supabaseAdmin
+      .from('kuikar_invoices').select('*')
+      .eq('organization_id', org.id).eq('window_start', windowKey).maybeSingle();
+    if (raced) return raced;
+    console.error('Could not open an invoice for this window:', error.message);
+    return null;
+  }
+  return opened;
+}
+
+// The figures follow the days; the state only ever moves forwards, and the database
+// refuses to let a closed statement's numbers change at all.
+async function saveInvoice(invoice, priced, adsNaira, closed) {
+  if (!invoice || invoice.state !== 'open') return;
+  const total = priced.subscription_naira + adsNaira;
+  const { error } = await supabaseAdmin
+    .from('kuikar_invoices')
+    .update({
+      days_billed: priced.days_billed,
+      base_naira: priced.base_naira,
+      members_naira: priced.members_naira,
+      addons_naira: priced.addons_naira,
+      turnover_naira: priced.turnover_naira,
+      turnover_fee: priced.turnover_fee,
+      ads_naira: adsNaira,
+      total_naira: total,
+      lines: billLines(priced, ratesFrom(invoice.rates), adsNaira),
+      ...(closed ? { state: 'final' } : {})
+    })
+    .eq('id', invoice.id);
+  if (error) console.error('Could not write this invoice:', error.message);
+}
+
+// The current post-paid bill for a business: the window it covers, what each day of that
+// window was shaped like, and the statement those days add up to.
 async function getBill(organizationId) {
   const settings = await getPlatformSettings();
   const { data: org } = await supabaseAdmin
@@ -384,14 +510,6 @@ async function getBill(organizationId) {
     .select('id', { count: 'exact', head: true })
     .eq('organization_id', organizationId);
   const memberCount = Math.max(count ?? 1, 1);
-  const freeMembers = Math.floor(memberCount / FREE_MEMBER_EVERY);
-  const billedMembers = memberCount - freeMembers;
-
-  const perMember = basicCount * settings.price_per_feature_member + addonCount * settings.price_per_addon_member;
-  /* There is no floor under a bill. A one-person business pays exactly one person's price, and an
-     add-on costs what it costs whoever switches it on. The `min_monthly` column still sits on the
-     settings row from migration 006, but nothing reads it any more: it is retired, not tunable. */
-  const monthlyTotal = perMember * billedMembers;
 
   const { data: ledger } = await supabaseAdmin
     .from('subscriptions')
@@ -403,23 +521,64 @@ async function getBill(organizationId) {
   const paidThrough = latestDate(ledger, 'subscription_end_date', row => !!row.paystack_reference);
   const trialThrough = latestDate(ledger, 'trial_end_date', () => true);
 
-  // Usage is billed from the day after the trial ends, or from the day after the
-  // last bill was settled. Whichever is later.
-  const anchors = [org?.created_at ? utcDay(org.created_at) : utcDay(new Date())];
-  if (trialThrough) anchors.push(addDays(utcDay(trialThrough), 1));
-  if (paidThrough) anchors.push(addDays(utcDay(paidThrough), 1));
-  const windowStart = new Date(Math.max(...anchors));
+  /* Every window already disposed of — settled or written off — in one read, doing two jobs.
+     The newest one closes the clock: the next window starts the day after its grace end, so no
+     day is ever charged twice. The list is the statement history the Usage page prints, which
+     is what a dispute is actually settled with. A waiver belongs here rather than in
+     `subscriptions`, because that ledger means money arrived and here it did not. */
+  const { data: closedInvoices } = await supabaseAdmin
+    .from('kuikar_invoices')
+    .select('code, window_start, due_date, grace_end, total_naira, days_billed, lines, state, reference, settled_at, finalised_at, waived_for')
+    .eq('organization_id', organizationId)
+    .in('state', ['settled', 'waived'])
+    .order('window_start', { ascending: false })
+    .limit(12);
+  const closed = closedInvoices || [];
+  const statements = closed.map(row => ({
+    code: row.code,
+    window_start: row.window_start,
+    due_date: row.due_date,
+    naira: Number(row.total_naira) || 0,
+    days: Number(row.days_billed) || 0,
+    lines: Array.isArray(row.lines) ? row.lines : [],
+    state: row.state,
+    reference: row.reference || '',
+    closed_on: row.settled_at || row.finalised_at,
+    reason: row.waived_for || ''
+  }));
+  const waivedRow = closed.find(row => row.state === 'waived') || null;
+  const waivedThrough = waivedRow?.grace_end || null;
 
+  /* One window, worked out by the same function the console's waiver tool calls. Usage is
+     billed from the later of the day after the trial ran out and the day after the last bill
+     was settled — so no day is ever charged twice — and it stops at the end of the grace
+     days, because past that the till is held and the figure becomes a statement rather than
+     a running total. */
+  const period = billWindow({
+    created: org?.created_at,
+    trialThrough,
+    paidThrough,
+    waivedThrough,
+    today: new Date(),
+    dueDay: BILL_DUE_DAY,
+    graceDays: BILL_GRACE_DAYS
+  });
+  const {
+    window_start: windowStart, due_date: dueDate, grace_end: graceEnd,
+    coverage_end: accrualEnd, days, state
+  } = period;
   const today = utcDay(new Date());
-  const dueDate = nextBillDueDay(windowStart);
-  const graceEnd = addDays(dueDate, BILL_GRACE_DAYS);
-  const accrualEnd = today < windowStart ? null : (today > graceEnd ? graceEnd : today);
-  const daysUsed = accrualEnd ? dayDiff(windowStart, accrualEnd) + 1 : 0;
 
-  let state = 'current';
-  if (!daysUsed) state = 'trial';
-  else if (today > graceEnd) state = 'overdue';
-  else if (today >= dueDate) state = 'due';
+  /* The window's own price list, then the days inside it. `invoice.rates` is the list the
+     window opened with, so a statement already begun keeps being priced by it for the rest
+     of its length however the console moves underneath. Days that were never recorded —
+     any day before migration 060 — are priced at the shape the business has now. */
+  const invoice = await openInvoice(org, period, settings);
+  const rates = ratesFrom(invoice?.rates || settings);
+  await countBillDay(organizationId, { features, members: memberCount });
+  const rows = await readBillDays(organizationId, days);
+  const priced = priceWindow(rates, days, rows, { features, members: memberCount });
+  const monthlyTotal = priced.monthly_naira;
 
   // The bill's verdict belongs in the database, not only on the screen: the
   // `sales_insert_org` policy from migration 037 refuses a till write once this
@@ -467,13 +626,18 @@ async function getBill(organizationId) {
     }
   }
 
+  // The statement is written with the same numbers this reading returned, and closes when
+  // the grace days do: past graceEnd nothing more accrues, so the figure becomes the one
+  // the business is held to.
+  await saveInvoice(invoice, priced, adsNaira, state === 'overdue');
+
   /* The bill speaks here, in the same breath that sets the till hold, so no business is ever
      locked out without a bell having gone first. Money KuikAR cannot find a manager for stays
      silent — there is nobody to tell, and the Usage page still shows the figure. */
   if ((state === 'due' || state === 'overdue') && claimBillNews(org?.id, state, windowStart)) {
     const readers = await billReaders(organizationId);
     if (readers.length) {
-      const dueNow = Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH) + adsNaira;
+      const dueNow = priced.subscription_naira + adsNaira;
       for (const to of readers) {
         noticeBill(to, organizationId, org?.name || 'Your business', state, dueNow,
           billWindowMonth(windowStart), billWindowDay(windowStart));
@@ -494,12 +658,15 @@ async function getBill(organizationId) {
     basic_count: basicCount,
     addon_count: addonCount,
     member_count: memberCount,
-    free_members: freeMembers,
-    billed_members: billedMembers,
-    price_per_feature_member: settings.price_per_feature_member,
-    price_per_addon_member: settings.price_per_addon_member,
-    monthly_total: monthlyTotal,
-    per_member: perMember,
+    rates,
+    monthly_total: priced.monthly_naira,
+    base_naira: priced.base_naira,
+    members_naira: priced.members_naira,
+    addons_naira: priced.addons_naira,
+    addon_lines: priced.addon_lines,
+    turnover_naira: priced.turnover_naira,
+    turnover_fee: priced.turnover_fee,
+    days_recorded: priced.days_recorded,
     ads_naira: adsNaira,
     ads_views: adsViews,
     ads_unread: adsUnread,
@@ -509,14 +676,31 @@ async function getBill(organizationId) {
       due_date: dueDate.toISOString(),
       grace_end: graceEnd.toISOString(),
       coverage_end: accrualEnd ? accrualEnd.toISOString() : windowStart.toISOString(),
-      days_used: daysUsed,
-      days_per_month: DAYS_PER_MONTH,
+      days_used: days.length,
+      days_per_month: rates.days_per_window,
       grace_days: BILL_GRACE_DAYS,
-      subscription_naira: Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH),
+      subscription_naira: priced.subscription_naira,
+      workspace_naira: priced.workspace_naira,
+      turnover_naira: priced.turnover_naira,
+      turnover_fee: priced.turnover_fee,
+      // The statement, as the business reads it. The same lines the invoice row keeps.
+      lines: billLines(priced, rates, adsNaira),
+      invoice: invoice ? { code: invoice.code, state: invoice.state, opened_at: invoice.opened_at } : null,
+      // Windows already closed, paid or written off, newest first — the statements a business
+      // can hold us to. `lines` is stored on the row, so what prints here is what was sent.
+      statements,
+      // The most recent window that was written off rather than paid, so a gift is visible
+      // where the bill is read instead of being a row only an operator can see.
+      waived: waivedRow ? {
+        code: waivedRow.code,
+        window_start: waivedRow.window_start,
+        naira: Number(waivedRow.total_naira) || 0,
+        reason: waivedRow.waived_for || 'goodwill'
+      } : null,
       ads_naira: adsNaira,
       ads_views: adsViews,
       ads_unread: adsUnread,
-      amount_due: Math.round(monthlyTotal * daysUsed / DAYS_PER_MONTH) + adsNaira,
+      amount_due: priced.subscription_naira + adsNaira,
       settled_through: paidThrough,
       state
     }
@@ -957,9 +1141,30 @@ app.get('/api/subscription/:userId', async (req, res) => {
   }
 });
 
-// Paystack confirms a settlement twice (callback verify plus webhook). A settled
-// bill closes the window it covers, so the next bill starts the day after; the
-// reference check keeps the second confirmation from duplicating the record.
+// The statement closes when the money does. A business that pays while its window is
+// still accruing never passes through `final`, so the closing date is stamped here.
+async function settleInvoice(organizationId, windowStart, reference) {
+  if (!organizationId || !windowStart) return;
+  const window = billDayKey(windowStart);
+  const stamp = new Date().toISOString();
+  const { error } = await supabaseAdmin
+    .from('kuikar_invoices')
+    .update({ state: 'settled', reference: String(reference || '').slice(0, 80), settled_at: stamp })
+    .eq('organization_id', organizationId)
+    .eq('window_start', window)
+    .neq('state', 'settled');
+  if (error) console.error('Could not mark this invoice settled:', error.message);
+  await supabaseAdmin
+    .from('kuikar_invoices')
+    .update({ finalised_at: stamp })
+    .eq('organization_id', organizationId)
+    .eq('window_start', window)
+    .is('finalised_at', null);
+}
+
+// Paystack confirms a settlement twice (callback verify plus webhook). A settled bill
+// closes the window it covers, so the next bill starts the day after; the reference check
+// keeps the second confirmation from duplicating the record.
 async function recordBillPayment({ userId, organizationId, metadata, reference }) {
   const existing = await supabaseAdmin
     .from('subscriptions')
@@ -967,6 +1172,7 @@ async function recordBillPayment({ userId, organizationId, metadata, reference }
     .eq('paystack_reference', reference)
     .maybeSingle();
   if (existing?.id) {
+    await settleInvoice(organizationId, metadata?.bill_window_start, reference);
     return new Date(metadata?.bill_coverage_end || Date.now());
   }
 
@@ -984,6 +1190,7 @@ async function recordBillPayment({ userId, organizationId, metadata, reference }
     paystack_reference: reference
   });
   if (error) throw error;
+  await settleInvoice(organizationId, metadata?.bill_window_start, reference);
   // A bill settled from a phone and a closed tab used to leave the business still
   // locked out of its till, because nothing recomputed the hold. Recompute here,
   // in the one function both the callback and the webhook pass through.
@@ -1416,6 +1623,7 @@ app.post('/api/delete-user', async (req, res) => {
           .delete()
           .eq('id', user_id)
           .eq('organization_id', organizationId);
+        await recordBillShape(organizationId);
         return res.status(200).json({ message: 'User deleted successfully' });
       }
       return res.status(404).json({ error: 'User not found in your organization' });
@@ -1457,6 +1665,9 @@ app.post('/api/delete-user', async (req, res) => {
     // member's rows are cleaned up, so that is still a success.
     if (error && !/not found/i.test(error.message || '')) throw error;
 
+    // Staff who left are recorded on the way out, so the day the team was bigger stays
+    // billed as the day it was bigger rather than being rewritten by this deletion.
+    await recordBillShape(organizationId);
     res.status(200).json({ message: 'User deleted successfully' });
   } catch (error) {
     console.error('Error deleting user:', error);
@@ -1911,8 +2122,9 @@ app.get('/api/pricing', async (req, res) => {
     res.json({
       features: FEATURES,
       default_features: DEFAULT_FEATURES,
-      price_per_feature_member: settings.price_per_feature_member,
-      price_per_addon_member: settings.price_per_addon_member,
+      // The whole till price list, in the words the price pages use. billing.mjs is what
+      // turns these figures into a bill, so nothing else has to repeat the arithmetic.
+      rates: ratesFrom(settings),
       trial_days: settings.trial_days,
       market: {
         plans: Object.entries(MARKET_PLANS).map(([word, plan]) => ({
@@ -1934,8 +2146,7 @@ app.get('/api/pricing', async (req, res) => {
       billing: {
         due_day: BILL_DUE_DAY,
         grace_days: BILL_GRACE_DAYS,
-        days_per_month: DAYS_PER_MONTH,
-        free_member_every: FREE_MEMBER_EVERY
+        days_per_month: ratesFrom(settings).days_per_window
       }
     });
   } catch (error) {
@@ -2028,6 +2239,25 @@ app.get('/api/admin/settings', async (req, res) => {
   res.json(await getPlatformSettings());
 });
 
+/* What the console may move, and how far. The bounds match migration 060's own checks, so
+   a figure refused here would also be refused by the database — the message is the only
+   difference, and a person reading a form deserves the better one. A dial may be 0 (a
+   waiver, turnover switched off), which is why these are ranges rather than the
+   "positive whole number" rule the plan prices are held to.
+   Moving a dial changes the price of windows that open after it: every window already
+   running is priced by the list in its own invoice row. */
+const RATE_BOUNDS = {
+  price_base_business: [100, 1000000],
+  members_included: [1, 100],
+  price_per_extra_member: [0, 100000],
+  addon_management_monthly: [0, 1000000],
+  addon_forum_monthly: [0, 1000000],
+  addon_port_monthly: [0, 1000000],
+  turnover_rate_pct: [0, 10],
+  turnover_cap_monthly: [0, 100000000],
+  trial_days: [0, 90]
+};
+
 app.post('/api/admin/settings', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
@@ -2036,36 +2266,47 @@ app.post('/api/admin/settings', async (req, res) => {
   }
 
   const {
-    price_per_feature_member, price_per_addon_member, trial_days,
+    price_base_business, members_included, price_per_extra_member,
+    addon_management_monthly, addon_forum_monthly, addon_port_monthly,
+    turnover_rate_pct, turnover_cap_monthly, trial_days,
     market_regular_monthly, market_pro_monthly, market_promax_monthly
   } = req.body;
   const values = {
-    price_per_feature_member, price_per_addon_member, trial_days,
+    price_base_business, members_included, price_per_extra_member,
+    addon_management_monthly, addon_forum_monthly, addon_port_monthly,
+    turnover_rate_pct, turnover_cap_monthly, trial_days,
     market_regular_monthly, market_pro_monthly, market_promax_monthly
   };
+  for (const key of Object.keys(values)) {
+    if (values[key] === undefined || values[key] === null) delete values[key];
+  }
+  for (const [key, [min, max]] of Object.entries(RATE_BOUNDS)) {
+    if (values[key] === undefined) continue;
+    if (!Number.isInteger(values[key]) || values[key] < min || values[key] > max) {
+      return res.status(400).json({ error: `${key.replace(/_/g, ' ')} must be a whole number between ${min} and ${max.toLocaleString('en-NG')}` });
+    }
+  }
   /* Promax is the one price a console may not have heard of yet: a database that has not run 056 has no column
      to write, and a pricing form opened against it has nothing to send. An absent word leaves the column alone;
      a present one is held to the same bounds as its two elders. */
   const promaxGiven = market_promax_monthly !== undefined && market_promax_monthly !== null;
   if (!promaxGiven) delete values.market_promax_monthly;
-  for (const [key, value] of Object.entries(values)) {
-    if (!Number.isInteger(value) || value < 1) {
-      return res.status(400).json({ error: `${key} must be a positive whole number` });
-    }
-  }
   for (const [key, word] of [['market_regular_monthly', 'Regular'], ['market_pro_monthly', 'Pro'], ['market_promax_monthly', 'Promax']]) {
-    if (values[key] !== undefined && (values[key] < 100 || values[key] > 100000)) {
-      return res.status(400).json({ error: `The market ${word} price must be between ₦100 and ₦100,000 a month` });
+    if (values[key] === undefined) continue;
+    if (!Number.isInteger(values[key]) || values[key] < 100 || values[key] > 100000) {
+      return res.status(400).json({ error: `The market ${word} price must be a whole number of naira between ₦100 and ₦100,000 a month` });
     }
   }
   /* The three paid plans are named in order of what they buy, so a console edit that puts Pro below Regular,
      or Promax below Pro, would sell a dearer plan for less than the cheaper one and stop the ladder meaning
      anything. Each step is checked against the one below it rather than against a fixed number, so a price
      cut stays a price cut. */
-  if (market_pro_monthly <= market_regular_monthly) {
+  if (values.market_pro_monthly !== undefined && values.market_regular_monthly !== undefined
+    && values.market_pro_monthly <= values.market_regular_monthly) {
     return res.status(400).json({ error: 'Pro must cost more than Regular, or it is not above it' });
   }
-  if (promaxGiven && market_promax_monthly <= market_pro_monthly) {
+  if (promaxGiven && values.market_pro_monthly !== undefined
+    && values.market_promax_monthly <= values.market_pro_monthly) {
     return res.status(400).json({ error: 'Promax must cost more than Pro, or it is not the top plan' });
   }
 
@@ -2080,8 +2321,8 @@ app.post('/api/admin/settings', async (req, res) => {
 });
 
 // The announcement the market board wears above its header. Kept apart from /api/admin/settings on
-// purpose: that endpoint bills, and its validation is five whole numbers. This one holds prose and a
-// link, which are the two things a database row cannot be trusted with on their own.
+// purpose: that endpoint prices, and every figure it takes is a bounded whole number. This one holds
+// prose and a link, which are the two things a database row cannot be trusted with on their own.
 app.post('/api/admin/strip', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
@@ -3372,6 +3613,10 @@ app.post('/api/features', async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
 
   const features = sanitizeFeatures(saved?.enabled_features);
+  // The day an add-on moved is the day its price starts and stops: written here so the
+  // ledger holds the switch on the day it happened rather than whenever someone next
+  // opens the bill.
+  await countBillDay(org.id, { features });
   return res.json({ features, changed: features.includes(feature) === add });
 });
 
@@ -3914,6 +4159,9 @@ app.post('/api/market/vendor/orders/:id', async (req, res) => {
       })),
       organization_id: order.organization_id,
       payment_method: method,
+      // The shop already pays a plan for this money, so the till's turnover charge must
+      // be able to see it came off the board rather than the counter. Migration 060.
+      source: 'market',
       payment_note: `Market order ${order.code}`
     }]);
     if (saleError) console.error('Market sale ledger error:', saleError);
@@ -10012,13 +10260,16 @@ async function payBills(account) {
       has_pos: true,
       suspended: money.suspended,
       member_count: money.member_count,
-      free_members: money.free_members,
-      billed_members: money.billed_members,
       feature_keys: features,
       feature_count: money.feature_count,
       addon_count: money.addon_count,
-      per_member: money.per_member,
       monthly_total: money.monthly_total,
+      base_naira: money.base_naira,
+      members_naira: money.members_naira,
+      addons_naira: money.addons_naira,
+      turnover_naira: money.turnover_naira,
+      turnover_fee: money.turnover_fee,
+      days_recorded: money.days_recorded,
       bill
     });
   }
@@ -10082,8 +10333,9 @@ app.get('/api/pay/summary', async (req, res) => {
       // entitled to know that before they hunt for the button.
       card_open: paystackReadable(),
       rates: {
-        per_feature_member: settings.price_per_feature_member,
-        per_addon_member: settings.price_per_addon_member,
+        // The till's whole price list, so the money page states a figure it did not
+        // invent. billing.mjs is still the only thing that turns them into a bill.
+        ...ratesFrom(settings),
         market_regular_monthly: planPrice('regular', settings),
         market_pro_monthly: planPrice('pro', settings),
         market_promax_monthly: planPrice('promax', settings),

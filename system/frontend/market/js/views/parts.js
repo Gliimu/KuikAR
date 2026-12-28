@@ -2,19 +2,19 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=166';
-import { icon } from '../icons.js?v=166';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=166';
-import { isSaved, shortlistCount } from '../shortlist.js?v=166';
-import { businessesOf, accountShopOf } from '../account.js?v=166';
-import { noticePanel } from '../notices.js?v=166';
-import { openChat, openOrderChat } from '../api.js?v=166';
-import { go } from '../nav.js?v=166';
-import { productOrigin } from '/js/utils/env.js?v=166';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=166';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=166';
-import { productLabel } from '/landing/product-list.js?v=166';
-import { isVideoUrl } from '../player.js?v=166';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=167';
+import { icon } from '../icons.js?v=167';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=167';
+import { isSaved, shortlistCount } from '../shortlist.js?v=167';
+import { businessesOf, accountShopOf } from '../account.js?v=167';
+import { noticePanel } from '../notices.js?v=167';
+import { openChat, openOrderChat } from '../api.js?v=167';
+import { go } from '../nav.js?v=167';
+import { productOrigin } from '/js/utils/env.js?v=167';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=167';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=167';
+import { productLabel } from '/landing/product-list.js?v=167';
+import { isVideoUrl } from '../player.js?v=167';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader

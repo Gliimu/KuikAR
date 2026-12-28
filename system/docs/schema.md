@@ -13,11 +13,13 @@ moved the accounts that were built under `@ramsypos.app`.
 | `organizations` | id, name, slug, code, app_name, receipt_name, logo_url, app_icon_url, primary_color, button_color, layout, receipt_design, address, phone, enabled_features (text[]), till_locked_at, plan, status | Tenant record + branding + feature selection. `code` is a unique 4-digit business ID. `receipt_name` (migration 018) is the name printed across the top of a slip; empty means print `name`. `app_icon_url` (migration 019) is the 512×512 square cut from the logo, used for an installed desktop app and a phone home screen; empty means the KuikAR icon. `till_locked_at` (migration 037) is the instant this business's till writes stop — the bill's verdict, written by `getBill()` through the service role and unreadable-by-nothing but unwritable-by-a-browser; null means no bill has been computed, which means open. Every org defaults to KuikAR branding and the default feature set. |
 | `profiles` | id (= auth user id), full_name, role (`manager`/`admin`/`pos_attendant`), job_title, department, category, avatar_url, organization_id, must_change_password | One row per user. `job_title`/`department` are labels copied from `org_options`. `must_change_password` (migration 014) holds a member on `#set-password` until they replace the password their manager handed out. |
 | `items` | id, name, price, category, image_url, barcode, organization_id | Inventory. `barcode` is unique per org and drives POS scanning. |
-| `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at, attendant_id (migration 035, **applied 2026-12-11**) | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others" and what came from the board — a Market order is filed under `attendant_name = 'KuikAR Market'`. A POS line counts `qty`, a Market line counts `quantity`, and Analytics reads both. `attendant_id` is stamped by a trigger from the signed-in member, so Analytics filters on the person and a rename cannot split their history; a row from before 035 has no id, so the page still falls back to `attendant_name` for those. |
+| `sales` | id, attendant_name, total_amount, items (jsonb), payment_method, payment_note, organization_id, created_at, attendant_id (migration 035, **applied 2026-12-11**), source (migration 060) | Insert-only from the app; dashboard reads. `payment_method` is Transfer/Cash/Card/Others; `payment_note` explains "Others" and what came from the board — a Market order is filed under `attendant_name = 'KuikAR Market'`. A POS line counts `qty`, a Market line counts `quantity`, and Analytics reads both. `attendant_id` is stamped by a trigger from the signed-in member, so Analytics filters on the person and a rename cannot split their history; a row from before 035 has no id, so the page still falls back to `attendant_name` for those. `source` is written by the door that makes the row — `market` for a board order, `till` (the default) for a POS sale — and is what stops a turnover charge billing the same money twice, because a shop already pays a plan. |
 | `subscriptions` | id, user_id, plan, status, trial_*/subscription_*_date, amount_paid, paystack_reference, organization_id | Written only by the backend. Post-paid bill payments land here as `plan = 'postpaid'` with `subscription_end_date` = the day the paid bill covers up to. |
 | `messages` | id, sender_id, sender_name, content, mentions, organization_id, created_at | Team forum. |
 | `platform_admins` | user_id | Platform-level operators; `permissions text[]` (migration `028`, default `{all}`) limits which console sections each may open, `added_by` names who granted it. Enforced per request in `backend/server.js`. |
-| `platform_settings` | id (always 1), price_per_feature_member, price_per_addon_member, trial_days, market_* plan prices, ads_* rates, banner_* (`min_monthly` is retired, unread) | Billing + trial defaults. No RLS policies: backend-only via service role. |
+| `platform_settings` | id (always 1), the till's rate list (`price_base_business`, `members_included`, `price_per_extra_member`, `addon_management_monthly`, `addon_forum_monthly`, `addon_port_monthly`, `turnover_rate_pct`, `turnover_cap_monthly`, `days_per_window` — migration 060), trial_days, market_* plan prices, ads_* rates, banner_* (`price_per_feature_member`, `price_per_addon_member` and `min_monthly` are retired, unread) | Billing + trial defaults. No RLS policies: backend-only via service role. A dial edited here prices only the windows that open after the edit. |
+| `kuikar_bill_days` | id, organization_id, day, members, features (text[]), turnover_naira, sales_count, counted_at | The daily ledger a bill is built from (migration 060), written on the day itself by migration 061's triggers from the till and by the backend at the doors that change a shape. `members` and `features` only ever move upward for a day already written. RLS on, no policies: service role only. |
+| `kuikar_invoices` | id, code, organization_id, org_name, window_start, due_date, grace_end, rates (jsonb), lines (jsonb), days_billed, the naira columns, state (`open`/`final`/`settled`/`waived`), opened_at, finalised_at, settled_at, reference, waived_for | One statement per business per window (migration 060). `rates` is the frozen price list the window opened with; `lines` is the statement as printed. The `kuikar_invoice_guard` trigger refuses to let a closed row's numbers move or its state go backwards, so "immutable" is a constraint rather than an intention. `waived_for` is an enum, never prose. RLS on, no policies — a business sees its closed rows only through `getBill()` (`bill.statements`), which is what the Usage page's Statements table prints. |
 | `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
 | `platform_messages` | id, organization_id, body, created_at, read_at, sender_role, sender_name, sender_avatar_url | The support conversation between a business and KuikAR, read and written through `/api/support/*`. |
 | `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. `020_role_gating.sql` kept writing these to the manager alone; `034_admin_item_categories.sql`, **applied 2026-12-11**, widened the insert and delete policies to `('manager','admin')` so an admin can file the category an enlistment needs. |
@@ -105,18 +107,37 @@ Management, Forum or Port when that add-on is off.
 ## Billing
 
 Billing is post-paid: a business pays at the end of each period for the days it actually
-used, never upfront. The rate is `price_per_feature_member` (₦1,000) for each of the 3
-workspace features plus `price_per_addon_member` (₦500) for each chosen add-on, applied
-per billed member — the sum is the *per member* rate. Every 9th member is free
-(`billed_members = members - floor(members / 9)`), and there is **no minimum on a bill**: the
-full-month total is simply `per_member × billed_members`. The two prices are editable in
-`#admin` → Pricing Settings; the frontend never hardcodes them. The `min_monthly` column from
-migration 006 is retired — nothing reads it, and the console no longer offers a box for it.
+used, never upfront. Migration 060 replaced the old per-member-per-feature rate with a price
+list a business can argue with: `price_base_business` (₦3,000) covers the workspace and the
+first `members_included` (3) staff, `price_per_extra_member` (₦700) bills each person above
+that, and an add-on is a flat monthly price per business — `addon_management_monthly` ₦2,500,
+`addon_forum_monthly` ₦1,000, `addon_port_monthly` ₦1,500 — because a page two people open
+should not cost what a page twenty people open costs. Turnover is the only percentage on a
+bill: `turnover_rate_pct` (1%) of what the till rang up, i.e. ₦10 per ₦1,000, capped at
+`turnover_cap_monthly` (₦25,000) per window so the worst case is a published figure rather
+than a meter to trust; rows written with `sales.source = 'market'` are excluded because the
+shop's plan already bills that money. There is **no minimum on a bill**. The dials are editable
+in `#admin` → Pricing Settings and validated against `RATE_BOUNDS` server-side; the frontend
+never hardcodes them. `price_per_feature_member`, `price_per_addon_member` and `min_monthly`
+are retired — nothing reads them, and the console has no box for them.
+
+Two rules keep a bill readable after the fact. A window is priced by `kuikar_invoices.rates`,
+the copy of the price list taken when that window opened, so a dial moved in the console
+changes bills that start after it and never one already accruing. Each day inside the window is
+priced by its own `kuikar_bill_days` row — the headcount and the switches the business showed
+that day, and the takings migration 061's triggers recorded from the till itself — so deleting
+the team on the 27th cannot cheapen the 26 days before it. A day older than the ledger falls
+back to the current shape, which is all anyone can honestly say about it. `billing.mjs` holds
+both the calendar and the arithmetic and is tested by `billing.test.mjs`; `getBill()` gathers
+the facts and hands them over, so no page computes a price of its own.
 
 A bill window opens the day after the trial ends, or the day after the last paid bill was
-covered, and closes on the next 28th (`BILL_DUE_DAY`). `amount_due = full-month total ×
-days_used / 30`, where `days_used` stops counting at due date + 3 grace days because
-selling is blocked past that point. Paying records coverage up to the window end, so the
+covered, and closes on the next 28th (`BILL_DUE_DAY`). The total is the sum of the days in it,
+each at its own shape and its own fraction of the month (`days_per_window`), plus the capped
+turnover charge and any advertising; the accrual stops counting at due date + 3 grace days
+because selling is blocked past that point — after which the invoice row is closed to `final`
+by the same reading, and `kuikar_invoice_guard()` refuses any later change to its numbers.
+Paying records coverage up to the window end, so the
 next count starts fresh the following day, deduped on `paystack_reference`. Every path that
 credits a bill confirms the money actually moved, and they all end at one function,
 `settleConfirmedPayment()`: the browser return calls `GET /api/paystack/verify/:ref`;
@@ -791,8 +812,10 @@ sidebar is refused by the router and refused again by the database.
   `landing` are reserved because those are real folders.
 - On a phone the sidebar is a sticky, horizontally scrollable strip of names under the
   brand row. The hamburger drawer is gone: it only ever opened a copy of the same links.
-- Bills accrue per calendar window with no proration when features or members change
-  mid-window: the whole window is priced at the counts on the day it is opened.
+- Bills accrue per calendar window, and since migration 060 each day inside a window is
+  priced by its own `kuikar_bill_days` row rather than by the counts on the day the page was
+  opened. A window keeps the rates in its own `kuikar_invoices.rates` copy for its whole
+  length, so a console change moves the bills that start after it.
 - Post-paid ignores older prepaid rows except their `subscription_end_date`, so a business
   that paid for a 6- or 12-month plan is billed again once that term ends rather than
   showing a locked rate.

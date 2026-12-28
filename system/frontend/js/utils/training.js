@@ -70,9 +70,10 @@ export const TRAINING_LESSONS = [
         title: 'Add-ons and billing',
         points: 10,
         steps: [
-            'Every business includes Analytics, Point of Sale and Inventory at ₦1,000 per feature per member.',
-            'Optional add-ons — Management, Forum and Port — are chosen on the Usage page at ₦500 per feature per member.',
-            'Billing is post-paid: usage accrues daily, the bill closes on the 28th of the month, and every 9th member is free. Pay within 3 days or selling pauses.'
+            'Analytics, Point of Sale and Inventory are one workspace that costs ₦3,000 a month and includes your first 3 staff; each person after that is ₦700.',
+            'Optional add-ons — Management, Forum and Port — are chosen on the Usage page at a flat ₦2,500, ₦1,000 and ₦1,500 a month, whatever your headcount.',
+            'The till is also metered: ₦10 for every ₦1,000 rung through it, capped at ₦25,000 a month, and Market orders are excluded because the shop plan already bills them.',
+            'Billing is post-paid: usage accrues daily at each day\'s own team and switches, the bill closes on the 28th of the month, and the rates it opened with are the rates it settles at. Pay within 3 days or selling pauses.'
         ]
     },
     {
