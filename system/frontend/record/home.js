@@ -8,14 +8,14 @@
 
    Nothing on this page holds a file. The fingerprint is made in this tab from bytes the tab then forgets. */
 
-import '/js/sso.js?v=165';
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=165';
-import { supabase } from '/js/config/supabaseClient.js?v=165';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=165';
+import '/js/sso.js?v=166';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=166';
+import { supabase } from '/js/config/supabaseClient.js?v=166';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=166';
 import {
     VERTICALS, shapeOf, sizeOf, dayOf, shortDigest, ledgerMissing,
     readLedger, fingerprintOf, recordProof, endProof, kindsByVertical
-} from '/js/utils/proofs.js?v=165';
+} from '/js/utils/proofs.js?v=166';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-Z0-9-]{6,24}$/;
@@ -218,7 +218,7 @@ async function openTool(businessId, button) {
 }
 
 async function loadBusinesses() {
-    const response = await fetch(`${API}/api/record/businesses`, { credentials: 'include', cache: 'no-store' });
+    const response = await fetch(`${API}/api/records/businesses`, { credentials: 'include', cache: 'no-store' });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || !Array.isArray(body.businesses)) {
         open('rec-gate');
@@ -492,7 +492,7 @@ $('rec-switch').addEventListener('click', async () => {
         here: 'Records',
         product: 'Records',
         tool: 'record',
-        glyph: '/assets/platform-record-glyph.svg?v=165',
+        glyph: '/assets/platform-record-glyph.svg?v=166',
         person,
         doors: session
             ? [['#rec-attest', 'Prove a document', 'upload'], ['#rec-ledger', 'The ledger', 'file-text']]

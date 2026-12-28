@@ -1,10 +1,10 @@
 // forum.js
-import { state } from '../state.js?v=165';
-import { getSidebar } from '../layouts/sidebar.js?v=165';
-import { getTopbar } from '../layouts/topbar.js?v=165';
-import { supabase } from '../config/supabaseClient.js?v=165';
-import { showModal } from '../utils/modal.js?v=165';
-import { cached, invalidate } from '../utils/cache.js?v=165';
+import { state } from '../state.js?v=166';
+import { getSidebar } from '../layouts/sidebar.js?v=166';
+import { getTopbar } from '../layouts/topbar.js?v=166';
+import { supabase } from '../config/supabaseClient.js?v=166';
+import { showModal } from '../utils/modal.js?v=166';
+import { cached, invalidate } from '../utils/cache.js?v=166';
 
 let messageSubscription = null;
 let allTeamMembers = [];

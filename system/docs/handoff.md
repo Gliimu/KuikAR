@@ -4152,3 +4152,14 @@ real proof. That is a post-deploy check, not a code gap.
 12,633 declarations) and `check-tokens.mjs` (1,213 `var()` uses, 71 tokens) all pass; the `--apex` preview 301s
 `/record`, `/record/` and the deleted brochure's own file name to `https://record.kuikar.com/`, and the rendered
 landing grid shows the Record tile at `https://record.kuikar.com` with no dead link.
+
+**Released, and one fault the live page caught.** Pushed on the owner's word; ~40 seconds later all ten hosts
+served `?v=165`, `kuikar.com/record` 301s to the host, the apex sitemap lost its `/record` entry, and
+`record.kuikar.com` answered its own home page (9,466 bytes) and its own `/RP-…` door (4,871 bytes) under
+`Server: cloudflare`. The two new backend doors answer as designed: `GET /api/records/businesses` gives 401 JSON
+without a seal, `GET /api/records/proof/<unknown>` gives 404 JSON, and `GET /api/session/state` answers same-origin
+JSON so the host boots. Booting it in a real browser then reported something no curl could:
+`/api/record/businesses` — singular — 404. `loadBusinesses()` had been written against a path the backend never
+had, so a signed-in visitor would have been held at the sign-in gate forever, with the fallback message
+"could not be read right now". Fixed in the 166 token. The lesson is that a page which renders fine when signed
+out has only proven half its code, and the browser's own resource log reads that half.
