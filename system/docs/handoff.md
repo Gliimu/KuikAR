@@ -4163,3 +4163,16 @@ JSON so the host boots. Booting it in a real browser then reported something no 
 had, so a signed-in visitor would have been held at the sign-in gate forever, with the fallback message
 "could not be read right now". Fixed in the 166 token. The lesson is that a page which renders fine when signed
 out has only proven half its code, and the browser's own resource log reads that half.
+
+**The signed-in half, read without writing.** At token 166 the host was opened from a real account session:
+`GET /api/records/businesses` answered 200 with the account's businesses and said which had a till, the picker's
+button minted a one-time handover, the page reloaded itself, and every face a stranger is not shown changed state —
+`rec-choose` and the gate closed, and `Proofs 0` / `Most recent —` / the ledger's own empty words opened in their
+place with zero failed resources. Device-side hashing was confirmed on the live origin rather than assumed: the
+page's own `crypto.subtle.digest` of a six-byte string came back equal to the published SHA-256 of that string,
+and `shapeOf` classified a pdf, a zip and a png correctly through the module imported by URL. The public door was
+re-read too: an unknown reference renders the ledger's own sentence, the certificate face stays hidden, and the
+single 404 in the resource log is the answer it was built to translate.
+**Still unproven:** one real proof, its slip, and the pair an ending makes. Those need a write, and the ledger is
+append-only by design — nothing deletes a row, so a test proof stays in it forever and can only be voided, which
+adds a second row. That is the owner's call, not a routine check.
