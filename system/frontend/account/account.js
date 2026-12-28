@@ -39,6 +39,13 @@ let questionsOpen = false;
 let recovery = window.location.hash === '#recover' ? { step: 'username' } : null;
 let lastUsername = '';
 
+// What KuikAR has asked this person to sign, what they already signed, and which sheet is open.
+// Read after the account is known, because a document nobody is signed in as cannot be bound.
+let documents = [];
+let signings = [];
+let signingDoc = '';
+let withdrawing = '';
+
 
 function setBusy(button, busy, workingLabel) {
     if (!button) return;
@@ -130,6 +137,24 @@ async function savePrefs(patch) {
     return body.preferences || {};
 }
 
+/* The document archive is read after the account is known and a failure is silent: a hub that
+   cannot reach it must still show everything else a person owns, and the signing is offered
+   again the moment the page is opened with the network back. */
+async function readDocuments() {
+    const token = await sessionToken();
+    if (!token) return;
+    const response = await fetch(`${API}/api/account/documents`, {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!response.ok) return;
+    const body = await response.json().catch(() => ({}));
+    documents = body.documents || [];
+    signings = body.signings || [];
+    if (!signingDoc && !withdrawing) return;
+    if (!documents.some((doc) => doc.code === signingDoc)) signingDoc = '';
+    if (!signings.some((row) => row.code === withdrawing)) withdrawing = '';
+}
+
 async function signInPersonal(username, password) {
     const { error } = await supabase.auth.signInWithPassword({
         email: `${username}${ACCOUNT_DOMAIN}`,
@@ -146,6 +171,7 @@ async function signInPersonal(username, password) {
     await rememberSession();
     await readPrefs().catch(() => null);
     security = await readSecurity().catch(() => null);
+    await readDocuments().catch(() => null);
     return next;
 }
 
@@ -670,6 +696,147 @@ function preferencesCard() {
                 ? 'Saved to your account.'
                 : 'Account storage for preferences is not switched on yet, so these choices save nowhere for now.'}</p>
             <p class="acc-error" role="alert" hidden></p>
+        </section>`;
+}
+
+/* ---------- Documents between you and KuikAR ----------
+
+   A business that lets KuikAR hold information about the people it serves needs a written
+   agreement with us, and it is not going to print, sign, scan and post paper to a company it has
+   never met. So the words are shown here in full, the signature is the name copied in capitals
+   from an identification document, and what is kept beside it is the date, the role, the business,
+   and the fingerprint of exactly this text.
+
+   Nothing here is agreed by a tick nobody read: the signature stays locked until the words have
+   been scrolled to their end, and a withdrawn agreement is recorded as an ending rather than as a
+   signing that quietly stops existing — the signing did happen, and a record that forgot it would
+   be worth nothing in a dispute. */
+
+const ID_TYPES = [
+    ['national_id', 'National ID card'],
+    ['passport', 'Passport'],
+    ['drivers_license', "Driver's licence"],
+    ['voter_card', 'Voter card'],
+    ['other', 'Something else']
+];
+
+const CERT_DOOR = 'https://kuikar.com/agreement?c=';
+const printOf = (hash) => String(hash || '').slice(0, 10).toUpperCase();
+
+function signingSheet(doc) {
+    const businesses = (overview && overview.businesses) || [];
+    return `
+        <form class="doc-form" data-doc-form="${esc(doc.code)}">
+            <p class="doc-lead">These are the words, whole. Read them, then write your name in capitals exactly as it appears on your identification document. That is the signature.</p>
+            <div class="doc-text" data-doc-text tabindex="0">${(doc.paragraphs || []).map((line) => `<p>${esc(line)}</p>`).join('')}</div>
+            <p class="acc-hint" data-doc-lock>Read to the end of the words to unlock your signature.</p>
+            <div class="biz-two">
+                <label class="acc-field">Your name, in capitals
+                    <input name="full_name" maxlength="120" autocomplete="name" spellcheck="false" placeholder="ADEBAYO OLUWASEUN" required>
+                    <span class="acc-hint">As printed on the document, not as you usually write it.</span>
+                </label>
+                <label class="acc-field">Identification document
+                    <select name="id_type" required>${ID_TYPES.map(([value, label]) => `<option value="${value}">${esc(label)}</option>`).join('')}</select>
+                </label>
+            </div>
+            <div class="biz-two">
+                <label class="acc-field">Its number
+                    <input name="id_number" maxlength="60" spellcheck="false" required>
+                    <span class="acc-hint">Held by KuikAR. It never appears on a certificate another person can read.</span>
+                </label>
+                <label class="acc-field">Your role there
+                    <input name="role" maxlength="60" placeholder="Owner, Medical Director, Manager" required>
+                </label>
+            </div>
+            <div class="biz-two">
+                <label class="acc-field">Business this binds
+                    <input name="org_name" maxlength="120" list="doc-businesses" placeholder="Legal name, as registered" required>
+                    <datalist id="doc-businesses">${businesses.map((business) => `<option value="${esc(business.name)}"></option>`).join('')}</datalist>
+                </label>
+                <label class="acc-field">RC or registration number
+                    <input name="org_rc" maxlength="40" spellcheck="false">
+                    <span class="acc-hint">Optional, and useful when the business is registered.</span>
+                </label>
+            </div>
+            <div class="biz-two">
+                <label class="acc-field">Business email
+                    <input name="org_email" type="email" maxlength="160">
+                </label>
+                <label class="acc-field">Business phone
+                    <input name="org_phone" maxlength="24" inputmode="tel">
+                </label>
+            </div>
+            <label class="doc-claim">
+                <input type="checkbox" name="authority" required>
+                <span>I hold the role above and may sign this agreement for the business named.</span>
+            </label>
+            <button class="clay-btn clay-btn-primary" type="submit" data-doc-sign disabled>Sign it in capitals</button>
+            <p class="acc-fine">Kept with the fingerprint of these words: <strong>${esc(printOf(doc.fingerprint))}</strong>. A copy goes to your email.</p>
+            <p class="acc-error" role="alert" hidden></p>
+        </form>`;
+}
+
+function endingForm(doc) {
+    return `
+        <form class="doc-form doc-end" data-doc-end="${esc(doc.code)}">
+            <p class="doc-lead">Write your name in capitals exactly as you signed it. The signing stays on the record — what changes is that from this moment the agreement is over, which may end the service that rested on it.</p>
+            <label class="acc-field">Your name, as signed
+                <input name="full_name" maxlength="120" spellcheck="false" required>
+            </label>
+            <button class="clay-btn clay-btn-sm" type="submit">End the agreement</button>
+            <p class="acc-error" role="alert" hidden></p>
+        </form>`;
+}
+
+function documentRow(doc) {
+    const open = signingDoc === doc.code;
+    const stamp = doc.state === 'signed'
+        ? `<span class="acc-pill ok">Signed ${esc(when(doc.signed_at))}</span>`
+        : doc.state === 'withdrawn' ? '<span class="acc-pill">Ended</span>' : '';
+    const doors = [];
+    if (doc.signable && doc.state !== 'signed') {
+        doors.push(`<button class="clay-btn clay-btn-sm" type="button" data-doc-open="${esc(doc.code)}">${open ? 'Put it away' : 'Read and sign'}</button>`);
+    }
+    if (doc.print_path) {
+        doors.push(`<a class="clay-btn clay-btn-sm" href="https://kuikar.com${esc(doc.print_path)}" target="_blank" rel="noopener">Open the printable form</a>`);
+    }
+    if (doc.state === 'signed') {
+        doors.push(`<a class="clay-btn clay-btn-sm" href="${CERT_DOOR}${encodeURIComponent(doc.reference)}" target="_blank" rel="noopener">Read the certificate</a>`);
+        doors.push(`<button class="clay-btn clay-btn-sm doc-danger" type="button" data-doc-end-open="${esc(doc.code)}">${withdrawing === doc.code ? 'Never mind' : 'End it'}</button>`);
+    }
+    return `
+        <div class="doc-row${open || withdrawing === doc.code ? ' is-open' : ''}">
+            <div class="doc-head">
+                <strong>${esc(doc.title)}</strong>
+                <span class="doc-version">version ${doc.version}</span>
+                ${stamp}
+            </div>
+            <p class="acc-fine">${esc(doc.blurb)}</p>
+            ${doors.length ? `<div class="doc-doors">${doors.join('')}</div>` : ''}
+            ${open ? signingSheet(doc) : ''}
+            ${withdrawing === doc.code && doc.state === 'signed' ? endingForm(doc) : ''}
+        </div>`;
+}
+
+function documentsCard() {
+    const rows = documents.length
+        ? documents.map(documentRow).join('')
+        : '<p class="acc-empty">Nothing needs your signature today. When KuikAR issues a document, it appears here with its full text.</p>';
+    const signed = signings.filter((row) => row.action === 'sign');
+    return `
+        <section class="acc-card" id="acc-documents">
+            <h2 class="acc-h2">Documents</h2>
+            <p class="acc-fine">Agreements between your business and KuikAR, kept with your account rather than on anyone's desk. Signing one records who wrote the name, in what role, for which business, when, and which version of the words they were shown.</p>
+            <div class="doc-list">${rows}</div>
+            ${signed.length ? `
+            <p class="acc-h2 doc-history-head">Your signatures</p>
+            <ul class="doc-history">
+                ${signed.map((row) => {
+                    const ended = signings.some((other) => other.action === 'withdraw' && other.ref_id === row.id);
+                    return `<li><a href="${CERT_DOOR}${encodeURIComponent(row.code)}" target="_blank" rel="noopener">${esc(row.doc_title)} <span class="acc-pill${ended ? '' : ' ok'}">${ended ? 'Ended' : 'In force'}</span></a>
+                        <span>${esc(row.org_name)} · ${esc(when(row.created_at))} · ${esc(row.code)}</span></li>`;
+                }).join('')}
+            </ul>` : ''}
         </section>`;
 }
 
@@ -1229,6 +1396,16 @@ function finishCard(account, wayBack) {
         { label: 'Region and currency', href: '#acc-prefs', done: Boolean(accountPrefs && accountPrefs.region) },
         { label: 'A way back in', href: '#acc-security', done: wayBack === true }
     ];
+    // Only once there is something to sign: a hub whose document archive is not
+    // switched on yet must not nag about a door that leads nowhere.
+    const asked = documents.filter((doc) => doc.signable);
+    if (asked.length) {
+        items.push({
+            label: 'Agreements with KuikAR',
+            href: '#acc-documents',
+            done: asked.every((doc) => doc.state === 'signed')
+        });
+    }
     if (items.every((item) => item.done)) return '';
     return `
         <section class="acc-card acc-finish" id="acc-finish">
@@ -1315,6 +1492,8 @@ function paintSignedIn() {
         </section>
 
         ${preferencesCard()}
+
+        ${documentsCard()}
 
         ${securityCard()}
 
@@ -1461,6 +1640,100 @@ function paintSignedIn() {
             showError(prefsForm, error.message);
             setBusy(button, false);
         }
+    });
+
+    hub.querySelectorAll('[data-doc-open]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const code = button.dataset.docOpen;
+            signingDoc = signingDoc === code ? '' : code;
+            withdrawing = '';
+            paint();
+            document.getElementById('acc-documents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+
+    hub.querySelectorAll('[data-doc-end-open]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const code = button.dataset.docEndOpen;
+            withdrawing = withdrawing === code ? '' : code;
+            signingDoc = '';
+            paint();
+        });
+    });
+
+    /* The signature belongs to someone who has been through the words to the end, so the box
+       reports its own bottom and unlocks the button beside it. A document short enough to fit
+       without scrolling counts as read the moment it is shown. */
+    const docText = hub.querySelector('[data-doc-text]');
+    if (docText) {
+        const unlock = () => {
+            const needsScroll = docText.scrollHeight > docText.clientHeight + 24;
+            const atEnd = docText.scrollTop + docText.clientHeight >= docText.scrollHeight - 24;
+            if (needsScroll && !atEnd) return;
+            const form = docText.closest('.doc-form');
+            form?.querySelector('[data-doc-lock]')?.remove();
+            const sign = form?.querySelector('[data-doc-sign]');
+            if (sign) sign.disabled = false;
+        };
+        docText.addEventListener('scroll', unlock, { passive: true });
+        unlock();
+    }
+
+    const docForm = hub.querySelector('[data-doc-form]');
+    docForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = docForm.querySelector('[data-doc-sign]');
+        setBusy(button, true, 'Signing…');
+        const data = new FormData(docForm);
+        const typed = String(data.get('org_name') || '').trim();
+        // The business is linked only when the typed legal name is one this sign-in owns —
+        // the link is a convenience, and the name written on the agreement stays the record.
+        const owned = ((overview && overview.businesses) || [])
+            .find((business) => String(business.name || '').trim() === typed);
+        try {
+            const result = await hubCall('/api/account/documents/sign', {
+                doc: docForm.dataset.docForm,
+                full_name: String(data.get('full_name') || ''),
+                id_type: String(data.get('id_type') || ''),
+                id_number: String(data.get('id_number') || ''),
+                role: String(data.get('role') || ''),
+                org_name: typed,
+                org_rc: String(data.get('org_rc') || ''),
+                org_email: String(data.get('org_email') || ''),
+                org_phone: String(data.get('org_phone') || ''),
+                authority: data.get('authority') === 'on',
+                business_id: owned ? owned.id : undefined
+            });
+            signingDoc = '';
+            await readDocuments();
+            notice = `Signed. Your reference is ${result.signing.code}, and a copy of what you agreed to is on its way to your email.`;
+            paint();
+        } catch (error) {
+            showError(docForm, error.message);
+            setBusy(button, false);
+        }
+    });
+
+    hub.querySelectorAll('[data-doc-end]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            setBusy(button, true, 'Ending…');
+            const doc = documents.find((other) => other.code === form.dataset.docEnd);
+            try {
+                const result = await hubCall('/api/account/documents/withdraw', {
+                    code: doc ? doc.reference : '',
+                    full_name: String(new FormData(form).get('full_name') || '')
+                });
+                withdrawing = '';
+                await readDocuments();
+                notice = `The agreement is ended. Reference ${result.signing.code} — the signing itself stays on the record, with this ending beside it.`;
+                paint();
+            } catch (error) {
+                showError(form, error.message);
+                setBusy(button, false);
+            }
+        });
     });
 
     const passwordForm = document.getElementById('acc-password-form');
@@ -1672,6 +1945,7 @@ await sessionReady();
     }
     if (overview) await readPrefs().catch(() => null);
     if (overview) security = await readSecurity().catch(() => null);
+    if (overview) await readDocuments().catch(() => null);
     paint();
     if (overview && window.location.hash === '#recover') {
         document.getElementById('acc-security')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

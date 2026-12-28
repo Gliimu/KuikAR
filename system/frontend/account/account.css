@@ -1210,3 +1210,156 @@ body > .nav .nav-menu {
     .hub-root .clay-btn:hover,
     .tool-card:hover { transform: none; }
 }
+
+/* ---------- Documents ----------
+
+   The agreement sheet is a legal surface wearing the hub's clothes, so it takes the hub's rules
+   rather than the product pages' clay: a hairline box for the words, one amber fill for the single
+   decision that counts (the signature), and the document text in its own scroll frame so the form
+   below it is never reached by skipping past the words.
+
+   Every colour here is a hub token, so the sheet is already correct at night — including the text
+   frame, whose paper is the field colour a form input already wears. */
+.doc-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.doc-row {
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-md);
+    padding: 16px;
+    background: var(--hub-warm);
+}
+
+.doc-row.is-open {
+    border-color: var(--hub-focus);
+    background: var(--hub-card);
+    box-shadow: var(--hub-shadow-sm);
+}
+
+.doc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.doc-head strong {
+    font-size: 15px;
+    color: var(--hub-ink);
+}
+
+.doc-version {
+    font-size: 12.5px;
+    color: var(--hub-mute);
+    letter-spacing: .01em;
+}
+
+.doc-doors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.doc-form {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hub-line);
+}
+
+.doc-lead {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--hub-ink);
+}
+
+/* The words, whole. A frame with its own scroll rather than a fold, so the length of a
+   document is visible and the signature below cannot be reached without passing the end. */
+.doc-text {
+    max-height: 46vh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 16px 18px;
+    border: 1px solid var(--hub-line);
+    border-radius: var(--hub-r-sm);
+    background: var(--hub-field);
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--hub-ink);
+}
+
+.doc-text p { margin: 0 0 12px; white-space: pre-line; }
+.doc-text p:last-child { margin-bottom: 0; }
+.doc-text:focus-visible { outline: 2px solid var(--hub-teal); outline-offset: 2px; }
+
+.doc-claim {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 16px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--hub-ink);
+}
+
+.doc-claim input {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    accent-color: var(--hub-teal);
+    flex: none;
+}
+
+.doc-end { border-top-style: dashed; }
+
+/* Ending an agreement can only be undone by signing a new one, so the door is wearing the colour
+   every other destructive answer on this hub already wears. */
+.hub-root .doc-danger { color: var(--hub-bad-ink); }
+
+.doc-history-head {
+    margin: 22px 0 0;
+    font-size: 14px;
+}
+
+.doc-history {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+}
+
+.doc-history li {
+    display: grid;
+    gap: 3px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hub-line-soft);
+}
+
+.doc-history li:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.doc-history a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--hub-ink);
+    text-decoration: none;
+}
+
+.doc-history a:hover { color: var(--hub-teal); text-decoration: underline; }
+
+.doc-history span {
+    font-size: 12.5px;
+    color: var(--hub-mute);
+}
+
+@media (max-width: 560px) {
+    .doc-text { max-height: 58vh; }
+    .doc-row { padding: 14px; }
+}

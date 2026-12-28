@@ -81,6 +81,11 @@ const LANDING_DOCS = {
     '/terms': '/legal/terms',
     '/privacy': '/legal/privacy',
     '/contact': '/legal/contact',
+    /* The public halves of a signing: an address a reference can be pasted into, and the consent
+       form a facility prints. Both read the same archive the account hub signs against, so neither
+       has a copy of the words that could drift from the record. */
+    '/agreement': '/legal/agreement',
+    '/consent': '/legal/consent',
     // Where Paystack returns a payer. It is the apex's own card rather than a path
     // on the till so the address a payer keeps is kuikar.com's, and it carries the
     // look itself because the till's stylesheet is not served here.
@@ -189,7 +194,7 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console, the account hub nor the money
     // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/delivery', '/team', '/nav', '/record']
+        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery', '/team', '/nav', '/record']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)

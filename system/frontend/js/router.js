@@ -16,6 +16,7 @@ import { renderDeviceLogin } from './views/device.js?v=163';
 import { renderSetPassword } from './views/set-password.js?v=163';
 import { renderThanks } from './views/thanks.js?v=163';
 import { renderStores } from './views/stores.js?v=163';
+import { renderRecords } from './views/records.js?v=163';
 import { renderChoose } from './views/choose.js?v=163';
 import { BACK_KEY } from './views/thanks.js?v=163';
 import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=163';
@@ -70,6 +71,7 @@ const routes = {
     '#set-password': renderSetPassword,
     '#thanks': renderThanks,
     '#stores': renderStores,
+    '#records': renderRecords,
     '#choose': renderChoose
 };
 

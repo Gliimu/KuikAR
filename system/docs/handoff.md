@@ -3908,5 +3908,189 @@ declarations, `node --check` clean on `worker.js` and on copies of the six modul
 **Also here.** *POS* now reads **POS / Terminal** in the products list (`landing/product-list.js` `LABELS`) and
 in the terminal's own store header (`js/views/stores.js`), matching the words already used in the products menu.
 
-**Ship state: uncommitted, unpushed; production is still ?v=162 and the deployed worker has none of the five
-allowlist lines, so `lights.js` must go out with `worker.js` — not after it.**
+**Ship state: pushed as `c6c22ca6`, and live.** Read on 27 December: `kuikar.com`, `account.kuikar.com` and
+`shop.kuikar.com` all serve `?v=163` HTML, and `/js/lights.js` answers `text/javascript` at 4,481 bytes on all
+three — which is the proof that the *worker* moved with the assets, because an allowlist that still lacked the
+line would return the landing page in its place. `lights.js` must still ship **with** `worker.js`, never after it.
+
+## 2026-12-27 — a signature that survives a stranger (agreements, migration 058)
+
+**Why.** A clinic asked to keep patient records on KuikAR. That needs a written data-handling
+agreement, and a business in Kano is not going to print, sign, scan and post paper to a company it has
+never met. So the words live in the database, the account hub shows all of them, and a signing leaves
+behind the name exactly as it is printed on the signer's identification document — written in capitals,
+by hand, into a form that will not accept lowercase.
+
+**Tables** — `system/docs/migrations/058_agreements.sql`, **not applied**.
+`kuikar_agreement_docs` holds the words: `code`, `kind` (`data_processing` / `patient_consent` /
+`platform_terms`), title, blurb ≤240, `body` between 200 and 60,000 characters, `version`,
+`is_current`, `signable`, `print_path`, and a unique partial index that allows **one current document per
+kind**. Seeded: `dpa-1` (the agreement, signable) and `consent-1` (the patient form, `signable=false`,
+`print_path='/consent'`).
+`kuikar_agreement_signings` is the ledger: `action` `sign|withdraw`, `ref_id` a self-FK that is unique —
+so one signing can be ended exactly once — plus snapshots of the document's code, kind, title, version and
+fingerprint, the capitalised `full_name` (`check (char_length between 3 and 120 and full_name !~ '[a-z]')`),
+the identification type and number, the role, the business name/RC/email/phone, `organization_id` when the
+typed name matched a business this account owns, `has_authority`, IP, user agent.
+
+**Append-only, in the database rather than in the code.** Row-level security lets anyone read a current
+document and lets a person read only their own signings (`signed_by = auth.uid()`); there are **no insert,
+update or delete policies at all** and those privileges are revoked from `anon` and `authenticated`. The
+only way in is `kuikar_agreement_sign()` / `kuikar_agreement_withdraw()` — security definer, granted to
+`service_role` only. Withdrawing never edits the first row: it writes a second one that points at it, so
+"she signed it in March and ended it in June" is two facts the database can still tell.
+
+**The fingerprint.** Every signing stores `sha256(body)`, and every read recomputes it from the archived
+text (`agreementPrint` in `server.js`) instead of trusting the stored value. That is what lets a
+certificate say *the words underneath this signature have not moved* — and, on the rare day they have,
+shout about it.
+
+**Backend** — one section of `server.js` ahead of Account identity:
+`GET /api/account/documents`, `POST /api/account/documents/sign` (8 attempts per 10 minutes per address,
+`cleanAgreementSigning()` names each gap in plain words, then a copy of the whole text and the certificate
+link goes to the signer's email), `POST /api/account/documents/withdraw` (asks for the same capitalised
+name), `GET /api/agreement/verify/:code` (public, 30 looks per 10 minutes, and **never** returns the
+identification number, the email or the IP), and `GET /api/agreement/template/:code`, which publishes the
+text of a **non-signable** document only — that is what lets `/consent` print the archived form instead of
+carrying a second copy of it that could drift.
+
+**Pages.** `kuikar.com/agreement?c=KW-…` is the certificate: noindex, printable, drawn by
+`/legal/agreements.js` from the verify route. `kuikar.com/consent` is the printable patient form, indexed
+and listed in the apex sitemap. Both addresses are two new lines in `worker.js` `LANDING_DOCS`, so the
+worker and these pages ship together or the links are dead. The hub's Documents card sits between
+Preferences and Security, the words scroll in their own frame and the signature stays locked until the
+reader reaches the end of them, and the checklist gains "Agreements with KuikAR" only while something
+signable is unsigned.
+
+**Legal pages went onto the theme tokens.** `legal.css` was light-only: its fields were hardcoded cream,
+its link brown (#8a4b00) vanished into the dark paper, and its focus states turned pure white. `--link` and
+`--link-hover` are now tokens that lift to the night amber, and the field/hairline/status literals are
+`--face`, `--face-raised`, `--rule`, `--drop`, `--rim`, `--teal`, `--danger`. Day is the same colour except
+two hairlines (`rgba(120,92,64,.18)` → `--rule` #e9dccd, ~4 shades lighter) and a focused field
+(#fff → `--face-raised` #fffaf4) — noted because they are the only day changes on this pass.
+
+**Proof.** The schema was dry-run inside `begin … rollback` against production: the capitals check answers
+23514, a second current document per kind is refused, an authenticated client cannot insert, update or
+delete anything, a stranger's select returns nothing, and sign-then-withdraw leaves exactly two rows with
+the first untouched. The screens were driven at `localhost:4181` with the API stubbed (058 is not applied,
+so no real signing is possible yet): the card painted both rows, a `<b>` tag inside a document stayed
+text, the lock released only at the end of the words, the submit carried `business_id` resolved from the
+typed name, and the stamp, certificate door and signature history appeared; withdrawing flipped both rows
+to Ended. The certificate renders in three states — in force, withdrawn with its "Ends the signature"
+link, and the `text_unaffected: false` warning — day and night. The consent sheet renders the real seeded
+text: 8 headings, 16 tick boxes drawn from `[ ]`, 14 ruled blanks, the facility note, and no literal
+`[ ]` left anywhere. `check-links` resolves, `node --check` is clean on `worker.js`, `server.js`,
+`account.js` and `legal/agreements.js`.
+
+**A limit in the tooling, found here:** `tools/check-tokens.mjs` and `check-order.mjs` walk only
+`market`, `jobs` and `tool` — `account/` and `legal/` are outside them, so their passing means nothing for
+this pass. The tokens used there were resolved by hand instead.
+
+**An accident worth recording.** A node script that read `account.js` as `latin1` and wrote it back with
+the default encoding double-encoded every em dash in the file (34 of them). It was repaired with
+`Buffer.from(text, 'latin1')` and `git diff --stat` came back as insertions only. Rule: a script that
+reads latin1 must write latin1.
+
+**Still unproven, and what it needs.** No signature has ever been recorded — that needs 058 applied.
+The receipt email never sends while `RESEND_API_KEY` is unset on Render.
+**Ship state: uncommitted and unpushed, so none of it is live** — read on 27 December, `kuikar.com/consent` and
+`kuikar.com/agreement` still answer with the landing brochure (5,307 bytes of HTML) and
+`/api/agreement/template/consent-1` 404s, while the Day/Night pass above is already live at `?v=163`. A push
+alone will not open these doors: `worker.js`, `server.js`, `account.css`/`account.js`, `legal/*` and the migration
+have to go out together, in that order of dependency — 058 applied before the hub is asked to sign anything.
+
+---
+
+## 2026-12-28 — Records stores proof, never the record (migration 059, the attestation door)
+
+**The decision.** The owner settled the direction after the defensibility audit: *"the records product
+should simply be where proof is stored, rather than the main thing, especially when it is sensitive."*
+KuikAR therefore does not hold documents. It holds the fingerprint of a document, the kind it was, the
+date it was from, and the named person who said so. The file stays on the business's own machine, in the
+folder the business already keeps, and the product's whole value is that a third party can be shown a
+reference that matches that exact file later. This also answers the pitch honestly: it is not "we hold
+your patients' records", it is "we can prove you held this file on that day, and we could not read it if
+you asked us to". A clinic, a school, a landlord, a haulier and a shop all need the same sentence, which
+is why the ledger is vertical-neutral and the vocabulary lives in rows, not in columns.
+
+**Migration 059** — `system/docs/migrations/059_records.sql`, not yet applied.
+
+- `kuikar_record_kinds` — the seventeen choices a member may pick from, each with a label, a vertical, a
+  one-line blurb and a hint. Readable by `anon` and `authenticated`; nothing else may write it. New
+  verticals are rows, so a sector does not need a migration.
+- `kuikar_record_proofs` — the ledger. `digest` is 64 lowercase hex or the row cannot exist; `action` is
+  `attest` or `void`; a void points back at its proof through `unique (ref_id)`, which is the database's
+  own way of saying a proof ends only once. `organization_id` is `on delete set null`, and `kind_label`,
+  `org_name`, `attester_name`, `attester_role` are snapshots taken at the moment of attesting, so a
+  renamed kind, a renamed business or a deleted org cannot rewrite history. **There is deliberately no
+  free-text column** — the file name is not stored either, because a file name is where a patient's name
+  usually lives. RLS allows a member to read their own rows and a manager or admin to read the business's;
+  `insert`, `update` and `delete` are revoked from both `anon` and `authenticated`, and the policy has no
+  write clause to fall back on.
+- Two functions, `kuikar_record_attest` and `kuikar_record_void`, `security definer`, execute granted to
+  `service_role` only. They take the person's uid and read their name, role and business from `profiles`
+  — a request can never claim a business. An unknown kind, a malformed digest, an impossible size or a
+  future date writes nothing. Ending requires typing one's own full name and matching what the business
+  already holds.
+
+**The doors** — `system/backend/server.js`, beside the agreements section.
+`POST /api/records/attest` and `POST /api/records/void`. Both require a till session, both are rate
+limited, both refuse a malformed fingerprint before the database is asked, and the attest route reads the
+written row back rather than echoing the request — so what the till prints can never disagree with what
+the ledger holds. Nothing in either route receives, stores or logs file bytes.
+
+**The page** — `system/frontend/js/views/records.js`, route `#records` (and `/records`), a Workspace door
+in the sidebar with a file-and-check mark, open to all three roles. A member picks a file, the browser
+computes SHA-256 with `crypto.subtle`, the screen shows the fingerprint and the size, and only then does
+the button exist. Nothing is sent on picking; Discard drops the digest. The ledger is read straight from
+PostgREST, so which rows appear is the database's decision, not this page's. Each own proof can be ended
+inline by typing the name, and each row prints on till paper through the existing `#print-area`, carrying
+the reference, the kind, the person, both dates, the size and the whole fingerprint.
+
+**Proof.** Both dry-runs ran against the live database inside `begin … rollback` and ended in a deliberate
+`raise`, so a probe that appeared to succeed would have failed. Afterwards the live database still answers
+`absent` for all three objects.
+
+- Probe A, 23 checks: the refusals (no profile, unknown kind, non-hex digest, zero bytes, two terabytes),
+  the snapshots (name, role, business and kind label all taken from the profile, not the request), the
+  coercion (an unlisted shape becomes `file`, a future date is clamped), and the whole ending rule — wrong
+  name writes nothing, right name writes exactly one row that carries the same fingerprint and points at
+  the proof, a second ending writes nothing, a manager of another business cannot end it.
+- Probe B, 23 checks, driving the real roles with `set role` and a JWT claims GUC: `anon` reads no proofs
+  and all seventeen kinds; a valid token whose owner has no profile reads no proofs; the attester reads
+  their own; an admin of the same business reads both; a till member of that same business reads nothing
+  of anyone else's; a manager of another business reads only their own. A proof whose business row has
+  been deleted becomes readable only by the person who attested it — the proof outlives the business
+  without following it out of the door. `service_role` reads the whole ledger, which is what the bill and
+  the daily chain will need. Ten writes were then attempted as an ordinary member and as anon — insert,
+  update, delete on both tables plus a direct call of each door — and all ten came back `42501`.
+- The device half was checked in the browser at `localhost:4383`, which is a secure context: 61 bytes
+  containing text, a NUL and non-ASCII hashed to `62b7f8e7…401790` by Node's `createHash`, by Web Crypto,
+  and by the page's own path — one value, three routes, which is the whole claim the product makes.
+  `records.js` imports cleanly and exports `renderRecords`; `PAGE_ROLES` lists `#records` for all three
+  roles; the sidebar draws the door active; both new routes answer an unknown caller with
+  `401 Sign in to the till first.` rather than a 404.
+
+**Three things the harness caught, worth remembering.**
+1. `returns table (id uuid, code text, …)` puts `id` and `code` in scope as OUT variables, so
+   `from public.profiles where id = p_user` is ambiguous (42702) and silently risks reading the output
+   column. Every column inside these functions is now table-qualified, which is already the 058 habit.
+2. A temp table hangs the hosted query endpoint (it never answers). Probe state belongs in a
+   transaction-local GUC — `set_config('probe.log', …, true)` — and an expected-failure probe needs a
+   PL/pgSQL `exception` block per statement, because one error aborts the whole transaction.
+3. `now()` is the transaction's timestamp, so a proof and an ending written in one session share it. The
+   probe proves the pair is ordered, never that the ending is later; through the backend they are always
+   separate transactions.
+
+**Still unproven.** No proof had been recorded at the moment the ledger went in, and the verification door
+(`kuikar.com/verify/<CODE>`) is still unbuilt, so the printed slip deliberately says *"re-read the document and
+compare its SHA-256"* instead of naming an address — a slip must never point at a page that does not exist. The
+digest needs no server to check: anyone holding the document can re-hash it.
+
+**Ship state, 2026-12-28: released.** `node tools/db.mjs apply` ran **056, 057, 058 and 059** in that order —
+056 and 057 had been pushed the day earlier without their schema, which is the ordering lesson to keep: a front
+end can ship ahead of its tables only when it degrades quietly, and Promax and notices had been sitting in that
+state. `status` then reads **58 applied, 0 pending**, and a read-back confirmed 17 seeded record kinds, 2
+agreement documents, zero proofs, zero signings, zero notices, `relrowsecurity` true on all three new tables, and
+zero unexpected free-text columns on `kuikar_record_proofs`.
+

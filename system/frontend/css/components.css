@@ -1539,3 +1539,136 @@ body.dark-mode .data-table td { border-bottom-color: rgba(255, 255, 255, 0.07); 
 body.dark-mode .pos-item { box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.28); }
 
 .app-footer { border-top-color: rgba(120, 92, 64, 0.18); }
+
+/* ---------- Records: the proof ledger ---------- */
+.rec-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+#rec-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    border: 0;
+}
+
+.rec-pick select,
+.rec-pick input[type="date"] {
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 13.5px;
+}
+
+.rec-draft {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    background: rgba(14, 93, 82, 0.05);
+}
+
+.rec-draft-acts {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.rec-digest,
+.rec-digest-line {
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    word-break: break-all;
+}
+
+.rec-note {
+    margin-top: 12px;
+    min-height: 18px;
+}
+
+.rec-note.good { color: var(--success); }
+.rec-note.bad { color: var(--danger); }
+.rec-note.soft { color: var(--warning); }
+
+.rec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.rec-table { overflow-x: auto; }
+
+.rec-code {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.rec-code:hover { text-decoration: underline; }
+
+.rec-row.is-end { opacity: 0.72; }
+.rec-row.is-end td:first-child { display: flex; align-items: center; gap: 8px; }
+.rec-acts { display: flex; gap: 6px; white-space: nowrap; }
+
+.badge.end {
+    background: rgba(138, 90, 18, 0.14);
+    color: var(--warning);
+}
+
+.rec-end {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: rgba(138, 90, 18, 0.07);
+}
+
+.rec-end-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.rec-end-name {
+    flex: 1 1 220px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 13.5px;
+    text-transform: uppercase;
+}
+
+.rec-end-note {
+    margin-top: 8px;
+    color: var(--text-muted);
+}
+
+.rec-end-note:empty { display: none; }
+
+@media (max-width: 760px) {
+    .rec-acts { flex-direction: column; align-items: stretch; }
+    .rec-row.is-end td:first-child { flex-wrap: wrap; }
+}

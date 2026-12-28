@@ -5602,6 +5602,527 @@ app.put('/api/account/prefs', async (req, res) => {
 });
 
 
+// ---------- Agreements (the words, and the record that they were agreed) ----------
+// A business that lets KuikAR hold information about the people it serves needs a written
+// agreement with us, and a clinic in another state is not going to print, sign, scan and post
+// paper to a company it has never met. So the text lives in the database (058), the hub shows
+// all of it, and a signing leaves behind the name exactly as it appears on their identification,
+// the document behind that name, the role they hold, the business they bind, the moment, the
+// device — and the fingerprint of the precise words they were shown.
+//
+// The fingerprint is recomputed from the archived text on every read instead of trusted from the
+// row, because "you agreed to this" is only worth something while the page can still prove the
+// words underneath it have not moved.
+
+const AGREEMENT_ID_TYPES = new Set(['national_id', 'passport', 'drivers_license', 'voter_card', 'other']);
+const agreementAttempts = new Map();
+const agreementLooks = new Map();
+
+const agreementPrint = (text) => crypto.createHash('sha256')
+  .update(String(text == null ? '' : text), 'utf8').digest('hex');
+
+// A blank line is the only structure a document has. Every page escapes the text and none of
+// them reads it as markup, so a document can never turn into a page.
+const agreementParagraphs = (text) => String(text || '')
+  .split(/\n[ \t]*\n/)
+  .map((block) => block.replace(/[ \t]+\n/g, '\n').trim())
+  .filter(Boolean);
+
+// A certificate is read by strangers, so it names the signer by initial. The whole name is
+// held by KuikAR and returned only to the person who signed.
+const agreementInitials = (name) => String(name || '')
+  .split(/[^A-Za-z]+/)
+  .filter(Boolean)
+  .slice(0, 3)
+  .map((part) => `${part.charAt(0).toUpperCase()}.`)
+  .join(' ');
+
+// A signature is only useful if the form explains itself, so each gap is named in the words a
+// person would use. The database checks the same boundaries again: this is the polite layer,
+// not the guard.
+function cleanAgreementSigning(input) {
+  const raw = input || {};
+  const text = (key, max) => (typeof raw[key] === 'string' ? raw[key].trim().slice(0, max) : '');
+  const digits = (value) => String(value || '').replace(/\D/g, '').length;
+  const value = {
+    full_name: text('full_name', 120).toUpperCase(),
+    id_type: text('id_type', 24).toLowerCase(),
+    id_number: text('id_number', 60),
+    role: text('role', 60),
+    org_name: text('org_name', 120),
+    org_rc: text('org_rc', 40),
+    org_email: text('org_email', 160).toLowerCase(),
+    org_phone: text('org_phone', 24),
+    authority: raw.authority === true
+  };
+  const missing = [];
+  if (value.full_name.length < 3) {
+    missing.push('the name exactly as it appears on the identification document');
+  } else if (/[^A-Z .'-]/.test(value.full_name)) {
+    missing.push('a name built from letters, spaces, apostrophes and dashes only');
+  }
+  if (!AGREEMENT_ID_TYPES.has(value.id_type)) missing.push('which identification document was used');
+  if (value.id_number.length < 3) missing.push('the number of that document');
+  if (value.role.length < 2) missing.push('the role held in the business');
+  if (value.org_name.length < 2) missing.push('the business this signature binds');
+  if (value.org_email && !/^[^@\s]+@[^@\s.]+\.[^@\s]{2,}$/.test(value.org_email)) {
+    missing.push('an email address that makes sense');
+  }
+  if (value.org_phone && (digits(value.org_phone) < 7 || digits(value.org_phone) > 15)) {
+    missing.push('a phone number that makes sense');
+  }
+  if (!value.authority) missing.push('the tick saying they may sign for the business');
+  return { value, missing };
+}
+
+// The whole world a signing page needs: every live document with its text, and what this
+// account has already agreed to. A signing whose document has been superseded still reads,
+// because the archived row is what was agreed and the list only says what is asked today.
+async function agreementWorld(userId) {
+  const [{ data: docs }, { data: rows }] = await Promise.all([
+    supabaseAdmin.from('kuikar_agreement_docs')
+      .select('id, code, kind, title, blurb, body, version, signable, print_path')
+      .eq('is_current', true)
+      .order('kind'),
+    supabaseAdmin.from('kuikar_agreement_signings')
+      .select('id, code, action, ref_id, doc_id, doc_code, doc_kind, doc_title, doc_version, doc_fingerprint, full_name, id_type, id_number, role, org_name, org_rc, created_at')
+      .eq('signed_by', userId)
+      .order('created_at')
+  ]);
+
+  const signings = (rows || []).map((row) => ({
+    ...row,
+    id_number: undefined,
+    text_unaffected: null
+  }));
+  const withdrawn = new Set((rows || []).filter((row) => row.action === 'withdraw').map((row) => row.ref_id));
+  const byDoc = new Map();
+  for (const row of rows || []) {
+    if (row.action !== 'sign') continue;
+    if (!byDoc.has(row.doc_id)) byDoc.set(row.doc_id, []);
+    byDoc.get(row.doc_id).push(row);
+  }
+
+  const documents = (docs || []).map((doc) => {
+    const prints = byDoc.get(doc.id) || [];
+    const last = prints[prints.length - 1] || null;
+    const live = last && !withdrawn.has(last.id) ? last : null;
+    return {
+      code: doc.code,
+      kind: doc.kind,
+      title: doc.title,
+      blurb: doc.blurb,
+      version: doc.version,
+      signable: doc.signable,
+      print_path: doc.print_path || '',
+      paragraphs: agreementParagraphs(doc.body),
+      fingerprint: agreementPrint(doc.body),
+      state: live ? 'signed' : prints.length ? 'withdrawn' : 'unsigned',
+      reference: live ? live.code : null,
+      signed_at: live ? live.created_at : null,
+      as: live ? live.full_name : ''
+    };
+  });
+
+  return { documents, signings };
+}
+
+app.get('/api/account/documents', async (req, res) => {
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account' });
+  const world = await agreementWorld(account.user_id);
+  res.json(world);
+});
+
+app.post('/api/account/documents/sign', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(agreementAttempts, ip, 10 * 60 * 1000, 8)) {
+    return res.status(429).json({ error: 'That is a lot of signatures. Try again in a few minutes.' });
+  }
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account' });
+
+  const code = String((req.body || {}).doc || '').trim();
+  const { data: doc } = await supabaseAdmin
+    .from('kuikar_agreement_docs')
+    .select('id, code, kind, title, body, version')
+    .eq('code', code)
+    .eq('is_current', true)
+    .eq('signable', true)
+    .maybeSingle();
+  if (!doc) return res.status(400).json({ error: 'That document cannot be signed here.' });
+
+  const { value, missing } = cleanAgreementSigning(req.body);
+  if (missing.length) {
+    return res.status(400).json({ error: `Still needed: ${missing.join(', ')}.` });
+  }
+
+  // The business link is a convenience, not an assumption: it is recorded only when the
+  // account actually owns that business, and the typed legal name stays what was signed.
+  let organizationId = null;
+  const wanted = String((req.body || {}).business_id || '').trim();
+  if (wanted) {
+    const { data: held } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('id')
+      .eq('id', wanted)
+      .eq('owner_account_id', account.id)
+      .maybeSingle();
+    if (held) {
+      const { data: org } = await supabaseAdmin
+        .from('organizations')
+        .select('id')
+        .eq('business_id', wanted)
+        .maybeSingle();
+      if (org) organizationId = org.id;
+    }
+  }
+
+  const user = await tokenUser(req);
+  const { data: written, error } = await supabaseAdmin.rpc('kuikar_agreement_sign', {
+    p_user: account.user_id,
+    p_doc: doc.id,
+    p_fingerprint: agreementPrint(doc.body),
+    p_full_name: value.full_name,
+    p_id_type: value.id_type,
+    p_id_number: value.id_number,
+    p_role: value.role,
+    p_org_name: value.org_name,
+    p_org_rc: value.org_rc,
+    p_org_email: value.org_email,
+    p_org_phone: value.org_phone,
+    p_organization: organizationId,
+    p_authority: value.authority,
+    p_email: (user && user.email) || '',
+    p_ip: ip || '',
+    p_agent: String(req.headers['user-agent'] || '')
+  });
+  if (error || !(written || []).length) {
+    console.error('Agreement signing refused:', error || 'the function wrote nothing');
+    return res.status(503).json({
+      error: 'The signing could not be recorded, so nothing has been agreed. Try again in a moment.'
+    });
+  }
+
+  const signing = written[0];
+  mailPerson(account.user_id, `You signed the ${doc.title}`, [
+    `You signed "${doc.title}" (version ${doc.version}) on behalf of ${value.org_name}.`,
+    '',
+    `Reference: ${signing.code}`,
+    `Name as written: ${value.full_name}`,
+    `Date: ${new Date(signing.signed_at).toUTCString()}`,
+    `Fingerprint of the text you were shown: ${agreementPrint(doc.body).slice(0, 16)}`,
+    '',
+    'Keep this email. Anyone can check the reference without seeing your identification number,',
+    `at https://kuikar.com/agreement?c=${signing.code}`,
+    '',
+    'The words you agreed to, exactly as they were shown:',
+    '',
+    doc.body
+  ].join('\n'));
+
+  res.json({
+    signing: { code: signing.code, at: signing.signed_at, action: 'sign' },
+    certificate: `/agreement?c=${signing.code}`,
+    document: { code: doc.code, title: doc.title, version: doc.version }
+  });
+});
+
+// Ending an agreement is another row rather than a change to the first one: the signing
+// happened, and a record that quietly forgot it would be worth nothing in a dispute.
+app.post('/api/account/documents/withdraw', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(agreementAttempts, ip, 10 * 60 * 1000, 8)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+  const account = await ownerAccountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account' });
+
+  const reference = String((req.body || {}).code || '').trim().toUpperCase();
+  const { data: row } = await supabaseAdmin
+    .from('kuikar_agreement_signings')
+    .select('id, code, doc_title, full_name, org_name')
+    .eq('code', reference)
+    .eq('signed_by', account.user_id)
+    .eq('action', 'sign')
+    .maybeSingle();
+  if (!row) return res.status(404).json({ error: 'No signing of yours carries that reference.' });
+
+  const typed = String((req.body || {}).full_name || '').trim().toUpperCase();
+  if (typed !== row.full_name) {
+    return res.status(400).json({
+      error: 'The name must be written exactly as it was when you signed, in capital letters.'
+    });
+  }
+
+  const user = await tokenUser(req);
+  const { data: written, error } = await supabaseAdmin.rpc('kuikar_agreement_withdraw', {
+    p_user: account.user_id,
+    p_ref: row.id,
+    p_full_name: typed,
+    p_email: (user && user.email) || '',
+    p_ip: ip || '',
+    p_agent: String(req.headers['user-agent'] || '')
+  });
+  if (error || !(written || []).length) {
+    console.error('Agreement withdrawal refused:', error || 'the function wrote nothing');
+    return res.status(503).json({ error: 'The withdrawal could not be recorded. Try again in a moment.' });
+  }
+
+  const ending = written[0];
+  mailPerson(account.user_id, `Withdrawn: ${row.doc_title}`, [
+    `You withdrew "${row.doc_title}" signed for ${row.org_name}.`,
+    '',
+    `New reference: ${ending.code}`,
+    `Date: ${new Date(ending.signed_at).toUTCString()}`,
+    '',
+    'The original signing stays on the record, because it did happen. From the time above, the',
+    'agreement is over — which may end the service that depended on it.'
+  ].join('\n'));
+
+  res.json({ signing: { code: ending.code, at: ending.signed_at, action: 'withdraw' } });
+});
+
+/* Read by anyone holding a reference, and by nobody else: the codes are not listed anywhere and
+   the answer carries what a third party needs to settle a question — the document, its version,
+   the business, the role, the moment — without the identification number, the email or the
+   address the signing also holds. */
+app.get('/api/agreement/verify/:code', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(agreementLooks, ip, 10 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'Too many looks. Try again in a few minutes.' });
+  }
+  const reference = String(req.params.code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{6,24}$/.test(reference)) {
+    return res.status(400).json({ error: 'That is not a KuikAR signing reference.' });
+  }
+  const { data: row, error } = await supabaseAdmin
+    .from('kuikar_agreement_signings')
+    .select('id, code, action, ref_id, doc_id, doc_code, doc_kind, doc_title, doc_version, doc_fingerprint, full_name, role, org_name, org_rc, created_at')
+    .eq('code', reference)
+    .maybeSingle();
+  if (error) return res.status(503).json({ error: 'The record cannot be read just now.' });
+  if (!row) return res.status(404).json({ error: 'No KuikAR signing carries that reference.' });
+
+  const isEnding = row.action === 'withdraw';
+  const { data: origin } = isEnding
+    ? await supabaseAdmin.from('kuikar_agreement_signings')
+      .select('code, created_at').eq('id', row.ref_id).maybeSingle()
+    : { data: row };
+  const { data: archived } = await supabaseAdmin
+    .from('kuikar_agreement_docs')
+    .select('id, code, version, is_current, body')
+    .eq('id', row.doc_id)
+    .maybeSingle();
+  const { data: ending } = await supabaseAdmin
+    .from('kuikar_agreement_signings')
+    .select('code, created_at')
+    .eq('ref_id', row.id)
+    .maybeSingle();
+
+  res.json({
+    reference: row.code,
+    action: row.action,
+    state: isEnding ? 'withdrawn' : ending ? 'withdrawn' : 'in force',
+    document: {
+      code: row.doc_code,
+      kind: row.doc_kind,
+      title: row.doc_title,
+      version: row.doc_version,
+      fingerprint: row.doc_fingerprint,
+      superseded: archived ? !archived.is_current : null
+    },
+    // The whole point of keeping the text: this says the words on file are still the words
+    // that were hashed in front of the signer.
+    text_unaffected: archived ? agreementPrint(archived.body) === row.doc_fingerprint : null,
+    organisation: { name: row.org_name, rc: row.org_rc },
+    signed_as: row.role,
+    by: agreementInitials(row.full_name),
+    signed_at: origin ? origin.created_at : row.created_at,
+    withdrawn_at: isEnding ? row.created_at : (ending ? ending.created_at : null),
+    certificate_reference: isEnding ? origin ? origin.code : '' : row.code
+  });
+});
+
+/* A template that nobody signs — the patient consent form — is published for anyone to print, so
+   its words are read from the archive rather than copied into a page, where they would quietly
+   drift from the record that a facility can one day point at. A document that does carry
+   signatures is unreachable here: its text is shown to the person who signed it, through their own
+   account, and never to a stranger. */
+app.get('/api/agreement/template/:code', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(agreementLooks, ip, 10 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'Too many looks. Try again in a few minutes.' });
+  }
+  const code = String(req.params.code || '').trim().toLowerCase();
+  if (!/^[a-z][a-z0-9-]{2,39}$/.test(code)) {
+    return res.status(400).json({ error: 'That is not a KuikAR document name.' });
+  }
+  const { data: row, error } = await supabaseAdmin
+    .from('kuikar_agreement_docs')
+    .select('code, kind, title, blurb, version, body, signable, is_current, created_at')
+    .eq('code', code)
+    .maybeSingle();
+  if (error) return res.status(503).json({ error: 'The record cannot be read just now.' });
+  if (!row || !row.is_current || row.signable) {
+    return res.status(404).json({ error: 'No published template carries that name.' });
+  }
+  res.json({
+    code: row.code,
+    kind: row.kind,
+    title: row.title,
+    blurb: row.blurb,
+    version: row.version,
+    paragraphs: agreementParagraphs(row.body),
+    fingerprint: agreementPrint(row.body),
+    published_at: row.created_at
+  });
+});
+
+// ---------- Records: a proof, never a copy ----------
+/* A member picks a file, the browser turns it into a fingerprint, and only that
+   fingerprint is sent. Nothing in this section ever receives, stores or logs file
+   bytes, so the honest answer to "where are my documents?" is: on your own machine,
+   where you left them, with a KuikAR reference that proves which file it was.
+
+   Because the ledger has no free-text column at all, there is no field here that a
+   patient's name could be typed into. Both doors only pass what the database
+   function can already check, and the function reads the person, their role and
+   their business from the profile rather than from this request. */
+
+const recordAttempts = new Map();
+const RECORD_DIGEST = /^[0-9a-f]{64}$/;
+const RECORD_KIND = /^[a-z][a-z0-9_]{2,39}$/;
+const RECORD_MEDIA = ['document', 'sheet', 'image', 'video', 'audio', 'archive', 'file'];
+const RECORD_LONGEST = 1099511627776;              // one tebibyte
+const RECORD_YEARS = 150 * 365.25 * 24 * 3600 * 1000;
+
+app.post('/api/records/attest', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(recordAttempts, ip, 10 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of proofs. Try again in a few minutes.' });
+  }
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Sign in to the till first.' });
+
+  const body = req.body || {};
+  const kind = String(body.kind || '').trim().toLowerCase();
+  const digest = String(body.digest || '').trim().toLowerCase();
+  const bytes = Number(body.bytes);
+  const media = RECORD_MEDIA.includes(body.media) ? body.media : 'file';
+  const happened = body.happened ? new Date(String(body.happened)) : new Date();
+
+  if (!RECORD_KIND.test(kind)) {
+    return res.status(400).json({ error: 'Choose what kind of document this is from the list.' });
+  }
+  if (!RECORD_DIGEST.test(digest)) {
+    return res.status(400).json({ error: 'That fingerprint is not one this device could have made. Pick the file again.' });
+  }
+  if (!Number.isInteger(bytes) || bytes < 1 || bytes > RECORD_LONGEST) {
+    return res.status(400).json({ error: 'That file size is not one we can record.' });
+  }
+  if (Number.isNaN(happened.getTime()) || happened.getTime() > Date.now() + 5 * 60 * 1000
+      || happened.getTime() < Date.now() - RECORD_YEARS) {
+    return res.status(400).json({ error: 'Give the date the document is from, not a date in the future.' });
+  }
+
+  // The kind list is the only vocabulary, so say so here rather than letting the
+  // function quietly write nothing.
+  const { data: listed } = await supabaseAdmin
+    .from('kuikar_record_kinds')
+    .select('code')
+    .eq('code', kind)
+    .maybeSingle();
+  if (!listed) return res.status(400).json({ error: 'That kind of document is not on the list.' });
+
+  const { data: written, error } = await supabaseAdmin.rpc('kuikar_record_attest', {
+    p_user: caller.profile.id,
+    p_kind: kind,
+    p_digest: digest,
+    p_bytes: bytes,
+    p_media: media,
+    p_happened: happened.toISOString(),
+    p_ip: ip || '',
+    p_agent: String(req.headers['user-agent'] || '').slice(0, 400)
+  });
+  if (error || !(written || []).length) {
+    console.error('Record proof refused:', error || 'the function wrote nothing');
+    return res.status(503).json({ error: 'The proof could not be recorded, so nothing has been logged. Try again in a moment.' });
+  }
+
+  const proof = written[0];
+  // Read the row back rather than echoing the request: what the till shows and prints
+  // after this is then exactly what the ledger holds, name and all.
+  const { data: stored } = await supabaseAdmin
+    .from('kuikar_record_proofs')
+    .select('code, action, kind_code, kind_label, vertical, digest, byte_length, media, happened_at, created_at, attester_name, attester_role')
+    .eq('id', proof.id)
+    .maybeSingle();
+
+  res.json({ proof: stored || { code: proof.code, at: proof.recorded_at, action: 'attest' } });
+});
+
+// Ending a proof is another row rather than a change to the first one: the document
+// really was attested on that day, and a ledger that could forget would be worth nothing.
+app.post('/api/records/void', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(recordAttempts, ip, 10 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Sign in to the till first.' });
+
+  const reference = String((req.body || {}).code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{6,24}$/.test(reference)) {
+    return res.status(400).json({ error: 'Type the reference exactly as it appears on the proof.' });
+  }
+  const { data: proof } = await supabaseAdmin
+    .from('kuikar_record_proofs')
+    .select('id, code, kind_label, attester_name, happened_at')
+    .eq('code', reference)
+    .eq('attested_by', caller.profile.id)
+    .eq('action', 'attest')
+    .maybeSingle();
+  if (!proof) return res.status(404).json({ error: 'No proof of yours carries that reference.' });
+
+  const { data: ended } = await supabaseAdmin
+    .from('kuikar_record_proofs')
+    .select('code, created_at')
+    .eq('ref_id', proof.id)
+    .maybeSingle();
+  if (ended) {
+    return res.status(409).json({
+      error: `That proof was already ended on ${new Date(ended.created_at).toDateString()}.`,
+      reference: ended.code
+    });
+  }
+
+  const typed = String((req.body || {}).full_name || '');
+  if (typed.trim().toUpperCase() !== String(proof.attester_name || '').trim().toUpperCase()) {
+    return res.status(400).json({
+      error: 'Type your own full name exactly as the business has it on record, in capital letters.'
+    });
+  }
+
+  const { data: written, error } = await supabaseAdmin.rpc('kuikar_record_void', {
+    p_user: caller.profile.id,
+    p_ref: proof.id,
+    p_name: typed,
+    p_ip: ip || '',
+    p_agent: String(req.headers['user-agent'] || '').slice(0, 400)
+  });
+  if (error || !(written || []).length) {
+    console.error('Record ending refused:', error || 'the function wrote nothing');
+    return res.status(503).json({ error: 'The ending could not be recorded. Try again in a moment.' });
+  }
+
+  const ending = written[0];
+  res.json({
+    proof: { code: ending.code, at: ending.recorded_at, action: 'void', ref: reference },
+    kind_label: proof.kind_label
+  });
+});
+
 // ---------- Account identity (one name and face, every product) ----------
 // The personal account owns one display name and one profile picture. Every
 // product reads them from here and writes them here, so a change made on the

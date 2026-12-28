@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- legal/consent.html — kuikar.com/consent, the patient consent form a clinic hands out.
+
+     A clinic that keeps records on KuikAR is answering two questions at once: what KuikAR may do
+     with the data it holds, and what the patient agreed to. The first is the data processing
+     agreement, signed on the account hub. This is the second — a template, supplied so a facility
+     does not start from a blank page, printed and completed by hand.
+
+     The words come from the document archive (kuikar_agreement_docs, code consent-1) rather than
+     being typed into this file, so the form a patient signed five years ago can be reprinted
+     exactly as it read. That is also why the page has nothing to say while the archive is being
+     read: a form whose blanks were invented on the way would be worse than no form.
+
+     It is indexable, unlike the certificate, and it is printable on plain paper: nav, footer and
+     the cream go away at the printer and the form fills the page. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient consent form (template) — KuikAR</title>
+    <meta name="description" content="A free, printable consent form for a clinic or practice in Nigeria: what information is kept, what it is used for, who may see it, and what the patient chooses.">
+    <link rel="canonical" href="https://kuikar.com/consent">
+    <link rel="icon" type="image/png" href="/assets/favicon.png?v=163">
+    <link rel="apple-touch-icon" href="/assets/logo.png?v=163">
+    <meta name="theme-color" content="#fbf3ea">
+    <script src="/js/lights.js?v=163"></script>
+    <link rel="stylesheet" href="/landing/landing.css?v=163">
+    <link rel="stylesheet" href="/legal/legal.css?v=163">
+</head>
+<body>
+    <div class="clay-blobs" aria-hidden="true">
+        <span class="blob blob-a"></span>
+        <span class="blob blob-b"></span>
+        <span class="blob blob-c"></span>
+    </div>
+
+    <header class="nav">
+        <a class="brand" href="https://kuikar.com/">
+            <img src="/assets/logo.png?v=163" alt="" width="36" height="36">
+            <span>KuikAR</span>
+        </a>
+        <nav class="nav-links">
+            <a class="nav-login" href="https://account.kuikar.com" aria-label="Log in or create an account" title="Log in">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.4" cy="7.6" r="3.2"></circle><path d="M3.2 20.6v-1.5a6.2 6.2 0 0 1 6.2-6.2h.6a6.2 6.2 0 0 1 6.2 6.2v1.5"></path><g transform="translate(14.6 2.9) scale(0.34)" stroke-width="4.2"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g></svg>
+            </a>
+        </nav>
+    </header>
+
+    <main class="doc">
+        <p class="doc-kicker">For a facility keeping patient records</p>
+        <h1>Patient consent form</h1>
+        <p class="doc-meta">Print it, fill in your facility's name, hand it to the person you are treating, keep the
+            completed copy. It is a template: your obligations come from the Nigeria Data Protection Act and the rules
+            governing your profession, so have a lawyer read it once before you rely on it.</p>
+
+        <div class="consent-bar">
+            <button class="clay-btn clay-btn-sm" type="button" data-consent-print>Print this form</button>
+            <p class="small" id="consent-when">The form is read from the archive, so what you print is what is on file.</p>
+        </div>
+
+        <div id="consent-root">
+            <p class="cert-wait" id="consent-wait">Loading the form…</p>
+        </div>
+
+        <p class="doc-foot">KuikAR holds records for the business that uses it; it is not the clinician and does not
+            decide what a patient is told. The agreement between a facility and KuikAR — what we may do with the data we
+            hold for you — is signed at
+            <a href="https://account.kuikar.com">account.kuikar.com</a> and its terms are at
+            <a href="/privacy">kuikar.com/privacy</a>.</p>
+    </main>
+
+    <footer class="footer">
+        <nav class="footer-links">
+            <a href="https://account.kuikar.com">Account</a>
+            <a href="/terms">Terms</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/contact">Contact</a>
+        </nav>
+        <p>&copy; 2026 KuikAR. All rights reserved.</p>
+    </footer>
+
+    <script type="module" src="/legal/agreements.js?v=163"></script>
+    <script type="module" src="/landing/nav-account.js?v=163"></script>
+    <script type="module" src="/landing/nav-menu.js?v=163"></script>
+</body>
+</html>

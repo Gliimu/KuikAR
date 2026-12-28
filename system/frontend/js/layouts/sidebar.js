@@ -66,7 +66,10 @@ export function getSidebar(activePage, userRole) {
     const basicItems = [
         has('analytics') && canOpen('#dashboard', userRole) ? item('dashboard', '#dashboard', svg('<line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>'), 'Analytics') : '',
         has('pos') ? item('pos', '#pos', svg('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path>'), 'Point of Sale') : '',
-        has('inventory') && canOpen('#inventory', userRole) ? item('inventory', '#inventory', svg('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line>'), 'Inventory') : ''
+        has('inventory') && canOpen('#inventory', userRole) ? item('inventory', '#inventory', svg('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line>'), 'Inventory') : '',
+        // Records is not an add-on: it stores no document, so it costs the business
+        // nothing to have open and every member can stand behind what they attested.
+        canOpen('#records', userRole) ? item('records', '#records', svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="8.5 14.5 11 17 15.5 12.5"></polyline>'), 'Records') : ''
     ].filter(Boolean).join('');
 
     const addonItems = [

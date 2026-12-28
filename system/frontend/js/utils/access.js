@@ -25,6 +25,10 @@ export const PAGE_ROLES = {
     // with a problem takes it to their manager, who already sees every thread.
     '#support': BACK_OFFICE,
     '#pos': EVERYONE,
+    // An attendant attests what they counted or received, so the door is open to every
+    // role. Who may then read those proofs is decided by the ledger's own policy: a
+    // till member sees their own, the business owners see all of them.
+    '#records': EVERYONE,
     '#forum': EVERYONE,
     '#port': EVERYONE,
     '#settings': EVERYONE,

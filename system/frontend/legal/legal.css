@@ -3,7 +3,17 @@
    reading needs, because a page of rules has to be scanned by a person who is not trying to enjoy it.
    Nothing here is a second design system: no new hue exists that landing.css or the brand does not already use,
    with one addition — --link, a deep amber, because the site's amber (#f59e1b) is 2.1:1 on clay and a link you
-   cannot read is not a link. */
+   cannot read is not a link. At night that same brown disappears into the dark paper, so the token moves with the
+   theme instead of being written into the rules below. Nothing else here is a colour of its own. */
+:root {
+    --link: #8a4b00;
+    --link-hover: #6d3a00;
+}
+
+:root[data-theme="dark"] {
+    --link: #ffbc55;
+    --link-hover: #ffd98a;
+}
 
 /* The document pages are a full-height column like the rest of the clay shell:
    header at the top, footer at the bottom of the screen, and the document filling
@@ -72,18 +82,18 @@ body > .footer { width: 100%; flex: none; }
     font-weight: 700;
     color: var(--ink-soft);
     text-decoration: none;
-    background: #fffdf9;
-    box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.75);
+    background: var(--face);
+    box-shadow: inset 1px 1px 2px var(--rim);
 }
 
-.doc-toc a:hover { color: var(--ink); background: #fff; }
+.doc-toc a:hover { color: var(--ink); background: var(--face-raised); }
 .doc-toc a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 .doc section { margin: 0 0 26px; scroll-margin-top: 18px; }
 .doc h2 {
     margin: 0 0 12px;
     padding-top: 26px;
-    border-top: 2px solid rgba(120, 92, 64, 0.18);
+    border-top: 2px solid var(--rule);
     font-size: clamp(23px, 3.2vw, 28px);
     font-weight: 900;
     letter-spacing: -0.02em;
@@ -97,17 +107,17 @@ body > .footer { width: 100%; flex: none; }
 .doc em { font-style: normal; font-weight: 800; }
 
 .doc a {
-    color: #8a4b00;
+    color: var(--link);
     font-weight: 700;
     text-decoration-thickness: 1.5px;
     text-underline-offset: 3px;
 }
-.doc a:hover { color: #6d3a00; }
+.doc a:hover { color: var(--link-hover); }
 
 .doc code {
     padding: 1px 6px;
     border-radius: 7px;
-    background: #fffaf3;
+    background: var(--face-raised);
     font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
     font-size: 0.92em;
     word-break: break-word;
@@ -116,7 +126,7 @@ body > .footer { width: 100%; flex: none; }
 .doc-foot {
     margin-top: 40px;
     padding-top: 22px;
-    border-top: 2px solid rgba(120, 92, 64, 0.18);
+    border-top: 2px solid var(--rule);
     font-size: 15px;
     color: var(--ink-soft);
 }
@@ -169,8 +179,8 @@ body > .footer { width: 100%; flex: none; }
     padding: 11px 14px;
     border: 0;
     border-radius: 14px;
-    background: #fffdf9;
-    box-shadow: inset 2px 2px 4px rgba(120, 92, 64, 0.14), inset -1px -1px 3px rgba(255, 255, 255, 0.8);
+    background: var(--face);
+    box-shadow: inset 2px 2px 4px var(--drop), inset -1px -1px 3px var(--rim);
     color: var(--ink);
     font: inherit;
     font-weight: 600;
@@ -180,16 +190,16 @@ body > .footer { width: 100%; flex: none; }
 .inp:focus {
     outline: 2px solid var(--teal);
     outline-offset: 2px;
-    background: #fff;
+    background: var(--face-raised);
 }
 
 .form-status { min-height: 21px; margin: 14px 0 0; font-size: 15px; font-weight: 700; }
-.form-status[data-state="good"] { color: #0e5d52; }
-.form-status[data-state="bad"] { color: #a13c22; }
+.form-status[data-state="good"] { color: var(--teal); }
+.form-status[data-state="bad"] { color: var(--danger); }
 
 .privacy-note { margin: 16px 0 0; }
 
-.warn-card { border-left: 6px solid rgba(178, 58, 34, 0.55); }
+.warn-card { border-left: 6px solid var(--danger); }
 
 /* ---------- Small screens, then print ---------- */
 
@@ -211,4 +221,149 @@ body > .footer { width: 100%; flex: none; }
     .doc { max-width: none; padding: 0; }
     .card-soft, .doc h2, .doc-foot { box-shadow: none; background: none; }
     .doc a { color: inherit; }
+}
+
+/* ---------- A signing certificate, and a form to print (agreement.html, consent.html) ----------
+
+   Both pages are documents, so they wear the document's clothes: the column above, the clay panel
+   that already exists, no new hue. Every colour is a token, which is what lets a certificate read at
+   night without a second set of rules. */
+
+.cert-wait { color: var(--ink-soft); font-weight: 700; }
+
+.cert-ask { display: grid; gap: 14px; justify-items: start; }
+.cert-ask .inp { max-width: 320px; }
+
+/* The one thing a reader wants first: is this signature still alive. */
+.cert-state {
+    display: inline-block;
+    margin: 0 0 14px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+}
+.cert-state.is-on { background: var(--teal-fill); color: #fff; }
+.cert-state.is-off { background: var(--face-sunk); color: var(--danger); }
+
+.cert-panel { padding: 20px 20px 16px; }
+
+.cert-facts { display: grid; gap: 13px; margin: 0; }
+.cert-facts div { display: grid; gap: 2px; }
+.cert-facts dt {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+.cert-facts dd { margin: 0; font-size: 16.5px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.cert-facts dd .small { font-weight: 600; }
+
+/* The fingerprint is the proof, so it is set apart from prose and never allowed to be broken by a
+   line ending a reader cannot see. */
+.cert-print-line { margin: 16px 0 0; font-size: 14px; color: var(--ink-soft); }
+.cert-print {
+    display: block;
+    margin-top: 5px;
+    font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--link);
+    overflow-wrap: anywhere;
+}
+
+.cert-doors { display: flex; gap: 10px; margin-top: 20px; }
+
+/* ---------- The consent template ---------- */
+
+.consent-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 18px;
+}
+.consent-bar .small { flex: 1 1 240px; margin: 0; }
+
+/* The sheet is the paper a patient signs, so it is drawn as one object with its own margin rather
+   than as more page text. */
+.consent-sheet {
+    margin: 0 0 22px;
+    padding: 26px 26px 30px;
+    border-radius: 14px;
+    background: var(--face);
+    box-shadow: var(--shadow-out);
+    max-width: 76ch;
+}
+
+.consent-h {
+    margin: 24px 0 10px;
+    padding-top: 14px;
+    border-top: 2px solid var(--rule);
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink);
+}
+.consent-sheet > .consent-h:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+
+.consent-line, .consent-opt, .consent-item {
+    margin: 0 0 9px;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--ink);
+    max-width: none;
+}
+
+.consent-opt { padding-left: 30px; text-indent: -30px; }
+.consent-item { padding-left: 22px; text-indent: -8px; }
+.consent-item::before { content: "— "; color: var(--amber-deep); font-weight: 900; }
+
+/* A tick drawn, not typed: it has to survive a printer that renders nothing but lines. */
+.consent-box {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    margin-right: 12px;
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 3px;
+    vertical-align: -2px;
+}
+
+.consent-rule { white-space: nowrap; letter-spacing: 0.06em; color: var(--ink-soft); }
+
+.consent-note {
+    margin: 10px 0 0;
+    padding: 14px 16px;
+    border-left: 5px solid var(--amber);
+    border-radius: 10px;
+    background: var(--wash);
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    max-width: none;
+}
+
+@media (max-width: 520px) {
+    .consent-sheet { padding: 18px 16px 22px; }
+    .cert-facts dd { font-size: 15.5px; }
+}
+
+/* On paper the certificate is a record someone may staple into a file, and the consent form goes to
+   a clinic drawer. Both shed the site: no clay, no buttons, no cream, black ink. */
+@media print {
+    .cert-doors, .consent-bar, .cert-ask, .privacy-note { display: none; }
+    .cert-state.is-on { background: none; color: #000; border: 1.5px solid #000; }
+    .cert-state.is-off { background: none; color: #000; border: 1.5px solid #000; }
+    .cert-panel { box-shadow: none; border: 1.5px solid #000; padding: 14px; }
+    .cert-print { color: #000; }
+    .consent-sheet { box-shadow: none; background: none; max-width: none; padding: 0; }
+    .consent-h { border-top-color: #000; }
+    .consent-box { border-color: #000; }
+    .consent-note { background: none; border-left-color: #000; color: #000; }
+    .consent-rule { color: #000; }
 }
