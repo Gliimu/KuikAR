@@ -5,9 +5,9 @@
 // reading end: it never decides what a notice says, and it never has to check whose notices they are,
 // because the row policy lets a person read their own and nothing else.
 
-import { esc, timeAgo } from './format.js?v=164';
-import { icon } from './icons.js?v=164';
-import { getNotices, markNoticesRead, noticeUnread } from './api.js?v=164';
+import { esc, timeAgo } from './format.js?v=165';
+import { icon } from './icons.js?v=165';
+import { getNotices, markNoticesRead, noticeUnread } from './api.js?v=165';
 
 // The word a notice is filed under. A row's kind is set by whichever KuikAR code wrote it, so a person
 // sees the same six words here as the board's own pages use for the same things.

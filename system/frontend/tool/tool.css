@@ -447,6 +447,150 @@
 .blog-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .blog-address { min-width: 0; color: var(--ink-3); font-size: var(--fs-12); overflow-wrap: anywhere; }
 
+/* ---------- Records ---------- */
+
+/* A reference is typed by a stranger from a paper slip, so the field that takes it is the widest thing on
+   the page and the answer is read as a document rather than as a form. */
+.rec-look { display: flex; flex-wrap: wrap; gap: 10px; }
+.rec-look .input { flex: 1 1 240px; font-family: var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.rec-sign { display: grid; gap: 14px; }
+
+/* The file chooser is the one control a paper form has no analogue for: the button says what it does, and the
+   browser's own "no file chosen" box only crowds the line. It stays in the tab order and keeps its focus ring
+   on the label, so the keyboard never loses the control that is not visible. */
+.rec-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rec-pick input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.rec-pick input[type="file"]:focus-visible + .btn { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.rec-pick .input { flex: 0 1 auto; }
+
+.rec-draft {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 14px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--face);
+}
+
+.rec-draft-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.rec-file-line { margin: 0; color: var(--ink); font-size: var(--fs-14); overflow-wrap: anywhere; }
+
+/* A fingerprint is compared character for character, so it is given the whole line, the mono-ish spacing of a
+   code, and permission to break anywhere rather than overrun the card. */
+.rec-digest {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--fs-13);
+    line-height: 1.6;
+    letter-spacing: .02em;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+}
+
+.rec-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font-size: var(--fs-12);
+}
+
+.rec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.rec-head .muted { flex: 1 1 260px; max-width: 46ch; font-size: var(--fs-12); }
+.rec-end { width: 100%; }
+.rec-end .input { flex: 1 1 260px; }
+.rec-end-note { flex: 1 0 100%; }
+
+/* The certificate. Its own reference is the headline of the page, set in the money face so a person reading it
+   aloud to someone else cannot mistake it for a sentence; the flag beside it is the only colour on the card. */
+.rec-slip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 6px; }
+.rec-slip-kicker {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+.rec-slip-code {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(24px, 6vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.rec-flag {
+    margin: 0 0 0 auto;
+    padding: 4px 11px;
+    border-radius: var(--r-pill);
+    background: var(--accent-3);
+    color: var(--accent-ink);
+    font-size: var(--fs-12);
+    font-weight: 800;
+}
+
+.rec-flag.is-end { background: var(--warn-3); color: var(--warn); }
+
+/* Label left, answer right, on one line where it fits: a proof is read down the page as a statement, not
+   scanned as a form, so the pairs stay on their own rows rather than becoming a table. */
+.rec-facts { display: grid; gap: 0; margin: 14px 0 0; }
+.rec-fact {
+    display: grid;
+    grid-template-columns: minmax(120px, 34%) minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule);
+}
+.rec-fact dt { color: var(--ink-3); font-size: var(--fs-12); font-weight: 700; }
+.rec-fact dd { margin: 0; color: var(--ink); font-size: var(--fs-14); overflow-wrap: anywhere; }
+.rec-fact .link-more { grid-column: 2; margin-top: 4px; }
+
+.rec-digest-block { margin-top: 16px; }
+.rec-fact-label {
+    margin: 0 0 4px;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+
+/* A display value written by script would otherwise survive its own hidden attribute. Two faces here carry a
+   display of their own — the figure row's grid and the ending form's flex — so both have to be said again, or
+   a signed-out reader is handed an empty grid of dashes and every ending form at once. */
+.rec-flag[hidden],
+.rec-draft[hidden],
+.rec-end[hidden],
+.figure-row[hidden] { display: none; }
+
+/* Printed, the slip is the only thing on the paper: the bar, the foot and the doors around the certificate are
+   furniture a person holding a printed proof does not need. */
+@media print {
+    .topbar,
+    .footer,
+    #pf-look,
+    #pf-how,
+    #pf-state,
+    .form-actions { display: none !important; }
+    .tool-main { max-width: none; padding: 0; }
+    .card { border: 0; padding: 0; }
+}
+
 /* ---------- Narrow ---------- */
 
 @media (max-width: 560px) {

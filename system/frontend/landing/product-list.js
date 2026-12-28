@@ -176,7 +176,7 @@ export const PRODUCTS = [
             '<path d="M13.2 16.4v-1.8"></path>' +
             '<path d="M15.6 16.4v-3.4"></path>' +
             '<path d="M18 16.4v-4.8"></path>' +
-            CHEVRONS(8.6, 13.1, 0.3)
+            CHEVRONS(5.2, 13, 0.34)
         )
     }
 ];

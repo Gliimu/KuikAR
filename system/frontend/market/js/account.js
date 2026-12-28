@@ -14,10 +14,10 @@
 // password is opened by the proofs set on the KuIKAR account page — two private questions, or a code
 // to a verified email — never by mail sent to the handle.
 
-import { supabase } from '/js/config/supabaseClient.js?v=164';
-import { BACKEND_URL } from '/js/config/backend.js?v=164';
-import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=164';
-import { accountIdentity, forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=164';
+import { supabase } from '/js/config/supabaseClient.js?v=165';
+import { BACKEND_URL } from '/js/config/backend.js?v=165';
+import { bindSync, markSyncFailed, savedEntries, setServerRows } from './shortlist.js?v=165';
+import { accountIdentity, forgetSharedSession, rememberSession } from '/js/utils/sessionBridge.js?v=165';
 
 const ACCOUNT_EMAIL_DOMAIN = '@kuikar.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check a KuikAR proof — record.kuikar.com</title>
+    <meta name="description" content="Paste a KuikAR Records reference to see who attested a document, in what role, for which business and when — the witness behind a fingerprint, with no copy of the document anywhere.">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-record-favicon.png?v=165">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-record.svg?v=165">
+    <link rel="apple-touch-icon" href="/assets/platform-record-touch.png?v=165">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Records">
+    <meta property="og:title" content="Check a KuikAR proof">
+    <meta property="og:description" content="A Records reference names the witness, the business and the date — never the document.">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#f8f2e9">
+    <script src="/js/lights.js?v=165"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=165">
+    <link rel="stylesheet" href="/market/market.css?v=165">
+    <link rel="stylesheet" href="/tool/tool.css?v=165">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1 id="pf-title">A KuikAR proof.</h1>
+            <p id="pf-standfirst">What follows was written by the business that recorded it and witnessed by the time
+                it reached the ledger. The document itself is not held by KuikAR and cannot be shown here.</p>
+        </div>
+
+        <p class="tool-state" id="pf-state" role="status" aria-live="polite"></p>
+
+        <section class="card rec-slip" id="pf-slip" hidden>
+            <div class="rec-slip-head">
+                <p class="rec-slip-kicker">Record proof</p>
+                <p class="rec-slip-code" id="pf-code">—</p>
+                <p class="rec-flag" id="pf-state-badge" hidden></p>
+            </div>
+            <dl class="rec-facts" id="pf-facts"></dl>
+            <div class="rec-digest-block">
+                <p class="rec-fact-label">SHA-256 of the document</p>
+                <p class="rec-digest" id="pf-digest">—</p>
+            </div>
+            <p class="hint" id="pf-match">Open the document the business holds and work its SHA-256 again. If the two
+                match, that file is the one attested on the date above — and nothing here says what is inside it.</p>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="pf-print" type="button">Print this page</button>
+                <a class="link-more" href="https://kuikar.com/record">What Records proves</a>
+            </div>
+        </section>
+
+        <section class="card" id="pf-none" hidden>
+            <h2>No proof with that reference</h2>
+            <p class="muted" id="pf-none-line">A reference is written on the slip a business hands you, and looks like
+                RP-1A2B3C4D. Check the letters, or ask the business for the reference again.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="/">Check another reference</a>
+            </div>
+        </section>
+
+        <section class="card" id="pf-look">
+            <h2>Check another reference</h2>
+            <form class="rec-look" id="look-form" autocomplete="off">
+                <input class="input" id="look-code" type="text" inputmode="latin" maxlength="24"
+                    placeholder="RP-1A2B3C4D" aria-label="Proof reference" spellcheck="false">
+                <button class="btn btn-primary" type="submit">Check it</button>
+            </form>
+        </section>
+
+        <section class="card" id="pf-how">
+            <h2>What this page can and cannot tell you</h2>
+            <ul class="why-list">
+                <li>It tells you a named person, in a stated role, at a stated business attested that this exact
+                    file existed on the date given, and when they did it.</li>
+                <li>It cannot tell you what the document says. No copy is held, and the number above was made on
+                    the attester's own device from the file in front of them.</li>
+                <li>An ended proof still shows here, with the reference that ended it and the day that happened —
+                    a withdrawal is itself a dated fact.</li>
+            </ul>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+    <script type="module" src="/record/proof.js?v=165"></script>
+</body>
+</html>

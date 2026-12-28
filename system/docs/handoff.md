@@ -4094,3 +4094,49 @@ state. `status` then reads **58 applied, 0 pending**, and a read-back confirmed 
 agreement documents, zero proofs, zero signings, zero notices, `relrowsecurity` true on all three new tables, and
 zero unexpected free-text columns on `kuikar_record_proofs`.
 
+## 2026-12-28 — Records gets its own host (record.kuikar.com)
+
+*"Records lives there"* and *"name and role too"*, the owner's two answers when asked what `record.kuikar.com`
+should be once attached. So the host is Records without the till — its own sign-in, its own ledger, its own
+public door — and a stranger holding a reference may learn the attester's name and role along with the kind, the
+two dates, the size, the shape and the fingerprint. This section supersedes the paragraph above about the slip
+naming no address: it now names one, and keeps the compare-your-own-SHA-256 line beside it, so a slip printed
+before the hostname is attached still proves itself.
+
+**Built.**
+- `system/frontend/js/utils/proofs.js` is the engine both surfaces import — reading the ledger, hashing on the
+  device, the two write calls, and `proofLines()`, the one order a proof is stated in. `js/views/records.js`
+  kept only till markup, its sidebar and its paper; a rule about what a proof means cannot answer twice.
+- `record/home.html` + `record/home.js` — the host. Three ways in, because a tool host has no Supabase session
+  until it is given one: the shared seal lists the businesses an account owns (`GET /api/records/businesses`,
+  seal-gated), `POST /api/account/open {tool:'record'}` mints a one-time handover exactly as `pos` does, and a
+  three-field till password form stands behind it for staff who have no hub account. `TOOL_HOSTS` gained
+  `record`, and `/api/account/open` now falls back to `ssoAccount(req)` — a browser never attaches the seal to a
+  cross-site request, but a same-origin POST from the host does.
+- `record/proof.html` + `record/proof.js` — the public door at `/RP-XXXXXXXX`, against
+  `GET /api/records/proof/:code`: no session, 40 looks per IP per 10 minutes, one flat row, no uuid, no
+  `ip_address`, no `user_agent` read back. An ending and the proof it withdrew each point at the other, so a
+  withdrawal reads as two dated facts rather than as one row that became untrue.
+- `worker.js` answers the host: files from the asset layer, `RP-…` onto the proof page, everything else onto the
+  home page. `record.kuikar.com` left `PRODUCT_PAGE_HOSTS`, which was holding a brochure.
+- `tools/build-mark.mjs` learned `record` (indigo `#6b74d6`, the tile gradient already in `landing.css`), and the
+  four `platform-record*` marks exist. The mark's chevrons moved to the document's lower left, where they do not
+  land on the bars.
+
+**Deliberately not switched on.** `PRODUCT_HOSTS` in `market/js/views/parts.js`, `BUILT_PRODUCTS['/record']`,
+removal of `/record` from `LANDING_DOCS` and the apex sitemap, and the landing tile's href all still say
+`kuikar.com/record`. The hostname has no DNS record yet, so every one of those would send a reader to a dead
+address. They move the day Cloudflare attaches it — the same order `team.`/`ship.` went through.
+
+**Found while measuring.** A `display` written by a sheet outranks the browser's own `[hidden]`: `#rec-figures`
+(`.figure-row`, grid) and every `.rec-end` form (`.tool-row-form`, flex) laid out while hidden, which would have
+handed a signed-out visitor a grid of dashes and all the ending forms at once. Both are in the guard list now,
+alongside `.rec-flag` and `.rec-draft`.
+
+**Verified.** Signed-out, at 1280 wide in a same-origin frame: bar 55px sticky, no horizontal overflow, the three
+faces a stranger is shown (`Check a reference`, `Keep your own proofs`, `What a proof holds`) and every other face
+at zero height; an unknown reference renders the refusal, not a half-filled certificate. All 18 URLs the two pages
+reference resolve with the right content-type and the module graph is complete. `proof.js` will not claim "no such
+proof" unless the answer is JSON — a proxy page reads as unreachable instead.
+**Unverified:** the signed-in ledger, the attest draft and a filled certificate, which need a real sign-in and one
+real proof. That is a post-deploy check, not a code gap.

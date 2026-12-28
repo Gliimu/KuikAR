@@ -36,6 +36,13 @@ const SHORTEN_ORIGIN = 'https://shorten.kuikar.com';
    The two reader addresses are the reason the product has a host of its own: a business can say
    "our page is blog.kuikar.com/our-shop", and that sentence stays true whatever else changes. */
 const BLOG_HOSTS = new Set(['blog.kuikar.com']);
+/* record.kuikar.com is Records without the till, and it answers two different documents from one address shape:
+   /                   the ledger — sign in as a business, prove a document, read what was proved
+   /RP-XXXXXXXX       one proof, opened by whoever the business handed the reference to
+   The second is why the host exists in public at all: a customer, a clinic or a bank holds a line of capitals on
+   a slip and has to read the answer without creating an account first. */
+const RECORD_HOSTS = new Set(['record.kuikar.com']);
+const PROOF_PATH = /^\/RP-[0-9A-Fa-f]{8}\/?$/;
 // Reserved before the page exists and before the hostname is attached in Cloudflare:
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
@@ -44,10 +51,11 @@ const JOBS_HOSTS = new Set(['jobs.kuikar.com']);
 // product that is not open yet still answers on its future host with the same
 // explaining landing page the Products menu links to. Payments is not in it: it
 // opened on its own host, so its brochure moved with the rest (BUILT_PRODUCTS).
+// Records left it too — its own host is built, and the day Cloudflare attaches the
+// address below is the day that page becomes the product.
 const PRODUCT_PAGE_HOSTS = new Map([
     ['ship.kuikar.com', '/products/delivery'],
     ['team.kuikar.com', '/products/team'],
-    ['record.kuikar.com', '/products/record'],
     ['nav.kuikar.com', '/products/nav']
 ]);
 // The console is a staff tool behind a login. Nothing here is secret — the sign-in
@@ -64,6 +72,8 @@ const EARN_PAGE = '/earn/home';
 const BLOG_PAGE = '/blog/home';
 const BLOG_FEED = '/blog/feed';
 const BLOG_POST = '/blog/post';
+const RECORD_PAGE = '/record/home';
+const RECORD_PROOF = '/record/proof';
 // s.kuikar.com/<word> (or l./sl.) is a short link's public address: one path
 // segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
 // door from the first release and keeps opening it on the short hosts.
@@ -438,6 +448,19 @@ export default {
             const words = url.pathname.split('/').filter(Boolean).length;
             const page = words === 0 ? BLOG_PAGE : words === 1 ? BLOG_FEED : BLOG_POST;
             return env.ASSETS.fetch(new Request(new URL(page, url), request));
+        }
+
+        if (RECORD_HOSTS.has(url.hostname)) {
+            /* The reference is in the address, so the edge picks the document without running script: one word of
+               the shape RP-… opens a single proof for a stranger, and everything else is the ledger a business
+               signs into. Neither is indexed away — the home page is the product's own explanation, and a proof
+               cannot be reached except by the reference it names, so an index would hold nothing a search could
+               usefully return. */
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
+            if (PROOF_PATH.test(url.pathname)) {
+                return env.ASSETS.fetch(new Request(new URL(RECORD_PROOF, url), request));
+            }
+            return env.ASSETS.fetch(new Request(new URL(RECORD_PAGE, url), request));
         }
 
         if (PRODUCT_PAGE_HOSTS.has(url.hostname)) {

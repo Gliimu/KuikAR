@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KuikAR Records — prove a document existed, without handing it over</title>
+    <meta name="description" content="Keep a fingerprint of an agreement, a report or a receipt so you can prove years later that this exact document existed on this date. The file stays with you; nobody at KuikAR ever sees inside it.">
+    <link rel="canonical" href="https://record.kuikar.com/">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-record-favicon.png?v=165">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-record.svg?v=165">
+    <link rel="apple-touch-icon" href="/assets/platform-record-touch.png?v=165">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Records">
+    <meta property="og:title" content="KuikAR Records — prove a document existed, without handing it over">
+    <meta property="og:description" content="A fingerprint of your document, witnessed and dated, with the paper still in your drawer. Check any reference at record.kuikar.com.">
+    <meta property="og:url" content="https://record.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR Records — prove a document existed, without handing it over">
+    <meta name="twitter:description" content="Records keeps a fingerprint and a witness, never the file. Proof of a date without a copy of the document.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="theme-color" content="#f8f2e9">
+    <script src="/js/lights.js?v=165"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=165">
+    <link rel="stylesheet" href="/market/market.css?v=165">
+    <link rel="stylesheet" href="/tool/tool.css?v=165">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Records.</h1>
+            <p>A fingerprint of a document, witnessed and dated, while the document itself stays in your drawer.
+                Pick a file and this device works out its SHA-256 — only that number travels. KuikAR keeps the
+                number, the size and who signed it, and can never tell you what the paper said.</p>
+        </div>
+
+        <!-- A stranger holding a reference needs no account and no business, so this door sits above
+             everything else on the page rather than behind a sign-in. -->
+        <section class="card" id="rec-look" aria-labelledby="look-title">
+            <h2 id="look-title">Check a reference</h2>
+            <p class="muted">Already holding one? A reference looks like <strong>RP-1A2B3C4D</strong> and sits on the
+                slip a business gave you. Checking it costs nothing and tells you who attested what, and when.</p>
+            <form class="rec-look" id="look-form" autocomplete="off">
+                <input class="input" id="look-code" type="text" inputmode="latin" maxlength="24"
+                    placeholder="RP-1A2B3C4D" aria-label="Proof reference" spellcheck="false">
+                <button class="btn btn-primary" type="submit">Check it</button>
+            </form>
+        </section>
+
+        <p class="tool-state" id="rec-state" role="status" aria-live="polite"></p>
+
+        <section class="card" id="rec-gate" hidden>
+            <h2>Keep your own proofs</h2>
+            <p class="muted">Recording a proof needs a business to attest as, so it opens with a sign-in — either your
+                KuikAR account, which brings your businesses with it, or the login your till uses. Signing in costs
+                nothing, and a proof is not billed.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Sign in with your account</a>
+                <button class="btn btn-ghost" type="button" id="rec-till-open">Use my till login</button>
+            </div>
+        </section>
+
+        <section class="card" id="rec-till" hidden>
+            <h2>Sign in at the till</h2>
+            <p class="muted">The same three answers your point of sale asks for, and the same session it would make.
+                A proof written after this carries the name and role the business has for you.</p>
+            <form class="rec-sign" id="till-form" autocomplete="off">
+                <label class="field"><span>Business code</span>
+                    <input class="input" id="till-business" type="text" maxlength="40" placeholder="baibatr">
+                </label>
+                <label class="field"><span>Your login</span>
+                    <input class="input" id="till-user" type="text" maxlength="60" placeholder="adam">
+                </label>
+                <label class="field"><span>Password</span>
+                    <input class="input" id="till-pass" type="password" maxlength="200" autocomplete="current-password">
+                </label>
+                <div class="form-actions">
+                    <button class="btn btn-primary" id="till-go" type="submit">Sign in</button>
+                    <a class="link-more" href="https://kuikar.com/contact">Lost your till login?</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="card" id="rec-choose" hidden>
+            <h2>Which business is attesting?</h2>
+            <p class="muted">A proof belongs to a business, not to a person's own account: the reference names the
+                business and the role it holds you in.</p>
+            <div class="tool-list" id="choose-list"></div>
+        </section>
+
+        <section class="figure-row" id="rec-figures" aria-label="Your ledger at a glance" hidden>
+            <div class="figure">
+                <p class="figure-label">Proofs</p>
+                <p class="figure-value" id="sum-count">—</p>
+                <p class="figure-note" id="sum-count-note"></p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">Most recent</p>
+                <p class="figure-value" id="sum-latest">—</p>
+                <p class="figure-note" id="sum-latest-note"></p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">In your name</p>
+                <p class="figure-value" id="sum-mine">—</p>
+                <p class="figure-note" id="sum-mine-note"></p>
+            </div>
+        </section>
+
+        <section class="card" id="rec-attest" hidden>
+            <h2>Prove a document</h2>
+            <div class="rec-pick">
+                <input type="file" id="rec-file" accept="*/*">
+                <label class="btn btn-primary" for="rec-file">Choose a document</label>
+                <select class="input" id="rec-kind" aria-label="What kind of document">
+                    <option value="">What kind is it?</option>
+                </select>
+                <input class="input" type="date" id="rec-when" aria-label="Date of the document">
+            </div>
+            <div class="rec-draft" id="rec-draft" hidden></div>
+            <p class="tool-state" id="rec-draft-state" role="status"></p>
+        </section>
+
+        <section class="card" id="rec-ledger" hidden>
+            <div class="rec-head">
+                <h2>The proof ledger</h2>
+                <p class="muted" id="ledger-note"></p>
+            </div>
+            <div class="tool-list" id="ledger-list"></div>
+            <div id="ledger-forms"></div>
+            <p class="rec-who">
+                <span class="muted" id="rec-who-line"></span>
+                <button class="btn btn-sm btn-ghost" type="button" id="rec-switch">Use another business</button>
+            </p>
+        </section>
+
+        <section class="card" id="rec-how">
+            <h2>What a proof holds</h2>
+            <ul class="why-list">
+                <li><strong>The fingerprint</strong> — the SHA-256 of the exact bytes of your file. Re-read the
+                    document and work it out again and the two either match or they do not.</li>
+                <li><strong>The outline</strong> — the size in bytes, whether it was a document, sheet, image,
+                    video, audio, archive or plain file, and the date you say the paper is from.</li>
+                <li><strong>The witness</strong> — your name and your role in the business, and the moment the
+                    ledger took it, which is a separate time from the date on the document.</li>
+                <li><strong>Never the document.</strong> There is no column in the ledger that could hold the file,
+                    its title or its contents. The business keeps the paper; KuikAR keeps the date.</li>
+            </ul>
+            <p class="hint">A proof can be ended but not erased: ending adds a second reference beside the first,
+                saying you withdrew it. Both stay on the record, because both happened.
+                <a class="link-more" href="https://kuikar.com/privacy">How KuikAR handles records</a></p>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+    <script type="module" src="/record/home.js?v=165"></script>
+</body>
+</html>

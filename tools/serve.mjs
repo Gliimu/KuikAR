@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--pay|--account|--blog] [port]  →  http://127.0.0.1:4173
+/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--pay|--account|--blog|--record] [port]  →  http://127.0.0.1:4173
    Dev only. Mirrors worker.js closely enough to catch the two things that are
    invisible when opening files in a browser: a wrong Content-Type on a module,
    and a path that the Worker would have sent to a shell instead of a file. */
@@ -21,7 +21,8 @@ const SHELLS = {
     '--earn': '/earn/home.html',
     '--pay': '/pay/home.html',
     '--account': '/account/home.html',
-    '--blog': '/blog/home.html'
+    '--blog': '/blog/home.html',
+    '--record': '/record/home.html'
 };
 /* kuikar.com owns three extensionless documents of its own. Without this map the
    preview answers the landing page for /terms, so a link check passes for the
@@ -83,6 +84,8 @@ const TYPES = {
    matches worker.js, so a `.webmanifest` is not mistaken for a route here. */
 const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 
+// Same shape as PROOF_PATH in worker.js: a reference is the public door, not a file.
+const PROOF_PATH = /^\/RP-[0-9A-Fa-f]{8}\/?$/;
 // Same shape as worker.js: the hub's old apex page path forwards to its own host.
 const HUB_PAGE = /^\/account(\/home(\.html)?)?\/?$/;
 
@@ -116,6 +119,7 @@ createServer((req, res) => {
         if (words === 1) doc = '/blog/feed.html';
         else if (words >= 2) doc = '/blog/post.html';
     }
+    if (MODE === '--record' && PROOF_PATH.test(path)) doc = '/record/proof.html';
     const target = resolve(ROOT, '.' + (doc || path));
     // Anything outside the frontend folder is a miss, never a read.
     const inside = target === ROOT || target.startsWith(ROOT + sep);

@@ -5991,6 +5991,7 @@ app.get('/api/agreement/template/:code', async (req, res) => {
    their business from the profile rather than from this request. */
 
 const recordAttempts = new Map();
+const recordLooks = new Map();
 const RECORD_DIGEST = /^[0-9a-f]{64}$/;
 const RECORD_KIND = /^[a-z][a-z0-9_]{2,39}$/;
 const RECORD_MEDIA = ['document', 'sheet', 'image', 'video', 'audio', 'archive', 'file'];
@@ -6120,6 +6121,118 @@ app.post('/api/records/void', async (req, res) => {
   res.json({
     proof: { code: ending.code, at: ending.recorded_at, action: 'void', ref: reference },
     kind_label: proof.kind_label
+  });
+});
+
+/* Which businesses a sealed account may attest as. record.kuikar.com holds no till session until a business is
+   chosen, so it asks this the way the money and advertising hosts ask their own: through the shared seal, which
+   only that person's browser carries. A business with no organization behind it cannot attest — every proof row
+   is written against an organization — so it is reported as such rather than left out, because a business that
+   quietly does not appear reads as a fault and one that explains itself reads as an answer. */
+app.get('/api/records/businesses', async (req, res) => {
+  const account = ssoConfigured() ? await ssoAccount(req) : null;
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account first.' });
+  try {
+    const { data: businesses, error } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('id, name, slug, auth_user_id')
+      .eq('owner_account_id', account.id)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+
+    const ids = (businesses || []).map(b => b.id);
+    let orgs = [];
+    if (ids.length) {
+      const { data, error: orgError } = await supabaseAdmin
+        .from('organizations')
+        .select('business_id, code')
+        .in('business_id', ids);
+      if (orgError) throw orgError;
+      orgs = data || [];
+    }
+    const byBusiness = new Map(orgs.map(o => [o.business_id, o]));
+
+    res.json({
+      businesses: (businesses || []).map(b => {
+        const org = byBusiness.get(b.id);
+        return {
+          id: b.id,
+          name: b.name,
+          slug: b.slug,
+          has_till: Boolean(org && b.auth_user_id),
+          code: org ? org.code : '',
+          login: `${b.slug}.${account.username}@kuikar.com`
+        };
+      })
+    });
+  } catch (error) {
+    console.error('Record businesses read failed:', error && error.message);
+    res.status(503).json({ error: 'Your businesses could not be read just now.' });
+  }
+});
+
+/* The public door: one reference, read by whoever the business handed it to. No sign-in and no session, because
+   the person settling a question about a delivery, a treatment or a contract does not hold a KuikAR account.
+   What is said here is what the owner agreed a reference may say — the kind, the dates, the outline, the
+   fingerprint, and the attester's own name and role. There is nothing further to leak: the ledger holds no file,
+   no file name and no free text, and the address and browser columns a write kept are never read back out. */
+app.get('/api/records/proof/:code', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(recordLooks, ip, 10 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'Too many looks. Try again in a few minutes.' });
+  }
+  const reference = String(req.params.code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{6,24}$/.test(reference)) {
+    return res.status(400).json({ error: 'That is not a KuikAR proof reference.' });
+  }
+
+  const { data: proof, error } = await supabaseAdmin
+    .from('kuikar_record_proofs')
+    .select('id, code, action, ref_id, kind_label, vertical, digest, byte_length, media, happened_at, created_at, attester_name, attester_role, org_name')
+    .eq('code', reference)
+    .maybeSingle();
+  if (error) return res.status(503).json({ error: 'The record cannot be read just now.' });
+  if (!proof) return res.status(404).json({ error: 'No KuikAR proof carries that reference.' });
+
+  /* An ending points back at the proof it withdrew, and a proof points forward at its ending: either way the
+     reader sees both rows, because an attestation that was later withdrawn is two dated facts rather than one
+     that has become untrue. */
+  let endsCode = '';
+  if (proof.action === 'void' && proof.ref_id) {
+    const { data: origin } = await supabaseAdmin
+      .from('kuikar_record_proofs')
+      .select('code')
+      .eq('id', proof.ref_id)
+      .maybeSingle();
+    endsCode = origin ? origin.code : '';
+  }
+  let ending = null;
+  if (proof.action === 'attest') {
+    const { data: row } = await supabaseAdmin
+      .from('kuikar_record_proofs')
+      .select('code, created_at')
+      .eq('ref_id', proof.id)
+      .maybeSingle();
+    ending = row;
+  }
+
+  res.json({
+    code: proof.code,
+    action: proof.action,
+    kind_label: proof.kind_label,
+    vertical: proof.vertical,
+    digest: proof.digest,
+    byte_length: proof.byte_length,
+    media: proof.media,
+    happened_at: proof.happened_at,
+    created_at: proof.created_at,
+    attester_name: proof.attester_name,
+    attester_role: proof.attester_role,
+    org_name: proof.org_name,
+    state: ending ? 'ended' : 'standing',
+    ends_code: endsCode,
+    ending_code: ending ? ending.code : '',
+    ended_at: ending ? ending.created_at : ''
   });
 });
 
@@ -7298,7 +7411,8 @@ const accountOpenAttempts = new Map();
 const TOOL_HOSTS = {
   market: 'https://shop.kuikar.com',
   jobs: 'https://jobs.kuikar.com',
-  pos: 'https://pos.kuikar.com'
+  pos: 'https://pos.kuikar.com',
+  record: 'https://record.kuikar.com'
 };
 
 // The account page does not ask for a password it already earned. The market
@@ -7314,8 +7428,10 @@ app.post('/api/account/open', async (req, res) => {
   }
 
   // Either the person's own login or one of their businesses' logins may ask;
-  // both resolve to the same account, and ownership is still checked below.
-  const account = await ownerAccountFromRequest(req);
+  // both resolve to the same account, and ownership is still checked below. A tool host
+  // that keeps no Supabase session of its own arrives with the shared seal instead, which
+  // is the same proof of identity its own bar is already reading.
+  const account = await ownerAccountFromRequest(req) || await ssoAccount(req);
   if (!account) return res.status(401).json({ error: 'Sign in with a personal KuikAR account' });
 
   const tool = String(req.body?.tool || '');
@@ -7325,7 +7441,9 @@ app.post('/api/account/open', async (req, res) => {
     let targetUserId = account.user_id;
     let path = '/';
 
-    if (tool === 'pos') {
+    // Records proves a document for a business, so it opens exactly as the till does: as that
+    // business's own login, with its members, roles and profile rows already in place.
+    if (tool === 'pos' || tool === 'record') {
       const business = await ownedBusiness(account, req.body?.business_id);
       if (!business) return res.status(404).json({ error: 'That business is not on this account' });
       targetUserId = business.auth_user_id;
