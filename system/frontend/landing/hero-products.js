@@ -2,7 +2,7 @@
 // Paints the product grid that sits in the landing hero in place of the old phone
 // illustration. Reads the same catalogue as the header Products menu.
 
-import { PRODUCTS } from './product-list.js?v=163';
+import { PRODUCTS } from './product-list.js?v=164';
 
 const slot = document.getElementById('hero-products');
 if (slot) {

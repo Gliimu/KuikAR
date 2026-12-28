@@ -7,10 +7,10 @@
 // attendant is offered their own page, the settings they are allowed to change, and
 // nothing else. Click handling lives in app.js so every view gets it without extra
 // wiring.
-import { state } from '../state.js?v=163';
-import { isBackOffice } from '../utils/access.js?v=163';
-import { isAdminHost, adminOrigin, productOrigin } from '../utils/env.js?v=163';
-import { accountDoors, SIGN_OUT_LABEL } from '../utils/account-menu.js?v=163';
+import { state } from '../state.js?v=164';
+import { isBackOffice } from '../utils/access.js?v=164';
+import { isAdminHost, adminOrigin, productOrigin } from '../utils/env.js?v=164';
+import { accountDoors, SIGN_OUT_LABEL } from '../utils/account-menu.js?v=164';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

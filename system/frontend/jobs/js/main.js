@@ -4,33 +4,33 @@
 // the page. Plain links are used everywhere and upgraded to in-page navigation, which means a cold
 // visit to /j/<id> from Google or from a WhatsApp message works even if the script fails.
 
-import { currentEmployer, signOut } from './session.js?v=163';
-import { supabase } from '/js/config/supabaseClient.js?v=163';
-import { getCategories, getPopularCategories, sendReport } from './api.js?v=163';
-import { esc, initials } from './format.js?v=163';
-import { icon } from '/market/js/icons.js?v=163';
-import { productMark } from '/landing/product-list.js?v=163';
-import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=163';
-import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=163';
+import { currentEmployer, signOut } from './session.js?v=164';
+import { supabase } from '/js/config/supabaseClient.js?v=164';
+import { getCategories, getPopularCategories, sendReport } from './api.js?v=164';
+import { esc, initials } from './format.js?v=164';
+import { icon } from '/market/js/icons.js?v=164';
+import { productMark } from '/landing/product-list.js?v=164';
+import { getCurrency, getRegion, loadRates, pushAccountPrefs, setCurrency, setRegion, syncAccountPrefs } from '/market/js/prefs.js?v=164';
+import { clearShortlist, shortlistCount, toggleSaved } from '/market/js/shortlist.js?v=164';
 /* The bell is the market's module, not a copy: a hirer can also run a shop, and one person reading
    either board should see the same notices, because a notice carries the address of the page it is
    about — including the other board's. */
-import { noticeBell, refreshNoticeCount, renderNotices } from '/market/js/notices.js?v=163';
-import { accountMenu, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=163';
-import { renderHome } from './views/home.js?v=163';
-import { renderResults } from './views/results.js?v=163';
-import { renderPosting } from './views/posting.js?v=163';
-import { renderCompany } from './views/company.js?v=163';
-import { renderRegister } from './views/register.js?v=163';
-import { renderSignIn } from './views/sign-in.js?v=163';
-import { renderDashboard } from './views/dashboard.js?v=163';
-import { renderApplicants } from './views/applicants.js?v=163';
-import { renderCompanyDetails } from './views/company-details.js?v=163';
-import { renderPostingForm } from './views/posting-form.js?v=163';
-import { renderVerify } from '/market/js/views/verify.js?v=163';
-import { renderSupport } from './views/support.js?v=163';
-import { renderSaved } from './views/saved.js?v=163';
-import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=163';
+import { noticeBell, refreshNoticeCount, renderNotices } from '/market/js/notices.js?v=164';
+import { accountMenu, drawer, errorBox, findModal, headFind, productsMenu, productsToggle, regionSheet, reportSheet, savedFab, subPanel } from './views/parts.js?v=164';
+import { renderHome } from './views/home.js?v=164';
+import { renderResults } from './views/results.js?v=164';
+import { renderPosting } from './views/posting.js?v=164';
+import { renderCompany } from './views/company.js?v=164';
+import { renderRegister } from './views/register.js?v=164';
+import { renderSignIn } from './views/sign-in.js?v=164';
+import { renderDashboard } from './views/dashboard.js?v=164';
+import { renderApplicants } from './views/applicants.js?v=164';
+import { renderCompanyDetails } from './views/company-details.js?v=164';
+import { renderPostingForm } from './views/posting-form.js?v=164';
+import { renderVerify } from '/market/js/views/verify.js?v=164';
+import { renderSupport } from './views/support.js?v=164';
+import { renderSaved } from './views/saved.js?v=164';
+import { personalProfile, rememberSession, sessionReady, watchSession } from '/js/utils/sessionBridge.js?v=164';
 
 const ROUTES = [
     [/^\/$/, () => ({ view: renderHome })],
@@ -358,7 +358,7 @@ function header(employer, person) {
         <header class="topbar">
             <div class="head-row">
                 <a class="brand" href="/" aria-label="KuikAR Jobs">
-                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=163" width="30" height="30" alt=""><span>KuikAR</span>
+                    <img class="mk-mark" src="/assets/platform-jobs-glyph.svg?v=164" width="30" height="30" alt=""><span>KuikAR</span>
                 </a>
                 ${headFind()}
                 <nav class="head-nav" aria-label="Ways into the board">

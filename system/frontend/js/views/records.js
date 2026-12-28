@@ -4,14 +4,14 @@
 // opened here and never held. What the business keeps is a reference it can quote in a
 // dispute: proof that this exact file existed on this date, attested by a named person,
 // without KuikAR ever knowing what the file says.
-import { state } from '../state.js?v=163';
-import { getSidebar } from '../layouts/sidebar.js?v=163';
-import { getTopbar } from '../layouts/topbar.js?v=163';
-import { getFooter } from '../layouts/footer.js?v=163';
-import { supabase } from '../config/supabaseClient.js?v=163';
-import { BACKEND_URL } from '../config/backend.js?v=163';
-import { brandingOf } from '../utils/theme.js?v=163';
-import { isBackOffice } from '../utils/access.js?v=163';
+import { state } from '../state.js?v=164';
+import { getSidebar } from '../layouts/sidebar.js?v=164';
+import { getTopbar } from '../layouts/topbar.js?v=164';
+import { getFooter } from '../layouts/footer.js?v=164';
+import { supabase } from '../config/supabaseClient.js?v=164';
+import { BACKEND_URL } from '../config/backend.js?v=164';
+import { brandingOf } from '../utils/theme.js?v=164';
+import { isBackOffice } from '../utils/access.js?v=164';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
