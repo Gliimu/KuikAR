@@ -3,8 +3,8 @@
 // vendor's own Supabase token; the backend decides which shop that is, so a
 // browser never names the shop it is paying for.
 
-import { supabase } from '/js/config/supabaseClient.js?v=167';
-import { BACKEND_URL } from '/js/config/backend.js?v=167';
+import { supabase } from '/js/config/supabaseClient.js?v=168';
+import { BACKEND_URL } from '/js/config/backend.js?v=168';
 
 async function call(path, { method = 'GET', body } = {}) {
     const { data: { session } } = await supabase.auth.getSession();

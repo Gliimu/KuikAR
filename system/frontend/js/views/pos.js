@@ -1,14 +1,14 @@
 // pos.js
-import { state } from '../state.js?v=167';
-import { getItems, saveSale } from '../api.js?v=167';
-import { getSidebar } from '../layouts/sidebar.js?v=167';
-import { getTopbar } from '../layouts/topbar.js?v=167';
-import { printReceipt } from '../utils/print.js?v=167';
-import { supabase } from '../config/supabaseClient.js?v=167';
-import { showModal } from '../utils/modal.js?v=167';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=167';
-import { getFooter } from '../layouts/footer.js?v=167';
-import { getItemCategories } from '../utils/categories.js?v=167';
+import { state } from '../state.js?v=168';
+import { getItems, saveSale } from '../api.js?v=168';
+import { getSidebar } from '../layouts/sidebar.js?v=168';
+import { getTopbar } from '../layouts/topbar.js?v=168';
+import { printReceipt } from '../utils/print.js?v=168';
+import { supabase } from '../config/supabaseClient.js?v=168';
+import { showModal } from '../utils/modal.js?v=168';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=168';
+import { getFooter } from '../layouts/footer.js?v=168';
+import { getItemCategories } from '../utils/categories.js?v=168';
 
 let cart = [];
 let currentCategory = 'all';
@@ -438,8 +438,9 @@ async function checkout() {
     checkoutBtn.innerText = 'Processing...';
 
     try {
-        await saveSale(cart, total, state.user.name, mop, mop === 'Others' ? note : null);
-        printReceipt(cart, total, state.user.name, mop, mop === 'Others' ? note : null);
+        const saved = await saveSale(cart, total, state.user.name, mop, mop === 'Others' ? note : null);
+        printReceipt(cart, total, state.user.name, mop, mop === 'Others' ? note : null,
+            (saved || [])[0]?.proof_code || null);
         noteInput.value = '';
         noteInput.style.display = 'none';
         document.getElementById('mop-select').value = 'Transfer';

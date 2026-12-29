@@ -78,6 +78,9 @@ function certShape(body) {
     <div class="card-soft cert-panel">
         <dl class="cert-facts">${rows}</dl>
         <p class="cert-print-line">Archive fingerprint <span class="cert-print">${esc(shortPrint(body.document.fingerprint))}</span></p>
+        ${body.record_reference ? `<p class="cert-print-line">Records proof
+            <a class="cert-print" href="https://record.kuikar.com/${encodeURIComponent(body.record_reference)}"
+               target="_blank" rel="noopener">${esc(body.record_reference)}</a></p>` : ''}
     </div>
     ${intact ? '' : `<div class="card-soft warn-card">
         <h2>The words underneath this reference have moved</h2>

@@ -7,18 +7,18 @@
 //
 // The behaviour lives in js/utils/proofs.js, which record.kuikar.com imports too; this
 // file is the till's own markup, its sidebar and its paper.
-import { state } from '../state.js?v=167';
-import { getSidebar } from '../layouts/sidebar.js?v=167';
-import { getTopbar } from '../layouts/topbar.js?v=167';
-import { getFooter } from '../layouts/footer.js?v=167';
-import { supabase } from '../config/supabaseClient.js?v=167';
-import { BACKEND_URL } from '../config/backend.js?v=167';
-import { brandingOf } from '../utils/theme.js?v=167';
-import { isBackOffice } from '../utils/access.js?v=167';
+import { state } from '../state.js?v=168';
+import { getSidebar } from '../layouts/sidebar.js?v=168';
+import { getTopbar } from '../layouts/topbar.js?v=168';
+import { getFooter } from '../layouts/footer.js?v=168';
+import { supabase } from '../config/supabaseClient.js?v=168';
+import { BACKEND_URL } from '../config/backend.js?v=168';
+import { brandingOf } from '../utils/theme.js?v=168';
+import { isBackOffice } from '../utils/access.js?v=168';
 import {
     VERTICALS, shapeOf, sizeOf, dayOf, shortDigest, ledgerMissing,
     readLedger, fingerprintOf, recordProof, endProof, kindsByVertical, proofLines
-} from '../utils/proofs.js?v=167';
+} from '../utils/proofs.js?v=168';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -56,14 +56,14 @@ const proofRow = (proof) => `
             <button type="button" class="rec-code" data-copy="${esc(proof.code)}">${esc(proof.code)}</button>
             ${proof.action === 'void' ? '<span class="badge end">Ended</span>' : ''}
         </td>
-        <td>${esc(proof.kind_label || '')} <span class="muted small">· ${esc(VERTICALS[proof.vertical] || proof.vertical || '')}</span></td>
+        <td>${esc(proof.kind_label || '')}${proof.sealed ? ' <span class="badge">Sealed</span>' : ''} <span class="muted small">· ${esc(VERTICALS[proof.vertical] || proof.vertical || '')}</span></td>
         <td class="small">${esc(dayOf(proof.happened_at))}</td>
         <td class="small">${esc(proof.attester_name || '')}${proof.mine ? ' <span class="muted">(you)</span>' : ''}</td>
         <td class="small rec-digest" title="${esc(proof.digest || '')}">${esc(shortDigest(proof.digest))}…</td>
         <td class="small">${esc(sizeOf(proof.byte_length))}</td>
         <td class="rec-acts">
             <button type="button" class="btn ghost sm" data-print="${esc(proof.code)}">Print</button>
-            ${proof.mine && proof.action === 'attest' ? `<button type="button" class="btn ghost sm danger" data-end="${esc(proof.code)}">End this proof</button>` : ''}
+            ${proof.mine && proof.action === 'attest' && !proof.sealed ? `<button type="button" class="btn ghost sm danger" data-end="${esc(proof.code)}">End this proof</button>` : ''}
         </td>
     </tr>`;
 
@@ -109,13 +109,15 @@ export async function renderRecords(container) {
         return;
     }
 
-    const ownProofs = rows.filter(p => p.mine && p.action === 'attest');
+    // A sealed row has no ending to offer: the name on it says who stood at the counter, not who
+    // chose the words, and the database refuses it too (065). A wrong sale is corrected on the sale.
+    const ownProofs = rows.filter(p => p.mine && p.action === 'attest' && !p.sealed);
 
     container.innerHTML = shell(user, `
         <div class="card rec-intro" style="margin-bottom: 20px;">
             <div class="rec-intro-head">
                 <h3 style="margin-bottom: 4px;">Prove a document existed, without handing it over</h3>
-                <p class="muted small" style="margin-bottom: 0;">Pick a file and this device works out its fingerprint. Only the fingerprint is recorded — the document stays where you keep it, and nobody at KuikAR sees inside it.</p>
+                <p class="muted small" style="margin-bottom: 0;">Pick a file and this device works out its fingerprint. Only the fingerprint is recorded — the document stays where you keep it, and nobody at KuikAR sees inside it. Papers KuikAR writes itself, such as a receipt off the till, arrive here marked <strong>Sealed</strong>: the same witness, made by the door as it happened rather than carried to it.</p>
             </div>
             <div class="rec-pick">
                 <input type="file" id="rec-file" accept="*/*">

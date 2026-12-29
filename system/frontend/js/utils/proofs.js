@@ -6,7 +6,7 @@
 //
 // Nothing here renders a page. Markup belongs to each surface, because the till prints on
 // till paper and the host prints a card — the facts they carry are the same facts.
-import { supabase } from '../config/supabaseClient.js?v=167';
+import { supabase } from '../config/supabaseClient.js?v=168';
 
 export const VERTICALS = {
     health: 'Health',
@@ -61,18 +61,28 @@ export function ledgerMissing(error) {
 }
 
 /* Which rows arrive is decided by the ledger's own reading rule in the database, never by
-   this page: a till member gets their own rows, the business owners get all of them. */
+   this page: a till member gets their own rows, the business owners get all of them.
+   The kinds come back split. A word marked `automated` (062) describes a paper a KuikAR door
+   wrote — a receipt, an order, a signing — and a person may not attach it to a file of their
+   own making, so it is never offered in the picker. It is still read here, because the list
+   has to be able to say which of its proofs the product sealed itself. */
 export async function readLedger(userId) {
     const [proofs, kinds] = await Promise.all([
         supabase
             .from('kuikar_record_proofs')
-            .select('id, code, action, ref_id, kind_label, vertical, digest, byte_length, media, happened_at, created_at, attester_name, attester_role, org_name, attested_by')
+            .select('id, code, action, ref_id, kind_code, kind_label, vertical, digest, byte_length, media, happened_at, created_at, attester_name, attester_role, org_name, attested_by')
             .order('created_at', { ascending: false })
             .limit(60),
-        supabase.from('kuikar_record_kinds').select('code, label, blurb, hint, vertical, sort').order('sort')
+        supabase.from('kuikar_record_kinds').select('code, label, blurb, hint, vertical, sort, automated').order('sort')
     ]);
-    const rows = (proofs.data || []).map(row => ({ ...row, mine: !!userId && row.attested_by === userId }));
-    return { rows, kinds: kinds.data || [], error: proofs.error || kinds.error };
+    const listed = kinds.data || [];
+    const machine = new Set(listed.filter(kind => kind.automated).map(kind => kind.code));
+    const rows = (proofs.data || []).map(row => ({
+        ...row,
+        mine: !!userId && row.attested_by === userId,
+        sealed: machine.has(row.kind_code)
+    }));
+    return { rows, kinds: listed.filter(kind => !kind.automated), error: proofs.error || kinds.error };
 }
 
 /* The fingerprint is made here, from bytes that never leave this machine. That is the whole

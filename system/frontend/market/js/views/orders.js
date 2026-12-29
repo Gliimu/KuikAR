@@ -3,10 +3,10 @@
 // and the three things the buyer can still do — cancel a new order, attach a
 // transfer receipt, or message the shop.
 
-import { myOrders, cancelMyOrder, sendReceipt, uploadReceipt } from '../orders.js?v=167';
-import { esc, timeAgo, naira } from '../format.js?v=167';
-import { errorBox, chatDoor, wireChatDoors } from './parts.js?v=167';
-import { icon } from '../icons.js?v=167';
+import { myOrders, cancelMyOrder, sendReceipt, uploadReceipt } from '../orders.js?v=168';
+import { esc, timeAgo, naira } from '../format.js?v=168';
+import { errorBox, chatDoor, wireChatDoors, orderSealLine } from './parts.js?v=168';
+import { icon } from '../icons.js?v=168';
 
 const STATUS = {
     placed: ['New', 'The shop has your order and has not answered yet.'],
@@ -109,6 +109,7 @@ function orderCard(order) {
                     ${(order.items || []).map(item => `<li>${esc(item.quantity)} × ${esc(item.title)} — ${esc(naira(Number(item.price) * item.quantity))}</li>`).join('')}
                 </ul>
                 <p class="small muted">${esc(line)}</p>
+                ${orderSealLine(order)}
                 ${order.fulfilment === 'delivery' && order.address
                     ? `<p class="small muted">${icon('map-pin', { class: 'mk-ico-sm' })}${esc(order.address)}</p>` : ''}
             </div>

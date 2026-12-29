@@ -3,12 +3,12 @@
 // will pay; KuikAR records the order and tells the shop, and never holds the
 // money.
 
-import { getListing } from '../api.js?v=167';
-import { placeOrder } from '../orders.js?v=167';
-import { accountOf } from '../account.js?v=167';
-import { esc, priceLabel, place } from '../format.js?v=167';
-import { firstImage, errorBox, readError, emptyBox } from './parts.js?v=167';
-import { icon } from '../icons.js?v=167';
+import { getListing } from '../api.js?v=168';
+import { placeOrder } from '../orders.js?v=168';
+import { accountOf } from '../account.js?v=168';
+import { esc, priceLabel, place } from '../format.js?v=168';
+import { firstImage, errorBox, readError, emptyBox, orderSealLine } from './parts.js?v=168';
+import { icon } from '../icons.js?v=168';
 
 export async function renderCheckout(page, { id }) {
     page.innerHTML = '<div class="wrap"><div class="card">Loading the order&hellip;</div></div>';
@@ -159,6 +159,7 @@ export async function renderCheckout(page, { id }) {
                 </div>
                 <p class="muted">Your order is in <a href="/orders">your orders</a>, where you can attach a transfer
                     receipt or cancel it while it is still new.</p>
+                ${orderSealLine(result.order)}
                 <div class="form-actions">
                     <a class="btn btn-primary" href="/orders">See my orders</a>
                     <a class="btn" href="/">Back to the board</a>

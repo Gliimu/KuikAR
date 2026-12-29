@@ -1,8 +1,8 @@
 // api.js
-import { supabase } from './config/supabaseClient.js?v=167';
-import { BACKEND_URL } from './config/backend.js?v=167';
-import { state } from './state.js?v=167';
-import { cached, invalidate } from './utils/cache.js?v=167';
+import { supabase } from './config/supabaseClient.js?v=168';
+import { BACKEND_URL } from './config/backend.js?v=168';
+import { state } from './state.js?v=168';
+import { cached, invalidate } from './utils/cache.js?v=168';
 
 const itemsKey = () => `kuikar:items:${state.organizationId || 'none'}`;
 const ITEMS_TTL = 45 * 1000;
@@ -104,14 +104,16 @@ export async function saveSale(cart, total, attendantName, paymentMethod, paymen
         payment_method: paymentMethod || null,
         payment_note: paymentNote || null
     };
-    let { data, error } = await supabase.from('sales').insert([record]);
+    // The row comes back because 062 stamps its proof reference onto it as it lands, and
+    // the slip has to carry the code that belongs to this sale and no other.
+    let { data, error } = await supabase.from('sales').insert([record]).select('id, proof_code');
 
     // Databases created before migration 010 lack the payment columns; the
     // sale itself must still go through.
     if (error && (error.code === '42703' || /payment_(method|note)/.test(error.message || ''))) {
         delete record.payment_method;
         delete record.payment_note;
-        ({ data, error } = await supabase.from('sales').insert([record]));
+        ({ data, error } = await supabase.from('sales').insert([record]).select('id, proof_code'));
     }
     if (error) throw describeSaleError(error);
     invalidate('kuikar:sales:');

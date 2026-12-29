@@ -4292,3 +4292,66 @@ start came from a settled or waived bill reads **`ahead`** ("Cleared") rather th
 page prints in place of the old "Payment History" table. A row settled by card shows its Paystack reference; a row
 written off shows *waived as a launch gift*, and a payment recorded before invoices existed still appears because the
 two sources are merged on the reference and one never prints twice.
+
+## 2026-12-29 — job one: the doors seal their own papers (migrations 062–065)
+
+The second half of the owner's word — *"then job one's sealing"* — is Records writing itself. 059 built one door:
+a person picks a file, their own device hashes it, the ledger keeps a fingerprint. That is right for a lab result in
+a drawer and wrong for a receipt, which is printed, handed over and gone. So the three artefacts KuikAR already
+produces are now sealed by the database at the moment they are written, and the reference travels onto the paper.
+
+**062 — the words and the seal.** `pgcrypto` (already installed, in `extensions`) gives `digest(text,'sha256')`, proved
+equal to Node's SHA-256 of the same bytes. Three `kuikar_record_kinds` rows are added — `sale_receipt`,
+`order_handover`, `signed_agreement` — and `automated boolean` is what makes them different from the other eleven: the
+picker hides them and `kuikar_record_attest()` refuses them, so "sealed by the till" cannot be handed out to anyone
+with a PDF. `proof_code` is added to `sales`, `market_orders` and `kuikar_agreement_signings`, and three builders say
+the canonical words: `kuikar_word()` scrubs CR/LF to spaces, `kuikar_amount()` prints two decimals
+(`FM9999999999999990.00`, mirrored by `Number(x).toFixed(2)` in the frontend — the two must agree line for line or a
+re-check reports a forgery), and each builder reads only columns that never change after the row lands: no
+`updated_at`, no `status`, no `payment_status`. `kuikar_record_seal()` hashes, stores digest + byte length only, and is
+idempotent on (kind, digest, business). It is revoked from anon/authenticated/public and granted to service_role
+alone; the triggers are wrapped in exception handlers so a failed seal leaves `proof_code` null and the row intact —
+the till may not be held up by the bookkeeping.
+
+**063 — the attendant's own row.** A BEFORE INSERT trigger stamps the reference, but the row only comes back if the
+reader may see it, and 020's `sales_select_manage` excludes attendants entirely: a slip would print no reference on a
+real till. The fix is one narrow policy — `sales_select_own` now allows `attendant_id = auth.uid()` — rather than the
+"newest proof I can see" guess, which would happily print someone else's reference.
+
+**064 — an order.** No trigger on `market_orders`: its items are written after it, and a seal over an order without the
+lines it was placed for witnesses almost nothing. `kuikar_seal_order(uuid)` reads the order **and** its lines back out
+of the database (ordered by the item row's id) and returns the reference; the route calls it once both inserts are in,
+the code is stamped on the order and handed to the buyer's confirmation. Taking the words from stored rows rather than
+from arguments is the whole point: a caller cannot choose what the witness says it saw, and the same order id produces
+the same fingerprint a year later.
+
+**065 — a seal is not a person's to un-say.** `kuikar_record_void()` asks only "are you the named witness", and for a
+till seal the named witness is the attendant (`auth.uid()` at the insert) — so an attendant could end the proof a
+customer's slip cites. Void now refuses any proof whose kind is `automated`: a wrong sale is corrected on the sale, not
+by withdrawing the witness of it. The rebuild was diffed mechanically against 059's body — 11 added lines, nothing
+else.
+
+**Proved against production, inside rolled-back transactions** (`do $$ … raise exception … $$;` — the raise carries the
+answer and the statement writes nothing):
+- a receipt's words, live: `KUIKAR-RECEIPT/1 / sale=<uuid> / at=2026-12-28T13:02:11Z / business=<uuid> / source=till /
+  till=Probe till / attendant= / payment=Cash|two bags / total=1500.00 / line=2.00x750.00:Bag of salt`;
+- the human door refuses `sale_receipt` and still accepts `stock_count` (`RP-A7D2FDCD`);
+- 064 on a probe order: `sealed=RP-D231F7B0 idempotent=t stamped=t ledger_rows=1 rederive=t` — a second call returned
+  the same code and added no row, and hashing the re-read words matched the stored digest;
+- 065: the sealed proof `RP-13FC1BB9` refused while a hand-made `RP-6FBE0633` ended as `RP-C68D34F3`;
+- afterwards `sales` 0 rows, `kuikar_record_proofs` 0 rows — nothing from the probes survived;
+- over PostgREST with the publishable key: `kuikar_record_kinds?select=code,automated` returns the three machine kinds
+  and `sales?select=id,proof_code` answers 200, so the schema cache is already current and the browser filter will work;
+- `record.kuikar.com` answers 200 `text/html` (`Server: cloudflare`), which is the address the slip prints.
+
+**What people see now.** The till's slip prints `KuikAR proof RP-… / record.kuikar.com/RP-…` on both copies, and only
+when `saveSale()` actually got a `proof_code` back — a slip never cites a proof that does not exist. The market's
+confirmation and both order lists (buyer and shop) carry a "KuikAR sealed these lines as the order was written" line.
+The agreement certificate prints the signing's Records reference under the archive fingerprint. The Records ledger
+marks a door-written row `Sealed · A till receipt`, gives it no ending button, and the picker no longer offers a
+machine's word; `/api/records/attest` answers a sentence instead of writing nothing when one is posted anyway.
+
+**Not yet exercised live.** No real sale, order or signing has been sealed in production, because the code is still
+unpushed (`sales` holds 0 rows and no order has been placed since). An automatic seal stores a digest of text nobody
+uploaded, so it consumes no bytes and, on a meter of bytes held, costs nothing — that stays a design fact until a
+signed-in till rings something up after this release.

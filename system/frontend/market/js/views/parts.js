@@ -2,19 +2,19 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=167';
-import { icon } from '../icons.js?v=167';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=167';
-import { isSaved, shortlistCount } from '../shortlist.js?v=167';
-import { businessesOf, accountShopOf } from '../account.js?v=167';
-import { noticePanel } from '../notices.js?v=167';
-import { openChat, openOrderChat } from '../api.js?v=167';
-import { go } from '../nav.js?v=167';
-import { productOrigin } from '/js/utils/env.js?v=167';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=167';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=167';
-import { productLabel } from '/landing/product-list.js?v=167';
-import { isVideoUrl } from '../player.js?v=167';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=168';
+import { icon } from '../icons.js?v=168';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=168';
+import { isSaved, shortlistCount } from '../shortlist.js?v=168';
+import { businessesOf, accountShopOf } from '../account.js?v=168';
+import { noticePanel } from '../notices.js?v=168';
+import { openChat, openOrderChat } from '../api.js?v=168';
+import { go } from '../nav.js?v=168';
+import { productOrigin } from '/js/utils/env.js?v=168';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=168';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=168';
+import { productLabel } from '/landing/product-list.js?v=168';
+import { isVideoUrl } from '../player.js?v=168';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -788,6 +788,18 @@ export function orderChatDoor(orderId, label = 'Message the buyer') {
     return `<button class="btn btn-sm" type="button" data-order-chat="${esc(orderId)}">
         ${icon('message-square', { class: 'mk-ico-sm' })}${esc(label)}
     </button>`;
+}
+
+/* An order the board sealed carries the Records reference it was witnessed under (064). Both
+   sides are shown the same code, because the witness is of the order itself — the shop that is
+   later asked what a buyer ordered re-derives it from its own rows, and does not need the
+   buyer's screenshot. Nothing is printed when no seal was written. */
+export function orderSealLine(order) {
+    const code = order?.proof_code || order?.proof;
+    if (!code) return '';
+    return `<p class="small muted">${icon('shield-check', { class: 'mk-ico-sm' })}KuikAR sealed these lines as the
+        order was written, under reference
+        <a href="https://record.kuikar.com/${encodeURIComponent(code)}" target="_blank" rel="noopener">${esc(code)}</a></p>`;
 }
 
 export function wireOrderChats(root = document) {

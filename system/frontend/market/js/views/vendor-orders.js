@@ -2,11 +2,11 @@
 // What the shop does with an order: confirm it, say it is ready, hand it over,
 // or cancel it (which returns counted stock to the inventory).
 
-import { vendorOrders, vendorOrderAction } from '../orders.js?v=167';
-import { esc, timeAgo, naira } from '../format.js?v=167';
-import { tabs } from './tabs.js?v=167';
-import { errorBox, orderChatDoor, wireOrderChats } from './parts.js?v=167';
-import { icon } from '../icons.js?v=167';
+import { vendorOrders, vendorOrderAction } from '../orders.js?v=168';
+import { esc, timeAgo, naira } from '../format.js?v=168';
+import { tabs } from './tabs.js?v=168';
+import { errorBox, orderChatDoor, wireOrderChats, orderSealLine } from './parts.js?v=168';
+import { icon } from '../icons.js?v=168';
 
 const STATUS = {
     placed: 'New — not confirmed yet',
@@ -115,6 +115,7 @@ function card(order) {
                 <ul class="order-lines">
                     ${(order.items || []).map(item => `<li>${esc(item.quantity)} × ${esc(item.title)} — ${esc(naira(Number(item.price) * item.quantity))}</li>`).join('')}
                 </ul>
+                ${orderSealLine(order)}
                 ${buyerPhoneLine(order)}
                 ${!order.buyer_phone ? `<p class="small muted">${icon('info', { class: 'mk-ico-sm' })}This buyer kept their number private — answer them in chat.</p>` : ''}
                 ${order.fulfilment === 'delivery' && order.address

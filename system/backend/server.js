@@ -3888,6 +3888,13 @@ app.post('/api/market/orders', async (req, res) => {
     return res.status(500).json({ error: 'That order could not be saved. Try again.' });
   }
 
+  /* Both rows are in, which is the first moment there is anything worth witnessing: an order
+     without its lines seals almost nothing. The database takes the seal over the stored rows
+     (064) and stamps the reference onto the order, so the buyer leaves this screen holding a
+     code the shop can produce again a year later from its own ledger. A null means nothing was
+     sealed — the order stands, and no confirmation may cite a proof that is not there. */
+  const { data: sealed } = await supabaseAdmin.rpc('kuikar_seal_order', { p_order: order.id });
+
   /* The shop hears first. An order nobody answers is a lost sale, and a shop owner who is
      not sitting on their dashboard has no reason to know one arrived — so the bell and,
      where mail is switched on, a line in their inbox. */
@@ -3898,7 +3905,7 @@ app.post('/api/market/orders', async (req, res) => {
     + `KuikAR holds no money for this order — you and the buyer settle it between you.`);
 
   res.json({
-    order: { id: order.id, code: order.code, subtotal: Number(subtotal.toFixed(2)) },
+    order: { id: order.id, code: order.code, subtotal: Number(subtotal.toFixed(2)), proof: sealed || null },
     shop: { name: vendor.shop_name, slug: vendor.shop_slug }
   });
 });
@@ -3995,7 +4002,7 @@ app.get('/api/market/orders', async (req, res) => {
   if (!user) return res.status(401).json({ error: 'Sign in to see your orders' });
   const { data, error } = await supabaseAdmin
     .from('market_orders')
-    .select('id, code, status, payment_status, payment_method, fulfilment, subtotal, address, city, state, created_at, vendor_id, marketplace_vendors ( shop_name, shop_slug )')
+    .select('id, code, status, payment_status, payment_method, fulfilment, subtotal, address, city, state, created_at, proof_code, vendor_id, marketplace_vendors ( shop_name, shop_slug )')
     .eq('buyer_user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(60);
@@ -4080,7 +4087,7 @@ app.get('/api/market/vendor/orders', async (req, res) => {
   if (!vendor) return res.status(403).json({ error: 'This login does not run a shop' });
   const { data, error } = await supabaseAdmin
     .from('market_orders')
-    .select('id, code, status, payment_status, payment_method, fulfilment, subtotal, address, city, state, delivery_note, buyer_name, buyer_phone, transfer_receipt_url, created_at')
+    .select('id, code, status, payment_status, payment_method, fulfilment, subtotal, address, city, state, delivery_note, buyer_name, buyer_phone, transfer_receipt_url, created_at, proof_code')
     .eq('vendor_id', vendor.id)
     .order('created_at', { ascending: false })
     .limit(100);
@@ -6146,7 +6153,7 @@ app.get('/api/agreement/verify/:code', async (req, res) => {
   }
   const { data: row, error } = await supabaseAdmin
     .from('kuikar_agreement_signings')
-    .select('id, code, action, ref_id, doc_id, doc_code, doc_kind, doc_title, doc_version, doc_fingerprint, full_name, role, org_name, org_rc, created_at')
+    .select('id, code, action, ref_id, doc_id, doc_code, doc_kind, doc_title, doc_version, doc_fingerprint, full_name, role, org_name, org_rc, created_at, proof_code')
     .eq('code', reference)
     .maybeSingle();
   if (error) return res.status(503).json({ error: 'The record cannot be read just now.' });
@@ -6188,7 +6195,11 @@ app.get('/api/agreement/verify/:code', async (req, res) => {
     by: agreementInitials(row.full_name),
     signed_at: origin ? origin.created_at : row.created_at,
     withdrawn_at: isEnding ? row.created_at : (ending ? ending.created_at : null),
-    certificate_reference: isEnding ? origin ? origin.code : '' : row.code
+    certificate_reference: isEnding ? origin ? origin.code : '' : row.code,
+    // The signing is itself a sealed artefact (062): the archive holds a fingerprint of these
+    // words, and this is the Records reference that fingerprint was written under. A certificate
+    // can therefore be checked against the ledger, not only read.
+    record_reference: row.proof_code || ''
   });
 });
 
@@ -6279,10 +6290,17 @@ app.post('/api/records/attest', async (req, res) => {
   // function quietly write nothing.
   const { data: listed } = await supabaseAdmin
     .from('kuikar_record_kinds')
-    .select('code')
+    .select('code, automated')
     .eq('code', kind)
     .maybeSingle();
   if (!listed) return res.status(400).json({ error: 'That kind of document is not on the list.' });
+  // A word the doors write themselves (062) is not vocabulary a person may pick, and the
+  // attest function refuses it. Saying that here turns a silent nothing into the reason.
+  if (listed.automated) {
+    return res.status(400).json({
+      error: 'KuikAR seals that kind of paper itself as it is written. Choose a word for a document you are keeping your own copy of.'
+    });
+  }
 
   const { data: written, error } = await supabaseAdmin.rpc('kuikar_record_attest', {
     p_user: caller.profile.id,

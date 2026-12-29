@@ -8,14 +8,14 @@
 
    Nothing on this page holds a file. The fingerprint is made in this tab from bytes the tab then forgets. */
 
-import '/js/sso.js?v=167';
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=167';
-import { supabase } from '/js/config/supabaseClient.js?v=167';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=167';
+import '/js/sso.js?v=168';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=168';
+import { supabase } from '/js/config/supabaseClient.js?v=168';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=168';
 import {
     VERTICALS, shapeOf, sizeOf, dayOf, shortDigest, ledgerMissing,
     readLedger, fingerprintOf, recordProof, endProof, kindsByVertical
-} from '/js/utils/proofs.js?v=167';
+} from '/js/utils/proofs.js?v=168';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-Z0-9-]{6,24}$/;
@@ -48,7 +48,10 @@ function rowMeta(proof) {
             proof.attester_name].filter(Boolean).join(' · ');
     }
     return [
-        proof.kind_label || 'Proof',
+        // A sealed row is the product's own paper, not a file somebody carried to this page, and
+        // the list says so up front — it is the difference between "I kept a witness" and
+        // "the till wrote this as it happened".
+        proof.sealed ? `Sealed · ${proof.kind_label || 'by the door that wrote it'}` : proof.kind_label || 'Proof',
         VERTICALS[proof.vertical] || proof.vertical,
         `dated ${dayOf(proof.happened_at)}`,
         `${proof.attester_name || '—'}${proof.mine ? ' (you)' : ''}`,
@@ -117,10 +120,13 @@ function endingNode(proof) {
 
 function paintLedger() {
     $('ledger-list').replaceChildren(...rows.map(proofNode));
-    $('ledger-forms').replaceChildren(...rows.filter(p => p.mine && p.action === 'attest').map(endingNode));
+    // A sealed row has no ending button. The receipt in someone's pocket cites that reference, and
+    // an attendant who regrets a sale corrects the sale — they do not un-sign the witness of it.
+    $('ledger-forms').replaceChildren(...rows.filter(p => p.mine && p.action === 'attest' && !p.sealed).map(endingNode));
     $('ledger-note').textContent = rows.length
         ? `The last ${rows.length} proofs this business can see. Nothing here can be edited or erased — an ending is `
-            + 'a second reference beside the first, saying you withdrew it.'
+            + 'a second reference beside the first, saying you withdrew it. A row marked Sealed was written by the till, '
+            + 'the board or the signing page as the paper happened, so nobody chose its words and it cannot be ended here.'
         : 'Nothing has been proved here yet.';
     paintFigures();
 }
@@ -492,7 +498,7 @@ $('rec-switch').addEventListener('click', async () => {
         here: 'Records',
         product: 'Records',
         tool: 'record',
-        glyph: '/assets/platform-record-glyph.svg?v=167',
+        glyph: '/assets/platform-record-glyph.svg?v=168',
         person,
         doors: session
             ? [['#rec-attest', 'Prove a document', 'upload'], ['#rec-ledger', 'The ledger', 'file-text']]

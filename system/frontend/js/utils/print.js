@@ -1,10 +1,10 @@
 // print.js
-import { state } from '../state.js?v=167';
-import { brandingOf } from '../utils/theme.js?v=167';
+import { state } from '../state.js?v=168';
+import { brandingOf } from '../utils/theme.js?v=168';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function printReceipt(cart, total, attendantName, modeOfPayment, paymentNote) {
+export function printReceipt(cart, total, attendantName, modeOfPayment, paymentNote, proofCode) {
     const date = new Date().toLocaleString();
     // The slip is the customer's proof of who they bought from, so it leads with the
     // name the manager chose for printing — or the business name when they have not
@@ -49,6 +49,16 @@ export function printReceipt(cart, total, attendantName, modeOfPayment, paymentN
         </div>
     `;
 
+    // A sealed slip carries the reference anyone can check later, and prints it only when the
+    // seal actually happened — a citation to a proof that does not exist would be the worst
+    // kind of receipt.
+    const sealHTML = proofCode ? `
+        <div style="text-align: center; margin-top: 8px;">
+            <p style="margin: 0; font-size: 11px;">KuikAR proof <strong>${esc(proofCode)}</strong></p>
+            <p style="margin: 0; font-size: 10px;">record.kuikar.com/${esc(proofCode)}</p>
+        </div>
+    ` : '';
+
     // 1. Customer Copy
     const customerCopy = `
         <div class="receipt-copy">
@@ -58,6 +68,7 @@ export function printReceipt(cart, total, attendantName, modeOfPayment, paymentN
             <div class="receipt-footer">
                 <p style="margin-top: 10px; font-weight: bold;">Thank you for patronizing us!</p>
                 <p>Attendant: ${esc(attendantName)}</p>
+                ${sealHTML}
             </div>
         </div>
     `;
@@ -70,6 +81,7 @@ export function printReceipt(cart, total, attendantName, modeOfPayment, paymentN
             ${totalDiv}
             <div class="receipt-footer">
                 <p>Attendant: ${esc(attendantName)}</p>
+                ${sealHTML}
                 <p style="margin-top: 10px; font-weight: bold;">*** ATTENDANT COPY ***</p>
             </div>
         </div>
