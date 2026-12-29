@@ -4351,7 +4351,15 @@ The agreement certificate prints the signing's Records reference under the archi
 marks a door-written row `Sealed · A till receipt`, gives it no ending button, and the picker no longer offers a
 machine's word; `/api/records/attest` answers a sentence instead of writing nothing when one is posted anyway.
 
-**Not yet exercised live.** No real sale, order or signing has been sealed in production, because the code is still
-unpushed (`sales` holds 0 rows and no order has been placed since). An automatic seal stores a digest of text nobody
-uploaded, so it consumes no bytes and, on a meter of bytes held, costs nothing — that stays a design fact until a
-signed-in till rings something up after this release.
+**Released as token 168** (`cc42beb3`, pushed 2026-12-29 on the owner's word). Measured after the push: all eleven hosts
+— kuikar.com, pos, admin, shop, jobs, account, pay, ads, shorten, blog, record — answer `?v=168` at 200, and the six
+modules this pass changed (`record/home.js`, `js/utils/proofs.js`, `js/utils/print.js`, `js/views/records.js`,
+`market/js/views/parts.js`, `legal/agreements.js`) md5-match the repo over curl. `node tools/db.mjs status` reads
+**64 applied, 0 pending** with 062–065 in the ledger, so the schema and the code landed in the same order.
+
+**Still to be seen happen.** No real sale, order or signing has been sealed in production yet, because every one of those
+doors needs a signed-in person and `sales` still holds 0 rows; the seal was proved against production inside rolled-back
+transactions, which is the strongest a witness can be before a till is actually stood at. What that leaves unproven is
+narrow and checkable the first time it runs: the reference appears on the printed slip, and the ledger row behind it
+re-derives from the sale's own columns. An automatic seal stores a digest of text nobody uploaded, so it consumes no
+bytes and, on a meter of bytes held, costs nothing.
