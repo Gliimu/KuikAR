@@ -4,10 +4,10 @@
 // Paystack hands the shop back to this same address with a reference, and the
 // backend asks Paystack what happened before the plan moves.
 
-import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=168';
-import { esc, naira } from '../format.js?v=168';
-import { icon } from '../icons.js?v=168';
-import { tabs } from './tabs.js?v=168';
+import { getPlan, startPlanCheckout, confirmPlanPayment } from '../plan.js?v=169';
+import { esc, naira } from '../format.js?v=169';
+import { icon } from '../icons.js?v=169';
+import { tabs } from './tabs.js?v=169';
 
 function dateLabel(iso) {
     if (!iso) return '';

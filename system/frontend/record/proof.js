@@ -9,8 +9,8 @@
    The lines themselves come from /js/utils/proofs.js, the same list the ledger rows and the till's printed slip
    read, so a reference cannot mean one thing on a slip and another here. */
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=168';
-import { VERTICALS, sizeOf, proofLines } from '/js/utils/proofs.js?v=168';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=169';
+import { VERTICALS, sizeOf, proofLines } from '/js/utils/proofs.js?v=169';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-Z0-9-]{6,24}$/;
@@ -81,6 +81,47 @@ function paint(proof) {
         say($('pf-state'), 'This proof was withdrawn by the business. The record of it standing is still true, and '
             + 'so is the ending above.', 'error');
     }
+
+    /* A corrected sale is not a broken proof. The seal says what was rung at the counter, and it stays true; the
+       correction is a second sealed fact that names itself. The reader is given the reference to walk to, never a
+       reason — the words a manager typed are printed on the slip, not published to whoever types in a code. */
+    const corr = proof.correction;
+    if (corr) {
+        const when = corr.at ? new Date(corr.at).toLocaleString() : 'a date the ledger holds';
+        if (corr.about === 'receipt') {
+            lines.append(fact('Corrected on', when));
+            if (corr.code) lines.append(referenceRow('Correction reference', corr.code, 'Read the correction'));
+            if (corr.re_rung_code) {
+                lines.append(referenceRow('Rung again as', corr.re_rung_code, 'Read the new sale'));
+            }
+            if (proof.state !== 'ended') {
+                say($('pf-state'), `This slip was taken back and corrected on ${when}. What is sealed here is the sale `
+                    + 'as it was first rung up, which the business chose to keep rather than erase.');
+            }
+        } else {
+            if (corr.original_code) {
+                lines.append(referenceRow('Corrects this receipt', corr.original_code, 'Read the original sale'));
+            }
+            lines.append(fact('Corrected on', when));
+            lines.append(fact('The business', corr.action === 'replace'
+                ? 'took the sale back and rang it again'
+                : 'took the sale back'));
+            if (corr.re_rung_code) {
+                lines.append(referenceRow('Rung again as', corr.re_rung_code, 'Read the new sale'));
+            }
+        }
+    }
+}
+
+/* A reference the reader can follow, drawn like the ending row above it so one door looks like another. */
+function referenceRow(label, reference, doorText) {
+    const row = fact(label, reference);
+    const door = document.createElement('a');
+    door.className = 'link-more';
+    door.href = `/${encodeURIComponent(reference)}`;
+    door.textContent = doorText;
+    row.append(door);
+    return row;
 }
 
 function refuse(message) {
@@ -135,7 +176,7 @@ $('pf-print').addEventListener('click', () => window.print());
         here: 'Records',
         product: 'Records',
         tool: 'record',
-        glyph: '/assets/platform-record-glyph.svg?v=168',
+        glyph: '/assets/platform-record-glyph.svg?v=169',
         person,
         doors: [['/', 'Records home', 'file-text'], ['https://kuikar.com', 'About KuikAR', 'info']],
         note: 'You are reading one proof, not an account.',

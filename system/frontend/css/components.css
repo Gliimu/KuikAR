@@ -1269,6 +1269,24 @@ img.store-mark { object-fit: contain; padding: 5px; background: var(--card-bg); 
 .attendant-link { cursor: pointer; border-bottom: 1px dashed transparent; }
 .attendant-link:hover { color: var(--primary); border-bottom-color: var(--primary); }
 
+/* The Record column (066). A sale that was taken back never leaves the ledger, so it is drawn
+   struck through rather than removed, and the chip explaining it is what opens the correction. */
+.cx-ref { margin-right: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; letter-spacing: .04em; color: var(--text-muted); }
+.cx-mark { display: inline-block; margin-right: 8px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
+.cx-mark:hover { border-color: var(--primary); color: var(--primary); }
+.cx-btn { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+.cx-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.cx-btn:disabled { opacity: .5; cursor: default; }
+.cx-taken { background: rgba(179, 38, 30, .05); cursor: pointer; }
+.cx-taken:hover { background: rgba(179, 38, 30, .09); }
+.cx-taken .cx-mark { border-color: rgba(179, 38, 30, .35); background: transparent; color: #b3261e; }
+.cx-taken .cx-mark:hover { border-color: #b3261e; background: rgba(179, 38, 30, .1); }
+.cx-naira { color: #b3261e; text-decoration: line-through; }
+body.dark-mode .cx-taken { background: rgba(255, 128, 118, .08); }
+body.dark-mode .cx-taken:hover { background: rgba(255, 128, 118, .13); }
+body.dark-mode .cx-taken .cx-mark { border-color: rgba(255, 157, 148, .4); color: #ff9d94; }
+body.dark-mode .cx-naira { color: #ff9d94; }
+
 /* ==========================================================================
    Claymorphism layer (v=122)
 

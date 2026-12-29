@@ -4363,3 +4363,120 @@ transactions, which is the strongest a witness can be before a till is actually 
 narrow and checkable the first time it runs: the reference appears on the printed slip, and the ledger row behind it
 re-derives from the sale's own columns. An automatic seal stores a digest of text nobody uploaded, so it consumes no
 bytes and, on a meter of bytes held, costs nothing.
+
+## 2026-12-30 — a wrong sale is taken back, and the record says so (migration 066)
+
+A till is stood at by a person in a hurry. Until this pass KuikAR had sealed a receipt's words (062) and refused to
+let anybody withdraw that witness (065), while the one thing the promise pointed at — a door that takes a wrong sale
+back — did not exist: a business could clear its own `sales` rows only by asking KuikAR, and nothing recorded that a
+figure had been given back.
+
+**What the door is.** `public.kuikar_sale_corrections` holds one row per sale taken back (`sale_id` is unique), the
+`action` (`void` or `replace`), a `reason` of 3–300 characters, the money that left the day (`naira`, zero for a
+Market sale the till never billed), the shape the sale had (`sale_total`, `sale_at`, `sale_source`), the deleted row
+itself as `receipt` jsonb, both slip references (`receipt_code`, `replacement_code`) and the correction's own
+`proof_code`, plus who did it and in what role. `kuikar_sale_correct(uuid, text, text, jsonb, text, text)` is the only
+writer: SECURITY DEFINER, granted to `authenticated`, revoked from `anon` and `public`; the table grants `select` and
+revokes insert/update/delete, so a browser can read the ledger and never arrange it. The partial index on
+`receipt_code` exists so the public Records door can answer a customer who is holding a slip for a row that is gone.
+
+The four rules the file states, each because the alternative was worse: the sale row leaves and a correction row
+arrives in its place, because 061 must not charge a business turnover on money it handed back; **the original seal
+stays**, because a seal says *these words were written at this moment*, which remains true however wrongly the words
+were chosen, so a correction adds its own sealed row instead of withdrawing the first; a reason is not optional and is
+part of the sealed words, so a correction cannot be filed as a bare button press; only a manager or an admin, on their
+own business's row — an attendant who mis-keys a sale asks the person who can correct it, the same line 020 drew
+around Analytics.
+
+**What people see.** Sales in the dashboard now carry a `Correct` button for the roles the database would honour, and a
+sale that was taken back stays visible as a struck row — its figure in `#b3261e` with a line through it, a
+`Taken back` or `Re-rung below` chip holding the reason in its tooltip, and the sealed reference beside it. A re-ring
+is marked on the new sale too, so a reader can see the pair. The reader (`openCorrectionRow`) states the action, the
+corrector and their role, what came off the day, the lines as the slip had them, the reason, both references, and
+offers the second slip for reprint; `printCorrectionSlip()` prints from the stored row rather than from what this tab
+remembers, so the words on the paper are the words that were sealed. `record.kuikar.com/RP-…` answers a slip that was
+later corrected with a band naming the correction and linking both references, in both directions — and it shows only
+the dated shape: never the reason, never a figure.
+
+**Measured.** 066 is in the ledger and `node tools/db.mjs status` reads **66 applied, 0 pending**. The live read-back
+of this database is `sales:0, corrections:0, proofs:0, accounts:7`. The public proof door answers `404`
+`{"error":"No KuikAR proof carries that reference."}` for an unknown reference and `400` for one that is not shaped
+like a reference — the correction branch hangs off that same route without changing it.
+
+**What was not seen happen.** No correction has ever been written, in production or in a probe: the door needs a sale
+and `sales` holds 0 rows, and inventing one to watch a UI branch render would have put a false figure in a money
+ledger. So the reader, the reprint and the proof band's correction branch are read, not exercised. The first real one
+is checkable in four places at once — the struck row in the table, the chip's reason, the sealed row at
+`kuikar_record_proofs`, and the day's takings in `kuikar_bill_day_debit` coming down by the same amount.
+
+## 2026-12-30 — an open sign-in can be ended (migration 067, the door the roadmap called 041)
+
+Since `b08fed6` one seal has signed a person into every KuikAR product: an HttpOnly `kuikar_sso` cookie on
+`.kuikar.com`, and each host exchanging it for its own session through a one-time handover. The price paid for that
+convenience was written down at the time and never fixed — a seal lived until its thirty-day expiry, so a phone left
+on a counter, a laptop at a coworking table, or an old browser on a shared machine carried a person's whole account
+into every product on the domain, and signing out or changing a password could not take it back.
+
+**What 067 adds.** One column and two functions, deliberately small: `kuikar_accounts.seal_revoked_at` is a *moment*,
+not a count — one floor per account; `kuikar_seal_is_current(p_user, p_minted)` answers whether a seal struck at that
+moment is still honoured, `false` when there is no such account, when the seal predates the floor, or when a revoked
+account presents a seal that carries no mint time; `kuikar_seals_revoke(p_user default null)` stamps the floor at
+`now()` and returns it, reading `auth.uid()` for itself so a member can only end their own sign-ins, while the backend
+— which signs with the service role and has no `auth.uid()` — can end a member's when a password changes. Both are
+SECURITY DEFINER with `search_path` pinned, granted to `authenticated` and `service_role`, revoked from `anon` and
+`public`. What is deliberately *absent* is a table of issued seals: a seal is stateless and unverifiable per-device,
+so a ledger of them would be a second source of truth that could only ever disagree with the browser.
+
+**The seal learned its own birthday.** `ssoSeal()` now carries `t`, the moment it was struck, and `ssoOpen()` returns
+it. A seal minted before this change has no `t`: it keeps working while nobody has ended anything, and fails closed
+from the first ending onward — which is the correct direction, because the alternative is a seal that quietly
+guarantees itself forever.
+
+**Every door honours the floor, and so does minting.** `kuikar_sso` is read in exactly three places in the backend, and
+each one now compares the seal's `t` against the account's column: the handover that signs a product in, the boot
+check that decides whether a page should take over a shared sign-in, and the tool-open and Records picker; the Ads
+reader, which had its own narrow read of the seal, got the same comparison. Stamping happens on the visible
+sign-out, on both password routes, on the recovery reset, and on the hub's new first-party password change. A new
+`POST /api/account/signins/end` lets a person end every sign-in without changing their password, and the hub's security
+tab shows when the last ending happened.
+
+The hole that made the rest of it pointless was `/api/session/remember`: a product calls it after *any* sign-in, so a
+tab that was open when the person pressed the button would mint a brand-new seal on its next load and the ending would
+undo itself. Minting now obeys the same floor, read from the bearer session's own `iat`. A personal session that is too
+old is answered `{shared:false, ended:true}` — the bridge's own signal to drop that tab's copy; a till's business login
+is answered `{shared:false}` without `ended`, because its own login is still good and throwing a shared terminal to the
+sign-in form in the middle of a sale is worse than a till that simply stops extending the owner's sign-in.
+
+**One narrowing found on the way.** The hub's password route first resolved its account through
+`ownerAccountFromRequest`, which also answers to a business login. That let a counter session — which knows its own
+business password and nothing else — set the *person's* personal password, with no current password asked for. It now
+reads the person's own session only.
+
+**Measured.** Against production, inside a transaction that raises and so aborts:
+`{"pre_dated":true,"pre_undated":true,"pre_nobody":false,"stamped":true,"after_older":false,"after_newer":true,"after_undated":false,"self_refused":"You can only end your own sign-ins."}`
+— dated and undated seals both honoured before any ending, an unknown id refused, then older refused / newer kept /
+undateable refused, and one member refused permission to stamp another. The read-back after it is
+`accounts:7, stamped:0`, so none of it persisted. `system/backend/seal.test.mjs` slices the eight seal functions out of
+`server.js` and tests them — mint/round-trip, no-floor behaviour, older-loses/newer-wins, the pre-067 undateable
+shape, another key, a tampered signature, an expired seal, a bearer the server cannot date, and a garbage token —
+8 cases, and `node --test` in the backend is **27 pass, 0 fail**. With the new code running locally, every door answers
+its credential-free shape: `/api/session/state` 200 `{"signedIn":false…}` for no cookie, a garbage cookie, *and* a
+well-formed signature naming nobody; `/api/session/handoff` 401; `/api/session/remember` 200 `{"shared":false}`;
+`/api/session/forget` 403 from a foreign origin; `/api/account/signins/end` 401; `/api/account/password` 403 foreign /
+401 no session; `/api/account/security`, `/api/records/businesses` and the Ads campaigns reader 401.
+
+**What was not seen happen.** Nobody has ended a sign-in in production — `stamped:0` — and the whole mechanism can only
+be watched end-to-end from a browser that is already signed in, which needs the owner's password. What that leaves
+unproven is the walk between the two halves: sign in at the hub, open the market, then press *End every sign-in* and
+see the market's tab fall to its own sign-in form on its next boot instead of silently signing itself back in.
+
+**Released as token 169.** `node tools/bump.mjs 169` moved **144 files** and the diff holds only this pass's real
+changes: `server.js` 219/31, `js/views/dashboard.js` 114/25, `js/utils/print.js` 71/2, `account/account.js` 58/15,
+`js/api.js` 44/4, plus the new `js/utils/corrections.js`, `css/components.css`, `record/proof.html`,
+`record/proof.js` and the two migration files. No token survived at 168 under `system/frontend`; the two `(v=…)`
+strings still there are layer labels naming the passes that introduced them (`Claymorphism layer (v=122)`,
+`Surface layer (v=142)`), not cache tokens. check-links: all resolve. check-order: no collisions across 12,677
+declarations. check-tokens: 1,213 `var()` uses against 71 tokens. The sweep touched no image or font — 70
+png/ico/woff2/jpg/svg files under `system/frontend` md5-match `git show HEAD:<path>` byte-for-byte, 0 empty blobs.
+That check has its own trap: hashing a `git show` buffer after `toString('latin1')` reports *every* binary as changed,
+because the hash re-encodes it as UTF-8 — the comparison has to take the buffer.

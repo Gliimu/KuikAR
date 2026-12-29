@@ -10,13 +10,13 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=168';
-import { BACKEND_URL } from '/js/config/backend.js?v=168';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=168';
-import { squareIconBlob } from '/js/utils/appicon.js?v=168';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=168';
-import { productMark } from '/landing/product-list.js?v=168';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=168';
+import { supabase } from '/js/config/supabaseClient.js?v=169';
+import { BACKEND_URL } from '/js/config/backend.js?v=169';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=169';
+import { squareIconBlob } from '/js/utils/appicon.js?v=169';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=169';
+import { productMark } from '/landing/product-list.js?v=169';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=169';
 
 /* The page talks to the API through its own address. worker.js hands /api/* to the
    service on every kuikar.com host, so a call here is same-origin: no preflight
@@ -1008,10 +1008,25 @@ function securityCard() {
                             <input name="again" type="password" autocomplete="new-password" minlength="6" maxlength="72" required>
                         </label>
                     </div>
-                    <span class="acc-hint">Six characters at least. This opens the account itself — each business keeps its own sign-in, so changing it here does not lock a till.</span>
+                    <span class="acc-hint">Six characters at least. This opens the account itself — each business keeps its own sign-in, so changing it here does not lock a till. It does end every shared sign-in that was open before it.</span>
                     <button class="clay-btn clay-btn-sm" type="submit">Change password</button>
                     <p class="acc-notice" data-password-state role="status" hidden></p>
                     <p class="acc-error" role="alert" hidden></p>
+                </form>
+            </div>
+
+            <div class="acc-sec-block">
+                <h3 class="acc-h3">Signed in on other products</h3>
+                <p class="acc-sec-state">${security.sharedEndedAt
+                    ? `Last ended ${esc(when(security.sharedEndedAt))}`
+                    : 'Never ended'}</p>
+                <p class="acc-fine">One sign-in carries you between KuikAR products for thirty days, and it lives on the browser that
+                    took it, not on this page. Ending it here closes every door that sign-in can still open: no product will
+                    continue you into another one without asking for the password again. A tab that is already open keeps
+                    working until its own session ends.</p>
+                <form id="acc-seal-form" class="acc-form acc-sec-inline">
+                    <button class="clay-btn clay-btn-sm" type="submit">End every sign-in</button>
+                    <p class="acc-notice" data-seal-state role="status" hidden></p>
                 </form>
             </div>
 
@@ -1751,17 +1766,45 @@ function paintSignedIn() {
         setBusy(button, true, 'Changing…');
         if (note) note.hidden = true;
         try {
-            const { error } = await supabase.auth.updateUser({ password: next });
-            if (error) throw new Error('The password could not be changed. Try again, or sign out and back in first.');
+            /* The change is made by the account door rather than `supabase.auth.updateUser` here, because the
+               same request ends every shared sign-in minted before the new password (067). A stamp the page
+               could skip would leave a copied seal working through the rotation that was meant to kill it. */
+            const result = await hubCall('/api/account/password', { password: next });
             passwordForm.reset();
-            if (note) {
-                note.textContent = 'Password changed. Every business keeps its own sign-in, so nothing else needs updating.';
-                note.hidden = false;
-            }
+            await supabase.auth.signOut();
+            overview = null;
+            tab = 'signin';
+            notice = result.message || 'Password changed. Sign in with the new one.';
+            paint();
         } catch (error) {
             showError(passwordForm, error.message);
-        } finally {
             setBusy(button, false);
+        }
+    });
+
+    /* Ending the shared sign-ins without a password change: the seal lives thirty days and a browser can be
+       emptied only on the device it was copied to, so this is the door for a tablet handed over or a phone
+       left somewhere. It says what it does and what it cannot do. */
+    const sealForm = document.getElementById('acc-seal-form');
+    sealForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = sealForm.querySelector('button[type="submit"]');
+        const note = sealForm.querySelector('[data-seal-state]');
+        setBusy(button, true, 'Ending…');
+        if (note) note.hidden = true;
+        try {
+            await hubCall('/api/account/signins/end', {});
+            await signOutEverywhere();
+            overview = null;
+            tab = 'signin';
+            notice = 'Every shared sign-in that was open before now has ended. Each product will ask you to sign in again.';
+            paint();
+        } catch (error) {
+            setBusy(button, false);
+            if (note) {
+                note.textContent = error.message;
+                note.hidden = false;
+            }
         }
     });
 

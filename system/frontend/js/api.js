@@ -1,8 +1,8 @@
 // api.js
-import { supabase } from './config/supabaseClient.js?v=168';
-import { BACKEND_URL } from './config/backend.js?v=168';
-import { state } from './state.js?v=168';
-import { cached, invalidate } from './utils/cache.js?v=168';
+import { supabase } from './config/supabaseClient.js?v=169';
+import { BACKEND_URL } from './config/backend.js?v=169';
+import { state } from './state.js?v=169';
+import { cached, invalidate } from './utils/cache.js?v=169';
 
 const itemsKey = () => `kuikar:items:${state.organizationId || 'none'}`;
 const ITEMS_TTL = 45 * 1000;
@@ -130,4 +130,44 @@ export async function saveSale(cart, total, attendantName, paymentMethod, paymen
         }).catch(() => {});
     }
     return data;
+}
+
+/* One sale, taken back. Every rule the till screens state lives in migration 066's
+   `kuikar_sale_correct`, which re-checks the role and the business whatever this page sends: the
+   correction row is written and sealed, counted stock goes back on the shelf, the sale is deleted
+   so 061 lowers the day it was counted in, and a re-ring lands as a fresh sealed sale of its own.
+   `lines` is only read when `action` is 'replace'. The refusals come back as sentences the person
+   at the counter can act on, so they are passed through rather than re-guessed. */
+export async function correctSale(saleId, action, reason, lines) {
+    const { data, error } = await supabase.rpc('kuikar_sale_correct', {
+        p_sale: saleId,
+        p_action: action,
+        p_reason: reason,
+        p_items: action === 'replace' ? (lines || []) : null
+    });
+    if (error) throw error;
+    invalidate('kuikar:sales:');
+    invalidate('kuikar:corrections:');
+    invalidate('kuikar:items:');
+    const made = (data || [])[0] || null;
+    if (!made || !made.id) return made;
+    // The slip is built from what the ledger now holds rather than from what this tab remembers,
+    // so the reason printed on the paper is the reason that was sealed. A reader without rights on
+    // the row still saw the write succeed, so the reference from the door is kept.
+    const { data: stored } = await supabase.from('kuikar_sale_corrections')
+        .select('id, sale_id, action, reason, naira, sale_total, sale_at, sale_source, receipt, receipt_code, replacement_id, replacement_code, proof_code, corrector_name, corrector_role, created_at')
+        .eq('id', made.id)
+        .maybeSingle();
+    // `code` is the reference either way: named by the door, held by the row.
+    const saved = stored ? { ...made, ...stored, code: stored.proof_code || made.code } : made;
+    // A re-ring is a real sale row with its own sealed reference, so the slip can carry the figure
+    // that was actually written rather than the one that was typed at the counter.
+    if (saved.replacement_id) {
+        const { data: again } = await supabase.from('sales')
+            .select('id, total_amount, items, created_at, proof_code, attendant_name, payment_method')
+            .eq('id', saved.replacement_id)
+            .maybeSingle();
+        if (again) saved.replacement = again;
+    }
+    return saved;
 }

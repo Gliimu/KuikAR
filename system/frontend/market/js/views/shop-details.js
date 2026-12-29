@@ -1,14 +1,14 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=168';
-import { uploadShopImage } from '../upload.js?v=168';
-import { squareIconBlob } from '/js/utils/appicon.js?v=168';
-import { go } from '../nav.js?v=168';
-import { esc, NIGERIAN_STATES } from '../format.js?v=168';
-import { tabs } from './tabs.js?v=168';
-import { hubBrandNote } from './parts.js?v=168';
-import { icon } from '../icons.js?v=168';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=169';
+import { uploadShopImage } from '../upload.js?v=169';
+import { squareIconBlob } from '/js/utils/appicon.js?v=169';
+import { go } from '../nav.js?v=169';
+import { esc, NIGERIAN_STATES } from '../format.js?v=169';
+import { tabs } from './tabs.js?v=169';
+import { hubBrandNote } from './parts.js?v=169';
+import { icon } from '../icons.js?v=169';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);

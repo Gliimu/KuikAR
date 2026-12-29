@@ -1011,11 +1011,17 @@ app.post('/api/reset-password', async (req, res) => {
       organization_id: target.organization_id,
       must_change_password: true
     });
+    // A member who takes a new password because the old one spread should not leave a shared sign-in
+    // running behind it. For a staff login there is no such sign-in to end, and the stamp finds no row.
+    const ended = await endSharedSignIns(user_id);
+
     if (flagError) console.warn('Could not flag the reset member for a new password:', flagError.message);
 
     res.status(200).json({
       starter_password: starterPassword,
+      shared_signins_ended: Boolean(ended),
       message: `New password: ${starterPassword}. Pass it to them once — they choose their own the next time they sign in.`
+        + (ended ? ' Their shared sign-in on every KuikAR product ended with it.' : '')
     });
   } catch (error) {
     console.error('Error resetting password:', error);
@@ -1042,6 +1048,10 @@ app.post('/api/set-password', async (req, res) => {
     );
     if (error) throw error;
 
+    // The same rule as a reset: the moment a person replaces their own password, no sign-in minted
+    // before it may still carry them between products (067).
+    const ended = await endSharedSignIns(caller.user.id);
+
     const flagError = await upsertProfile({
       id: caller.user.id,
       organization_id: caller.profile.organization_id,
@@ -1049,7 +1059,11 @@ app.post('/api/set-password', async (req, res) => {
     });
     if (flagError) console.warn('Could not clear the change-password flag:', flagError.message);
 
-    res.status(200).json({ message: 'Password updated. Use it the next time you sign in.' });
+    res.status(200).json({
+      message: ended
+        ? 'Password updated, and every shared sign-in that was open before it has ended. Use the new one the next time you sign in.'
+        : 'Password updated. Use it the next time you sign in.'
+    });
   } catch (error) {
     console.error('Error setting password:', error);
     return serverError(req, res, error);
@@ -5327,7 +5341,7 @@ async function readAccountFromRequest(req) {
   if (error || !user) return null;
   const { data: account } = await supabaseAdmin
     .from('kuikar_accounts')
-    .select('id, user_id, username, display_name, recovery_contact, created_at')
+    .select('id, user_id, username, display_name, recovery_contact, created_at, seal_revoked_at')
     .eq('user_id', user.id)
     .maybeSingle();
   return account || null;
@@ -5357,10 +5371,35 @@ async function ownerAccountFromRequest(req) {
 
   const { data: owner } = await supabaseAdmin
     .from('kuikar_accounts')
-    .select('id, user_id, username, display_name, recovery_contact, created_at')
+    .select('id, user_id, username, display_name, recovery_contact, created_at, seal_revoked_at')
     .eq('id', business.owner_account_id)
     .maybeSingle();
   return owner || null;
+}
+
+/* The moment the bearer session behind this request was opened, read from its own JWT claims. Supabase
+   puts `iat` in seconds, and it is the only date a product's live session carries. */
+function bearerIssuedAt(req) {
+  const header = String(req.headers.authorization || '');
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const claims = token.split('.')[1];
+  if (!claims) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(claims, 'base64url').toString('utf8'));
+    return Number.isFinite(parsed?.iat) ? parsed.iat : null;
+  } catch {
+    return null;
+  }
+}
+
+/* A seal is minted from a session that already exists, so an ending that only refused old seals would undo
+   itself: the product tab that was open when the person pressed the button would mint a brand new one on
+   its next load. Minting therefore obeys the same floor — a session opened before the ending cannot carry
+   the sign-in forward. `iat` is missing on nothing Supabase issues, but a session we cannot date is
+   treated as the older one, which is the direction that keeps a promise rather than a convenience. */
+function mintAllowed(account, issuedAt) {
+  if (!account || !account.seal_revoked_at) return true;
+  return Boolean(issuedAt) && issuedAt * 1000 > new Date(account.seal_revoked_at).getTime();
 }
 
 // =========================================
@@ -5397,7 +5436,11 @@ function ssoSign(value) {
 }
 
 function ssoSeal(userId) {
-  const body = Buffer.from(JSON.stringify({ u: userId, e: Date.now() + SSO_TTL })).toString('base64url');
+  // `t` is the moment the seal was struck, and it is what makes an ending mean something: a seal
+  // minted before the account's floor is refused (067). A seal minted before `t` existed carries no
+  // mint time and is treated the same way once anyone has ended a sign-in.
+  const now = Date.now();
+  const body = Buffer.from(JSON.stringify({ u: userId, e: now + SSO_TTL, t: now })).toString('base64url');
   return `v1.${body}.${ssoSign(body)}`;
 }
 
@@ -5412,7 +5455,30 @@ function ssoOpen(raw) {
   let payload;
   try { payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')); } catch { return null; }
   if (!isUuid(payload?.u) || !Number.isFinite(payload?.e) || Date.now() > payload.e) return null;
-  return payload.u;
+  return { u: payload.u, t: Number.isFinite(payload.t) ? payload.t : null };
+}
+
+/* The one comparison that decides whether a seal still means anything. Kept beside the seal itself so
+   no door can honour a sign-in the account has ended: Market, Jobs, Ads, the hub and the Records host
+   all read the same column through this. */
+function sealHonoured(opened, revokedAt) {
+  if (!opened) return false;
+  if (!revokedAt) return true;
+  return Boolean(opened.t) && opened.t > new Date(revokedAt).getTime();
+}
+
+// End every shared sign-in minted up to this moment. 067's function takes the moment itself, so no
+// caller can talk the floor backwards, and it is the only writer of the column.
+async function endSharedSignIns(userId) {
+  if (!userId) return null;
+  const { data, error } = await supabaseAdmin.rpc('kuikar_seals_revoke', { p_user: userId });
+  if (error) {
+    // A failed ending must never be reported as one that happened, and must never be the reason a
+    // password change or a sign-out fails: the cookie is still cleared, and the person is told.
+    console.error('Could not end shared sign-ins:', error.message);
+    return null;
+  }
+  return data || null;
 }
 
 function cookieValue(req, name) {
@@ -5456,14 +5522,17 @@ function clearSsoCookie(req, res) {
 }
 
 async function ssoAccount(req) {
-  const userId = ssoOpen(cookieValue(req, SSO_COOKIE));
-  if (!userId) return null;
+  const opened = ssoOpen(cookieValue(req, SSO_COOKIE));
+  if (!opened) return null;
   const { data } = await supabaseAdmin
     .from('kuikar_accounts')
-    .select('id, user_id, username, display_name')
-    .eq('user_id', userId)
+    .select('id, user_id, username, display_name, seal_revoked_at')
+    .eq('user_id', opened.u)
     .maybeSingle();
-  return data || null;
+  // No account row, or an ending the seal was minted before: either way there is nobody here, and
+  // the caller answers as though the cookie had never been sent.
+  if (!data || !sealHonoured(opened, data.seal_revoked_at)) return null;
+  return data;
 }
 
 // Supabase ends every session of a person when any one product signs out, so a
@@ -5493,13 +5562,22 @@ app.post('/api/session/remember', async (req, res) => {
       if (await bearerRefused(req)) return res.json({ shared: false, ended: true });
       return res.status(503).json({ error: 'Shared sign-in is not switched on here' });
     }
+    // Minting obeys the same floor as honouring (067), or an ending would undo
+    // itself: the tab that was open when the person pressed the button would
+    // strike a fresh seal on its next load and the sign-in would never end.
+    const openedAt = bearerIssuedAt(req);
     const personal = await accountFromRequest(req);
     if (personal) {
+      if (!mintAllowed(personal, openedAt)) return res.json({ shared: false, ended: true });
       setSsoCookie(req, res, personal.user_id);
       return res.json({ shared: true });
     }
     const owner = await ownerAccountFromRequest(req);
     if (owner) {
+      // A till gets no `ended` flag: its own login is still good, and throwing a
+      // shared terminal to the sign-in form mid-sale is a worse outcome than a
+      // till that simply does not extend the owner's shared sign-in.
+      if (!mintAllowed(owner, openedAt)) return res.json({ shared: false });
       setSsoCookie(req, res, owner.user_id);
       return res.json({ shared: true });
     }
@@ -5591,12 +5669,6 @@ app.get('/api/session/state', async (req, res) => {
   res.json({ signedIn: !!account, personal, userId: account ? account.user_id : null, profile });
 });
 
-// A person signing out ends the shared session everywhere; each product then
-// drops its own copy when it next asks.
-// A state-changing session call must come from a KuIKAR page. Sign-out is
-// the one worth guarding: a cookie can be expired by any site that can make
-// the browser send this request, and a search of a foreign origin has no
-// business ending somebody's sign-in.
 function firstParty(req) {
   const origin = String(req.headers.origin || '');
   if (!origin) return true;
@@ -5609,10 +5681,23 @@ function firstParty(req) {
   }
 }
 
-app.post('/api/session/forget', (req, res) => {
+/* Ending the shared sign-in is now a database fact, not a browser one: the seal each product holds is
+   refused from this moment on, so a phone left on the counter cannot be carried into the next product by
+   whoever finds it. The account is taken from the seal if there is one and from the bearer session if the
+   cookie has already gone — the device that lost its cookie is exactly the device that most needs this.
+   A state-changing session call must come from a KuIKAR page. Sign-out is
+   the one worth guarding: a cookie can be expired by any site that can make
+   the browser send this request, and a search of a foreign origin has no
+   business ending somebody's sign-in. */
+app.post('/api/session/forget', async (req, res) => {
   if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  const opened = ssoOpen(cookieValue(req, SSO_COOKIE));
+  const personal = opened ? { user_id: opened.u } : await accountFromRequest(req);
+  const ended = await endSharedSignIns(personal ? personal.user_id : null);
   clearSsoCookie(req, res);
-  res.json({ shared: false });
+  /* The cookie is cleared whatever the database said, and the answer says which of the two happened, so a
+     page never reports "signed out everywhere" on a database that could not be reached. */
+  res.json({ shared: false, everywhere: Boolean(ended) });
 });
 
 async function accountOverview(account) {
@@ -6482,6 +6567,38 @@ app.get('/api/records/proof/:code', async (req, res) => {
     ending = row;
   }
 
+  /* A sale a manager took back keeps its own seal — 065 forbids un-witnessing paper a customer was handed — but a
+     reader holding that reference must not be left with half the story. So the correction is named here, in both
+     directions: a receipt that was later corrected, and a slip that is itself the correction. Only the dated shape
+     is given. The reason a manager typed stays on the paper it was printed on, because a free-text field written at
+     a counter is exactly where a customer's name or an illness ends up, and this door answers a stranger. */
+  let correction = null;
+  const correctionFields = 'action, created_at, proof_code, receipt_code, replacement_code';
+  const { data: corrected, error: correctedError } = await supabaseAdmin
+    .from('kuikar_sale_corrections')
+    .select(correctionFields)
+    .eq('receipt_code', reference)
+    .maybeSingle();
+  if (corrected) {
+    correction = {
+      about: 'receipt', action: corrected.action, at: corrected.created_at,
+      code: corrected.proof_code || '', re_rung_code: corrected.replacement_code || ''
+    };
+  } else if (!correctedError) {
+    const { data: isCorrection } = await supabaseAdmin
+      .from('kuikar_sale_corrections')
+      .select(correctionFields)
+      .eq('proof_code', reference)
+      .maybeSingle();
+    if (isCorrection) {
+      correction = {
+        about: 'correction', action: isCorrection.action, at: isCorrection.created_at,
+        code: reference, original_code: isCorrection.receipt_code || '',
+        re_rung_code: isCorrection.replacement_code || ''
+      };
+    }
+  }
+
   res.json({
     code: proof.code,
     action: proof.action,
@@ -6498,7 +6615,8 @@ app.get('/api/records/proof/:code', async (req, res) => {
     state: ending ? 'ended' : 'standing',
     ends_code: endsCode,
     ending_code: ending ? ending.code : '',
-    ended_at: ending ? ending.created_at : ''
+    ended_at: ending ? ending.created_at : '',
+    correction
   });
 });
 
@@ -6525,6 +6643,44 @@ app.get('/api/account/identity', async (req, res) => {
   const account = await ownerAccountFromRequest(req);
   if (!account) return res.json({ account: null });
   res.json({ account: await accountIdentity(account) });
+});
+
+/* Changing the account password from the hub. This is a backend door rather than `supabase.auth.updateUser`
+   in the page because the two writes have to happen together: a person who rotates a password out of
+   suspicion expects the sign-ins that password was holding to stop, and a stamp the browser could skip is
+   not a rule. The account's own login is changed, every shared seal older than the change is refused, and
+   this device is signed out so the new password is the one it proves it knows.
+
+   There is no current-password field, which is how the hub has always worked: this door is reachable only
+   from a live personal session, and a session Supabase has already ended answers 401. */
+app.post('/api/account/password', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  const ip = clientIp(req);
+  if (limited(accountProfileAttempts, `p:${ip}`, 10 * 60 * 1000, 10)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+  // The person's own session only. ownerAccountFromRequest would also answer to a
+  // business login, and a till that can set the owner's personal password — with no
+  // current password asked for — is not a door anyone signing in at a counter should open.
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account first.' });
+
+  const password = String(req.body?.password || '');
+  if (password.length < 6) return res.status(400).json({ error: 'Use at least 6 characters.' });
+
+  try {
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(account.user_id, { password });
+    if (error) throw error;
+  } catch (error) {
+    console.error('Account password error:', error.message);
+    return res.status(500).json({ error: 'That password could not be set. Try again.' });
+  }
+  const ended = await endSharedSignIns(account.user_id);
+  res.json({
+    message: ended
+      ? 'Password changed. Every shared sign-in that was open before it has ended.'
+      : 'Password changed.'
+  });
 });
 
 app.post('/api/account/profile', async (req, res) => {
@@ -6839,8 +6995,27 @@ app.get('/api/account/security', async (req, res) => {
     questions: chosenQuestions(row),
     questionsSetAt: row?.questions_set_at || null,
     lockedUntil: recoveryLocked(row) ? row.locked_until : null,
+    // When the shared sign-in was last ended (067), so the page can say what is true about the
+    // devices it cannot see instead of promising something it has never done.
+    sharedEndedAt: account.seal_revoked_at || null,
     bank: RECOVERY_QUESTIONS
   });
+});
+
+/* End every shared sign-in for this account without waiting for a password change: a seal that has been
+   copied, a tablet handed to someone else, a phone left somewhere. The floor is the database's clock, and
+   this only ever moves it forward. A tab that is already open keeps its own product session — Supabase
+   holds that, not this column — but it can no longer be carried to the next product. */
+app.post('/api/account/signins/end', async (req, res) => {
+  if (!firstParty(req)) return res.status(403).json({ error: 'Not available here' });
+  if (limited(recoveryChangeAttempts, `e:${clientIp(req)}`, 10 * 60 * 1000, 20)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again shortly.' });
+  }
+  const account = await accountFromRequest(req);
+  if (!account) return res.status(401).json({ error: 'Sign in with a personal KuIKAR account' });
+  const ended = await endSharedSignIns(account.user_id);
+  if (!ended) return res.status(503).json({ error: 'The sign-ins could not be ended just now. Try again.' });
+  res.json({ endedAt: ended, shared: false });
 });
 
 app.post('/api/account/recovery/questions', async (req, res) => {
@@ -7081,9 +7256,16 @@ app.post('/api/recover/reset', async (req, res) => {
     console.error('Recovery reset error:', error.message);
     return res.status(500).json({ error: 'That password could not be set. Try again.' });
   }
-  // A reset cannot close sessions that are already open on other devices — the
-  // page tells the person to sign out of any device they do not hold.
-  res.json({ message: 'Password changed. Sign in with the new one.' });
+  /* Whoever recovered this account may have recovered it because the password got out, so every shared
+     sign-in minted before this moment is refused on the next page load. A product tab that is already
+     open keeps its own Supabase session until that session ends — Supabase, not the seal, holds it — and
+     the message says so rather than claiming the whole world was signed out. */
+  const ended = await endSharedSignIns(ticket.userId);
+  res.json({
+    message: ended
+      ? 'Password changed, and every shared sign-in that was open before it has ended. Sign in with the new one.'
+      : 'Password changed. Sign in with the new one.'
+  });
 });
 
 const accountBusinessAttempts = new Map();
@@ -8253,9 +8435,15 @@ const adsEditAttempts = new Map();
 
 // The signed-in account behind a request, or null. Ads has no login of its
 // own: a member is whoever holds the sealed shared cookie.
-function adSignedIn(req) {
-  const raw = cookieValue(req, SSO_COOKIE);
-  return raw ? ssoOpen(raw) : null;
+async function adSignedIn(req) {
+  const opened = ssoOpen(cookieValue(req, SSO_COOKIE));
+  if (!opened) return null;
+  const { data } = await supabaseAdmin
+    .from('kuikar_accounts')
+    .select('user_id, seal_revoked_at')
+    .eq('user_id', opened.u)
+    .maybeSingle();
+  return data && sealHonoured(opened, data.seal_revoked_at) ? opened.u : null;
 }
 
 // Letters and digits in both cases, without the characters people misread
@@ -8644,7 +8832,7 @@ async function adOwnLink(req, res, userId, rawSlug) {
 
 app.post('/api/ads/links', async (req, res) => {
   const ip = clientIp(req);
-  const userId = adSignedIn(req);
+  const userId = await adSignedIn(req);
 
   const rawWord = String(req.body?.word || '').trim();
   if (rawWord && !userId) {
@@ -8756,7 +8944,7 @@ app.post('/api/ads/links', async (req, res) => {
 });
 
 app.get('/api/ads/links', async (req, res) => {
-  const userId = adSignedIn(req);
+  const userId = await adSignedIn(req);
   if (!userId) return res.status(401).json({ error: 'Sign in to see your links.' });
 
   const { error: sweepError } = await supabaseAdmin.rpc('ads_links_sweep');
@@ -8786,7 +8974,7 @@ app.get('/api/ads/links', async (req, res) => {
 });
 
 app.patch('/api/ads/links/:slug', async (req, res) => {
-  const userId = adSignedIn(req);
+  const userId = await adSignedIn(req);
   if (!userId) return res.status(401).json({ error: 'Sign in to change your links.' });
   if (limited(adsEditAttempts, `u:${userId}`, 60 * 60 * 1000, 120)) {
     return res.status(429).json({ error: 'Too many changes in an hour. Try again later.' });
@@ -8830,7 +9018,7 @@ app.patch('/api/ads/links/:slug', async (req, res) => {
 });
 
 app.delete('/api/ads/links/:slug', async (req, res) => {
-  const userId = adSignedIn(req);
+  const userId = await adSignedIn(req);
   if (!userId) return res.status(401).json({ error: 'Sign in to remove your links.' });
 
   const row = await adOwnLink(req, res, userId, req.params.slug);
@@ -8858,7 +9046,7 @@ app.delete('/api/ads/links/:slug', async (req, res) => {
 });
 
 app.post('/api/ads/links/:slug/restore', async (req, res) => {
-  const userId = adSignedIn(req);
+  const userId = await adSignedIn(req);
   if (!userId) return res.status(401).json({ error: 'Sign in to restore your links.' });
 
   const row = await adOwnLink(req, res, userId, req.params.slug);
@@ -9208,7 +9396,7 @@ function adCampaignUnavailable(req, res, error) {
 // carries the auth user id; the account row behind it is what owns businesses, so it is
 // looked up once per request and carried through the campaign routes.
 async function adAccount(req) {
-  const userId = adSignedIn(req);
+  const userId = await adSignedIn(req);
   if (!userId) return null;
   const { data } = await supabaseAdmin
     .from('kuikar_accounts')

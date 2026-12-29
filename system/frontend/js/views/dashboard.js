@@ -1,14 +1,16 @@
 // dashboard.js
-import { state } from '../state.js?v=168';
-import { getSidebar } from '../layouts/sidebar.js?v=168';
-import { getTopbar } from '../layouts/topbar.js?v=168';
-import { supabase } from '../config/supabaseClient.js?v=168';
-import { getFooter } from '../layouts/footer.js?v=168';
-import { cached } from '../utils/cache.js?v=168';
-import { showModal } from '../utils/modal.js?v=168';
+import { state } from '../state.js?v=169';
+import { getSidebar } from '../layouts/sidebar.js?v=169';
+import { getTopbar } from '../layouts/topbar.js?v=169';
+import { supabase } from '../config/supabaseClient.js?v=169';
+import { getFooter } from '../layouts/footer.js?v=169';
+import { cached } from '../utils/cache.js?v=169';
+import { showModal } from '../utils/modal.js?v=169';
+import { mayCorrect, openCorrection, openCorrectionRow, readCorrections } from '../utils/corrections.js?v=169';
 
 let lastSales = [];
 let membersCache = [];
+let correctionsCache = [];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -58,7 +60,7 @@ let allSalesCache = null;
 export async function renderDashboard(container) {
     const user = state.user || { name: 'Guest', role: 'admin' };
     const orgKey = state.organizationId || 'none';
-    const [profiles, sales] = await Promise.all([
+    const [profiles, sales, corrections] = await Promise.all([
         cached(`kuikar:profiles:${orgKey}`, 5 * 60 * 1000, async () => {
             const { data } = await supabase.from('profiles')
                 .select('id, full_name, email, role, department, job_title, avatar_url')
@@ -70,9 +72,11 @@ export async function renderDashboard(container) {
             const { data, error } = await supabase.from('sales').select('*').order('created_at', { ascending: false });
             if (error) { console.error('Error fetching sales:', error); return []; }
             return data || [];
-        })
+        }),
+        cached(`kuikar:corrections:${orgKey}`, 45 * 1000, async () => readCorrections())
     ]);
     allSalesCache = sales;
+    correctionsCache = corrections || [];
     
     container.innerHTML = `
         <div class="app-layout">
@@ -173,14 +177,19 @@ async function loadAnalytics(range, attendant, specificDate) {
     const monthStr = now.toISOString().substring(0, 7);
     const yearStr = now.getFullYear().toString();
 
-    if (specificDate) {
-        filteredSales = allSales.filter(sale => sale.created_at.startsWith(specificDate));
-    } else {
-        if (range === 'today') filteredSales = allSales.filter(sale => sale.created_at.startsWith(todayStr));
-        else if (range === 'week') filteredSales = allSales.filter(sale => new Date(sale.created_at) >= weekAgo);
-        else if (range === 'month') filteredSales = allSales.filter(sale => sale.created_at.startsWith(monthStr));
-        else if (range === 'year') filteredSales = allSales.filter(sale => sale.created_at.startsWith(yearStr));
-    }
+    // One rule for "is this day inside the chosen window", because a sale the business took back
+    // has to be placed in the same window as the sale it answers.
+    const inRange = (when) => {
+        if (!when) return false;
+        if (specificDate) return when.startsWith(specificDate);
+        if (range === 'today') return when.startsWith(todayStr);
+        if (range === 'week') return new Date(when) >= weekAgo;
+        if (range === 'month') return when.startsWith(monthStr);
+        if (range === 'year') return when.startsWith(yearStr);
+        return true;
+    };
+
+    filteredSales = allSales.filter(sale => inRange(sale.created_at));
 
     if (attendant !== 'all') {
         const chosen = membersCache.find(p => String(p.id) === String(attendant));
@@ -195,11 +204,29 @@ async function loadAnalytics(range, attendant, specificDate) {
     document.getElementById('stat-revenue').innerText = `₦${revenue.toLocaleString()}`;
     document.getElementById('stat-transactions').innerText = filteredSales.length;
 
+    /* A sale that was taken back has no row any more — 066 deletes it and 061 lifts its money out
+       of the day — so the ledger below is drawn from what the till kept *and* what it gave back.
+       The two figures above stay the money the business kept: a taken-back line never joins them,
+       and the re-ring that answered it is already counted as its own sale. */
+    const liveIds = new Set(filteredSales.map(sale => sale.id));
+    const reRung = {};
+    correctionsCache.forEach(c => { if (c.replacement_id) reRung[c.replacement_id] = c; });
+    const givenBack = correctionsCache.filter(c => !liveIds.has(c.sale_id) && inRange(c.sale_at)
+        && (attendant === 'all' || String((c.receipt || {}).attendant_id || '') === String(attendant)
+            || (c.receipt || {}).attendant_name === (membersCache.find(p => String(p.id) === String(attendant)) || {}).full_name));
+
+    const atOf = (row) => new Date(row.sale ? row.sale.created_at : row.corr.sale_at).getTime();
+    const ledger = [...filteredSales.map(sale => ({ sale })), ...givenBack.map(corr => ({ corr }))]
+        .sort((a, b) => atOf(b) - atOf(a));
+
     const recentSalesContainer = document.getElementById('recent-sales');
-    if (filteredSales.length === 0) {
+    if (!ledger.length) {
         recentSalesContainer.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 20px;">No sales recorded for this period/attendant.</p>';
         return;
     }
+
+    const money = (value) => `₦${(Number(value) || 0).toLocaleString()}`;
+    const may = mayCorrect();
 
     recentSalesContainer.innerHTML = `
         <table style="width: 100%; border-collapse: collapse;">
@@ -208,16 +235,32 @@ async function loadAnalytics(range, attendant, specificDate) {
                     <th style="padding: 10px; color: var(--text);">Date/Time</th>
                     <th style="padding: 10px; color: var(--text);">Attendant</th>
                     <th style="padding: 10px; color: var(--text); text-align: right;">Total</th>
+                    <th style="padding: 10px; color: var(--text); text-align: right;">Record</th>
                 </tr>
             </thead>
             <tbody>
-                ${filteredSales.map(sale => `
-                    <tr class="tx-row" style="border-bottom: 1px solid var(--border);" data-items='${JSON.stringify(sale.items)}'>
-                        <td style="padding: 12px 10px; color: var(--text);">${new Date(sale.created_at).toLocaleString()}</td>
-                        <td style="padding: 12px 10px; color: var(--text);">${attendantCell(sale)}</td>
-                        <td style="padding: 12px 10px; font-weight: bold; color: var(--text); text-align: right;">₦${sale.total_amount.toLocaleString()}</td>
-                    </tr>
-                `).join('')}
+                ${ledger.map(row => row.sale ? `
+                    <tr class="tx-row" style="border-bottom: 1px solid var(--border);" data-sale="${esc(row.sale.id)}" data-items='${JSON.stringify(row.sale.items)}'>
+                        <td style="padding: 12px 10px; color: var(--text);">${new Date(row.sale.created_at).toLocaleString()}</td>
+                        <td style="padding: 12px 10px; color: var(--text);">${attendantCell(row.sale)}</td>
+                        <td style="padding: 12px 10px; font-weight: bold; color: var(--text); text-align: right;">${money(row.sale.total_amount)}</td>
+                        <td style="padding: 12px 10px; text-align: right; white-space: nowrap;">
+                            ${reRung[row.sale.id] ? `<span class="cx-mark" data-corr="${esc(reRung[row.sale.id].id)}" title="This sale re-rung ${money(reRung[row.sale.id].sale_total)} that was taken back">Re-rung</span>` : ''}
+                            ${row.sale.proof_code ? `<span class="cx-ref" title="Sealed reference for this slip">${esc(row.sale.proof_code)}</span>` : ''}
+                            ${may && !reRung[row.sale.id] ? `<button type="button" class="cx-btn" data-sale="${esc(row.sale.id)}">Correct</button>` : ''}
+                        </td>
+                    </tr>` : `
+                    <tr class="cx-taken" style="border-bottom: 1px solid var(--border);" data-corr="${esc(row.corr.id)}">
+                        <td style="padding: 12px 10px;color:var(--text-muted);">${new Date(row.corr.sale_at).toLocaleString()}<br>
+                            <span style="font-size:12px;">taken back ${new Date(row.corr.created_at).toLocaleDateString()}</span></td>
+                        <td style="padding: 12px 10px;color:var(--text-muted);">${esc((row.corr.receipt || {}).attendant_name || '—')}<br>
+                            <span style="font-size:12px;">by ${esc(row.corr.corrector_name)}</span></td>
+                        <td class="cx-naira" style="padding: 12px 10px;text-align:right;">${money(row.corr.sale_total)}</td>
+                        <td style="padding: 12px 10px;text-align:right;white-space:nowrap;">
+                            <span class="cx-mark" data-corr="${esc(row.corr.id)}" title="${esc(row.corr.reason)}">${row.corr.action === 'replace' ? 'Re-rung below' : 'Taken back'}</span>
+                            ${row.corr.proof_code ? `<span class="cx-ref" title="Sealed reference for this correction">${esc(row.corr.proof_code)}</span>` : ''}
+                        </td>
+                    </tr>`).join('')}
             </tbody>
         </table>
     `;
@@ -251,6 +294,52 @@ async function loadAnalytics(range, attendant, specificDate) {
             document.getElementById('items-modal').style.display = 'flex';
         });
     });
+
+    // The door itself. A row's own figure is what is shown to the person who is about to change
+    // it, so the sale object is taken from the ledger that was just drawn rather than re-fetched.
+    document.querySelectorAll('.cx-btn').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const sale = filteredSales.find(row => String(row.id) === btn.dataset.sale);
+            if (!sale) return;
+            btn.disabled = true;
+            const made = await openCorrection(sale);
+            if (made) await reloadLedger();
+            else btn.disabled = false;
+        });
+    });
+
+    document.querySelectorAll('.cx-taken, .cx-mark').forEach((el) => {
+        el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            correctionCard(el.dataset.corr);
+        });
+    });
+}
+
+// A taken-back figure is a claim about money, so it opens into the whole sentence: what was rung,
+// what was done about it, who did it, and the two references that hold it. The reader lives in
+// corrections.js beside the door that writes one, so the same words serve both.
+function correctionCard(id) {
+    const row = correctionsCache.find(c => String(c.id) === String(id));
+    if (!row) return showModal('This correction is no longer on this device’s copy of the ledger. Reload the page to read it again.', 'Correction');
+    return openCorrectionRow(row, allSalesCache.find(s => String(s.id) === String(row.replacement_id)) || null);
+}
+
+// Reading the ledger again after a write: the sale row a correction deletes is gone, the re-ring is
+// new, and the day's figures moved underneath the page that is open.
+async function reloadLedger() {
+    const [sales, corrections] = await Promise.all([
+        supabase.from('sales').select('*').order('created_at', { ascending: false }),
+        readCorrections()
+    ]);
+    // A read that failed leaves the page showing what it already had rather than an empty ledger,
+    // which after a write would look like the correction had swallowed the day.
+    if (sales.error) { console.error('Error reloading sales:', sales.error); return; }
+    allSalesCache = sales.data || [];
+    correctionsCache = corrections || [];
+    const picker = document.getElementById('time-filter');
+    if (picker) picker.dispatchEvent(new Event('change'));
 }
 
 function csvCell(value) {
