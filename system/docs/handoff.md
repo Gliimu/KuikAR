@@ -4904,8 +4904,16 @@ sent, so an unboxed look keeps the key it already had. Measured against a local 
 small pan reuses the cell instead of asking the map's server again. The comment says why the corners are rounded:
 raw corners would make every pan a new question to a server that asks for one request a second.
 
+**The fix is live and proven in production (`512a81f6`, pushed 2026-12-30), and one string of words now answers three
+different ways depending on where the map is looking:** boxed over Mpape → the **Wuse II station, 9.071447 7.477895**
+and nothing else; no box at all → **Airport Road, Ikeja** first with 3 places; boxed over Ikeja itself → Airport Road
+first, then **Akowonjo Road, Egbeda, 6.601857 3.305017**. Three keys, three answers, one phrase — which is what the
+bias is supposed to be. The poll that watched for this read `readfail` twelve times first, and that was the truth
+rather than a bug in the poll: Render was mid-redeploy and the door answered with non-JSON. A cold or restarting
+backend looks like a broken probe, so read the body before believing either.
+
 **Still not seen happen.** Nothing is pinned — `nav_landmarks` is empty, and the Places shelf has never been opened by
 a signed-in platform admin, because that password is the owner's and never taken from here. No landmark has reached a
-browser through `/api/nav/places`, no shop has set its own pin since the picker went live, and no route has been
-re-measured against the `1 hr` / `2 hr 22 min` wording on production. The cache-key fix above is proven **locally**;
-it needs the same two probes re-run against `kuikar.com` once Render has picked the commit up.
+browser through `/api/nav/places`, and no shop has set its own pin since the picker went live. No route has been
+re-measured against the `1 hr` / `2 hr 22 min` wording on production, and the Nav bar's Products launcher and avatar
+have never been clicked by a signed-in person on a live host.
