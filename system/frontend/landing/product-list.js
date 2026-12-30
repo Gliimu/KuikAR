@@ -158,7 +158,7 @@ export const PRODUCTS = [
     },
     {
         name: 'Nav',
-        href: 'https://kuikar.com/nav',
+        href: 'https://nav.kuikar.com',
         icon: 'icon-nav',
         svg: ICON(
             '<path d="M12 21.2c3.4-3.9 6.4-7.3 6.4-11.1a6.4 6.4 0 1 0-12.8 0c0 3.8 3 7.2 6.4 11.1Z"></path>' +

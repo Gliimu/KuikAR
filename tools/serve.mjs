@@ -23,7 +23,8 @@ const SHELLS = {
     '--account': '/account/home.html',
     '--blog': '/blog/home.html',
     '--record': '/record/home.html',
-    '--team': '/team/home.html'
+    '--team': '/team/home.html',
+    '--nav': '/nav/home.html'
 };
 /* kuikar.com owns three extensionless documents of its own. Without this map the
    preview answers the landing page for /terms, so a link check passes for the
@@ -35,8 +36,7 @@ const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
     '/contact': '/legal/contact.html',
-    '/delivery': '/products/delivery.html',
-    '/nav': '/products/nav.html'
+    '/delivery': '/products/delivery.html'
 };
 // Copied from worker.js — the preview that disagrees with the Worker is worse than no preview.
 const BUILT_PRODUCTS = {
@@ -49,7 +49,8 @@ const BUILT_PRODUCTS = {
     '/payments': 'https://pay.kuikar.com/',
     '/blog': 'https://blog.kuikar.com/',
     '/record': 'https://record.kuikar.com/',
-    '/team': 'https://team.kuikar.com/'
+    '/team': 'https://team.kuikar.com/',
+    '/nav': 'https://nav.kuikar.com/'
 };
 /* A deleted brochure's own file name moves with it: here a missing file is a 404, but the
    Worker's asset layer answers a miss with index.html, and the preview has to model the
@@ -87,6 +88,8 @@ const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 
 // Same shape as PROOF_PATH in worker.js: a reference is the public door, not a file.
 const PROOF_PATH = /^\/RP-[0-9A-Fa-f]{8}\/?$/;
+// Same shape as NAV_SHEET in worker.js: a shop's directions sheet is one word, not a file.
+const NAV_SHEET = /^\/go\/[a-z0-9][a-z0-9-]{1,79}\/?$/;
 // Same shape as worker.js: the hub's old apex page path forwards to its own host.
 const HUB_PAGE = /^\/account(\/home(\.html)?)?\/?$/;
 
@@ -121,6 +124,7 @@ createServer((req, res) => {
         else if (words >= 2) doc = '/blog/post.html';
     }
     if (MODE === '--record' && PROOF_PATH.test(path)) doc = '/record/proof.html';
+    if (MODE === '--nav' && NAV_SHEET.test(path)) doc = '/nav/place.html';
     const target = resolve(ROOT, '.' + (doc || path));
     // Anything outside the frontend folder is a miss, never a read.
     const inside = target === ROOT || target.startsWith(ROOT + sep);

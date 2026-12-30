@@ -4658,3 +4658,54 @@ businesses, the whole board is **1 listing across 4 shops** (`ABUJA-MPAPE`), and
 a place carries a pin and a map source is chosen — the owner picked **OpenStreetMap tiles with OSRM routing** (free,
 but Nominatim and the OSRM demo server each carry a ~1 request/second courtesy limit and demand a stated User-Agent,
 so every call goes through one cached server-side door rather than the browser).
+
+## Nav opens on its own host — the map, four ways of going, and the sheet a shop prints (2026-12-30)
+
+**What the page is.** `nav.kuikar.com` is a map, not a document: the Leaflet board fills the window under the bar
+and every control floats on it — a search pill, result rows, a place card laid over the map, an A→B directions
+panel, corner zoom and scale. The card folds away to a handle that carries the place's own name, and the route line
+and the pins stay drawn while it is gone. The host wears the Nav mark (`platform-nav*`) in every identity slot: the
+favicon, the touch icon, the bar glyph, the share image. Not the generic KuikAR logo.
+
+**One door, not a browser full of strangers.** The page never calls Nominatim or a router itself. `/api/nav/search`,
+`/reverse`, `/route`, `/place`, `/places` are the only roads out, each behind `navAsk()` (a cache) and `navSlot()`
+(one lane per upstream at `NAV_SPACING_MS = 1100`), because both free services carry a ~1 request/second courtesy
+limit and demand a stated User-Agent (`NAV_UA`). Migrations **071** (`nav_places`) and **072** (the pin columns on
+`marketplace_*`) are applied through `node tools/db.mjs apply`.
+
+**Four modes, and each is a genuinely different road.** Measured over one Abuja pair (Asa Street → Wuse):
+car **5.3 km / 7 min**, motorcycle **5.3 km / 16 min**, on foot **5.2 km / 69 min**, bicycle on its own graph.
+The walking and cycling modes could not stay on `router.project-osrm.org` — that demo answers `/foot` and `/bike`
+with the car figures unchanged, to the metre — so they go to the FOSSGIS graphs, which are mounted under
+`/routed-foot` and `/routed-bike` (the host alone answers **404 from nginx**). A motorcycle is on neither: the only
+free router that costs for two wheels is Valhalla, whose answer arrives as a polyline6 string in **miles** unless
+`units: "kilometers"` is sent, and whose maneuvers are one integer each. `valhallaAsOsrm()` dresses that reply in
+the OSRM shape — deliberately, so the drift guard, the thinning to `NAV_LINE_MAX` and the turn list are written once
+instead of twice and kept in step by hope. A bus is absent because nothing free answers it and the seeker's own phone
+does.
+
+**The chips are the vehicles, not their names.** `car-front`, `footprints` and `bike` come from lucide-static
+v0.462.0 (ISC), the set every other icon on this product is cut from. Lucide has **no motorcycle mark at any
+version** — checked from 0.463.0 through 1.96.0 — so `motorcycle` is vendored from Tabler Icons v3.35.0 (MIT) and
+dropped 2 units so its wheels sit on the bicycle's line beside it; the provenance is written in both the source file
+and the generated header. Each chip keeps `aria-label` and `title`, because a 21-pixel vehicle is not self-evident to
+a screen reader. 92 icons now.
+
+**Two faults found by measuring rather than asserting.** Every mode prints an arrival clock, and the sentence says
+*leaving now — no traffic is in it*, because the free router has no live conditions and a bare time would read as a
+promise. And a mode click re-asks for the journey, which means a slow cycle answer can arrive after the seeker has
+already picked again and paint one vehicle's minutes under another's mark: `tripSeq` numbers every ask and only the
+newest one is allowed to draw. Proved by clicking cycling then driving in the same tick — the figure stayed on the
+car.
+
+**Host switches.** `PRODUCT_HOSTS.Nav`, `BUILT_PRODUCTS['/nav']` in `worker.js` and its copy in `tools/serve.mjs`,
+`/nav` out of `LANDING_DOCS` and the apex sitemap, the landing tile's href, and `system/frontend/products/nav.html`
+deleted — the same five moves Records and Team made. `nav.kuikar.com` now resolves (172.67.157.138, 104.21.50.61) and
+answers **200 through Cloudflare**, which is what let those switches flip at all.
+
+**What was NOT seen happen.** Nothing of the above is live: the Nav commits are **unpushed**, awaiting the owner's
+word, so `nav.kuikar.com` still serves the old brochure and the token stays at 170. And no real business has a pin
+yet — `organizations.address` is empty for 4 of 4 and the board holds one listing — so a shop's `/go/<slug>`
+directions sheet has still never been read with a filled plate (#79). Checks on this pass: `check-links` all resolve,
+`check-order` clean across 13,140 declarations, `check-tokens` 1,369 uses / 74 tokens, `node --check` clean on
+`server.js` (CR 12,859 == LF 12,859) and `nav/home.js`.

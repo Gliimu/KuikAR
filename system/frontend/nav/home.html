@@ -6,8 +6,9 @@
     <title>Nav — find a place on KuikAR and get the road to it</title>
     <meta name="description" content="A map of Nigerian streets, and of the shops and companies that have put a pin on KuikAR. Find a place, see the road route to it, then hand the journey to your phone.">
     <link rel="canonical" href="https://nav.kuikar.com/">
-    <link rel="icon" type="image/png" href="/assets/logo.png?v=170">
-    <link rel="apple-touch-icon" href="/assets/logo.png?v=170">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-nav-favicon.png?v=170">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-nav.svg?v=170">
+    <link rel="apple-touch-icon" href="/assets/platform-nav-touch.png?v=170">
     <meta name="theme-color" content="#f8f2e9">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="KuikAR Nav">
@@ -28,58 +29,89 @@
 <body>
     <div id="tool-bar"></div>
 
-    <main class="tool-main">
-        <div class="page-head">
-            <h1>Nav.</h1>
-            <p>Streets drawn from OpenStreetMap, and the KuikAR shops and companies that have set a pin of their
-                own. Search a place, look at the road to it, and hand the journey to your phone when you set off.</p>
-        </div>
-
-        <form id="nv-find" class="nv-look" autocomplete="off">
-            <input class="input" id="nv-words" type="search" name="q" maxlength="90"
-                   placeholder="A street, an area, a shop" aria-label="Where do you want to get to">
-            <button class="btn" type="submit">Find</button>
-            <button class="btn btn-quiet" type="button" id="nv-near">Near me</button>
-        </form>
-        <p class="tool-state" id="nv-find-say" role="status" aria-live="polite"></p>
+    <!-- The map is the page: it fills the window under the bar and every control floats on it, the way a
+         maps app does. Nothing here is a document the reader scrolls through. -->
+    <main class="nv-app">
+        <h1 class="visually-hidden">KuikAR Nav — find a place and get the road to it</h1>
 
         <div id="nv-map" class="nv-map" role="application"
              aria-label="Map. Drag to move, pinch or use the buttons to zoom."></div>
-        <p class="nv-credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
-            contributors, ODbL 1.0. Roads, searches and distances come from free OpenStreetMap services, so a
-            street that is not mapped yet cannot be found by name — drop the pin where the door is instead.</p>
 
-        <ul class="nv-results" id="nv-results" hidden></ul>
+        <div class="nv-rail" id="nv-rail">
+            <form id="nv-find" class="nv-search" autocomplete="off">
+                <span class="nv-search-ico" id="nv-search-ico" aria-hidden="true"></span>
+                <input class="nv-search-word" id="nv-words" type="search" name="q" maxlength="90"
+                       placeholder="Street, area or shop" aria-label="Where do you want to get to">
+                <button class="nv-search-go" type="submit">Find</button>
+            </form>
+            <!-- The card is a sheet laid over the map, so the map gets to be seen: this returns to it without
+                 forgetting the place. -->
+            <button class="nv-peek" id="nv-peek" type="button" hidden>
+                <span class="nv-peek-ico" id="nv-peek-ico" aria-hidden="true"></span>
+                <span id="nv-peek-word">Show the card</span>
+            </button>
+            <p class="tool-state nv-say" id="nv-find-say" role="status" aria-live="polite"></p>
 
-        <section class="nv-place" id="nv-place" hidden>
-            <header class="nv-place-head">
-                <div>
-                    <p class="nv-place-kicker" id="nv-kicker"></p>
-                    <h2 id="nv-name"></h2>
-                </div>
-                <button class="btn btn-quiet" type="button" id="nv-close">Close</button>
-            </header>
-            <p class="nv-place-note" id="nv-note"></p>
-            <p class="nv-place-addr" id="nv-addr"></p>
-            <p class="nv-place-acts" id="nv-acts"></p>
+            <ul class="nv-results" id="nv-results" hidden></ul>
 
-            <div class="nv-go">
-                <h3>Getting there</h3>
-                <form id="nv-route-form" class="nv-look" autocomplete="off">
-                    <input class="input" id="nv-from" type="text" maxlength="90"
-                           placeholder="Start: an area, a street, or your position" aria-label="Where you are starting from">
-                    <button class="btn" type="submit">Route</button>
-                    <button class="btn btn-quiet" type="button" id="nv-here">Use my position</button>
+            <section class="nv-card" id="nv-place" tabindex="-1" hidden>
+                <button class="nv-card-fold" type="button" id="nv-fold"
+                        aria-label="Hide this card so the map can be seen" title="Hide the card"></button>
+                <button class="nv-card-x" type="button" id="nv-close" aria-label="Close this place" title="Close"></button>
+                <p class="nv-place-kicker" id="nv-kicker"></p>
+                <h2 id="nv-name"></h2>
+                <p class="nv-place-addr" id="nv-addr"></p>
+                <p class="nv-place-note" id="nv-note"></p>
+                <p class="nv-place-acts" id="nv-acts"></p>
+
+                <form id="nv-route-form" class="nv-go" hidden>
+                    <div class="nv-modes" id="nv-modes" role="group" aria-label="How you are going">
+                        <!-- Each chip is the machine itself, the way a maps app puts it, so the row is read at a
+                             glance in any language. The name stays on the button for a screen reader and as the
+                             tooltip, because a picture of a motorcycle is not self-evident at 20 pixels. -->
+                        <button class="nv-mode is-on" type="button" data-mode="driving"
+                                aria-pressed="true" aria-label="By car" title="By car"></button>
+                        <button class="nv-mode" type="button" data-mode="motorcycle"
+                                aria-pressed="false" aria-label="By motorcycle" title="By motorcycle"></button>
+                        <button class="nv-mode" type="button" data-mode="walking"
+                                aria-pressed="false" aria-label="On foot" title="On foot"></button>
+                        <button class="nv-mode" type="button" data-mode="cycling"
+                                aria-pressed="false" aria-label="By bicycle" title="By bicycle"></button>
+                    </div>
+                    <div class="nv-bys">
+                        <span class="nv-bys-marks" aria-hidden="true">
+                            <i class="nv-mark nv-mark-start"></i><i class="nv-mark nv-mark-end"></i>
+                        </span>
+                        <span class="nv-bys-fields">
+                            <input class="nv-by" id="nv-from" type="text" maxlength="90"
+                                   placeholder="Choose a starting point" aria-label="Where you are starting from">
+                            <input class="nv-by" id="nv-to" type="text" readonly aria-label="Destination">
+                        </span>
+                    </div>
+                    <p class="nv-go-acts">
+                        <button class="btn btn-sm" type="submit">Show the road</button>
+                        <button class="btn btn-sm btn-quiet" type="button" id="nv-here">From where I am</button>
+                    </p>
+                    <p class="tool-state" id="nv-route-say" role="status" aria-live="polite"></p>
+                    <p class="nv-figure" id="nv-figure" hidden></p>
+                    <ol class="nv-turns" id="nv-turns"></ol>
                 </form>
-                <p class="tool-state" id="nv-route-say" role="status" aria-live="polite"></p>
-                <p class="nv-figure" id="nv-figure" hidden></p>
-                <ol class="nv-turns" id="nv-turns"></ol>
-                <p class="nv-quiet">Distances and times are the road, not the traffic — the free router has no
-                    live conditions, and it plans one mode: by road. On the way, hand the turn list to your
-                    phone's maps for voice directions.</p>
-            </div>
-        </section>
+            </section>
+        </div>
     </main>
+
+    <section class="nv-fine">
+        <h2>What Nav is</h2>
+        <p>Streets drawn from OpenStreetMap, and the KuikAR shops and companies that have set a pin of their own.
+            Search a place, look at the road to it, and hand the journey to your phone when you set off.</p>
+        <p>Roads, searches and distances come from free OpenStreetMap services, so a street that is not mapped yet
+            cannot be found by name — drop the pin where the door is instead. A pin is the shop’s own claim about
+            its door: Nav does not visit it. Distances and times are the road, not the traffic — the free router has
+            no live conditions and plans one mode, by road. On the way, hand the turn list to your phone’s maps for
+            voice directions.</p>
+        <p><a class="nv-fine-link" href="/go/gliimu-merch">A directions sheet for one shop</a> is what a shop puts on
+            its own card, and it needs no sign-in.</p>
+    </section>
 
     <div id="tool-foot"></div>
 

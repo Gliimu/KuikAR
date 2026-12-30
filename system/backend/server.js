@@ -12291,6 +12291,26 @@ app.post('/api/admin/blog/moderate', async (req, res) => {
 const NAV_UA = 'KuikAR-Nav/1.0 (+https://kuikar.com)';
 const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 const OSRM_BASE = 'https://router.project-osrm.org';
+/* The public demo router carries one graph only. Asked for foot or bike over the same two points it returns
+   the driving figures unchanged - measured 2026-12-30: 402.8 s over 5,666.5 m for driving, foot and bike alike.
+   A walking time read off it would be a car journey wearing another word, so the two modes that leave the
+   road network go to the FOSSGIS routers, which are built on the pedestrian and cycle graphs and do answer
+   differently for that same pair (foot 3,554 s over 4,440 m, bike 1,007 s over 4,178 m). Same courtesy the
+   spacing above already keeps: one request per second, one stated user agent. */
+const OSRM_OFF_ROAD = 'https://routing.openstreetmap.de';
+const VALHALLA_BASE = 'https://valhalla1.openstreetmap.de';
+const NAV_MODES = {
+  driving: { engine: 'osrm', base: OSRM_BASE, profile: 'driving' },
+  // Each graph on that server is mounted under its own prefix, and the host alone answers 404.
+  walking: { engine: 'osrm', base: `${OSRM_OFF_ROAD}/routed-foot`, profile: 'foot' },
+  cycling: { engine: 'osrm', base: `${OSRM_OFF_ROAD}/routed-bike`, profile: 'bike' },
+  /* A motorcycle is not a slow car and not a fast bicycle: it is allowed onto roads a bicycle may not use and
+     turned away from ones a car may. Only Valhalla costs for it among the free routers, so that is where this
+     mode goes, and its answer is translated below into the shape the page already draws. Measured 2026-12-30
+     over one Abuja pair: car 5.67 km / 403 s, motorcycle 5.68 km / 945 s - the same roads, twice the minutes,
+     which is the difference a rider actually feels. */
+  motorcycle: { engine: 'valhalla', costing: 'motorcycle' },
+};
 const NAV_SPACING_MS = 1100;   // one per second upstream, with room for the round trip
 const NAV_MAX_KM = 200;        // a demo router is not a national journey planner
 const NAV_LINE_MAX = 900;      // points of road a drawn line is allowed to carry
@@ -12547,6 +12567,7 @@ app.get('/api/nav/search', async (req, res) => {
   const raw = [...(Array.isArray(hits) ? hits : []), ...(Array.isArray(headHits) ? headHits : [])]
     .filter((h, i, all) => all.findIndex(o => key(o) === key(h)) === i);
 
+  const samePlace = new Set();
   const found = raw
     .map(h => ({
       source: 'osm',
@@ -12558,7 +12579,16 @@ app.get('/api/nav/search', async (req, res) => {
     }))
     // A result with no label of its own is a boundary or a postcode, which is not somewhere
     // to drop a pin, and a place without coordinates cannot be drawn at all.
-    .filter(p => p.name && p.latitude !== null && p.longitude !== null);
+    .filter(p => p.name && p.latitude !== null && p.longitude !== null)
+    // Two answers a reader cannot tell apart are one answer. Measured 2026-12-30: "Wuse, Abuja" and
+    // "Wuse" both return the suburb, under two place ids, at the same coordinate - so the merge above
+    // keeps both and the list reads as a fault. The name and the point together are the place.
+    .filter((p) => {
+      const spoken = `${p.name.toLowerCase()}|${p.latitude},${p.longitude}`;
+      if (samePlace.has(spoken)) return false;
+      samePlace.add(spoken);
+      return true;
+    });
 
   // Measured against Nominatim on 2026-12-30: the single word "Gwarinpa" returns the district, while
   // "Gwarinpa, Abuja" returns exactly one hit, an office called NCDC some kilometres away. Adding the
@@ -12646,11 +12676,87 @@ app.get('/api/nav/reverse', async (req, res) => {
    promise is the road from here to there cannot draw a rumour of it, so full is fetched and then
    thinned to NAV_LINE_MAX points - both ends always kept - so that a 200 km journey stays a
    response a phone can read instead of a megabyte of coordinates. */
+/* Valhalla names a bend with one number; the page builds its sentence and its arrow from an action and a
+   modifier, which is how OSRM arrives. This is that translation, and the names are Valhalla's own enum
+   (kSlightRight = 9 and so on), read off their published route API reference rather than guessed. Anything the
+   table does not name lands as a plain continue, which the page can say honestly. */
+const VALHALLA_TURN = {
+  1: ['depart', ''], 2: ['depart', ''], 3: ['depart', ''],
+  4: ['arrive', ''], 5: ['arrive', ''], 6: ['arrive', ''],
+  7: ['new name', ''], 8: ['new name', 'straight'],
+  9: ['turn', 'slight right'], 10: ['turn', 'right'], 11: ['turn', 'sharp right'],
+  12: ['u-turn', ''], 13: ['u-turn', ''],
+  14: ['turn', 'sharp left'], 15: ['turn', 'left'], 16: ['turn', 'slight left'],
+  17: ['merge', 'straight'], 18: ['merge', 'right'], 19: ['merge', 'left'],
+  20: ['fork', 'right'], 21: ['fork', 'left'],
+  22: ['new name', 'straight'], 23: ['fork', 'right'], 24: ['fork', 'left'],
+  25: ['merge', 'straight'], 26: ['roundabout', ''], 27: ['new name', ''],
+  28: ['ferry', ''], 29: ['new name', ''],
+  37: ['merge', 'right'], 38: ['merge', 'left']
+};
+
+// Google's encoded polyline, at the six decimals Valhalla writes ("polyline6"). The leg arrives as this string
+// and nothing else, so the line the seeker sees has to be read out of it here.
+function valhallaShape(text) {
+  const points = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  const step = () => {
+    let result = 0;
+    let shift = 0;
+    let byte = 0x20;
+    while (byte >= 0x20 && index < text.length) {
+      byte = text.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    }
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (index < text.length) {
+    lat += step();
+    lng += step();
+    points.push([lng / 1e6, lat / 1e6]);
+  }
+  return points;
+}
+
+/* Dressed as an OSRM answer on purpose: everything below the call - the drift guard, the thinning, the step
+   list the page renders - then holds for both engines instead of being written twice and kept in step by hope. */
+function valhallaAsOsrm(json) {
+  const trip = json?.trip;
+  const leg = trip?.legs?.[0];
+  if (!trip || !leg) return { code: 'NoRoute' };
+  const shape = valhallaShape(leg.shape || '');
+  return {
+    code: 'Ok',
+    routes: [{
+      distance: (trip.summary?.length ?? leg.summary?.length ?? 0) * 1000,
+      duration: trip.summary?.time ?? leg.summary?.time ?? 0,
+      geometry: { coordinates: shape },
+      legs: [{
+        steps: (leg.maneuvers || []).map(turn => {
+          const [action, detail] = VALHALLA_TURN[turn.type] || ['new name', ''];
+          return {
+            name: (turn.street_names || [])[0] || '',
+            distance: (turn.length ?? 0) * 1000,
+            duration: turn.time ?? 0,
+            maneuver: { location: shape[turn.begin_shape_index] || shape[0] || [], type: action, modifier: detail }
+          };
+        })
+      }]
+    }]
+  };
+}
+
 app.get('/api/nav/route', async (req, res) => {
   const ip = clientIp(req);
   if (limited(navRouteLooks, ip, 10 * 60 * 1000, 30)) {
     return res.status(429).json({ error: 'Too many routes from here. Try again in a few minutes.' });
   }
+  /* A mode nobody asked for is not an error: an old link still means the road a car would take. */
+  const asked = String(req.query.mode || 'driving');
+  const router = NAV_MODES[asked] || NAV_MODES.driving;
   const from = navPoint(req.query.from);
   const to = navPoint(req.query.to);
   if (!from || !to) return res.status(400).json({ error: 'Two points are needed, each as latitude,longitude.' });
@@ -12661,12 +12767,24 @@ app.get('/api/nav/route', async (req, res) => {
     return res.status(400).json({ error: `Nav plans a journey under ${NAV_MAX_KM} km. For a longer trip, hand it to your phone's maps instead.` });
   }
 
+  const cacheKey = `route:${asked}:${from.lat},${from.lng}:${to.lat},${to.lng}`;
+  const valhallaAsk = () => navJson(
+    `${VALHALLA_BASE}/route?json=${encodeURIComponent(JSON.stringify({
+      locations: [{ lat: from.lat, lon: from.lng }, { lat: to.lat, lon: to.lng }],
+      costing: router.costing,
+      // Without this Valhalla measures in miles, and every number under here is metric.
+      units: 'kilometers'
+    }))}`,
+    12000
+  ).then(valhallaAsOsrm);
+  const osrmAsk = () => navJson(
+    `${router.base}/route/v1/${router.profile}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`,
+    12000
+  );
+
   let answer;
   try {
-    answer = await navAsk(`route:${from.lat},${from.lng}:${to.lat},${to.lng}`, NAV_TTL_MS.route, 'osrm', () => navJson(
-      `${OSRM_BASE}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`,
-      12000
-    ));
+    answer = await navAsk(cacheKey, NAV_TTL_MS.route, router.engine, router.engine === 'valhalla' ? valhallaAsk : osrmAsk);
   } catch (error) {
     return navRefused(req, res, error);
   }
@@ -12702,7 +12820,7 @@ app.get('/api/nav/route', async (req, res) => {
 
   res.set('cache-control', 'public, max-age=300');
   res.json({
-    mode: 'driving',
+    mode: asked,
     distance_m: Math.round(route.distance),
     duration_s: Math.round(route.duration),
     geometry: drawn,

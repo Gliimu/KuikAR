@@ -4,7 +4,8 @@
 // the terms, privacy and contact documents — the marketplace at shop.kuikar.com, the job board
 // at jobs.kuikar.com, the ad seller at ads.kuikar.com, the one shortener page
 // at shorten.kuikar.com, earnings at earn.kuikar.com, the money page at pay.kuikar.com,
-// the account hub at account.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
+// the account hub at account.kuikar.com, the roster at team.kuikar.com, the map at
+// nav.kuikar.com, and the short-link doors on s./l./sl.kuikar.com.
 // Static files always win; a host's other paths fall back to that host's own entry page.
 
 const LANDING_HOSTS = new Set(['kuikar.com', 'www.kuikar.com']);
@@ -48,6 +49,13 @@ const PROOF_PATH = /^\/RP-[0-9A-Fa-f]{8}\/?$/;
    own list, and nobody else can reach it — so the host answers one document at every path, like the hub. */
 const TEAM_HOSTS = new Set(['team.kuikar.com']);
 const TEAM_PAGE = '/team/home';
+/* nav.kuikar.com is the map, and like Records it answers two documents from one address shape:
+     /                the board — search a place, see the KuikAR pins, ask for the road between two points
+     /go/<slug>       one shop's or company's directions sheet, which is the address its card links to
+   The sheet is why the host needs a path rule at all: a shop prints nav.kuikar.com/go/its-name on a receipt,
+   and the edge must hand that address to the sheet without running script to learn which page it wants. */
+const NAV_HOSTS = new Set(['nav.kuikar.com']);
+const NAV_SHEET = /^\/go\/[a-z0-9][a-z0-9-]{1,79}\/?$/;
 // Reserved before the page exists and before the hostname is attached in Cloudflare:
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
@@ -59,10 +67,9 @@ const JOBS_HOSTS = new Set(['jobs.kuikar.com']);
 // Records left it too — its own host is built, and the day Cloudflare attaches the
 // address below is the day that page becomes the product. Team left the same way:
 // team.kuikar.com was already in this map as a brochure, so nothing about that address
-// changes when it starts answering with the roster instead.
+// changes when it starts answering with the roster instead. Nav left the same way again.
 const PRODUCT_PAGE_HOSTS = new Map([
-    ['ship.kuikar.com', '/products/delivery'],
-    ['nav.kuikar.com', '/products/nav']
+    ['ship.kuikar.com', '/products/delivery']
 ]);
 // The console is a staff tool behind a login. Nothing here is secret — the sign-in
 // page is the same shell as the app — but a search result that says "KuikAR Admin"
@@ -80,6 +87,8 @@ const BLOG_FEED = '/blog/feed';
 const BLOG_POST = '/blog/post';
 const RECORD_PAGE = '/record/home';
 const RECORD_PROOF = '/record/proof';
+const NAV_PAGE = '/nav/home';
+const NAV_PLACE = '/nav/place';
 // s.kuikar.com/<word> (or l./sl.) is a short link's public address: one path
 // segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
 // door from the first release and keeps opening it on the short hosts.
@@ -110,8 +119,7 @@ const LANDING_DOCS = {
     // product will be, so every tile in the Products menu lands on an explanation
     // rather than a dead end. A product that answers on its own host is not here:
     // it is opened there, see BUILT_PRODUCTS below.
-    '/delivery': '/products/delivery',
-    '/nav': '/products/nav'
+    '/delivery': '/products/delivery'
 };
 
 /* A product that answers on its own host has no business also holding a brochure at the apex, so the
@@ -132,7 +140,9 @@ const BUILT_PRODUCTS = {
     '/record': 'https://record.kuikar.com/',
     // Team was the same kind of page — a card describing a tool that did not exist. The roster
     // exists now, and a business keeps its people there.
-    '/team': 'https://team.kuikar.com/'
+    '/team': 'https://team.kuikar.com/',
+    // Nav was that card too. The map is open now, and a shop's directions sheet lives on it.
+    '/nav': 'https://nav.kuikar.com/'
 };
 // Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
 const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
@@ -140,8 +150,9 @@ const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] 
 /* A brochure used to be reachable at its own file name too, and a file that is gone
    is not a 404 here: the asset layer answers a miss with index.html at 200, so
    kuikar.com/products/market.html is now the till's shell wearing a page's address.
-   The same move is applied to those names, and only to the ten whose product answers
-   on its own host - /products/delivery and /products/nav are still real files. */
+   The same move is applied to those names, and only to the ones whose product answers on its own
+   host - /products/delivery is now the last brochure still written as a file, because every other
+   product outgrew its card and opened on an address of its own. */
 const brochureMoved = (pathname) => {
     const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
     return name ? BUILT_PRODUCTS['/' + name] : '';
@@ -213,7 +224,7 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console, the account hub nor the money
     // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery', '/nav']
+        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
@@ -478,6 +489,18 @@ export default {
                still gets the page rather than a miss, and the script on it reads the address and says so. */
             if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(TEAM_PAGE, url), request));
+        }
+
+        if (NAV_HOSTS.has(url.hostname)) {
+            /* Two documents, chosen by the address the same way Records chooses between a ledger and a proof.
+               Every other path — including one the sheet's own script will later call "no such place" — gets the
+               board, because the board is the product and a stranger who mistypes a shop's name still deserves
+               the map rather than an empty tab. */
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
+            if (NAV_SHEET.test(url.pathname)) {
+                return env.ASSETS.fetch(new Request(new URL(NAV_PLACE, url), request));
+            }
+            return env.ASSETS.fetch(new Request(new URL(NAV_PAGE, url), request));
         }
 
         if (PRODUCT_PAGE_HOSTS.has(url.hostname)) {

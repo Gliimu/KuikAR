@@ -1,6 +1,6 @@
 /* place.js — the directions sheet a shop puts on its own card.
 
-   One address: nav.kuikar.com/go/<slug> (and /nav/go/<slug> until the host itself is bound). It answers a
+   One address: nav.kuikar.com/go/<slug>. It answers a
    single question — where is this place and how do I get there — for a shop or a company that has set a pin,
    and it asks nothing of the visitor: no sign-in, no session, no account.
 
@@ -87,7 +87,11 @@ if (!slug) {
         $('nv-addr').textContent = [place.address, place.city, place.state]
             .filter(Boolean).filter((word, i, all) => all.indexOf(word) === i).join(' · ');
 
-        const map = L.map($('nv-map'), { center: point, zoom: 15, scrollWheelZoom: false, zoomControl: true });
+        const map = L.map($('nv-map'), {
+            center: point, zoom: 15, scrollWheelZoom: false, zoomControl: false
+        });
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+        L.control.scale({ position: 'bottomleft', imperial: false, maxWidth: 110 }).addTo(map);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -131,7 +135,7 @@ mountShell({
     here: 'Nav',
     product: 'Nav',
     tool: 'nav',
-    glyph: '/assets/logo.png?v=170',
+    glyph: '/assets/platform-nav-glyph.svg?v=170',
     person,
     doors: [['/', 'The map', 'search']],
     note: 'A pin is the place’s own words about its door.',
