@@ -13,13 +13,13 @@
 // There is no sign-out door. This page only moves a person forward — into a business, or to
 // account.kuikar.com, which is where the account, its businesses and its sign-out all live.
 
-import { supabase } from '../config/supabaseClient.js?v=169';
-import { BACKEND_URL } from '../config/backend.js?v=169';
-import { showModal } from '../utils/modal.js?v=169';
-import { esc } from '/market/js/format.js?v=169';
-import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=169';
-import { setAccountIdentity, setUser } from '../state.js?v=169';
-import { loadSignInProfile } from '../utils/profile.js?v=169';
+import { supabase } from '../config/supabaseClient.js?v=170';
+import { BACKEND_URL } from '../config/backend.js?v=170';
+import { showModal } from '../utils/modal.js?v=170';
+import { esc } from '/market/js/format.js?v=170';
+import { personalProfile, accountIdentity, rememberSession } from '../utils/sessionBridge.js?v=170';
+import { setAccountIdentity, setUser } from '../state.js?v=170';
+import { loadSignInProfile } from '../utils/profile.js?v=170';
 
 // The product's own drawing, in one ink: this is the till, so the mark on the page is the
 // mark the till uses everywhere else — not the apex brand, which lives on kuikar.com.

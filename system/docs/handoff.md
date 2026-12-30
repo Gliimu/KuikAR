@@ -2717,7 +2717,7 @@ business twice: once to get in, and once as part of their own name.
 
 **Now:** signed out, the same page is their sign-in. It asks for the shop once (`POST /api/resolve-org`,
 the endpoint the till already uses), then for the username and password, and prints the full handle the till
-will use -- `baibatr.adamkshel@pos.kuikar.com` -- before they press anything. The two attempts are the same
+will use -- `<slug>.<username>@pos.kuikar.com` -- before they press anything. The two attempts are the same
 two `#login` makes (the till handle, then the owner handle for a business started at account.kuikar.com),
 because both now live in one function, `signInToTill()`, so the two doors cannot drift apart. Success then
 follows the ordering rule from `login.js`: `rememberSession()` runs *before* the hash changes, and the role
@@ -2736,7 +2736,7 @@ list in both `global.css` (5 places) and `components.css` (4) -- the same way `.
 **Verified in the local preview (`node tools/serve.mjs 4389`), not in production** -- the change is not pushed
 yet. The API calls it made were real, though: `BACKEND_URL` is `https://kuikar.com`, so `/api/resolve-org`
 answered `3736` with `{slug: baibatr, staff_prefix: baibatr}` and the picked row read "Baibatr / Code 3736";
-typing `Adam Kshel` produced the handle quoted above; a username that does not exist answered the translated
+typing the manager's own name produced the handle quoted above; a username that does not exist answered the translated
 refusal in the danger colour with the password field cleared and the button restored; Change went back to step
 one. On `admin.localhost:4389/#choose` the page never painted and the router landed on the console sign-in.
 `node --check` on both modules, plus `check-links`, `check-order` and `check-tokens`, all pass at `?v=150`.
@@ -4480,3 +4480,156 @@ declarations. check-tokens: 1,213 `var()` uses against 71 tokens. The sweep touc
 png/ico/woff2/jpg/svg files under `system/frontend` md5-match `git show HEAD:<path>` byte-for-byte, 0 empty blobs.
 That check has its own trap: hashing a `git show` buffer after `toString('latin1')` reports *every* binary as changed,
 because the hash re-encodes it as UTF-8 — the comparison has to take the buffer.
+
+## 2026-12-30 — one roster of people for every place (migrations 068 and 069)
+
+A business's people were written down three incompatible ways. `profiles` holds one row per till login and is the only
+table with a role column; a Market shop has `owner_name`, a string on the shop's own row (`015:63`); a Jobs company has
+`contact_name` (`022:76`). So the shop that wants a second person to answer enquiries cannot have one, the vacancy page
+that wants a colleague to read applications cannot have one, and "who works for you?" had three answers depending on
+which product asked. `kuikar_members` is that question asked once: a row is a person at a place, where a place is
+exactly one of an organisation, a shop or a company — a CHECK refuses a row naming two or none, and three partial unique
+indexes hold "belongs once". Roles reuse the words the platform already enforces (`manager`, `admin`, `pos_attendant`
+from `js/utils/access.js` and `020_role_gating.sql`) and add `owner` and `helper` because the other two places needed
+them. Tasks, conversations and handover notes are deliberately absent: those are Team's own tables and belong to the
+pass that builds its pages.
+
+**A member is never a bill, and that is the whole reason the table exists.** `getBill()` counts rows in `profiles` for
+an organisation (`system/backend/server.js:508`) — unfiltered, no role test, no status test. A shop helper is not a seat
+at a till and must not cost ₦700, so this table is not `profiles` and does not feed it. The one place the two can
+disagree is a POS member, whose till role lives in `profiles`; `kuikar_member_sync_till()` keeps them agreeing, and
+because it writes only role *text* on rows that already exist, the bill's count cannot move.
+
+**Then it was read back as a signed-in person, and three doors were wider than the rules written above them.** Each of
+the first two is a SECURITY DEFINER function, which reads past row level security — and past row level security is
+exactly where a gate has to be written again, because the table's own policy does nothing for it. Migration **069**
+closes all three:
+
+- `kuikar_members_list('market', <another shop>)`, called by the admin of Gliimu Merch, answered with that shop's owner:
+  full name, member id and the URL of their picture. The policy `kuikar_members_read` only returns a place's rows to a
+  member of it; the function never asked who was calling. It now answers `[]` unless the caller belongs to the place,
+  runs it, or is the backend.
+- `kuikar_member_places_for(<another user id>)` answered with where that person works — other people's businesses. Now
+  it is the caller's own question, or the backend's.
+- `kuikar_member_can_manage` accepted the roster role `admin`, which contradicts the platform's own two doors:
+  `js/utils/access.js` gives `'#team'` to `['manager']` with the comment "An admin runs the floor, not the team", and
+  `/api/create-user` (`system/backend/server.js:830`) answers an admin with "Only the business manager can add users".
+  Because all three write doors run that one test, it would have let a till admin promote themself to owner of the till
+  and appoint more admins, from any client. `admin` is out of the appointment test; an admin still reads their own
+  roster, with `managed` now false, which is the truth.
+
+068 had revoked the table from `anon` and `public` but never from `authenticated`, whose Supabase default privileges
+still carried insert/update/delete/truncate/references/trigger. Nothing was exposed — an insert came back
+`42501: new row violates row-level security policy` and an update and a delete each matched zero rows — but the grant
+matrix did not say what the rule claims. It says SELECT now, and only SELECT.
+
+**Measured, against production.** Before 069, as the till admin: table rows visible 2, own roster 2, another shop's
+roster **one row with name and avatar URL**, another person's places **1 row**, `can_manage` on their own org **true**.
+After 069, the same caller: table rows visible 2, own roster 2 with `managed:false`, another shop's roster `[]`, another
+person's places **0 rows**, `can_manage` **false**, and `information_schema.role_table_grants` for `authenticated`
+returns exactly one row: `SELECT`. The doors that should stay open do: as the Gliimu Merch manager, `can_manage` is true
+for the till and the shop, the roster is 2, both places come back with `manages:true`, a stranger's shop is still `[]`.
+The write door was walked for real and left nothing behind — as the admin,
+`kuikar_members_update(…)` raised `42501: Only the owner of that place, or a manager, can change its roster.`; as the
+manager the same call returned `{"role":"admin","label":"manager-wrote-this","status":"active"}`, and the label was
+written back to its original `Admin`. Read back after the trial: 9 members
+(market/owner 4, pos/owner 4, pos/admin 1), `profiles` still 13 rows with roles still admin 1 / null 8 / manager 4, so
+the bill moved by nothing. The ledger reads **68 applied, 0 pending**.
+
+**Why the Jobs roster is empty, checked rather than assumed.** `job_employers` has two rows and both have `user_id`
+null — the two sample companies were seeded without a login, so there was nobody to backfill. The door is right: when a
+company registers a real login, 068's third backfill shape gives it an owner row, and the Team product can add members
+beside it.
+
+**Two traps this pass walked into.** `tools/db.mjs exec` through the management API answers with the rows of the **last
+statement only**, so a dry-run that ends with `rollback;` returns nothing and looks like a silent failure — put the
+select whose answer you want last, or accept that the dry-run proves syntax only. And a uuid copied out of a tool echo
+can be wrong in its final group: `…9402-e8f6b86eeed` was echoed where the row is `…9402-e8f6b686eeed`, which failed as
+`22P02: invalid input syntax for type uuid`. Resolve an id inside the statement that needs it instead of typing one.
+
+**What was not built at that hour.** 068 and 069 were the model only: no page, and POS still owned
+staff set-up exactly as before — nothing that a business saw that day had changed. The host is the section
+below; after it come the till's staff door, then shops taking members by role.
+
+## 2026-12-30 — the roster becomes a product at team.kuikar.com (migration 070, `?v=170`)
+
+**The hole was invisible because 068 backfilled once.** Read before writing: `organizations` has 4 rows and
+every one holds an `owner` member row; `kuikar_businesses` has 3, and for all three
+`b.auth_user_id = m.user_id` was true; 1 organisation has `business_id` null. So today the model looks
+complete. It is complete only for businesses that existed the day 068 ran: `kuikar_businesses.auth_user_id`
+is one login shared by a business's till, shop and company rows, and **nothing writes an owner member row when
+a new business is created** — so the next business to sign up owns three places and can edit none of them. A
+rule that holds because of when the data was made is not a rule. Migration **070** makes it one:
+
+- `kuikar_business_places(p_user)` answers the places a business login owns, straight off
+  `kuikar_businesses` joined to each place table. Revoked from `anon`, `authenticated` and `public`, granted
+  to `service_role` only — the browser never calls it, it is the shared arm of the two functions below.
+- `kuikar_member_can_manage` was restated verbatim from 069 with **one new branch before the roster test**: if
+  the caller's own login owns the place, they manage it, member row or not.
+- `kuikar_member_places_for` gained a fourth union branch so the owner of a brand-new business still sees that
+  business in their picker.
+- Section 4 repeats the backfill for any business whose login has no owner row. Run live, it inserted **0 rows**
+  — which is the expected answer, and the only proof that the two paths do not double-write.
+
+**Proved, not assumed.** The new-business case cannot be observed in production, so it was created inside a
+transaction that was never committed: the business login's member rows were deleted, the gates were called as
+that person, and closing the session aborted the whole thing. `can_manage` came back **true** for their till,
+**true** for their shop, **false** for another business's till, and the add door **open**. The till admin of
+the same business stayed exactly where 069 put them: **false**, still reading 2 rows. Read back afterwards:
+`kuikar_members` 9 (8 owner + 1 pos/admin; pos 5, market 4, jobs 0), `profiles` still 13, so **the bill moved by
+nothing** — which is the whole point of the table. The ledger reads **69 applied, 0 pending**.
+
+**Two things accepted rather than fixed.** `places_for`'s fourth branch returns `manages: true` literally instead
+of calling `kuikar_member_can_manage`; the two are equivalent as written, because that branch is only reachable
+when the caller *is* that login or is the backend. And `kuikar_members_update` still lets a manager demote the
+last `owner` row of a POS org by hand-writing the RPC arguments — the page hides owner rows so nobody is offered
+the door. 070 is checksummed in the ledger now, so neither can be edited in place; a fix is 071.
+
+**068 and 069 were applied to production and had never been committed.** Both files were untracked until this
+release. That is a real trap, not tidiness: `tools/db.mjs` checksums the files **on disk**, so a machine that
+clones this repo reports the applied migrations as pending, and the next `apply` would try to run them again.
+
+**The host.** `system/frontend/team/home.html` (141 lines) and `team/home.js` (509) follow Records' shape: the page
+computes **no permission of its own** — every gate is the SQL's answer — and it **creates no login**, which the page
+says out loud, because the point of sale's staff page is what an invoice counts. Roster reads and writes go straight
+to PostgREST RPC (`kuikar_members_list/add/update/remove/leave`, `kuikar_member_places_for`), the same direct path
+`js/api.js:141 correctSale()` uses, since 068/069 grant execute to `authenticated` and the SQL enforces. Every node
+is built with `createElement` + `textContent`, so there is no markup to escape. `tool/tool.css` gained nothing new
+of its own: `.rec-sign,\n.tm-sign`, `.rec-who,\n.tm-who` and the `.rec-head` selectors now carry the Team classes
+too, plus the roster row block — and `.tool-row-form[hidden]` had to join the `[hidden]` guard, because that form is
+`display:flex` and `hidden` alone does not hide a flex box.
+
+**The mark:** `tools/build-mark.mjs` gained `team: '#5f8f1e'` — measured 3.86:1 on white and 4.69:1 on the night ink —
+and the loop now names nine products. Four files were generated (`platform-team.svg` 1,695 B, `-glyph.svg` 899,
+`-favicon.png` 4,590, `-touch.png` 15,782) and **all 58 previously tracked assets proved byte-identical afterwards**,
+after five favicons that the sharp rebuild had quietly rewritten were restored with `git show HEAD:<path> > <path>`.
+
+**Switches, all of them measured against `worker.js` rather than memory:** `PRODUCT_HOSTS` gained `Team` in
+`market/js/views/parts.js`; the Products tile points at `https://team.kuikar.com`; `tools/serve.mjs` gained `--team`
+and `BUILT_PRODUCTS['/team']` and lost `/team` from `APEX_DOCS`; `worker.js` gained `TEAM_HOSTS`/`TEAM_PAGE` and its
+branch, and `team.kuikar.com` left `PRODUCT_PAGE_HOSTS` while `/team` left `LANDING_DOCS` and the apex sitemap list —
+so `BUILT_PRODUCTS` is **10** paths and `system/frontend/products/` holds exactly **2** files. `server.js` already had
+`/api/team/businesses`, `TOOL_HOSTS.team` and the handover tool list. **The brochure `products/team.html` is deleted,
+and why matters:** it promised "who is doing what, what changed, and the conversations that keep the work moving" —
+that is the POS Forum and Management add-ons. The shipped page is a roster, and says so.
+
+**The legal pages were telling customers that live products were fraud.** `terms.html` named blog, record and team
+among the tools with "nothing to rely on at those addresses… treat it as a fraud attempt", and `contact.html` said of
+those five that "none is operating yet". Both were written when that was true and never revisited. Measured by forced
+resolution: `blog` 200 *KuikAR Blog — write for your customers*, `record` 200 *prove a document existed*, `shop`, `jobs`,
+`ads`, `earn`, `pay`, `shorten`, `account`, `admin`, `pos` all 200, `s` 301, `ship` 200 with its **brochure**, and
+`nav` **000**. Both passages now name only delivery and navigation as unbuilt, and `deploy.md` carries the same
+correction plus a new section for the two hosts that opened their doors.
+
+**Nav is blocked on a Cloudflare action, not on code — and a hostname can resolve and still not be served.**
+`nav.kuikar.com` answers `Non-existent domain` from this machine's resolver while Google and Cloudflare DoH both
+return the anycast pair with NOERROR. Forcing the address showed the truth: **http 502, https TLS handshake failure**,
+against `team`, `record` and `shop` answering 200/200 on the same IP in the same second. That is a Worker **domain
+binding** that was never added, so the brochure route in `PRODUCT_PAGE_HOSTS` has nothing to reach. Nothing about the
+Nav build is blocked by that except the last switch; the model and the pages can be made first, the way Records was.
+
+**Still open after this release:** the till's staff door still owns set-up (#22), a shop or company seat records who
+works the page but neither product reads the roster to decide access yet (#23, and the page's own note says this
+rather than implying otherwise), and there are no task or conversation pages (#24). `?v=170` is a **local** release:
+169 is `6b0613fb`, committed and unpushed, and until the Worker is redeployed `team.kuikar.com` still answers with the
+brochure. Push and deploy wait for the owner's word.

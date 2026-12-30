@@ -6522,6 +6522,64 @@ app.get('/api/records/businesses', async (req, res) => {
   }
 });
 
+/* Team keeps the people of a place, and a business has more than one place: the till, the shop on the market and
+   the company on the job board all hang off the same business row (024, 025), and 068 gave each of them a roster
+   keyed to the business's own login. So this picker says which of the three a business actually has, rather than
+   only whether a till was opened for it — a business that sells on the market and has never rung a sale still has
+   helpers to name. A business with no login of its own cannot be opened at all: that login is whose member rows
+   the roster reads, so the page is told plainly instead of being handed an empty list. */
+app.get('/api/team/businesses', async (req, res) => {
+  const account = ssoConfigured() ? await ssoAccount(req) : null;
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account first.' });
+  try {
+    const { data: businesses, error } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('id, name, slug, auth_user_id')
+      .eq('owner_account_id', account.id)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+
+    const ids = (businesses || []).map(b => b.id);
+    let orgs = [];
+    let shops = [];
+    let companies = [];
+    if (ids.length) {
+      const [orgRes, shopRes, companyRes] = await Promise.all([
+        supabaseAdmin.from('organizations').select('business_id, code').in('business_id', ids),
+        supabaseAdmin.from('marketplace_vendors').select('business_id, shop_slug').in('business_id', ids),
+        supabaseAdmin.from('job_employers').select('business_id, company_slug').in('business_id', ids)
+      ]);
+      if (orgRes.error || shopRes.error || companyRes.error) {
+        throw orgRes.error || shopRes.error || companyRes.error;
+      }
+      orgs = orgRes.data || [];
+      shops = shopRes.data || [];
+      companies = companyRes.data || [];
+    }
+    const first = (rows) => new Map(rows.map(r => [r.business_id, r]));
+    const tillOf = first(orgs);
+    const shopOf = first(shops);
+    const companyOf = first(companies);
+
+    res.json({
+      businesses: (businesses || []).map(b => ({
+        id: b.id,
+        name: b.name,
+        slug: b.slug,
+        login: `${b.slug}.${account.username}@kuikar.com`,
+        can_open: Boolean(b.auth_user_id),
+        has_till: Boolean(tillOf.get(b.id)),
+        has_shop: Boolean(shopOf.get(b.id)),
+        has_company: Boolean(companyOf.get(b.id)),
+        code: tillOf.get(b.id) ? tillOf.get(b.id).code : ''
+      }))
+    });
+  } catch (error) {
+    console.error('Team businesses read failed:', error && error.message);
+    res.status(503).json({ error: 'Your businesses could not be read just now.' });
+  }
+});
+
 /* The public door: one reference, read by whoever the business handed it to. No sign-in and no session, because
    the person settling a question about a delivery, a treatment or a contract does not hold a KuikAR account.
    What is said here is what the owner agreed a reference may say — the kind, the dates, the outline, the
@@ -7860,7 +7918,8 @@ const TOOL_HOSTS = {
   market: 'https://shop.kuikar.com',
   jobs: 'https://jobs.kuikar.com',
   pos: 'https://pos.kuikar.com',
-  record: 'https://record.kuikar.com'
+  record: 'https://record.kuikar.com',
+  team: 'https://team.kuikar.com'
 };
 
 // The account page does not ask for a password it already earned. The market
@@ -7889,9 +7948,9 @@ app.post('/api/account/open', async (req, res) => {
     let targetUserId = account.user_id;
     let path = '/';
 
-    // Records proves a document for a business, so it opens exactly as the till does: as that
-    // business's own login, with its members, roles and profile rows already in place.
-    if (tool === 'pos' || tool === 'record') {
+    // Records proves a document for a business, and Team keeps its people, so both open exactly as the till
+    // does: as that business's own login, whose rows the roster and the ledger are written against.
+    if (tool === 'pos' || tool === 'record' || tool === 'team') {
       const business = await ownedBusiness(account, req.body?.business_id);
       if (!business) return res.status(404).json({ error: 'That business is not on this account' });
       targetUserId = business.auth_user_id;

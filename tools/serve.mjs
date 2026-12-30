@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--pay|--account|--blog|--record] [port]  →  http://127.0.0.1:4173
+/* Local preview: node tools/serve.mjs [--shop|--jobs|--landing|--apex|--ads|--shorten|--short|--earn|--pay|--account|--blog|--record|--team] [port]  →  http://127.0.0.1:4173
    Dev only. Mirrors worker.js closely enough to catch the two things that are
    invisible when opening files in a browser: a wrong Content-Type on a module,
    and a path that the Worker would have sent to a shell instead of a file. */
@@ -22,20 +22,20 @@ const SHELLS = {
     '--pay': '/pay/home.html',
     '--account': '/account/home.html',
     '--blog': '/blog/home.html',
-    '--record': '/record/home.html'
+    '--record': '/record/home.html',
+    '--team': '/team/home.html'
 };
 /* kuikar.com owns three extensionless documents of its own. Without this map the
    preview answers the landing page for /terms, so a link check passes for the
    wrong reason. The account hub is not in it: the apex only forwards that path
    to account.kuikar.com now, and the preview mirrors the forward below. Neither
-   are the nine built products: their brochure is deleted, and the apex forwards
+   are the built products: their brochure is deleted, and the apex forwards
    each path to the host that answers it, as BUILT_PRODUCTS says. */
 const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
     '/contact': '/legal/contact.html',
     '/delivery': '/products/delivery.html',
-    '/team': '/products/team.html',
     '/nav': '/products/nav.html'
 };
 // Copied from worker.js — the preview that disagrees with the Worker is worse than no preview.
@@ -48,7 +48,8 @@ const BUILT_PRODUCTS = {
     '/earn': 'https://earn.kuikar.com/',
     '/payments': 'https://pay.kuikar.com/',
     '/blog': 'https://blog.kuikar.com/',
-    '/record': 'https://record.kuikar.com/'
+    '/record': 'https://record.kuikar.com/',
+    '/team': 'https://team.kuikar.com/'
 };
 /* A deleted brochure's own file name moves with it: here a missing file is a 404, but the
    Worker's asset layer answers a miss with index.html, and the preview has to model the

@@ -453,7 +453,8 @@
    the page and the answer is read as a document rather than as a form. */
 .rec-look { display: flex; flex-wrap: wrap; gap: 10px; }
 .rec-look .input { flex: 1 1 240px; font-family: var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
-.rec-sign { display: grid; gap: 14px; }
+.rec-sign,
+.tm-sign { display: grid; gap: 14px; }
 
 /* The file chooser is the one control a paper form has no analogue for: the button says what it does, and the
    browser's own "no file chosen" box only crowds the line. It stays in the tab order and keeps its focus ring
@@ -496,7 +497,10 @@
     overflow-wrap: anywhere;
 }
 
-.rec-who {
+/* Records' "who attested this" line and Team's "who is signing you in" line are the same shape: a quiet
+   sentence with one small door pushed to its end. */
+.rec-who,
+.tm-who {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -508,8 +512,10 @@
     font-size: var(--fs-12);
 }
 
-.rec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
-.rec-head .muted { flex: 1 1 260px; max-width: 46ch; font-size: var(--fs-12); }
+.rec-head,
+.tm-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.rec-head .muted,
+.tm-head .muted { flex: 1 1 260px; max-width: 46ch; font-size: var(--fs-12); }
 .rec-end { width: 100%; }
 .rec-end .input { flex: 1 1 260px; }
 .rec-end-note { flex: 1 0 100%; }
@@ -570,12 +576,35 @@
     text-transform: uppercase;
 }
 
+/* ---------- The roster ---------- */
+
+/* A member row carries its own editor, which is more than the two buttons a business row carries. The fields
+   are held short on purpose — a role is one of five words and a job title is a phrase — so the name keeps the
+   column it is written into, and at phone width the whole set drops under the words with the rest of them. */
+.is-member .tool-row-actions { max-width: min(100%, 460px); }
+.is-member .tool-row-actions select.input { flex: 0 1 auto; width: 132px; }
+.is-member .tool-row-actions input.input { flex: 1 1 130px; min-width: 110px; }
+
+.tool-row-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-3);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tool-row-check input { width: 16px; height: 16px; accent-color: var(--accent-ink); }
+
 /* A display value written by script would otherwise survive its own hidden attribute. Two faces here carry a
    display of their own — the figure row's grid and the ending form's flex — so both have to be said again, or
-   a signed-out reader is handed an empty grid of dashes and every ending form at once. */
+   a signed-out reader is handed an empty grid of dashes and every ending form at once. Team's add form is the
+   same trap: it is `.tool-row-form`, which is flex, and only a manager of the chosen place is owed it. */
 .rec-flag[hidden],
 .rec-draft[hidden],
 .rec-end[hidden],
+.tool-row-form[hidden],
 .figure-row[hidden] { display: none; }
 
 /* Printed, the slip is the only thing on the paper: the bar, the foot and the doors around the certificate are

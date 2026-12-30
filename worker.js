@@ -43,6 +43,11 @@ const BLOG_HOSTS = new Set(['blog.kuikar.com']);
    a slip and has to read the answer without creating an account first. */
 const RECORD_HOSTS = new Set(['record.kuikar.com']);
 const PROOF_PATH = /^\/RP-[0-9A-Fa-f]{8}\/?$/;
+/* team.kuikar.com is the roster: one page listing who works at a till, a shop or a company, and what role
+   they hold there. It has no reader-facing address of its own — a person signed in as a business sees their
+   own list, and nobody else can reach it — so the host answers one document at every path, like the hub. */
+const TEAM_HOSTS = new Set(['team.kuikar.com']);
+const TEAM_PAGE = '/team/home';
 // Reserved before the page exists and before the hostname is attached in Cloudflare:
 // a job board is a fourth host on this same Worker, and the day it is attached this
 // file should already know what to do with it.
@@ -52,10 +57,11 @@ const JOBS_HOSTS = new Set(['jobs.kuikar.com']);
 // explaining landing page the Products menu links to. Payments is not in it: it
 // opened on its own host, so its brochure moved with the rest (BUILT_PRODUCTS).
 // Records left it too — its own host is built, and the day Cloudflare attaches the
-// address below is the day that page becomes the product.
+// address below is the day that page becomes the product. Team left the same way:
+// team.kuikar.com was already in this map as a brochure, so nothing about that address
+// changes when it starts answering with the roster instead.
 const PRODUCT_PAGE_HOSTS = new Map([
     ['ship.kuikar.com', '/products/delivery'],
-    ['team.kuikar.com', '/products/team'],
     ['nav.kuikar.com', '/products/nav']
 ]);
 // The console is a staff tool behind a login. Nothing here is secret — the sign-in
@@ -83,7 +89,7 @@ const ADS_LINK_PATH = /^\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
 // word the same way in both cases.
 const CAMPAIGN_PATH = /^\/c\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
 
-/* The rules are written once, at the apex, so nine products can share one set instead of each
+/* The rules are written once, at the apex, so every product can share one set instead of each
    carrying its own copy. Three paths mean documents rather than the brochure — without this map,
    kuikar.com/terms would answer with the landing page and a crawler would file it as a soft 404
    while a customer reads marketing where they came for terms. */
@@ -105,12 +111,11 @@ const LANDING_DOCS = {
     // rather than a dead end. A product that answers on its own host is not here:
     // it is opened there, see BUILT_PRODUCTS below.
     '/delivery': '/products/delivery',
-    '/team': '/products/team',
     '/nav': '/products/nav'
 };
 
-/* Nine products are built and answer on their own host, so the apex's brochure for
-   them is a step that only repeats what the product already shows. The files are
+/* A product that answers on its own host has no business also holding a brochure at the apex, so the
+   brochure for them is a step that only repeats what the product already shows. The files are
    gone; the addresses stay, moved at the edge, because they were indexed, printed
    on cards and written into other people's notes while the product was being made. */
 const BUILT_PRODUCTS = {
@@ -124,7 +129,10 @@ const BUILT_PRODUCTS = {
     '/payments': 'https://pay.kuikar.com/',
     '/blog': 'https://blog.kuikar.com/',
     // Its brochure said what Records would be; record.kuikar.com now is it.
-    '/record': 'https://record.kuikar.com/'
+    '/record': 'https://record.kuikar.com/',
+    // Team was the same kind of page — a card describing a tool that did not exist. The roster
+    // exists now, and a business keeps its people there.
+    '/team': 'https://team.kuikar.com/'
 };
 // Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
 const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
@@ -132,8 +140,8 @@ const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] 
 /* A brochure used to be reachable at its own file name too, and a file that is gone
    is not a 404 here: the asset layer answers a miss with index.html at 200, so
    kuikar.com/products/market.html is now the till's shell wearing a page's address.
-   The same move is applied to those names, and only to the eight whose product answers
-   on its own host - /products/delivery and the rest are still real files. */
+   The same move is applied to those names, and only to the ten whose product answers
+   on its own host - /products/delivery and /products/nav are still real files. */
 const brochureMoved = (pathname) => {
     const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
     return name ? BUILT_PRODUCTS['/' + name] : '';
@@ -205,7 +213,7 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console, the account hub nor the money
     // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery', '/team', '/nav']
+        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery', '/nav']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
@@ -462,6 +470,14 @@ export default {
                 return env.ASSETS.fetch(new Request(new URL(RECORD_PROOF, url), request));
             }
             return env.ASSETS.fetch(new Request(new URL(RECORD_PAGE, url), request));
+        }
+
+        if (TEAM_HOSTS.has(url.hostname)) {
+            /* One document, at every path, because the answer on it depends on who is asking and not on where
+               they came from: a business's roster has no address a stranger could be given. An unknown path
+               still gets the page rather than a miss, and the script on it reads the address and says so. */
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
+            return env.ASSETS.fetch(new Request(new URL(TEAM_PAGE, url), request));
         }
 
         if (PRODUCT_PAGE_HOSTS.has(url.hostname)) {

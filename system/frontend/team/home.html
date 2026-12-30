@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KuikAR Team — one list of who works where</title>
+    <meta name="description" content="Name the people behind a till, a shop and a vacancy page in one place, say what each of them may open, and see where else in KuikAR they already work. Adding somebody here costs nothing.">
+    <link rel="canonical" href="https://team.kuikar.com/">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-team-favicon.png?v=170">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-team.svg?v=170">
+    <link rel="apple-touch-icon" href="/assets/platform-team-touch.png?v=170">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Team">
+    <meta property="og:title" content="KuikAR Team — one list of who works where">
+    <meta property="og:description" content="The people at your till, your shop and your vacancy page, kept as one roster with one role word each. A member who does not work a till is never billed.">
+    <meta property="og:url" content="https://team.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR Team — one list of who works where">
+    <meta name="twitter:description" content="One roster for every place a business has on KuikAR, with the role words the products already obey.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="theme-color" content="#f8f2e9">
+    <script src="/js/lights.js?v=170"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=170">
+    <link rel="stylesheet" href="/market/market.css?v=170">
+    <link rel="stylesheet" href="/tool/tool.css?v=170">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Team.</h1>
+            <p>One list of the people who work for you — at the till, on the market board, on the job page. Each
+                person gets one role word, and every KuikAR product obeys the same word instead of keeping its own
+                answer. A person you name here is not billed: only a till login counts on your invoice, and the base
+                already covers three of them.</p>
+        </div>
+
+        <p class="tool-state" id="tm-state" role="status" aria-live="polite"></p>
+
+        <section class="card" id="tm-gate" hidden>
+            <h2>Who works here</h2>
+            <p class="muted">Reading a roster needs a sign-in, because it names people. Either your KuikAR account,
+                which brings your businesses with it, or the login your till uses — an attendant or a floor manager
+                has the second one and often not the first.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Sign in with your account</a>
+                <button class="btn btn-ghost" type="button" id="tm-till-open">Use my till login</button>
+            </div>
+        </section>
+
+        <section class="card" id="tm-till" hidden>
+            <h2>Sign in at the till</h2>
+            <p class="muted">The same three answers your point of sale asks for, and the same session it would make.
+                A till login sees the roster of its own business and cannot change it — that door belongs to the
+                manager.</p>
+            <form class="tm-sign" id="till-form" autocomplete="off">
+                <label class="field"><span>Business code</span>
+                    <input class="input" id="till-business" type="text" maxlength="40" placeholder="e.g. 4821">
+                </label>
+                <label class="field"><span>Your login</span>
+                    <input class="input" id="till-user" type="text" maxlength="60" placeholder="What you type at sign-in">
+                </label>
+                <label class="field"><span>Password</span>
+                    <input class="input" id="till-pass" type="password" maxlength="200" autocomplete="current-password">
+                </label>
+                <div class="form-actions">
+                    <button class="btn btn-primary" id="till-go" type="submit">Sign in</button>
+                    <a class="link-more" href="https://kuikar.com/contact">Lost your till login?</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="card" id="tm-choose" hidden>
+            <h2>Whose people?</h2>
+            <p class="muted">A roster belongs to a business, not to a person's own account. Pick one and KuikAR opens
+                it as that business's own login, which is the name its till, its shop and its vacancies all answer
+                to.</p>
+            <div class="tool-list" id="choose-list"></div>
+        </section>
+
+        <section class="card" id="tm-team" hidden>
+            <div class="tm-head">
+                <h2 id="tm-place-name">Your places</h2>
+                <p class="muted" id="tm-place-note"></p>
+            </div>
+            <div class="chips tool-tabs" id="tm-places" aria-label="Which place"></div>
+            <div class="tool-list" id="tm-roster"></div>
+            <form class="tool-row-form" id="tm-add" hidden>
+                <label class="field"><span>Email or KuikAR username</span>
+                    <input class="input" id="add-handle" type="text" maxlength="120"
+                        placeholder="name@example.com" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="field"><span>Role</span>
+                    <select class="input" id="add-role"></select>
+                </label>
+                <label class="field"><span>What they do <small class="muted">optional</small></span>
+                    <input class="input" id="add-label" type="text" maxlength="60" placeholder="Barista"
+                        autocomplete="off">
+                </label>
+                <div class="form-actions">
+                    <button class="btn btn-primary" id="add-go" type="submit">Add them</button>
+                    <p class="tool-state" id="add-state" role="status"></p>
+                </div>
+            </form>
+            <p class="tm-who">
+                <span class="muted" id="tm-who-line"></span>
+                <button class="btn btn-sm btn-ghost" type="button" id="tm-switch">Use another business</button>
+            </p>
+        </section>
+
+        <section class="card" id="tm-how">
+            <h2>The role words, and what they open</h2>
+            <ul class="why-list">
+                <li><strong>Owner</strong> — the person the place belongs to. There is one, it is not chosen from a
+                    list, and it cannot be removed from the roster: it is whoever signed the business up.</li>
+                <li><strong>Manager</strong> — everything, including this page. Only a manager appoints, changes a
+                    role or removes a person, which is the same line the point of sale has always drawn at its team
+                    page and its staff forms.</li>
+                <li><strong>Admin</strong> — the floor: the till, the stock, the receipts and the daily figures. Not
+                    the roster, not the departments, not the categories. A till role, so it opens the point of
+                    sale.</li>
+                <li><strong>Attendant</strong> — the till and nothing else. They ring sales, take a count and raise a
+                    correction to their manager. A till role, so it opens the point of sale.</li>
+                <li><strong>Helper</strong> — somebody who works a shop page or a vacancy page and has no business
+                    standing at a till. They are not billed, because there is no login to bill.</li>
+            </ul>
+            <p class="hint">A person who works a till needs both halves: a row here, which says their role, and a
+                login on the point of sale, which is what your invoice counts. Team does not create a login — the
+                point of sale's own staff page does, and it sets the same role word.
+                <a class="link-more" href="https://kuikar.com/terms">What KuikAR charges for</a></p>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+    <script type="module" src="/team/home.js?v=170"></script>
+</body>
+</html>
