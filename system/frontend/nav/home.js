@@ -17,9 +17,9 @@
    through the API would only add a hop, so Leaflet pulls them from tile.openstreetmap.org and the attribution
    in the corner is the credit those tiles require. */
 
-import '/js/sso.js?v=171';
-import { icon } from '/market/js/icons.js?v=171';
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=171';
+import '/js/sso.js?v=172';
+import { icon } from '/market/js/icons.js?v=172';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=172';
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,6 +30,25 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 const INK = { market: 'nv-pin-shop', jobs: 'nv-pin-work', place: 'nv-pin-place' };
+
+/* A landmark the team pinned by hand wears its own ink, never the shop's amber. A "market" pin that takes the shop
+   colour reads as some vendor's claim about itself, and the reason a hand-pinned place exists at all is that the
+   map had no answer for it. Keyed on the source, not the kind, because 074 lets one name be a bank or a market. */
+function inkFor(place) {
+    return place.source === 'landmark' ? 'nv-pin-land' : (INK[place.kind] || INK.place);
+}
+
+/* The kinds migration 074 allows, in the words a reader would say and with a mark this host already vendors. */
+const SEED_SPOKEN = {
+    bank: 'a bank', fuel: 'a fuel station', market: 'a market', hospital: 'a hospital', clinic: 'a clinic',
+    school: 'a school', pharmacy: 'a pharmacy', estate: 'an estate', government: 'a government office',
+    transport: 'a transport stop',
+};
+const SEED_GLYPH = {
+    bank: 'banknote', fuel: 'flame', market: 'shopping-bag', hospital: 'heart-pulse', clinic: 'heart-pulse',
+    school: 'graduation-cap', pharmacy: 'life-buoy', estate: 'building-2', government: 'building-2',
+    transport: 'truck',
+};
 
 /* The vendored icon set has no device-position mark, and this one is three lines and a circle, so it is drawn
    here rather than added to a generated file. */
@@ -141,9 +160,10 @@ let lastTrip = null;
 let tripSeq = 0;
 
 /* A pin made of markup rather than Leaflet's default images: this host ships no marker PNGs, and a pin drawn
-   here can take the colour of what stands at it — a shop, a company, or a place only OpenStreetMap knows. */
-function pinIcon(kind, isChosen) {
-    const ink = INK[kind] || INK.place;
+   here can take the colour of what stands at it — a shop, a company, a place only OpenStreetMap knows, or a
+   landmark the team pinned by hand. */
+function pinIcon(place, isChosen) {
+    const ink = inkFor(place);
     return L.divIcon({
         className: `nv-pin ${ink}${isChosen ? ' is-chosen' : ''}`,
         html: '<span></span>',
@@ -161,7 +181,7 @@ function tipFor(text) {
 }
 
 function drop(place, group, isChosen) {
-    const marker = L.marker(at(place), { icon: pinIcon(place.kind, isChosen) }).addTo(group);
+    const marker = L.marker(at(place), { icon: pinIcon(place, isChosen) }).addTo(group);
     marker.bindTooltip(tipFor(place.name), { direction: 'top' });
     marker.on('click', () => choose(place));
     return marker;
@@ -170,14 +190,26 @@ function drop(place, group, isChosen) {
 /* One read of the board for the life of the page, then the visible squares decide what is drawn. Asking again
    on every pan would spend the per-address budget on the same handful of rows. */
 async function loadPinned() {
+    let read = false;
     try {
         const data = await ask('/api/nav/places');
         pinned = (data.places || []).filter(holds);
+        read = true;
     } catch (error) {
         pinned = [];
         say($('nv-find-say'), error.message, 'error');
     }
     drawPinned();
+    /* The panel's line is a count, so it is only said when the count is real: a board that could not be read
+       would otherwise be reported to the reader as an empty one. The two kinds of mark are counted apart because
+       they mean different things — one is a vendor's own claim, the other a place the team pinned by hand. */
+    const marks = pinned.filter(place => place.source === 'landmark').length;
+    const doors = pinned.length - marks;
+    setPanelNote('A pin is a shop’s own claim about where its door is. ' + (read
+        ? `${doors} ${doors === 1 ? 'business has' : 'businesses have'} one so far`
+            + (marks ? `, and ${marks} ${marks === 1 ? 'place is' : 'places are'} pinned by hand.` : '.')
+        : 'The board could not be read just now.'));
+    return read;
 }
 
 function drawPinned() {
@@ -261,6 +293,7 @@ const KIND_SPOKEN = {
     waterway: 'a waterway', railway: 'a railway', boundary: 'a boundary', route: 'a route',
 };
 function kindPhrase(kind) {
+    if (SEED_SPOKEN[kind]) return SEED_SPOKEN[kind];
     if (KIND_SPOKEN[kind]) return KIND_SPOKEN[kind];
     return /^[aeiou]/i.test(kind) ? `an ${kind}` : `a ${kind}`;
 }
@@ -285,7 +318,9 @@ function choose(place) {
     $('nv-find-say').hidden = true;
     $('nv-kicker').textContent = place.source === 'kuikar'
         ? (place.kind === 'jobs' ? 'A company on KuikAR' : 'A shop on KuikAR')
-        : (place.kind ? `On the map as ${kindPhrase(place.kind)}` : 'On the map');
+        : place.source === 'landmark'
+            ? `Pinned by KuikAR${place.kind ? ` as ${kindPhrase(place.kind)}` : ''}`
+            : (place.kind ? `On the map as ${kindPhrase(place.kind)}` : 'On the map');
     $('nv-name').textContent = place.name;
     $('nv-note').textContent = place.note || '';
     $('nv-note').hidden = !place.note;
@@ -335,15 +370,31 @@ $('nv-close').addEventListener('click', () => {
 
 // ---------- the finder ----------
 
+/* Ask about what is in front of the reader. Measured on 2026-12-30: "chicken republic" with no box answers with
+   Lagos branches while the map sits on Abuja, and with this box it answers with the station across town. The door
+   uses it as a bias and not a filter, so naming another city still finds that city. */
+function lookBox() {
+    const view = map.getBounds();
+    const sw = view.getSouthWest();
+    const ne = view.getNorthEast();
+    return {
+        south_west: `${sw.lat.toFixed(5)},${sw.lng.toFixed(5)}`,
+        north_east: `${ne.lat.toFixed(5)},${ne.lng.toFixed(5)}`
+    };
+}
+
 function resultRow(place) {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'nv-result';
 
     const badge = document.createElement('span');
-    badge.className = `nv-result-badge ${INK[place.kind] ? INK[place.kind].replace('nv-pin-', 'nv-tint-') : 'nv-tint-place'}`;
+    badge.className = `nv-result-badge ${inkFor(place).replace('nv-pin-', 'nv-tint-')}`;
     badge.setAttribute('aria-hidden', 'true');
-    badge.innerHTML = icon(place.source === 'kuikar' ? 'store' : 'map-pin', { class: 'mk-ico-sm' });
+    badge.innerHTML = icon(
+        place.source === 'kuikar' ? 'store' : (SEED_GLYPH[place.kind] || 'map-pin'),
+        { class: 'mk-ico-sm' }
+    );
 
     const text = document.createElement('span');
     text.className = 'nv-result-text';
@@ -359,7 +410,8 @@ function resultRow(place) {
     tag.className = 'nv-result-tag';
     tag.textContent = place.source === 'kuikar'
         ? (place.kind === 'jobs' ? 'KuikAR company' : 'KuikAR shop')
-        : kindChip(place.kind);
+        // "pinned" is the one word that separates a place a person placed here from one the map already knew.
+        : place.source === 'landmark' ? `${kindChip(place.kind)} · pinned` : kindChip(place.kind);
 
     row.append(badge, text, tag);
     row.addEventListener('click', () => choose(place));
@@ -378,7 +430,7 @@ async function find(words) {
 
     let data;
     try {
-        data = await ask('/api/nav/search', { q: words });
+        data = await ask('/api/nav/search', { q: words, ...lookBox() });
     } catch (error) {
         say($('nv-find-say'), error.message, 'error');
         return;
@@ -495,6 +547,18 @@ function arrival(seconds) {
     return lands.toDateString() === now.toDateString() ? clock : `${clock} tomorrow`;
 }
 
+/* How long a trip takes, said the way a person says it: minutes alone under an hour, and hours first once the
+   journey is longer than that. "142 min" is what a router returns, not what anyone answers with. A remainder of
+   nothing is left as the round hour — "2hr" — because inventing "0min" would claim a precision the router does
+   not have. */
+function spokenTime(seconds) {
+    const mins = Math.max(1, Math.round(Number(seconds || 0) / 60));
+    if (mins < 60) return mins === 1 ? '1 min' : `${mins} mins`;
+    const hours = Math.floor(mins / 60);
+    const left = mins % 60;
+    return left ? `${hours}hr ${left}min` : `${hours}hr`;
+}
+
 /* The road is drawn twice: a wide pale line under a narrower one, which is how a route stays readable where the
    streets underneath are crowded. One line alone disappears into the map at zoom 13. */
 function paintLine(line) {
@@ -519,7 +583,7 @@ function drawRoute(data, fromName) {
     figure.replaceChildren();
     const spoken = MODE_SPOKEN[data.mode] || MODE_SPOKEN.driving;
     const strong = document.createElement('strong');
-    strong.textContent = `${distance(data.distance_m)} · about ${Math.max(1, Math.round(data.duration_s / 60))} min ${spoken}`;
+    strong.textContent = `${distance(data.distance_m)} · about ${spokenTime(data.duration_s)} ${spoken}`;
     const rest = document.createElement('span');
     // A district is bigger than a street, so routing "from Gwarinpa to Gwarinpa" is a real journey between
     // two points inside the same named area. Saying it twice would read like a bug, and saying one name would
@@ -627,7 +691,9 @@ $('nv-route-form').addEventListener('submit', async (event) => {
     say($('nv-route-say'), 'Asking the map where that is…');
     let found;
     try {
-        found = await ask('/api/nav/search', { q: words });
+        // Choosing a place panned the map onto it, so the box here is the destination's neighbourhood — which is
+        // where a person giving an area rather than a street address means their start to be found.
+        found = await ask('/api/nav/search', { q: words, ...lookBox() });
     } catch (error) {
         say($('nv-route-say'), error.message, 'error');
         return;
@@ -659,6 +725,36 @@ for (const chip of $('nv-modes').querySelectorAll('.nv-mode')) {
     chip.innerHTML = icon(MODE_GLYPH[chip.dataset.mode] || 'circle-help');
 }
 
+// ---------- the account panel's doors ----------
+
+/* The two doors in the avatar panel name things on this page, so they do the thing instead of letting the
+   browser jump the address bar to an id and leave the map where it was. Each one takes the panel's own link,
+   and the panel closes itself on the click the shell already answers. */
+function takeDoor(hash, act) {
+    const link = document.querySelector(`#tool-account a[href="${hash}"]`);
+    if (!link) return;
+    link.addEventListener('click', (event) => {
+        event.preventDefault();
+        act();
+    });
+}
+
+/* Pull the map onto every place the board has claimed. The read is asked for again rather than trusted from
+   page-open, because a shop owner who sets a pin in another tab should see it land when asked for pins. */
+async function showPins() {
+    const read = await loadPinned();
+    if (!read || !pinned.length) {
+        if (read) {
+            say($('nv-find-say'), 'No shop has set a pin yet. A shop owner does that under Shop details on the market board.');
+        }
+        return;
+    }
+    map.fitBounds(L.latLngBounds(pinned.map(at)), { padding: [60, 60], maxZoom: 15 });
+    say($('nv-find-say'), pinned.length === 1
+        ? '1 place is pinned. Tap the mark to see the shop it belongs to.'
+        : `${pinned.length} places are pinned — each mark is the shop's own claim, not a verified address.`);
+}
+
 // ---------- start ----------
 
 const person = await currentPerson();
@@ -666,7 +762,7 @@ mountShell({
     here: 'Nav',
     product: 'Nav',
     tool: 'nav',
-    glyph: '/assets/platform-nav-glyph.svg?v=171',
+    glyph: '/assets/platform-nav-glyph.svg?v=172',
     person,
     doors: [['#nv-words', 'Find a place', 'search'], ['#nv-map', 'The board’s pins', 'map-pin']],
     note: 'A pin is a shop’s own claim about where its door is.',
@@ -674,6 +770,13 @@ mountShell({
         ['shield-check', 'KuikAR shops appear only where the shop itself set a pin']],
     links: [['https://shop.kuikar.com', 'The market board'], ['https://account.kuikar.com', 'Your account']]
 });
+
+takeDoor('#nv-words', () => {
+    const words = $('nv-words');
+    words.focus();
+    words.select();
+});
+takeDoor('#nv-map', showPins);
 
 await loadPinned();
 map.on('moveend', drawPinned);

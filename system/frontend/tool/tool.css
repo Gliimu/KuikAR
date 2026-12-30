@@ -693,6 +693,13 @@
 }
 .nv-rail > * { pointer-events: auto; }
 
+/* The rail is above the map on purpose, and the bar is only z-index 10, so on a narrow window the two panels
+   that fall from the bar land underneath it: a tap on the head band of the Products list reported
+   INPUT.nv-search-word, which is the finder — the rail had eaten the click. The bar is raised only while a
+   panel is actually open, so the map keeps its rail back for every other moment. */
+html[data-tool].show-products .topbar,
+html[data-tool].show-account .topbar { z-index: 950; }
+
 /* The finder is a pill: one field, one verb, and the ring the platform already uses for a focused control. */
 .nv-search {
     display: flex;
@@ -995,6 +1002,12 @@
 .nv-pin-shop span { background: #c9760a; }
 .nv-pin-work span { background: #e2735a; }
 .nv-pin-place span { background: #4a5c70; }
+/* Nav's own ink (the same #37894a the mark is drawn with in tools/build-mark.mjs), so a hand-pinned landmark
+   reads as KuikAR's rather than a vendor's and not as one of OpenStreetMap's own hits. */
+.nv-pin-land span { background: #37894a; }
+.nv-tint-land { color: #37894a; }
+[data-theme="dark"] .nv-pin-land span { background: #57b06e; }
+[data-theme="dark"] .nv-tint-land { color: #57b06e; }
 .nv-pin.is-chosen span { width: 26px; height: 33px; box-shadow: var(--sh-2); }
 .nv-pin.is-chosen span::after { inset: 7px; }
 

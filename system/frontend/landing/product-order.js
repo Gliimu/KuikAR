@@ -14,7 +14,7 @@
 // knowing about it. Tiles are anchors, so while arranging, a press must not leave the page —
 // that is suppressed here rather than in each renderer.
 
-import { PRODUCTS } from './product-list.js?v=171';
+import { PRODUCTS } from './product-list.js?v=172';
 
 const COOKIE = 'kuikar_product_order';
 const FALLBACK_KEY = 'kuikar-product-order';

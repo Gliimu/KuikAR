@@ -128,6 +128,9 @@ function adminScopeForPath(path) {
   if (path.startsWith('/jobs')) return 'jobs';
   if (path.startsWith('/ads')) return 'ads';
   if (path.startsWith('/blog')) return 'blog';
+  // 074's landmark layer is public data that KuikAR signs its name to, so it is not the same trust as moderating
+  // a board: a limited admin who can pull a shop cannot put a place on the map until they are given 'places'.
+  if (path.startsWith('/nav')) return 'places';
   // The hand-decision button lives on the shop/company row, so whoever moderates
   // that board may use it without being given the whole Identity tab.
   if (path.startsWith('/identity/subjects')) return ['identity', 'market', 'jobs'];
@@ -12451,6 +12454,44 @@ async function navOwnPlaces() {
   });
 }
 
+/* 074's other layer: places KuikAR itself put on the map, kept in its own function and its own cache key because
+   the two kinds mean different things to a reader. A shop's mark is that owner's claim about their own door; a
+   landmark is a statement KuikAR signs its name to, and a person deciding where to turn off a road needs to know
+   which of the two they are looking at. Shaped like a board place so the map builds one kind of marker from two
+   sources, with `source` left different and no `slug` or `url` because a landmark sells nothing and has no page. */
+async function navLandmarks() {
+  return navAsk('places:landmarks', NAV_TTL_MS.places, null, async () => {
+    const { data, error } = await supabaseAdmin
+      .from('nav_landmarks')
+      .select('id, name, kind, note, town, state, latitude, longitude');
+    if (error) throw error;
+    return (data || [])
+      .filter(p => Number.isFinite(p.latitude) && Number.isFinite(p.longitude))
+      .map(p => ({
+        source: 'landmark',
+        kind: String(p.kind || 'landmark').slice(0, 40),
+        place_id: `landmark:${p.id}`,
+        slug: '',
+        name: String(p.name || '').slice(0, 120),
+        note: String(p.note || '').slice(0, 200),
+        city: String(p.town || '').slice(0, 80),
+        state: String(p.state || '').slice(0, 80),
+        address: [p.note, p.town, p.state].filter(Boolean).join(', ').slice(0, 240),
+        latitude: +Number(p.latitude).toFixed(6),
+        longitude: +Number(p.longitude).toFixed(6),
+        logo_url: '',
+        url: ''
+      }));
+  });
+}
+
+// A seed that takes five minutes to appear on the map reads as a seed that failed, so the console's own write
+// doors drop both answers and the next look is the truth. Only these two keys hold the layers.
+function navPlacesStale() {
+  navCache.delete('places:all');
+  navCache.delete('places:landmarks');
+}
+
 // Every word must appear somewhere in the place's own name, city or state. Deliberately
 // dumb: Nav is not trying to out-geocode Nominatim, only to put its own shops in front of
 // the person looking for the street they are on.
@@ -12484,7 +12525,18 @@ app.get('/api/nav/places', async (req, res) => {
   }
 
   const only = String(req.query.slug || '').trim().toLowerCase();
-  if (only) places = places.filter(p => p.slug === only);
+  if (only) {
+    places = places.filter(p => p.slug === only);
+  } else {
+    // 074's landmarks ride along, but only on a general look: a place page asks for one business by its slug and a
+    // landmark belongs to nobody. A failed landmark read costs the extra layer and not the map, which is the same
+    // bargain the shop layer already strikes with the map's own answers.
+    try {
+      places = [...places, ...(await navLandmarks())];
+    } catch (error) {
+      console.error('Nav landmarks skipped:', error && error.message);
+    }
+  }
 
   const sw = navPoint(req.query.south_west);
   const ne = navPoint(req.query.north_east);
@@ -12496,6 +12548,107 @@ app.get('/api/nav/places', async (req, res) => {
 
   res.set('cache-control', 'public, max-age=300');
   res.json({ places, count: places.length, attribution: 'Places © OpenStreetMap contributors, ODbL 1.0' });
+});
+
+/* 074's seeding doors. They live under /api/admin because the single gate in front of that prefix already insists
+   on a signed-in platform admin and hands '/nav' its own section: a limited moderator who can pull a shop off the
+   board cannot put a place on the map until somebody names them for it. The table itself has no write policy at all
+   — 074 left it readable from a browser and writable by nobody — so the service key is the only way in, which is
+   the point of keeping a public layer and an editable record apart. */
+const NAV_LANDMARK_KINDS = ['bank', 'fuel', 'market', 'hospital', 'clinic', 'school', 'pharmacy',
+  'estate', 'landmark', 'government', 'transport'];
+
+// 074's own box, checked here so the console says "that is not a place in Nigeria" instead of handing back a
+// constraint name. Typing 9.0 where 90.0 was meant is the mistake a hand actually makes, and a bank floating in the
+// Gulf of Guinea is exactly the kind of thing that would cost the layer its credibility.
+function navLandmarkPoint(lat, lng) {
+  const point = navPoint(`${lat},${lng}`);
+  if (!point) return null;
+  if (point.lat < 3.5 || point.lat > 14.0 || point.lng < 2.5 || point.lng > 15.0) return null;
+  return point;
+}
+
+function navLandmarkBody(body) {
+  const clean = (value, max) => String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
+  const name = clean(body?.name, 120);
+  const kind = clean(body?.kind, 40).toLowerCase() || 'landmark';
+  const out = {
+    name,
+    kind,
+    note: clean(body?.note, 200),
+    town: clean(body?.town, 80),
+    state: clean(body?.state, 80),
+    point: navLandmarkPoint(body?.latitude, body?.longitude),
+    errors: []
+  };
+  if (name.length < 2) out.errors.push('Give the place a name a rider would recognise.');
+  if (!NAV_LANDMARK_KINDS.includes(kind)) {
+    out.errors.push(`What kind of place it is must be one of: ${NAV_LANDMARK_KINDS.join(', ')}.`);
+  }
+  if (!out.point) out.errors.push('A landmark needs a real point inside Nigeria — put it on the map, do not type it.');
+  return out;
+}
+
+app.get('/api/admin/nav/landmarks', async (req, res) => {
+  const { data, error } = await supabaseAdmin
+    .from('nav_landmarks')
+    .select('id, name, kind, note, town, state, latitude, longitude, seeded_by, created_at, updated_at')
+    .order('name', { ascending: true });
+  if (error) return res.status(502).json({ error: `The landmark shelf could not be read: ${error.message}` });
+  res.json({ landmarks: data || [], kinds: NAV_LANDMARK_KINDS });
+});
+
+app.post('/api/admin/nav/landmarks', async (req, res) => {
+  const draft = navLandmarkBody(req.body);
+  if (draft.errors.length) return res.status(400).json({ error: draft.errors.join(' ') });
+  const { data, error } = await supabaseAdmin.from('nav_landmarks').insert({
+    name: draft.name,
+    kind: draft.kind,
+    note: draft.note || null,
+    town: draft.town || null,
+    state: draft.state || null,
+    latitude: draft.point.lat,
+    longitude: draft.point.lng,
+    seeded_by: req.caller?.user?.id || null
+  }).select('id, name, kind, latitude, longitude').single();
+  if (error) {
+    // The unique point-per-name guard is the one worth naming: it means the seeder already placed this place, and
+    // "it is already there" is a better answer than a constraint name.
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'That name is already pinned at that exact spot.' });
+    }
+    return res.status(502).json({ error: `The landmark could not be saved: ${error.message}` });
+  }
+  navPlacesStale();
+  res.json({ landmark: data });
+});
+
+app.post('/api/admin/nav/landmarks/:id', async (req, res) => {
+  const draft = navLandmarkBody(req.body);
+  if (draft.errors.length) return res.status(400).json({ error: draft.errors.join(' ') });
+  const { data, error } = await supabaseAdmin.from('nav_landmarks').update({
+    name: draft.name,
+    kind: draft.kind,
+    note: draft.note || null,
+    town: draft.town || null,
+    state: draft.state || null,
+    latitude: draft.point.lat,
+    longitude: draft.point.lng,
+    updated_at: new Date().toISOString()
+  }).eq('id', String(req.params.id || '').trim()).select('id, name, kind, latitude, longitude').single();
+  if (error) return res.status(502).json({ error: `The landmark could not be changed: ${error.message}` });
+  if (!data) return res.status(404).json({ error: 'No landmark carries that id.' });
+  navPlacesStale();
+  res.json({ landmark: data });
+});
+
+app.post('/api/admin/nav/landmarks/:id/delete', async (req, res) => {
+  const { data, error } = await supabaseAdmin.from('nav_landmarks')
+    .delete().eq('id', String(req.params.id || '').trim()).select('id');
+  if (error) return res.status(502).json({ error: `The landmark could not be removed: ${error.message}` });
+  if (!data?.length) return res.status(404).json({ error: 'No landmark carries that id.' });
+  navPlacesStale();
+  res.json({ removed: data[0].id });
 });
 
 // Words in, places out: the board's own first, then the map's.
@@ -12511,12 +12664,19 @@ app.get('/api/nav/search', async (req, res) => {
   if (words.length > 90) return res.status(400).json({ error: 'That is too much to search for at once.' });
 
   const terms = words.toLowerCase().split(' ').filter(Boolean);
+  /* The box the map is showing, when the page knows it. `bounded` is deliberately left off: somebody searching for a
+     place in another city must still get that place, and a viewbox only says which of several matches to put first.
+     Measured 2026-12-30 — "chicken republic mpape" answers with nothing at all while "chicken republic" answers with
+     the branches, because the trailing word is read as part of an address rather than as the area being looked at. */
+  const sw = navPoint(req.query.south_west);
+  const ne = navPoint(req.query.north_east);
+  const near = sw && ne ? { viewbox: `${sw.lng},${ne.lat},${ne.lng},${sw.lat}` } : {};
   let own = [];
   try {
-    own = navMatchOwn(await navOwnPlaces(), terms);
+    own = navMatchOwn([...(await navOwnPlaces()), ...(await navLandmarks())], terms);
   } catch (error) {
     // KuikAR's own layer is a bonus on top of the map's answer, so a database hiccup
-    // costs the shop pins and nothing else.
+    // costs the pins and nothing else.
     console.error('Nav own places skipped:', error && error.message);
   }
 
@@ -12528,7 +12688,8 @@ app.get('/api/nav/search', async (req, res) => {
         format: 'jsonv2',
         limit: '8',
         countrycodes: 'ng',
-        'accept-language': 'en'
+        'accept-language': 'en',
+        ...near
       })}`,
       9000
     ));
@@ -12552,7 +12713,8 @@ app.get('/api/nav/search', async (req, res) => {
           format: 'jsonv2',
           limit: '8',
           countrycodes: 'ng',
-          'accept-language': 'en'
+          'accept-language': 'en',
+          ...near
         })}`,
         9000
       ));
@@ -12564,8 +12726,38 @@ app.get('/api/nav/search', async (req, res) => {
   }
 
   const key = (h) => (h?.place_id ? String(h.place_id) : `${h?.lat},${h?.lon},${h?.name}`);
-  const raw = [...(Array.isArray(hits) ? hits : []), ...(Array.isArray(headHits) ? headHits : [])]
+  let raw = [...(Array.isArray(hits) ? hits : []), ...(Array.isArray(headHits) ? headHits : [])]
     .filter((h, i, all) => all.findIndex(o => key(o) === key(h)) === i);
+
+  /* The words said together found nothing, so try them with the last one dropped. A place is usually said brand
+     first and area last — "first bank wuse", "chicken republic mpape" — and it is the area that turns Nominatim's
+     address matcher away, because Mpape is not a street name it knows. One extra look, only on an empty answer, and
+     only when there is an area to remove; the viewbox above is what picks which of the surviving matches leads.
+     Nothing here invents a place: every point still comes back from the map itself. */
+  if (!raw.length && terms.length > 1) {
+    const fewer = words.split(' ').slice(0, -1).join(' ').trim();
+    if (fewer.length >= 3) {
+      try {
+        const fewerHits = await navAsk(`find:${fewer}~${terms.length}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
+          `${NOMINATIM_BASE}/search?${new URLSearchParams({
+            q: fewer,
+            format: 'jsonv2',
+            limit: '8',
+            countrycodes: 'ng',
+            'accept-language': 'en',
+            ...near
+          })}`,
+          9000
+        ));
+        raw = [...raw, ...(Array.isArray(fewerHits) ? fewerHits : [])]
+          .filter((h, i, all) => all.findIndex(o => key(o) === key(h)) === i);
+      } catch (error) {
+        // The first answer was already empty, so a second look failing quietly leaves the search saying what it
+        // would have said anyway rather than reporting a fault on top of nothing.
+        console.error('Nav shortened look skipped:', error && error.message);
+      }
+    }
+  }
 
   const samePlace = new Set();
   const found = raw

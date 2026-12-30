@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=171';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=171';
-import { getTopbar } from '../layouts/topbar.js?v=171';
-import { supabase } from '../config/supabaseClient.js?v=171';
-import { showModal, showConfirm } from '../utils/modal.js?v=171';
-import { getFooter } from '../layouts/footer.js?v=171';
-import { invalidate } from '../utils/cache.js?v=171';
-import { avatarDisc } from '../utils/avatar.js?v=171';
+import { state } from '../state.js?v=172';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=172';
+import { getTopbar } from '../layouts/topbar.js?v=172';
+import { supabase } from '../config/supabaseClient.js?v=172';
+import { showModal, showConfirm } from '../utils/modal.js?v=172';
+import { getFooter } from '../layouts/footer.js?v=172';
+import { invalidate } from '../utils/cache.js?v=172';
+import { avatarDisc } from '../utils/avatar.js?v=172';
 
-import { BACKEND_URL } from '../config/backend.js?v=171';
+import { BACKEND_URL } from '../config/backend.js?v=172';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -101,6 +101,7 @@ const SCOPE_WORDS = {
     market: 'Market moderation',
     jobs: 'Job board moderation',
     ads: 'Short link moderation',
+    places: 'Places pinned on the map',
     identity: 'Identity checks',
     pages: 'Pages and footer',
     admins: 'Other platform admins'
@@ -115,6 +116,7 @@ const TABS = [
     { key: 'market', label: 'Market' },
     { key: 'jobs', label: 'Jobs' },
     { key: 'ads', label: 'Ads' },
+    { key: 'places', label: 'Places' },
     { key: 'identity', label: 'Identity' },
     { key: 'pages', label: 'Pages & Footer' }
 ];
@@ -792,6 +794,72 @@ export async function renderAdmin(container) {
                     </div>
                 </section>
 
+                <!-- Migration 074's own layer. A shop pins its own door from Market → Shop details; this shelf is
+                     for the places the map has no answer for — the bank, the filling station, the junction a rider
+                     actually names — and every point on it comes from a person's hand, never from a guess. -->
+                <section class="admin-panel hidden" data-panel="places">
+                    <div class="two-col">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Places KuikAR pinned</h3>
+                                <button class="btn ghost sm" id="refresh-places">Refresh</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Place</th>
+                                            <th>Kind</th>
+                                            <th>Point</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="places-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                These marks show on nav.kuikar.com in Nav green, beside the shops that pinned
+                                themselves. A shop's own pin is not on this list: it belongs to the shop and is
+                                edited from its Market details. A place only earns a mark here once the map has
+                                been asked and stayed silent.
+                            </p>
+                        </div>
+
+                        <div class="card">
+                            <h3 style="margin-bottom: 16px;" id="place-form-head">Pin a place</h3>
+                            <form id="place-form" class="stack-form">
+                                <label>Name
+                                    <input id="place-name" maxlength="120" required placeholder="Chicken Republic, Mpape">
+                                </label>
+                                <div class="field-pair">
+                                    <label>Kind<select id="place-kind"></select></label>
+                                    <label>Town / area<input id="place-town" maxlength="80" placeholder="Mpape"></label>
+                                </div>
+                                <div class="field-pair">
+                                    <label>State<input id="place-state" maxlength="80" placeholder="FCT"></label>
+                                    <label>How a rider knows it<input id="place-note" maxlength="200" placeholder="By the underbridge"></label>
+                                </div>
+                                <label>Find it on the map
+                                    <span style="display: flex; gap: 8px; align-items: flex-end;">
+                                        <input id="place-q" maxlength="90" placeholder="The street or area, not the shop" style="flex: 1;">
+                                        <button type="button" class="btn ghost sm" id="place-find">Search</button>
+                                    </span>
+                                </label>
+                                <div class="places-list" id="place-list" hidden></div>
+                                <div class="places-map" id="place-map"></div>
+                                <p class="muted" style="font-size: 12px;" id="place-say">
+                                    Search first, then move the mark to the door itself: a suburb centroid is not a
+                                    gate, and a place the map does not know has no point to take.
+                                </p>
+                                <div style="display: flex; gap: 8px; align-items: center;">
+                                    <button type="submit" class="btn primary" id="place-save">Pin this place</button>
+                                    <button type="button" class="btn ghost" id="place-cancel" hidden>Stop editing</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
                 <section class="admin-panel hidden" data-panel="identity">
                     <div class="seg-tabs" id="identity-subtabs">
                         <button class="seg-btn active" data-istatus="pending">Waiting</button>
@@ -849,6 +917,7 @@ export async function renderAdmin(container) {
         if (btn.dataset.tab === 'market') loadMarket();
         if (btn.dataset.tab === 'jobs') loadJobs();
         if (btn.dataset.tab === 'ads') loadAds();
+        if (btn.dataset.tab === 'places') loadPlaces();
         if (btn.dataset.tab === 'identity') openIdentity();
     });
 
@@ -1097,7 +1166,9 @@ export async function renderAdmin(container) {
     // The owner decides who runs the console and what each person may touch. The
     // server enforces the same sections; this only draws them.
 
-    const PERMISSION_ORDER = ['all', 'companies', 'team', 'messages', 'queries', 'pricing', 'market', 'jobs', 'identity', 'pages', 'admins'];
+    /* One checkbox per section. A scope the door honours but this list omits can only ever be given as part of
+       "all": `ads` sat in that gap until now, and `blog` still does, because no console tab asks for it yet. */
+    const PERMISSION_ORDER = ['all', 'companies', 'team', 'messages', 'queries', 'pricing', 'market', 'jobs', 'ads', 'places', 'identity', 'pages', 'admins'];
 
     /* One checkbox per section. "Everything" is not a box that sits beside the
        others: ticking it clears them, and ticking any of them clears it. */
@@ -2703,6 +2774,261 @@ export async function renderAdmin(container) {
             await loadJobCategories();
         } catch (error) {
             await showModal(error.message);
+        }
+    });
+
+    /* ---------- Places on the map (migration 074) ---------- */
+
+    /* Nav's own layer: the bank, the filling station, the junction a rider names that OpenStreetMap has never
+       heard of. A shop's pin is deliberately not editable here — 072 gave those three columns back to the shop's
+       own login, and a door moved by the platform would be a claim about somebody else's business.
+       Leaflet is 147 KB and only this shelf needs it, so it arrives when the tab is opened, never on boot. */
+
+    const PLACE_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    const PLACE_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    const PLACE_START = { center: [9.06, 7.49], zoom: 11 };
+    const KIND_WORDS = {
+        bank: 'A bank', fuel: 'A filling station', market: 'A market', hospital: 'A hospital',
+        clinic: 'A clinic', school: 'A school', pharmacy: 'A pharmacy', estate: 'An estate or gated area',
+        landmark: 'A landmark', government: 'A government office', transport: 'A transport stop'
+    };
+
+    let leafletAsk = null;
+    let placeMap = null;
+    let placeMark = null;
+    let placePoint = null;
+    let placeEditing = '';
+    // The reverse door answers seconds after the hand moves on; only the newest point may write the line.
+    let placeLookSeq = 0;
+
+    function loadLeaflet() {
+        if (leafletAsk) return leafletAsk;
+        leafletAsk = new Promise((resolve, reject) => {
+            const sheet = document.createElement('link');
+            sheet.rel = 'stylesheet';
+            sheet.href = '/nav/vendor/leaflet.css';
+            document.head.append(sheet);
+            const script = document.createElement('script');
+            script.src = '/nav/vendor/leaflet.js';
+            script.onload = () => resolve(window.L);
+            script.onerror = () => {
+                leafletAsk = null;
+                reject(new Error('The map library did not arrive. Reload the page and open Places again.'));
+            };
+            document.body.append(script);
+        });
+        return leafletAsk;
+    }
+
+    const placeSay = (text) => {
+        const node = document.getElementById('place-say');
+        if (node) node.textContent = text;
+    };
+
+    function markPlace() {
+        if (!placeMap || !placePoint || !window.L) return;
+        const at = [placePoint.lat, placePoint.lng];
+        if (placeMark) placeMark.setLatLng(at);
+        else {
+            placeMark = window.L.marker(at, {
+                draggable: true,
+                icon: window.L.divIcon({
+                    className: 'places-mark', html: '<span></span>',
+                    iconSize: [22, 28], iconAnchor: [11, 26]
+                })
+            }).addTo(placeMap);
+            placeMark.on('dragend', () => setPlacePoint(placeMark.getLatLng(), true));
+        }
+    }
+
+    function setPlacePoint(point, spoken) {
+        placePoint = { lat: +Number(point.lat).toFixed(6), lng: +Number(point.lng).toFixed(6) };
+        markPlace();
+        const shown = `${placePoint.lat.toFixed(5)}, ${placePoint.lng.toFixed(5)}`;
+        if (spoken) {
+            placeSay(`The mark is at ${shown}. Save sends it.`);
+            return;
+        }
+        const seq = ++placeLookSeq;
+        placeSay(`Finding what is at ${shown}…`);
+        api(`/api/nav/reverse?latitude=${placePoint.lat}&longitude=${placePoint.lng}`)
+            .then((hit) => {
+                if (seq !== placeLookSeq) return;
+                placeSay(hit.address ? `You are pinning: ${hit.address}`
+                    : `Nothing is named at ${shown} yet — which is the reason for pinning it.`);
+            })
+            .catch(() => {
+                if (seq !== placeLookSeq) return;
+                placeSay(`The mark is at ${shown}. The map could not name that spot.`);
+            });
+    }
+
+    function resetPlaceForm() {
+        placeEditing = '';
+        ['place-name', 'place-town', 'place-state', 'place-note'].forEach(id => {
+            const node = document.getElementById(id);
+            if (node) node.value = '';
+        });
+        document.getElementById('place-kind').value = 'landmark';
+        document.getElementById('place-form-head').textContent = 'Pin a place';
+        document.getElementById('place-cancel').hidden = true;
+        document.getElementById('place-save').textContent = 'Pin this place';
+        placePoint = null;
+        if (placeMark && placeMap) { placeMap.removeLayer(placeMark); }
+        placeMark = null;
+        placeLookSeq++;
+        placeSay('Search first, then move the mark to the door itself.');
+    }
+
+    async function findPlace() {
+        const words = document.getElementById('place-q').value.trim();
+        const list = document.getElementById('place-list');
+        list.replaceChildren();
+        list.hidden = true;
+        if (words.length < 3) {
+            placeSay('Type at least three letters, like Wuse or 3rd Avenue.');
+            return;
+        }
+        placeSay('Asking the map…');
+        let data;
+        try {
+            data = await api(`/api/nav/search?q=${encodeURIComponent(words)}`);
+        } catch (error) {
+            placeSay(error.message);
+            return;
+        }
+        const found = (data.places || []).slice(0, 6);
+        if (!found.length) {
+            placeSay('The map has nothing under that name. Search the street or the area instead.');
+            return;
+        }
+        for (const hit of found) {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'places-row';
+            row.innerHTML = `<strong>${esc(hit.name)}</strong><span class="muted small">${esc(hit.address || '')}</span>`;
+            row.addEventListener('click', () => {
+                placePoint = { lat: Number(hit.latitude), lng: Number(hit.longitude) };
+                if (placeMap) placeMap.setView([placePoint.lat, placePoint.lng], 16);
+                markPlace();
+                setPlacePoint(placePoint, true);
+            });
+            list.append(row);
+        }
+        list.hidden = false;
+        placeSay('Pick the one you mean, then drag the mark onto the door.');
+    }
+
+    async function loadPlaces() {
+        const tbody = document.getElementById('places-table');
+        tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        let kinds = Object.keys(KIND_WORDS);
+        try {
+            const read = await api('/api/admin/nav/landmarks');
+            kinds = read.kinds || kinds;
+            const select = document.getElementById('place-kind');
+            if (!select.dataset.filled) {
+                select.innerHTML = kinds.map(k => `<option value="${esc(k)}">${esc(KIND_WORDS[k] || k)}</option>`).join('');
+                select.dataset.filled = '1';
+            }
+            const rows = read.landmarks || [];
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Nothing pinned by hand yet.</td></tr>';
+            } else {
+                tbody.innerHTML = rows.map(p => `
+                    <tr>
+                        <td>
+                            <div>${esc(p.name)}</div>
+                            <div class="muted small">${esc([p.note, p.town, p.state].filter(Boolean).join(' · '))}</div>
+                        </td>
+                        <td class="small">${esc(KIND_WORDS[p.kind] || p.kind)}</td>
+                        <td class="small">${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}</td>
+                        <td>
+                            <div class="row-actions" style="justify-content: flex-end;">
+                                <button class="btn ghost sm place-edit" data-id="${esc(p.id)}">Change</button>
+                                <button class="btn danger sm place-remove" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Remove</button>
+                            </div>
+                        </td>
+                    </tr>`).join('');
+                tbody.querySelectorAll('.place-edit').forEach(b => b.addEventListener('click', async (e) => {
+                    const row = rows.find(p => p.id === e.currentTarget.dataset.id);
+                    if (!row) return;
+                    placeEditing = row.id;
+                    document.getElementById('place-name').value = row.name || '';
+                    document.getElementById('place-kind').value = row.kind || 'landmark';
+                    document.getElementById('place-town').value = row.town || '';
+                    document.getElementById('place-state').value = row.state || '';
+                    document.getElementById('place-note').value = row.note || '';
+                    document.getElementById('place-form-head').textContent = `Change “${row.name}”`;
+                    document.getElementById('place-cancel').hidden = false;
+                    document.getElementById('place-save').textContent = 'Save this pin';
+                    setPlacePoint({ lat: row.latitude, lng: row.longitude }, true);
+                    if (placeMap) placeMap.setView([row.latitude, row.longitude], 16);
+                }));
+                tbody.querySelectorAll('.place-remove').forEach(b => b.addEventListener('click', async (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    if (!(await showConfirm(`Take ${e.currentTarget.dataset.name} off the map?`))) return;
+                    try {
+                        await api(`/api/admin/nav/landmarks/${encodeURIComponent(id)}/delete`, { method: 'POST' });
+                        await loadPlaces();
+                    } catch (error) {
+                        await showModal(error.message);
+                    }
+                }));
+            }
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" class="muted" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+        }
+
+        if (placeMap) { placeMap.invalidateSize(); return; }
+        try {
+            await loadLeaflet();
+        } catch (error) {
+            placeSay(error.message);
+            return;
+        }
+        placeMap = window.L.map(document.getElementById('place-map'), {
+            center: PLACE_START.center, zoom: PLACE_START.zoom, maxZoom: 19, scrollWheelZoom: false
+        });
+        window.L.tileLayer(PLACE_TILES, { maxZoom: 19, attribution: PLACE_CREDIT }).addTo(placeMap);
+        placeMap.on('click', (event) => setPlacePoint(event.latlng));
+        // A point chosen before the plate existed still has to be drawn once it does.
+        markPlace();
+        // A plate that was `hidden` a moment ago has no height for Leaflet to find without this.
+        placeMap.invalidateSize();
+    }
+
+    document.getElementById('refresh-places').addEventListener('click', loadPlaces);
+    document.getElementById('place-find').addEventListener('click', findPlace);
+    document.getElementById('place-q').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); findPlace(); }
+    });
+    document.getElementById('place-cancel').addEventListener('click', resetPlaceForm);
+    document.getElementById('place-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!placePoint) {
+            placeSay('The pin needs a point. Search the area, then put the mark on the door.');
+            return;
+        }
+        const body = {
+            name: document.getElementById('place-name').value,
+            kind: document.getElementById('place-kind').value,
+            town: document.getElementById('place-town').value,
+            state: document.getElementById('place-state').value,
+            note: document.getElementById('place-note').value,
+            latitude: placePoint.lat,
+            longitude: placePoint.lng
+        };
+        try {
+            const path = placeEditing
+                ? `/api/admin/nav/landmarks/${encodeURIComponent(placeEditing)}`
+                : '/api/admin/nav/landmarks';
+            const saved = await api(path, { method: 'POST', body: JSON.stringify(body) });
+            resetPlaceForm();
+            await loadPlaces();
+            await showModal(`“${saved.landmark.name}” is on Nav now.`);
+        } catch (error) {
+            placeSay(error.message);
         }
     });
 

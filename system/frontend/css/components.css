@@ -1690,3 +1690,50 @@ body.dark-mode .pos-item { box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.28); }
     .rec-acts { flex-direction: column; align-items: stretch; }
     .rec-row.is-end td:first-child { flex-wrap: wrap; }
 }
+
+/* Places (migration 074): the console's hand-pinning plate. The mark is the same teardrop nav.kuikar.com draws,
+   in Nav's own green, so an admin sees the thing the map will show rather than a generic pin. */
+.places-list { display: grid; gap: 6px; }
+.places-list[hidden] { display: none; }
+
+.places-row {
+    display: grid;
+    gap: 2px;
+    text-align: left;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-bg);
+    cursor: pointer;
+}
+
+.places-row:hover, .places-row:focus-visible { border-color: var(--primary); }
+
+.places-map {
+    height: 280px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.places-mark { background: none; border: 0; }
+
+.places-mark span {
+    position: relative;
+    display: block;
+    width: 22px;
+    height: 28px;
+    border: 2px solid var(--card-bg);
+    border-radius: 50% 50% 50% 0;
+    background: #37894a;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+    transform: rotate(-45deg);
+}
+
+.places-mark span::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    background: var(--card-bg);
+}

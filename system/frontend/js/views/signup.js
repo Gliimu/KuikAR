@@ -1,10 +1,10 @@
 // signup.js
-import { setUser } from '../state.js?v=171';
-import { showModal } from '../utils/modal.js?v=171';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=171';
-import { supabase } from '../config/supabaseClient.js?v=171';
+import { setUser } from '../state.js?v=172';
+import { showModal } from '../utils/modal.js?v=172';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=172';
+import { supabase } from '../config/supabaseClient.js?v=172';
 
-import { BACKEND_URL } from '../config/backend.js?v=171';
+import { BACKEND_URL } from '../config/backend.js?v=172';
 
 export async function renderSignup(container) {
     let pricing = null;

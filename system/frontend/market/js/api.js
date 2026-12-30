@@ -6,8 +6,8 @@
 // application, a report) or that has to create an account goes through the
 // backend instead, where it can be rate limited.
 
-import { supabase } from '/js/config/supabaseClient.js?v=171';
-import { BACKEND_URL } from '/js/config/backend.js?v=171';
+import { supabase } from '/js/config/supabaseClient.js?v=172';
+import { BACKEND_URL } from '/js/config/backend.js?v=172';
 
 export const PAGE_SIZE = 24;
 
@@ -130,6 +130,12 @@ export async function getRelated(listing) {
     return data || [];
 }
 
+/* A coordinate the database never set is no coordinate. `Number(null)` is 0, which is a point in the Gulf of
+   Guinea, so an empty column must be turned into nothing before it is ever read as a number. */
+const finite = (value) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
+    ? null
+    : Number(value));
+
 export async function getShop(slug) {
     const { data: vendor, error } = await supabase
         .from('marketplace_vendors')
@@ -140,13 +146,14 @@ export async function getShop(slug) {
     if (error) throw error;
     if (!vendor) return null;
 
-    /* Migration 027 adds the identity word, 049 the cover band and the square cut for an installed app, and
-       053 the dealer word. Read apart from the card select so a shop page keeps opening on a database that
-       has not been given them yet: a missing answer is "new shop", "no picture" and "not a dealer", which is
-       what the page draws anyway. One read, because each column costs the same request. */
+    /* Migration 027 adds the identity word, 049 the cover band and the square cut for an installed app, 053 the
+       dealer word and 071 the shop's own pin. Read apart from the card select so a shop page keeps opening on a
+       database that has not been given them yet: a missing answer is "new shop", "no picture", "not a dealer"
+       and "not on the map", which is what the page draws anyway. One read, because each column costs the same
+       request. */
     const { data: extras, error: extrasError } = await supabase
         .from('marketplace_vendors')
-        .select('identity_status, banner_url, app_icon_url, is_dealer')
+        .select('identity_status, banner_url, app_icon_url, is_dealer, latitude, longitude, pin_note')
         .eq('id', vendor.id)
         .maybeSingle();
     if (extrasError) vendor.identity_status = 'unknown';
@@ -155,6 +162,9 @@ export async function getShop(slug) {
         vendor.banner_url = extras?.banner_url || '';
         vendor.app_icon_url = extras?.app_icon_url || '';
         vendor.is_dealer = extras?.is_dealer === true;
+        vendor.latitude = finite(extras?.latitude);
+        vendor.longitude = finite(extras?.longitude);
+        vendor.pin_note = extras?.pin_note || '';
     }
 
     const { data: listings, error: listError } = await supabase

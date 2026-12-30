@@ -4731,3 +4731,120 @@ can come back with zero bytes against a URL that returns 200 and 2,783 bytes a m
 calling a miss; and `system/frontend/nav/vendor/leaflet.css` hashes differently live than in the working copy
 because `core.autocrlf` gives the checkout CRLF while the blob is LF — **hash `git show HEAD:<path>`, not the file
 on disk**, when a vendored upstream file is the one in question.
+
+## The boards stop answering a stranger, and a place keeps an owner (migration 073, 2026-12-30)
+
+**Counted, not remembered.** Before the migration, `information_schema.role_table_grants` held **372 rows over 41
+tables** for `anon` + `authenticated` (186 each): `anon` could DELETE 36 tables, INSERT 35, UPDATE 33, and TRUNCATE
+and REFERENCES **all 41**. Only 31 write policies existed at all (15 UPDATE, 10 INSERT, 6 DELETE) and of the 25
+INSERT/UPDATE ones only 22 named `authenticated` — **none admitted `anon`**. Exactly one table in `public` had RLS
+off: `kuikar_migrations` itself. Those last two facts are what make a generated revoke loop safe: a privilege with no
+reachable policy is already unusable, so revoking it changes nothing anybody could do.
+
+**Order matters, because a policy gates a privilege and never grants one.** Both `*_update_own` policies are rewritten
+*first*, so the loop sees them narrowed and leaves their tables' INSERT/UPDATE alone:
+`market_vendors_update_own` and `job_employers_update_own` gained the `WITH CHECK (user_id = auth.uid())` they had
+never had — until then a signed-in seller could re-parent a row onto another account, and `to public` on the
+`job_employers` one meant it applied to `anon` too. Then TRUNCATE/REFERENCES were revoked outright, INSERT/UPDATE/
+DELETE revoked only where no policy names the role, `'public' = any (p.roles)` covering both roles and `p.cmd`
+matched against `ALL`. `kuikar_migrations` was sealed to `postgres` + `service_role`. Finally
+`kuikar_members_update()` — 068's function — was rewritten with the question 068 forgot: **an owner cannot be demoted
+from a place that has no second active owner** (`42501`, "Make somebody else an owner first").
+
+**Read back after the apply, and read again at the 172 pass.** Remaining write grants belong to `authenticated` only
+— INSERT on **9** tables, UPDATE on **12**, DELETE on **6** — with **zero `anon` rows, zero TRUNCATE and zero
+REFERENCES anywhere in `public`**; both policies answer with a real `polwithcheck` tree; `pg_proc` carries the guard
+sentence; `marketplace_vendors` still grants the sixteen vendor columns from 039/072, `latitude`/`longitude`/
+`pin_note` included, so the pin work was not broken by the hardening. `node tools/db.mjs status` says
+**73 applied, 0 pending, no checksum drift**.
+
+**Four traps this pass walked into and wrote down.** `COMMENT ON POLICY` is `policy_name ON table_name` — the dotted
+`public.table.policy` form fails 42601 and the message does not say which line. Column-level grants are invisible to
+`role_table_grants` (they live in `column_privileges`), which is the only reason a table-wide revoke loop was safe to
+run at all. Testing a policy as `postgres` proves nothing because **RLS does not bind the table owner** — a guard
+test needs `set local role authenticated` plus `set local "request.jwt.claim.sub" = '<uid>'`, and each scenario has
+to run in a nested block that ends in a deliberate `raise exception 'discard'`, since a `DO` block's writes are
+thrown away with it and a verdict collected before that point is a verdict nobody kept. And `adopt 073` hit
+`ThrottlerException` part-way through 001…073; one
+`update public.kuikar_migrations set checksum = …` is equivalent and preserves `applied_at`.
+
+**Two readings that were not the story they looked like.** The control case that seeds a *second* owner first failed
+with `23505 kuikar_members_org_user_idx` — unique on `(org_id, user_id)` — so it must be a different account; that
+is a fact about 068's design, not a hole. And the handover probe returned `42501 permission denied for table
+marketplace_vendors`, not the predicted RLS violation, because **the column grant stops it one step earlier** — the
+new `WITH CHECK` is the backstop behind a wall that already holds.
+
+## Nav learns the places the map never heard of (migration 074, `?v=172`)
+
+**The ask, and why the obvious answer was wrong.** "Chicken Republic, First Bank, Zenith in Mpape don't show — pin
+them automatically." Scraping OpenStreetMap cannot do it: measured directly, **no Chicken Republic, First Bank or
+Zenith branch exists within 6 km of Mpape** in OSM at all. A layer that is not there cannot be fetched. So the owner
+chose the second path — **a KuikAR landmark layer that a named human seeds** — which keeps the standing rule intact:
+KuikAR never derives a location from a typed address; every coordinate comes from a person's own hand or from
+OpenStreetMap's own answer.
+
+**Migration 074 — `public.nav_landmarks`.** Verified live: **11 columns, 9 constraints, 4 indexes, RLS on, one
+policy** (`nav_landmarks_read`, SELECT for `anon` + authenticated, `using (true)`) and **writes by nobody** — the
+service key is the only way in, which is the whole point of keeping a public layer and an editable record apart.
+Shape checks: name 2–120 chars, note ≤ 200, kind from exactly eleven words (`bank fuel market hospital clinic school
+pharmacy estate landmark government transport`), and the point inside Nigeria (`3.5–14.0 N`, `2.5–15.0 E`) so typing
+`9.0` for `90.0` is refused as "not a place in Nigeria" instead of putting a bank in the Gulf of Guinea.
+`unique (name, latitude, longitude)` makes a double-pin a 409 with a sentence, and **`seeded_by` points at
+`auth.users(id)`, not `kuikar_accounts`** — the console identifies an admin by their auth user and a platform admin
+need not have a hub row. Empty table until a person pins something; that is by design, not a failure.
+
+**Four console doors, one new scope.** `GET/POST /api/admin/nav/landmarks`, `POST /api/admin/nav/landmarks/:id` and
+`…/:id/delete` in `server.js`, all under the one `/api/admin` gate, with
+`adminScopeForPath(): if (path.startsWith('/nav')) return 'places'` — a moderator who can pull a shop still cannot
+put a place on the map until they are named for it. Every write calls `navPlacesStale()`, which drops both
+`places:all` and `places:landmarks` from the 5-minute cache so a change shows without waiting. Measured on a local
+backend: unauthenticated `GET /api/admin/nav/landmarks` → `401 Not signed in`, and `/api/nav/places` → `200` with
+`{"places":[],"count":0}` — the empty layer reads as empty rather than as an error.
+
+**The bias that made the finder useful.** `/api/nav/search` now takes `south_west` / `north_east` and passes them to
+Nominatim as a `viewbox` on all three looks, and when a full phrase answers nothing it re-asks **minus its last
+word** (the area) — `q="chicken republic mpape"` used to return `[]`; it now returns **6 mapped branches**. The map
+sends its own viewport on both finder calls (`lookBox()` in `nav/home.js`, the same `map.getBounds()` idiom the
+pinned layer already uses). Measured: bare `q="chicken republic"` answers Lagos; with a Mpape box it answers the
+**Wuse II station at 9.071447, 7.477895** — one hit, across town. It is a **bias, not a filter**: naming another
+city still finds that city, which is why the box never removes a result.
+
+**A landmark must not read as somebody's shop.** `source: 'landmark'` pins, badges and cards wear **Nav's own green
+`#37894a`** — the same hex `tools/build-mark.mjs` draws the Nav mark with (`#57b06e` in night mode) — keyed on the
+*source*, not the kind, so a pinned `market` never takes a vendor's amber. Its glyph comes from the set already
+vendored (`banknote`, `flame`, `shopping-bag`, `heart-pulse`, `graduation-cap`, `life-buoy`, `building-2`, `truck`),
+its chip reads `Bank · pinned`, and the card's line says **"Pinned by KuikAR as a bank"** rather than "On the map as
+…", because the map is exactly what did not know it. The panel's count is split apart now: *N businesses have one
+so far, and M places are pinned by hand.*
+
+**The Places shelf in the console (`admin.kuikar.com`).** A new tab beside Ads: the shelf of hand-pinned places on
+the left — name, kind, point to 5 dp, Change / Remove — and the pinning plate on the right, which lazy-loads the
+same `/nav/vendor/leaflet.{css,js}` Nav already ships (proved reachable from the console host by `curl`:
+**200 `text/javascript`, 147,552 bytes**, so no second copy was vendored). Search → pick → drag the mark onto the
+door, and the reverse door reads the spot back before anything is saved ("You are pinning: …", or "Nothing is named
+at 9.07144, 7.47789 yet — which is the reason for pinning it"). A `Change` fills the same plate and posts to the row
+id. `SCOPE_WORDS.places` and a `places` entry in `PERMISSION_ORDER` make the grant tickable; **`ads` was missing from
+that same list** — the door honoured the scope, so a moderator could only ever have had it as "all" — and is added
+now. `blog` is still absent, because no console tab asks for it.
+
+**Two other faults fixed in the same held batch.** The bar and the nav rail: a panel that falls from the bar used to
+land *under* the rail on the product hosts, and a tap on the head of the Products list reported
+`INPUT.nv-search-word` — the finder had eaten the click. `tool.css` now raises `.topbar` to `950` **only while
+`show-products` or `show-account` is open**, so the map keeps its rail back at every other moment. And the arrival
+sentence follows the owner's wording: `spokenTime()` prints `58 mins`, `1 hr`, `2 hr 22 min` — hours only once an
+hour is reached, and never a decimal.
+
+**What was NOT seen happen.** The layer is **empty in production** — nothing has been pinned, so none of the
+landmark rendering above has been looked at by a human eye. The Places shelf has never been opened while signed in as
+a platform admin, which is the owner's password to give; it is verified only by parse (`node --check` clean on
+`admin.js`, `nav/home.js`), by id audit (every element the code reaches for exists in the markup it renders) and by
+the doors answering 401/JSON locally. No browser pass is possible for the map itself in this surface —
+`requestAnimationFrame`, `ResizeObserver` and an iframe `resize` are never delivered here, and `take_screenshot`
+returns nothing.
+`?v=172` is **unpushed**, so all thirteen hosts still answer 171: `node tools/bump.mjs 172` moved **149 files** and
+every one of the **818 `?v=` occurrences** in `system/frontend` now reads 172; **52** tracked png/ico/woff/webp under
+`system/frontend` were byte-compared against `git show HEAD:<path>` and **all 52 matched**, so the latin1 sweep
+touched no image. `check-links` all resolve, `check-order` clean across **13,417** declarations, `check-tokens`
+**1,392 uses / 74 tokens**, and `server.js` is still fully CRLF (**CR 13,051 == LF 13,051**). Two comment tokens
+survive the bump on purpose — `Claymorphism layer (v=122)` and `Surface layer (v=142)` — because they name the release
+that introduced a layer, not a cache.

@@ -1,14 +1,15 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=171';
-import { uploadShopImage } from '../upload.js?v=171';
-import { squareIconBlob } from '/js/utils/appicon.js?v=171';
-import { go } from '../nav.js?v=171';
-import { esc, NIGERIAN_STATES } from '../format.js?v=171';
-import { tabs } from './tabs.js?v=171';
-import { hubBrandNote } from './parts.js?v=171';
-import { icon } from '../icons.js?v=171';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=172';
+import { pinMarkup, pinValues, wirePin } from '../pin.js?v=172';
+import { uploadShopImage } from '../upload.js?v=172';
+import { squareIconBlob } from '/js/utils/appicon.js?v=172';
+import { go } from '../nav.js?v=172';
+import { esc, NIGERIAN_STATES } from '../format.js?v=172';
+import { tabs } from './tabs.js?v=172';
+import { hubBrandNote } from './parts.js?v=172';
+import { icon } from '../icons.js?v=172';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);
@@ -84,6 +85,7 @@ export async function renderShopDetails(page, { vendor }) {
                             <input class="input" name="city" maxlength="60" value="${esc(vendor.city || '')}">
                         </label>
                     </div>
+                    ${pinMarkup(vendor)}
                     <div class="form-two">
                         <label class="field">Your phone (published for buyers)
                             <input class="input" name="phone" maxlength="24" value="${esc(vendor.phone || '')}">
@@ -133,6 +135,10 @@ export async function renderShopDetails(page, { vendor }) {
         try {
             const fields = new FormData(form);
             const patch = Object.fromEntries(fields);
+            /* A point is two numbers or nothing at all, and FormData would hand the database an empty string
+               for a column that holds a coordinate. Read from the plate instead, which is also what the
+               "Take me off the map" button set. */
+            Object.assign(patch, pinValues(form));
             if ('hide_from_directory' in patch) {
                 patch.hide_from_directory = form.querySelector('[name="hide_from_directory"]').checked;
             }
@@ -150,6 +156,10 @@ export async function renderShopDetails(page, { vendor }) {
             state.textContent = error.message || 'That did not save.';
         }
     });
+
+    /* A pin belongs to every shop, including one that came from a business on the account hub — the picture
+       pickers are the only thing that moves to the account page. */
+    wirePin(vendor);
 
     /* Both pickers are gone on a business's shop, so nothing below has a control to attach to. */
     if (hubBrand) return;
