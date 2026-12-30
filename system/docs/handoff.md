@@ -4709,3 +4709,25 @@ yet — `organizations.address` is empty for 4 of 4 and the board holds one list
 directions sheet has still never been read with a filled plate (#79). Checks on this pass: `check-links` all resolve,
 `check-order` clean across 13,140 declarations, `check-tokens` 1,369 uses / 74 tokens, `node --check` clean on
 `server.js` (CR 12,859 == LF 12,859) and `nav/home.js`.
+
+**Released and verified live on 2026-12-30 (`bc43ff03` + the 171 bump `88066f47`, pushed on the owner's word).**
+Deploys were automatic. **Thirteen hosts — `pos`, `shop`, `jobs`, `ads`, `earn`, `pay`, `shorten`, `blog`,
+`record`, `team`, `account`, `admin` and now `nav` — all answer `?v=171`.** `nav.kuikar.com` serves the map, not
+the brochure: the served `/` is byte-identical to `system/frontend/nav/home.html`, and `/go/gliimu-merch` returns
+2,783 bytes containing `nv-sheet`. `kuikar.com/nav`, `/nav/` and `/products/nav.html` each answer **301 →
+https://nav.kuikar.com/**, while `/delivery` still answers 200 with its brochure — the last one. Ten changed
+modules and all four Nav marks (`platform-nav.svg`, `-glyph.svg`, `-favicon.png`, `-touch.png`) were byte-compared
+against the repo and every one matched, and the vendored Leaflet files arrive as themselves (`text/javascript`
+147,552 B, `text/css`) rather than as the shell.
+
+**Live numbers for the four modes, same pair as the local proof:** car **5,255 m / 414 s**, motorcycle
+**5,271 m / 962 s**, on foot **5,164 m / 4,137 s** — three different roads out of one question, from production.
+
+**What was NOT seen happen.** No business has ever set a pin: `GET /api/nav/places` answers
+`{"places":[],"count":0}`, so a shop's directions sheet reads *"That place has no pin to show."* — the page ships
+and states its own emptiness rather than inventing a location. Setting the first pin needs a signed-in shop owner,
+which is the owner's password to give, so #79 stays open. **Two measurement traps this pass confirmed:** a `curl`
+can come back with zero bytes against a URL that returns 200 and 2,783 bytes a moment later, so re-fetch before
+calling a miss; and `system/frontend/nav/vendor/leaflet.css` hashes differently live than in the working copy
+because `core.autocrlf` gives the checkout CRLF while the blob is LF — **hash `git show HEAD:<path>`, not the file
+on disk**, when a vendored upstream file is the one in question.
