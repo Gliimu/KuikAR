@@ -12257,6 +12257,394 @@ app.post('/api/admin/blog/moderate', async (req, res) => {
   res.json({ post: blogPostView(fresh, owner?.slug || '') });
 });
 
+
+// =========================================
+// NAV (nav.kuikar.com)
+// =========================================
+
+/*  Nav draws OpenStreetMap tiles, and turns words into a position and a position into a
+    route with two of OSM's public services. Both carry a courtesy rather than a contract:
+
+      nominatim.openstreetmap.org - one request per second per installation, a stated
+        User-Agent, and no systematic collection of the answers.
+      router.project-osrm.org     - a demo box that routes one profile. Measured from here
+        on 2026-12-30, driving, foot and bike returned the SAME line for the same pair of
+        points (127,509.6 m and 6,668.4 s all three), so this door answers one mode and
+        labels it. A walk/drive switch would have been a toggle redrawing one route.
+
+    So the two services are called from the backend and never from a browser: one process,
+    one queue per upstream, one spacing, and answers held long enough that ten people
+    looking for Wuse II cost one lookup. Tiles are the exception on purpose - a map is a
+    grid of images and routing them through here would only add a hop to every tile - so
+    the page loads those itself and carries the attribution the tiles require.
+
+    Searches are narrowed to Nigeria (countrycodes=ng). That is the product: directions for
+    everyday journeys in the area. It also stops the door becoming a world geocoder for
+    whoever finds the address, which is the way a free service gets blocked for everyone.
+
+    None of these doors writes. A shop's pin is saved as an ordinary profile column by the
+    shop's own login (marketplace_vendors.latitude, ...), under the row policy the shop
+    already edits its city by, and the shape is refused in the database rather than here:
+    071's check constraint keeps a latitude and a longitude together or lets both stay
+    null. */
+
+const NAV_UA = 'KuikAR-Nav/1.0 (+https://kuikar.com)';
+const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
+const OSRM_BASE = 'https://router.project-osrm.org';
+const NAV_SPACING_MS = 1100;   // one per second upstream, with room for the round trip
+const NAV_MAX_KM = 200;        // a demo router is not a national journey planner
+const NAV_CACHE_KEEP = 400;    // answers held before the oldest are dropped
+const NAV_TTL_MS = {
+  places: 5 * 60 * 1000,       // the board's own pins, cheap to re-read
+  find: 24 * 60 * 60 * 1000,   // an address does not move
+  route: 6 * 60 * 60 * 1000    // the demo has no traffic, so a route is a road fact
+};
+
+const navCache = new Map();    // key -> { until, value, promise }
+const navLanes = new Map();    // upstream name -> { tail, lastAt }
+const navFindLooks = new Map();
+const navBackLooks = new Map();
+const navRouteLooks = new Map();
+const navPlaceLooks = new Map();
+
+// One lane per upstream: a caller waits behind the last request to that service, so the
+// one-per-second courtesy is a property of this process rather than of whoever is asking.
+// A failed call must not strand the lane, which is why the tail swallows its reason.
+function navSlot(upstream, task) {
+  const lane = navLanes.get(upstream) || { tail: Promise.resolve(), lastAt: 0 };
+  const run = async () => {
+    const wait = lane.lastAt + NAV_SPACING_MS - Date.now();
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+    lane.lastAt = Date.now();
+    return task();
+  };
+  const result = lane.tail.then(run, run);
+  lane.tail = result.then(() => {}, () => {});
+  navLanes.set(upstream, lane);
+  return result;
+}
+
+// The cache also collapses a crowd: whoever arrives while a question is in the air joins
+// the same promise instead of queueing a second call behind it. A null upstream means the
+// answer came from our own database, which needs no courtesy spacing.
+function navAsk(key, ttlMs, upstream, produce) {
+  const held = navCache.get(key);
+  if (held && held.promise) return held.promise;
+  if (held && held.until > Date.now()) return Promise.resolve(held.value);
+
+  const entry = { until: 0, value: null, promise: null };
+  navCache.set(key, entry);
+  entry.promise = (upstream ? navSlot(upstream, produce) : produce()).then(value => {
+    entry.value = value;
+    entry.until = Date.now() + ttlMs;
+    entry.promise = null;
+    navTrimCache();
+    return value;
+  }, error => {
+    navCache.delete(key);
+    throw error;
+  });
+  return entry.promise;
+}
+
+// Kept to spare the upstream, not to build a place database of our own: it dies with the
+// process and is bounded, so a search storm cannot grow it without limit.
+function navTrimCache() {
+  if (navCache.size <= NAV_CACHE_KEEP) return;
+  const now = Date.now();
+  for (const [key, entry] of navCache) {
+    if (!entry.promise && entry.until <= now) navCache.delete(key);
+  }
+  while (navCache.size > NAV_CACHE_KEEP) navCache.delete(navCache.keys().next().value);
+}
+
+async function navJson(url, timeoutMs) {
+  const response = await fetch(url, {
+    headers: { 'user-agent': NAV_UA, accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  if (!response.ok) {
+    let detail = '';
+    try { detail = String(await response.text()).slice(0, 120); } catch { /* nothing to read */ }
+    const error = new Error(`upstream ${response.status}${detail ? `: ${detail}` : ''}`);
+    error.upstreamStatus = response.status;
+    throw error;
+  }
+  return response.json();
+}
+
+function navRefused(req, res, error) {
+  console.error(`Nav ${req.path} upstream failed:`, error && error.message);
+  return res.status(503).json({
+    error: 'The map service did not answer. Try once more in a moment - Nav asks it no more than once a second, so a busy minute clears itself.'
+  });
+}
+
+// "latitude,longitude" as typed or as a marker moved it. Six decimals is about ten
+// centimetres, which is finer than any pin a person sets by hand.
+function navPoint(raw) {
+  const parts = String(raw || '').split(',').map(part => Number(part.trim()));
+  if (parts.length !== 2 || parts.some(n => !Number.isFinite(n))) return null;
+  const [lat, lng] = parts;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
+}
+
+function navDistanceKm(a, b) {
+  const toRad = deg => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const half = Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(half)));
+}
+
+/* The board's own places, from the 071 view: an approved shop or company that has been
+   given a pin. Read once every few minutes for every door below, because the answer is the
+   same handful of rows whoever asks. A till is not in it - organizations has no anonymous
+   read policy, and Nav is a public map, so a business's address stays its own until it
+   chooses to appear here. */
+async function navOwnPlaces() {
+  return navAsk('places:all', NAV_TTL_MS.places, null, async () => {
+    const { data, error } = await supabaseAdmin
+      .from('kuikar_nav_places')
+      .select('kind, place_id, name, slug, city, state, pin_note, latitude, longitude, logo_url, board_url');
+    if (error) throw error;
+    return (data || [])
+      .filter(p => Number.isFinite(p.latitude) && Number.isFinite(p.longitude))
+      .map(p => ({
+        source: 'kuikar',
+        kind: p.kind,
+        place_id: p.place_id,
+        name: String(p.name || '').slice(0, 120),
+        note: String(p.pin_note || '').slice(0, 160),
+        city: String(p.city || '').slice(0, 80),
+        state: String(p.state || '').slice(0, 80),
+        address: [p.pin_note, p.city, p.state].filter(Boolean).join(', ').slice(0, 240),
+        latitude: +Number(p.latitude).toFixed(6),
+        longitude: +Number(p.longitude).toFixed(6),
+        logo_url: p.logo_url || '',
+        url: p.board_url || ''
+      }));
+  });
+}
+
+// Every word must appear somewhere in the place's own name, city or state. Deliberately
+// dumb: Nav is not trying to out-geocode Nominatim, only to put its own shops in front of
+// the person looking for the street they are on.
+function navMatchOwn(places, terms) {
+  if (!terms.length) return places.slice(0, 40);
+  const scored = places
+    .map(p => {
+      const hay = `${p.name} ${p.city} ${p.state} ${p.note}`.toLowerCase();
+      const hit = terms.every(t => hay.includes(t));
+      return hit ? { place: p, rank: p.name.toLowerCase().startsWith(terms[0]) ? 0 : 1 } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.rank - b.rank || a.place.name.localeCompare(b.place.name));
+  return scored.map(s => s.place).slice(0, 6);
+}
+
+// The map's own layer: everything pinned on the board, or everything inside a box.
+// Bounded on purpose - a visitor dragging the map across the country gets the whole short
+// list back rather than a page of results, and the day it grows is a paging decision.
+app.get('/api/nav/places', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(navPlaceLooks, ip, 10 * 60 * 1000, 60)) {
+    return res.status(429).json({ error: 'Too many looks from here. Try again in a few minutes.' });
+  }
+  let places;
+  try {
+    places = await navOwnPlaces();
+  } catch (error) {
+    console.error('Nav places read failed:', error && error.message);
+    return res.status(503).json({ error: 'The pinned places could not be read just now.' });
+  }
+
+  const sw = navPoint(req.query.south_west);
+  const ne = navPoint(req.query.north_east);
+  if (req.query.south_west || req.query.north_east) {
+    if (!sw || !ne) return res.status(400).json({ error: 'A box needs two corners, each as latitude,longitude.' });
+    places = places.filter(p => p.latitude >= sw.lat && p.latitude <= ne.lat
+      && p.longitude >= sw.lng && p.longitude <= ne.lng);
+  }
+
+  res.set('cache-control', 'public, max-age=300');
+  res.json({ places, count: places.length, attribution: 'Places © OpenStreetMap contributors, ODbL 1.0' });
+});
+
+// Words in, places out: the board's own first, then the map's.
+app.get('/api/nav/search', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(navFindLooks, ip, 10 * 60 * 1000, 60)) {
+    return res.status(429).json({ error: 'Too many searches from here. Try again in a few minutes.' });
+  }
+  const words = String(req.query.q || '').trim().replace(/\s+/g, ' ');
+  if (words.length < 3) {
+    return res.status(400).json({ error: 'Type at least three letters, like Wuse or 3rd Avenue.' });
+  }
+  if (words.length > 90) return res.status(400).json({ error: 'That is too much to search for at once.' });
+
+  const terms = words.toLowerCase().split(' ').filter(Boolean);
+  let own = [];
+  try {
+    own = navMatchOwn(await navOwnPlaces(), terms);
+  } catch (error) {
+    // KuikAR's own layer is a bonus on top of the map's answer, so a database hiccup
+    // costs the shop pins and nothing else.
+    console.error('Nav own places skipped:', error && error.message);
+  }
+
+  let hits;
+  try {
+    hits = await navAsk(`find:${terms.join(' ')}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
+      `${NOMINATIM_BASE}/search?${new URLSearchParams({
+        q: words,
+        format: 'jsonv2',
+        limit: '8',
+        countrycodes: 'ng',
+        'accept-language': 'en'
+      })}`,
+      9000
+    ));
+  } catch (error) {
+    return navRefused(req, res, error);
+  }
+
+  const found = (Array.isArray(hits) ? hits : [])
+    .map(h => ({
+      source: 'osm',
+      kind: String(h?.addresstype || h?.category || '').slice(0, 40),
+      name: String(h?.name || '').slice(0, 120),
+      address: String(h?.display_name || '').slice(0, 240),
+      latitude: Number.isFinite(Number(h?.lat)) ? +Number(h.lat).toFixed(6) : null,
+      longitude: Number.isFinite(Number(h?.lon)) ? +Number(h.lon).toFixed(6) : null
+    }))
+    // A result with no label of its own is a boundary or a postcode, which is not somewhere
+    // to drop a pin, and a place without coordinates cannot be drawn at all.
+    .filter(p => p.name && p.latitude !== null && p.longitude !== null)
+    .slice(0, 6);
+
+  res.set('cache-control', 'public, max-age=600');
+  res.json({ query: words, places: [...own, ...found] });
+});
+
+// A point in, its street name out - what the pin editor shows while it is being dragged.
+app.get('/api/nav/reverse', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(navBackLooks, ip, 10 * 60 * 1000, 60)) {
+    return res.status(429).json({ error: 'Too many looks from here. Try again in a few minutes.' });
+  }
+  const point = navPoint(`${req.query.latitude},${req.query.longitude}`);
+  if (!point) return res.status(400).json({ error: 'A point is latitude,longitude in that order.' });
+
+  let hit;
+  try {
+    hit = await navAsk(`back:${point.lat},${point.lng}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
+      `${NOMINATIM_BASE}/reverse?${new URLSearchParams({
+        lat: String(point.lat),
+        lon: String(point.lng),
+        format: 'jsonv2',
+        zoom: '17',
+        'accept-language': 'en'
+      })}`,
+      9000
+    ));
+  } catch (error) {
+    // 404 is Nominatim for "nothing is mapped here", which the page should say rather than
+    // report as a failure it can retry.
+    if (error.upstreamStatus === 404) {
+      return res.status(404).json({ error: 'Nothing is named at that spot on the map yet.' });
+    }
+    return navRefused(req, res, error);
+  }
+
+  if (!hit || !Number.isFinite(Number(hit.lat))) {
+    return res.status(404).json({ error: 'Nothing is named at that spot on the map yet.' });
+  }
+  res.set('cache-control', 'public, max-age=600');
+  res.json({
+    name: String(hit.name || hit.addresstype || '').slice(0, 120),
+    kind: String(hit.addresstype || hit.category || '').slice(0, 40),
+    address: String(hit.display_name || '').slice(0, 240),
+    city: String(hit.address?.city || hit.address?.town || hit.address?.village || '').slice(0, 80),
+    state: String(hit.address?.state || '').slice(0, 80),
+    latitude: +Number(hit.lat).toFixed(6),
+    longitude: +Number(hit.lon).toFixed(6)
+  });
+});
+
+/* A road route between two points, as a line and a short list of turns.
+
+   The geometry arrives as [longitude,latitude] and the whole payload carries a per-step
+   polyline and intersection list: measured at 8,163 bytes for a 3 km trip. Both go. The map
+   needs one simplified line and the rider needs the turn words, so the answer is the
+   route's own numbers plus one point and one label per step - the same journey comes back
+   at a tenth of that, which matters on a phone. */
+app.get('/api/nav/route', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(navRouteLooks, ip, 10 * 60 * 1000, 30)) {
+    return res.status(429).json({ error: 'Too many routes from here. Try again in a few minutes.' });
+  }
+  const from = navPoint(req.query.from);
+  const to = navPoint(req.query.to);
+  if (!from || !to) return res.status(400).json({ error: 'Two points are needed, each as latitude,longitude.' });
+
+  const straight = navDistanceKm(from, to);
+  if (straight < 0.05) return res.status(400).json({ error: 'Those are the same place.' });
+  if (straight > NAV_MAX_KM) {
+    return res.status(400).json({ error: `Nav plans a journey under ${NAV_MAX_KM} km. For a longer trip, hand it to your phone's maps instead.` });
+  }
+
+  let answer;
+  try {
+    answer = await navAsk(`route:${from.lat},${from.lng}:${to.lat},${to.lng}`, NAV_TTL_MS.route, 'osrm', () => navJson(
+      `${OSRM_BASE}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=simplified&geometries=geojson&steps=true`,
+      12000
+    ));
+  } catch (error) {
+    return navRefused(req, res, error);
+  }
+
+  const route = answer?.code === 'Ok' ? answer.routes?.[0] : null;
+  if (!route) {
+    return res.status(404).json({ error: 'There is no road between those two places that Nav can follow.' });
+  }
+
+  const line = (route.geometry?.coordinates || []).map(([lng, lat]) => [+lat.toFixed(6), +lng.toFixed(6)]);
+  /* The router is a road router: it moves a point that is not on the network onto the
+     nearest one and says nothing about it. Asked offshore it returned a route whose first
+     point was 80 km away, which would have been drawn as if the pin were there. A pin
+     dragged into a lagoon or onto a rooftop is a thing people do, so the snap is measured
+     rather than trusted - two kilometres is far more than any hand-dropped pin can be from
+     the road a person meant. */
+  const first = line[0];
+  const last = line[line.length - 1];
+  const drift = first && last
+    ? Math.max(navDistanceKm(from, { lat: first[0], lng: first[1] }),
+               navDistanceKm(to, { lat: last[0], lng: last[1] }))
+    : Infinity;
+  if (drift > 2) {
+    return res.status(404).json({ error: 'One of those spots is not on the mapped road network. Move the pin onto a street.' });
+  }
+
+  res.set('cache-control', 'public, max-age=300');
+  res.json({
+    mode: 'driving',
+    distance_m: Math.round(route.distance),
+    duration_s: Math.round(route.duration),
+    geometry: line,
+    steps: (route.legs?.[0]?.steps || []).slice(0, 80).map(step => ({
+      at: [ +Number(step.maneuver?.location?.[1] ?? 0).toFixed(6), +Number(step.maneuver?.location?.[0] ?? 0).toFixed(6) ],
+      action: String(step.maneuver?.type || ''),
+      detail: String(step.maneuver?.modifier || ''),
+      road: String(step.name || '').slice(0, 120),
+      distance_m: Math.round(step.distance || 0),
+      duration_s: Math.round(step.duration || 0)
+    }))
+  });
+});
+
 // Express 4 never sees a rejection from an async handler, and Node exits over an
 // unhandled one — so a single unanswered database call used to be enough to drop
 // the whole API for every business at once. Log it and stay up: a request that

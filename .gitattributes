@@ -1,0 +1,8 @@
+# The migration ledger is checksummed (tools/db.mjs), and a checkout that rewrites
+# line endings changes a file's hash without changing a line of its SQL. This machine
+# runs core.autocrlf=true, so the files the ledger hashes are pinned here instead.
+# Everything else is left alone: server.js and the legal pages are stored with CRLF on
+# purpose, and a blanket rule would rewrite them.
+*.sql text eol=lf
+*.mjs text eol=lf
+worker.js text eol=lf
