@@ -4630,6 +4630,31 @@ Nav build is blocked by that except the last switch; the model and the pages can
 
 **Still open after this release:** the till's staff door still owns set-up (#22), a shop or company seat records who
 works the page but neither product reads the roster to decide access yet (#23, and the page's own note says this
-rather than implying otherwise), and there are no task or conversation pages (#24). `?v=170` is a **local** release:
-169 is `6b0613fb`, committed and unpushed, and until the Worker is redeployed `team.kuikar.com` still answers with the
-brochure. Push and deploy wait for the owner's word.
+rather than implying otherwise), and there are no task or conversation pages (#24).
+
+**Released and verified live on 2026-12-30 (`2e2e1cbc`, pushed with `6b0613fb` at the owner's word).** Deploys were
+automatic again. Twelve hosts — `pos`, `shop`, `jobs`, `ads`, `earn`, `pay`, `shorten`, `blog`, `record`, `team`,
+`account`, `admin` — each answer `?v=170`, and **`team.kuikar.com` answers the roster, not the brochure**: the served
+page is **byte-identical to `system/frontend/team/home.html`** (`c293c69b5c86`, 8,653 bytes) and contains `tm-roster`
+and *The role words* while containing neither brochure phrase (`Coming soon` 0, `Everyone in step` 0). Sixteen more
+changed modules were byte-compared live against the repo and every one matched — `team/home.js`, `tool/tool.{js,css}`,
+`landing/product-list.js`, `market/js/views/parts.js`, and the 169 pass's `js/utils/corrections.js`, `js/api.js`,
+`js/views/dashboard.js`, `js/utils/print.js`, `account/account.js`, `css/components.css`, `record/proof.js`,
+`record/home.js`, `js/utils/proofs.js`, plus the three new Team marks. `kuikar.com/team` and `kuikar.com/products/team.html`
+both answer **301 → https://team.kuikar.com/**; `/delivery` and `/nav` still answer 200 with their brochures, which is
+the two-file remainder the *Hostnames* section now claims. **What was NOT seen happen:** the roster behind a sign-in.
+`GET /api/team/businesses` answers **401 `{"error":"Sign in with your KuikAR account first."}`** with
+`application/json` — the route shipped rather than falling through — but no member has ever been added, edited or
+removed through the page, because the manager password is the owner's to give. That is the one live check left on
+Team, and a `.html` path on a product host answers **307 with an empty body**, so a zero-byte hash there means the
+route did not resolve — ask for the extensionless path.
+
+**Nav's two blockers, measured the same day.** `nav.kuikar.com` is in DNS — Google *and* Cloudflare DoH both return
+the anycast pair — yet forced resolution gives **http 502 and an https TLS handshake failure** while `team`, `record`
+and `shop` answer 200 on the same IP in the same second. That is a missing **Worker domain binding**, a Cloudflare
+step. Separately the database holds **no coordinates at all**: `organizations.address` is empty for **4 of 4**
+businesses, the whole board is **1 listing across 4 shops** (`ABUJA-MPAPE`), and `city`/`state` are free text on
+`marketplace_*`, `job_employers`. So the brochure's promise of routes and turn-by-turn has nothing to read until both
+a place carries a pin and a map source is chosen — the owner picked **OpenStreetMap tiles with OSRM routing** (free,
+but Nominatim and the OSRM demo server each carry a ~1 request/second courtesy limit and demand a stated User-Agent,
+so every call goes through one cached server-side door rather than the browser).
