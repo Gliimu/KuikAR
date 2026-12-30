@@ -12671,6 +12671,12 @@ app.get('/api/nav/search', async (req, res) => {
   const sw = navPoint(req.query.south_west);
   const ne = navPoint(req.query.north_east);
   const near = sw && ne ? { viewbox: `${sw.lng},${ne.lat},${ne.lng},${sw.lat}` } : {};
+  /* A remembered answer is only fair if it was looked up from the same neighbourhood, and the words alone cannot
+     say that. The box is folded to a cell of its centre, about five kilometres wide, so a viewer in Abuja never
+     inherits the answer a viewer in Lagos cached an hour ago while two people reading the same city still share
+     one look. Raw corners would turn every pan of the map into a fresh question to the map's own server. */
+  const cell = (v) => Math.round(v * 20);
+  const boxKey = sw && ne ? `@${cell((sw.lat + ne.lat) / 2)},${cell((sw.lng + ne.lng) / 2)}` : '';
   let own = [];
   try {
     own = navMatchOwn([...(await navOwnPlaces()), ...(await navLandmarks())], terms);
@@ -12682,7 +12688,7 @@ app.get('/api/nav/search', async (req, res) => {
 
   let hits;
   try {
-    hits = await navAsk(`find:${terms.join(' ')}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
+    hits = await navAsk(`find:${terms.join(' ')}${boxKey}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
       `${NOMINATIM_BASE}/search?${new URLSearchParams({
         q: words,
         format: 'jsonv2',
@@ -12707,7 +12713,7 @@ app.get('/api/nav/search', async (req, res) => {
   let headHits = [];
   if (head.length >= 3) {
     try {
-      headHits = await navAsk(`find:${head}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
+      headHits = await navAsk(`find:${head}${boxKey}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
         `${NOMINATIM_BASE}/search?${new URLSearchParams({
           q: head,
           format: 'jsonv2',
@@ -12738,7 +12744,7 @@ app.get('/api/nav/search', async (req, res) => {
     const fewer = words.split(' ').slice(0, -1).join(' ').trim();
     if (fewer.length >= 3) {
       try {
-        const fewerHits = await navAsk(`find:${fewer}~${terms.length}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
+        const fewerHits = await navAsk(`find:${fewer}~${terms.length}${boxKey}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
           `${NOMINATIM_BASE}/search?${new URLSearchParams({
             q: fewer,
             format: 'jsonv2',

@@ -4848,3 +4848,64 @@ touched no image. `check-links` all resolve, `check-order` clean across **13,417
 **1,392 uses / 74 tokens**, and `server.js` is still fully CRLF (**CR 13,051 == LF 13,051**). Two comment tokens
 survive the bump on purpose — `Claymorphism layer (v=122)` and `Surface layer (v=142)` — because they name the release
 that introduced a layer, not a cache.
+
+## 172 goes live, and its own cache key defeats it (2026-12-30)
+
+**172 is LIVE at `4e9c15ae` (pushed 2026-12-30, with `0a5ed1de` and `7eb6c7a8` behind it).** The owner gave the word,
+so this is the record of what was checked before pushing and what the push then revealed.
+
+**The pre-flight caught a claim I had already made wrongly.** I had reported "non-token diffs confined to 4 files".
+Reading one combined `git diff -U0` stream instead of counting by eye gave **153 changed files, 144 token-only and 9
+with real changes**: `js/views/admin.js` (328 lines, the Places shelf), `server.js` (204, the four landmark doors,
+`navLandmarks()`, `navPlacesStale()` and the viewbox search), `nav/home.js` (125, the landmark ink and `lookBox()`),
+`handoff.md` (117, this account), `market/market.css` (95) + `market/js/api.js` + `market/js/views/shop-details.js`
++ `css/components.css` (47) + `tool/tool.css` (13) — **the shop's own pin picker was in the batch too**, which is the
+same pass that has been counted as not yet built. A diff should be read in one stream; a per-file loop timed out at
+150 `git diff` subprocesses.
+
+**`pin.js` is the trap this release would have set.** `market/js/views/shop-details.js:5` imports
+`'../pin.js?v=172'`, and `pin.js` was **untracked** — `git add -u` does not catch an untracked file, so pushing the
+batch as-is would have shipped a shop page whose module graph ends in a 404 and taken the shop card down with it.
+Stage with `git -c core.autocrlf=false add -u` **and** name the new file. Then prove the index: `core.autocrlf` is
+`true` on this machine, so `git show :<path>` was compared byte-for-byte against the work tree for all **154** staged
+files — **0 differences**, `server.js` still CR 13,057 with 0 bare LF, `handoff.md` still 0 CR. Two files showed a
+CR-count change against `HEAD` and both were already pure CRLF there (`server.js`, `css/components.css`): an added
+line adds a CR, so the test that matters is *bare LF == 0*, not "the CR count moved".
+
+**The first host sweep lied, and the headers said so.** Immediately after the push, twelve of thirteen hosts still
+answered `?v=171` and only `nav` answered 172. Both responses carried `Cache-Control: public, max-age=0,
+must-revalidate` from `Server: cloudflare` with **`CF-Cache-Status: HIT` on one host and `MISS` on another**, and the
+two rays landed on different POPs (CDG, LHR) — an edge copy of the HTML, not an undeployed host. A cache-busted
+fetch (`/?cb=<now>`) returned 172 from every one of the **13 hosts** inside the same minute. To read a release, bust
+the cache; to say a host is stale, show the `CF-Cache-Status`.
+
+**Byte-matched, not just reachable:** `/market/js/pin.js`, `/market/js/api.js`, `/market/js/views/shop-details.js`,
+`/market/market.css`, `/js/views/admin.js`, `/nav/home.js`, `/tool/tool.css`, `/css/components.css` — **all 8 hash
+identical to the repo files**, each served as `text/javascript` or `text/css` rather than the `text/html` shell an
+undeployed module answers. `admin.kuikar.com` serves the vendored map library as itself
+(`/nav/vendor/leaflet.js` 200 `text/javascript` 147,552 B, `/nav/vendor/leaflet.css` 200 `text/css` 14,145 B), so the
+Places shelf can load it from its own host.
+
+**The four console doors are live and shut.** `GET /api/admin/nav/landmarks` answers **401 `Not signed in`** on
+`kuikar.com`, `admin.kuikar.com` **and** `nav.kuikar.com` — 401 and not 404 proves the code is deployed, and answering
+on all three proves each host carries the `/api/*` proxy the seal needs. `/api/nav/places` answers `200` with
+`{"places":[],"count":0}`, which is migration 074's empty layer reading back as empty.
+
+**And then the release was found to defeat itself.** The paragraph above measured the viewbox bias *on a local
+backend*, and production would not have reproduced it: all three looks key the cache on the **words alone**
+(`find:${terms}`, `find:${head}`, `find:${fewer}~N`) while sending the box only to Nominatim. So the first person to
+search a phrase fixes its answer for 24 hours (`NAV_TTL_MS.find`) for everyone else — a shopper in Lagos decides what
+a seeker in Abuja is offered, and the bias survives exactly one caller. Live proved it: a bare search and a Mpape-boxed
+search for `chicken republic` came back **identical, Lagos first**. The keys now carry the box folded into a cell of
+its centre, `@${Math.round(lat*20)},${Math.round(lng*20)}` — about 5.5 km — and `boxKey` is empty when no box is
+sent, so an unboxed look keeps the key it already had. Measured against a local backend on 4405: boxed over Mpape
+→ **Wuse II, 9.071447 7.477895**, 1 place, **0.012 s** (its own cached cell); bare → **Lagos first**, 3 places,
+**3.75 s** (a real upstream look, because it is a different key); the same box nudged by 0.001° → **0.008 s**, so a
+small pan reuses the cell instead of asking the map's server again. The comment says why the corners are rounded:
+raw corners would make every pan a new question to a server that asks for one request a second.
+
+**Still not seen happen.** Nothing is pinned — `nav_landmarks` is empty, and the Places shelf has never been opened by
+a signed-in platform admin, because that password is the owner's and never taken from here. No landmark has reached a
+browser through `/api/nav/places`, no shop has set its own pin since the picker went live, and no route has been
+re-measured against the `1 hr` / `2 hr 22 min` wording on production. The cache-key fix above is proven **locally**;
+it needs the same two probes re-run against `kuikar.com` once Render has picked the commit up.
