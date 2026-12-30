@@ -8,14 +8,14 @@
 
    Nothing on this page holds a file. The fingerprint is made in this tab from bytes the tab then forgets. */
 
-import '/js/sso.js?v=170';
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=170';
-import { supabase } from '/js/config/supabaseClient.js?v=170';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=170';
+import '/js/sso.js?v=171';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=171';
+import { supabase } from '/js/config/supabaseClient.js?v=171';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=171';
 import {
     VERTICALS, shapeOf, sizeOf, dayOf, shortDigest, ledgerMissing,
     readLedger, fingerprintOf, recordProof, endProof, kindsByVertical
-} from '/js/utils/proofs.js?v=170';
+} from '/js/utils/proofs.js?v=171';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-Z0-9-]{6,24}$/;
@@ -498,7 +498,7 @@ $('rec-switch').addEventListener('click', async () => {
         here: 'Records',
         product: 'Records',
         tool: 'record',
-        glyph: '/assets/platform-record-glyph.svg?v=170',
+        glyph: '/assets/platform-record-glyph.svg?v=171',
         person,
         doors: session
             ? [['#rec-attest', 'Prove a document', 'upload'], ['#rec-ledger', 'The ledger', 'file-text']]

@@ -7,18 +7,18 @@
 //
 // The behaviour lives in js/utils/proofs.js, which record.kuikar.com imports too; this
 // file is the till's own markup, its sidebar and its paper.
-import { state } from '../state.js?v=170';
-import { getSidebar } from '../layouts/sidebar.js?v=170';
-import { getTopbar } from '../layouts/topbar.js?v=170';
-import { getFooter } from '../layouts/footer.js?v=170';
-import { supabase } from '../config/supabaseClient.js?v=170';
-import { BACKEND_URL } from '../config/backend.js?v=170';
-import { brandingOf } from '../utils/theme.js?v=170';
-import { isBackOffice } from '../utils/access.js?v=170';
+import { state } from '../state.js?v=171';
+import { getSidebar } from '../layouts/sidebar.js?v=171';
+import { getTopbar } from '../layouts/topbar.js?v=171';
+import { getFooter } from '../layouts/footer.js?v=171';
+import { supabase } from '../config/supabaseClient.js?v=171';
+import { BACKEND_URL } from '../config/backend.js?v=171';
+import { brandingOf } from '../utils/theme.js?v=171';
+import { isBackOffice } from '../utils/access.js?v=171';
 import {
     VERTICALS, shapeOf, sizeOf, dayOf, shortDigest, ledgerMissing,
     readLedger, fingerprintOf, recordProof, endProof, kindsByVertical, proofLines
-} from '../utils/proofs.js?v=170';
+} from '../utils/proofs.js?v=171';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

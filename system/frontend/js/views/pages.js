@@ -2,16 +2,16 @@
 // Renders the admin-editable content pages (support, blog, training and any page
 // added from the admin console). Terms and privacy are not here: they are written
 // once at kuikar.com and the router sends anybody who asks for them there.
-import { state } from '../state.js?v=170';
-import { getSidebar } from '../layouts/sidebar.js?v=170';
-import { getTopbar } from '../layouts/topbar.js?v=170';
-import { getFooter } from '../layouts/footer.js?v=170';
-import { supabase } from '../config/supabaseClient.js?v=170';
-import { showModal } from '../utils/modal.js?v=170';
-import { cached } from '../utils/cache.js?v=170';
-import { avatarDisc } from '../utils/avatar.js?v=170';
+import { state } from '../state.js?v=171';
+import { getSidebar } from '../layouts/sidebar.js?v=171';
+import { getTopbar } from '../layouts/topbar.js?v=171';
+import { getFooter } from '../layouts/footer.js?v=171';
+import { supabase } from '../config/supabaseClient.js?v=171';
+import { showModal } from '../utils/modal.js?v=171';
+import { cached } from '../utils/cache.js?v=171';
+import { avatarDisc } from '../utils/avatar.js?v=171';
 
-import { BACKEND_URL } from '../config/backend.js?v=170';
+import { BACKEND_URL } from '../config/backend.js?v=171';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

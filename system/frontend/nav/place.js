@@ -13,7 +13,7 @@
    shop save it from its own profile, and nothing between the three of them checks that the door is where the
    dot is — so this page says the same thing the profile does, and the sentence under the map says it out loud. */
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=170';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=171';
 
 const $ = (id) => document.getElementById(id);
 const SLUG = /^[a-z0-9][a-z0-9-]{1,79}$/;
@@ -135,7 +135,7 @@ mountShell({
     here: 'Nav',
     product: 'Nav',
     tool: 'nav',
-    glyph: '/assets/platform-nav-glyph.svg?v=170',
+    glyph: '/assets/platform-nav-glyph.svg?v=171',
     person,
     doors: [['/', 'The map', 'search']],
     note: 'A pin is the place’s own words about its door.',
