@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Getting here — KuikAR Nav</title>
+    <meta name="description" content="Where this KuikAR shop or company is, in its own words, on the open street map — and the way there from where you are standing.">
+    <link rel="canonical" href="https://nav.kuikar.com/go">
+    <link rel="icon" type="image/png" href="/assets/logo.png?v=170">
+    <meta name="theme-color" content="#f8f2e9">
+    <meta property="og:type" content="business.business">
+    <meta property="og:site_name" content="KuikAR Nav">
+    <meta property="og:title" id="og-title" content="Getting here — KuikAR Nav">
+    <meta property="og:description" id="og-desc" content="A KuikAR place and the road to it.">
+    <meta property="og:url" content="https://nav.kuikar.com/go">
+    <meta name="twitter:card" content="summary">
+    <script src="/js/lights.js?v=170"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=170">
+    <link rel="stylesheet" href="/market/market.css?v=170">
+    <link rel="stylesheet" href="/tool/tool.css?v=170">
+    <link rel="stylesheet" href="/nav/vendor/leaflet.css">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <p class="nv-back"><a href="/">← All of Nav</a></p>
+
+        <section class="nv-sheet" id="nv-sheet" hidden>
+            <p class="nv-place-kicker" id="nv-kicker"></p>
+            <h1 id="nv-name"></h1>
+            <p class="nv-place-note" id="nv-note"></p>
+            <p class="nv-place-addr" id="nv-addr"></p>
+            <div id="nv-map" class="nv-map nv-map-small"></div>
+            <p class="nv-credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+                contributors, ODbL 1.0.</p>
+            <p class="nv-acts" id="nv-acts"></p>
+            <p class="tool-state" id="nv-say" role="status" aria-live="polite"></p>
+            <p class="nv-quiet">This pin is what the shop or company said about its own door. Nav does not check
+                it, and the road shown is the road without traffic.</p>
+        </section>
+
+        <section class="tool-state" id="nv-missing" hidden>
+            <h2 id="nv-missing-title">Nothing to show</h2>
+            <p id="nv-missing-body"></p>
+            <p><a class="btn" href="/">Open the map</a></p>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+
+    <script src="/nav/vendor/leaflet.js"></script>
+    <script type="module" src="/nav/place.js?v=170"></script>
+</body>
+</html>

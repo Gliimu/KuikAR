@@ -12293,6 +12293,7 @@ const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org';
 const OSRM_BASE = 'https://router.project-osrm.org';
 const NAV_SPACING_MS = 1100;   // one per second upstream, with room for the round trip
 const NAV_MAX_KM = 200;        // a demo router is not a national journey planner
+const NAV_LINE_MAX = 900;      // points of road a drawn line is allowed to carry
 const NAV_CACHE_KEEP = 400;    // answers held before the oldest are dropped
 const NAV_TTL_MS = {
   places: 5 * 60 * 1000,       // the board's own pins, cheap to re-read
@@ -12416,6 +12417,7 @@ async function navOwnPlaces() {
         source: 'kuikar',
         kind: p.kind,
         place_id: p.place_id,
+        slug: String(p.slug || '').toLowerCase(),
         name: String(p.name || '').slice(0, 120),
         note: String(p.pin_note || '').slice(0, 160),
         city: String(p.city || '').slice(0, 80),
@@ -12460,6 +12462,9 @@ app.get('/api/nav/places', async (req, res) => {
     console.error('Nav places read failed:', error && error.message);
     return res.status(503).json({ error: 'The pinned places could not be read just now.' });
   }
+
+  const only = String(req.query.slug || '').trim().toLowerCase();
+  if (only) places = places.filter(p => p.slug === only);
 
   const sw = navPoint(req.query.south_west);
   const ne = navPoint(req.query.north_east);
@@ -12511,7 +12516,38 @@ app.get('/api/nav/search', async (req, res) => {
     return navRefused(req, res, error);
   }
 
-  const found = (Array.isArray(hits) ? hits : [])
+  // "Gwarinpa, Abuja" and "Gwarinpa" are not the same question to Nominatim. Measured 2026-12-30: the
+  // first returns one office several kilometres from the district and does not return the district at
+  // all, so no amount of reordering here could surface it. When the seeker names a city after a comma,
+  // the words before that comma are asked as a place of their own and both answers are offered together
+  // - one extra upstream look per comma search, kept in the same day as the first, and the score below
+  // is what decides which of the two reaches the top.
+  const head = words.includes(',') ? words.split(',')[0].trim() : '';
+  let headHits = [];
+  if (head.length >= 3) {
+    try {
+      headHits = await navAsk(`find:${head}`, NAV_TTL_MS.find, 'nominatim', () => navJson(
+        `${NOMINATIM_BASE}/search?${new URLSearchParams({
+          q: head,
+          format: 'jsonv2',
+          limit: '8',
+          countrycodes: 'ng',
+          'accept-language': 'en'
+        })}`,
+        9000
+      ));
+    } catch (error) {
+      // The first answer already arrived, so a second look failing quietly costs the extra places and
+      // not the search.
+      console.error('Nav comma retry skipped:', error && error.message);
+    }
+  }
+
+  const key = (h) => (h?.place_id ? String(h.place_id) : `${h?.lat},${h?.lon},${h?.name}`);
+  const raw = [...(Array.isArray(hits) ? hits : []), ...(Array.isArray(headHits) ? headHits : [])]
+    .filter((h, i, all) => all.findIndex(o => key(o) === key(h)) === i);
+
+  const found = raw
     .map(h => ({
       source: 'osm',
       kind: String(h?.addresstype || h?.category || '').slice(0, 40),
@@ -12522,11 +12558,34 @@ app.get('/api/nav/search', async (req, res) => {
     }))
     // A result with no label of its own is a boundary or a postcode, which is not somewhere
     // to drop a pin, and a place without coordinates cannot be drawn at all.
-    .filter(p => p.name && p.latitude !== null && p.longitude !== null)
-    .slice(0, 6);
+    .filter(p => p.name && p.latitude !== null && p.longitude !== null);
 
+  // Measured against Nominatim on 2026-12-30: the single word "Gwarinpa" returns the district, while
+  // "Gwarinpa, Abuja" returns exactly one hit, an office called NCDC some kilometres away. Adding the
+  // city sends the matcher hunting for a numbered address and it drops the place the words are about.
+  // No place is invented here: the only change is whose turn it is at the front. A result is scored by
+  // how many of the typed words are its own name, the sort is stable so a tie keeps upstream order,
+  // and the office is still listed - it just no longer wins for being the sole thing returned.
+  const said = words.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 2);
+  const spoken = (p) => {
+    const onTheLabel = new Set(p.name.toLowerCase().split(/[^a-z0-9]+/));
+    return said.filter(t => onTheLabel.has(t)).length;
+  };
+  const picked = found
+    .map((p, at) => ({ p, at, score: spoken(p) }))
+    .sort((a, b) => b.score - a.score || a.at - b.at)
+    .slice(0, 6)
+    .map(row => row.p);
+
+  // A KuikAR shop that pinned its own door is also in OpenStreetMap, and the seeker would then read
+  // the same place twice. The shop's own record keeps the seat: it carries the shop's words and its
+  // own link, which the map's bare coordinate does not.
+  const seat = new Set(own.map(p => `${p.latitude},${p.longitude}`));
   res.set('cache-control', 'public, max-age=600');
-  res.json({ query: words, places: [...own, ...found] });
+  res.json({
+    query: words,
+    places: [...own, ...picked.filter(p => !seat.has(`${p.latitude},${p.longitude}`))]
+  });
 });
 
 // A point in, its street name out - what the pin editor shows while it is being dragged.
@@ -12577,10 +12636,16 @@ app.get('/api/nav/reverse', async (req, res) => {
 /* A road route between two points, as a line and a short list of turns.
 
    The geometry arrives as [longitude,latitude] and the whole payload carries a per-step
-   polyline and intersection list: measured at 8,163 bytes for a 3 km trip. Both go. The map
-   needs one simplified line and the rider needs the turn words, so the answer is the
-   route's own numbers plus one point and one label per step - the same journey comes back
-   at a tenth of that, which matters on a phone. */
+   polyline and intersection list: measured at 8,163 bytes for a 3 km trip. Both go. The rider
+   needs one point and one label per turn, so the answer is the route's own numbers plus a
+   thinned line - the same journey comes back at a tenth of that, which matters on a phone.
+
+   The line is asked for in full and thinned here, not asked for simplified. Measured 2026-12-30
+   on a 7.9 km Abuja trip: `overview=simplified` returned 22 points and the drawn line cut in a
+   straight diagonal across blocks, while `full` returned 162 and followed the streets. A page whose
+   promise is the road from here to there cannot draw a rumour of it, so full is fetched and then
+   thinned to NAV_LINE_MAX points - both ends always kept - so that a 200 km journey stays a
+   response a phone can read instead of a megabyte of coordinates. */
 app.get('/api/nav/route', async (req, res) => {
   const ip = clientIp(req);
   if (limited(navRouteLooks, ip, 10 * 60 * 1000, 30)) {
@@ -12599,7 +12664,7 @@ app.get('/api/nav/route', async (req, res) => {
   let answer;
   try {
     answer = await navAsk(`route:${from.lat},${from.lng}:${to.lat},${to.lng}`, NAV_TTL_MS.route, 'osrm', () => navJson(
-      `${OSRM_BASE}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=simplified&geometries=geojson&steps=true`,
+      `${OSRM_BASE}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`,
       12000
     ));
   } catch (error) {
@@ -12628,12 +12693,19 @@ app.get('/api/nav/route', async (req, res) => {
     return res.status(404).json({ error: 'One of those spots is not on the mapped road network. Move the pin onto a street.' });
   }
 
+  // Thinning keeps the shape of the road without carrying every bend of every estate road. The ends
+  // are held because the drift guard above measured them against the pins the seeker actually chose.
+  const stride = line.length > NAV_LINE_MAX ? Math.ceil(line.length / NAV_LINE_MAX) : 0;
+  const drawn = stride
+    ? line.filter((_, i) => i % stride === 0 || i === line.length - 1)
+    : line;
+
   res.set('cache-control', 'public, max-age=300');
   res.json({
     mode: 'driving',
     distance_m: Math.round(route.distance),
     duration_s: Math.round(route.duration),
-    geometry: line,
+    geometry: drawn,
     steps: (route.legs?.[0]?.steps || []).slice(0, 80).map(step => ({
       at: [ +Number(step.maneuver?.location?.[1] ?? 0).toFixed(6), +Number(step.maneuver?.location?.[0] ?? 0).toFixed(6) ],
       action: String(step.maneuver?.type || ''),

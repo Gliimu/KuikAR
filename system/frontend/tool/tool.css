@@ -640,3 +640,144 @@
     .blog-item-go { display: none; }
     .blog-article { padding: 16px; }
 }
+
+/* ---------- Nav ---------- */
+
+/* A map is the one surface on this host that is not made of paper, so it gets a plate rather than a card:
+   the streets stay square and flat, and everything around them keeps the tool's own ink. The pin colours are
+   not a fourteenth brand — a shop's pin wears the market's amber and a company's wears the job board's clay,
+   so a dot on the map says which board it came from without a legend. */
+.nv-look { display: flex; flex-wrap: wrap; gap: 10px; }
+.nv-look .input { flex: 1 1 240px; }
+
+.nv-map {
+    position: relative;
+    height: min(62vh, 560px);
+    margin-top: 6px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper-2);
+    overflow: hidden;
+}
+.nv-map-small { height: 260px; }
+/* Leaflet's own sheet is linked after this one, so its `.leaflet-container` background and Helvetica would
+   win over a single-class rule here. The map node carries both names, and this rule names both. */
+.nv-map.leaflet-container { font-family: inherit; background: var(--paper-2); }
+.nv-map .leaflet-control-zoom a {
+    width: 34px;
+    height: 34px;
+    line-height: 32px;
+    color: var(--ink);
+    background: var(--paper);
+    border-color: var(--rule);
+}
+.nv-map .leaflet-control-attribution {
+    color: var(--ink-3);
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    font-size: var(--fs-11);
+}
+.nv-map .leaflet-tooltip {
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+    font-size: var(--fs-13);
+    font-weight: 600;
+}
+.nv-line { stroke: var(--accent-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+
+/* The host's dark mode is a set of token swaps, but a map has no tokens — its colours arrive as tiles from a
+   server. There is no dark tile set to ask for, and standing up a second tile dependency for one switch is not
+   worth it, so the plate inverts its own paper instead. */
+[data-theme="dark"] .nv-map .leaflet-tile { filter: invert(.92) hue-rotate(180deg) saturate(.72) brightness(.96); }
+[data-theme="dark"] .nv-line { stroke: var(--accent-2); }
+
+.nv-pin { background: none; border: 0; }
+.nv-pin span {
+    position: relative;
+    display: block;
+    width: 22px;
+    height: 28px;
+    border: 2px solid var(--paper);
+    border-radius: 50% 50% 50% 0;
+    background: #4a5c70;
+    box-shadow: var(--sh-1);
+    transform: rotate(-45deg);
+}
+.nv-pin span::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    background: var(--paper);
+}
+.nv-pin-shop span { background: #c9760a; }
+.nv-pin-work span { background: #e2735a; }
+.nv-pin-place span { background: #4a5c70; }
+.nv-pin.is-chosen span { width: 26px; height: 33px; box-shadow: var(--sh-2); }
+.nv-pin.is-chosen span::after { inset: 7px; }
+
+.nv-credit { margin: 6px 0 0; color: var(--ink-3); font-size: var(--fs-12); overflow-wrap: anywhere; }
+.nv-credit a, .nv-back a, .nv-acts a { color: var(--accent-ink); }
+.nv-back { margin: 0; font-size: var(--fs-14); }
+.nv-back a { display: inline-block; padding: 6px 0; }
+
+.nv-results { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.nv-result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 14px;
+    text-align: left;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    cursor: pointer;
+}
+.nv-result:hover, .nv-result:focus-visible { border-color: var(--accent-ink); }
+.nv-result-name { grid-column: 1; font-weight: 700; font-size: var(--fs-15); overflow-wrap: anywhere; }
+.nv-result-tag { grid-column: 2; grid-row: 1; align-self: start; color: var(--ink-3); font-size: var(--fs-12); text-align: right; }
+.nv-result-where { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-13); overflow-wrap: anywhere; }
+
+.nv-place { margin-top: 6px; padding: 18px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); }
+.nv-place-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; }
+.nv-place-head h2 { margin: 2px 0 0; font-size: var(--fs-20); overflow-wrap: anywhere; }
+.nv-place-kicker { margin: 0; color: var(--ink-3); font-size: var(--fs-12); letter-spacing: .08em; text-transform: uppercase; }
+.nv-place-note { margin: 12px 0 0; font-size: var(--fs-15); overflow-wrap: anywhere; }
+.nv-place-addr { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-14); overflow-wrap: anywhere; }
+.nv-place-acts, .nv-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+
+.nv-go { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.nv-go > * + * { margin-top: 12px; }
+.nv-go h3 { margin: 0; font-size: var(--fs-17); }
+.nv-figure { margin: 0; font-size: var(--fs-15); }
+.nv-figure strong { color: var(--accent-ink); }
+
+.nv-turns { display: grid; gap: 0; margin: 0; padding: 0 0 0 18px; list-style: decimal; color: var(--ink-2); }
+.nv-turns li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: var(--fs-14); }
+.nv-turns li span { overflow-wrap: anywhere; }
+.nv-turns li em { color: var(--ink-3); font-style: normal; white-space: nowrap; }
+.nv-turns .nv-turn-go { margin-left: -18px; list-style: none; border-bottom: 0; }
+.nv-turns .nv-turn-go a { color: var(--accent-ink); font-weight: 700; }
+
+.nv-sheet { padding: 20px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); }
+.nv-sheet h1 { margin: 4px 0 0; font-size: var(--fs-26); overflow-wrap: anywhere; }
+.nv-quiet { margin: 12px 0 0; color: var(--ink-3); font-size: var(--fs-13); }
+.nv-go .nv-quiet { margin: 0; }
+.nv-sheet .nv-quiet { margin: 12px 0 0; }
+
+@media (max-width: 759px) {
+    .nv-map { height: 54vh; }
+    .nv-place, .nv-sheet { padding: 14px; }
+}
+
+/* A directions sheet is meant to be carried outside, so printing it drops the whole interface and keeps the
+   place, its words, its position and the turn list. */
+@media print {
+    #tool-bar, #tool-foot, .nv-back, .nv-acts, .nv-look, .nv-go, .nv-results, .tool-state { display: none !important; }
+    .nv-sheet { padding: 0; border: 0; }
+    .nv-map-small { height: 300px; }
+}

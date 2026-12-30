@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nav — find a place on KuikAR and get the road to it</title>
+    <meta name="description" content="A map of Nigerian streets, and of the shops and companies that have put a pin on KuikAR. Find a place, see the road route to it, then hand the journey to your phone.">
+    <link rel="canonical" href="https://nav.kuikar.com/">
+    <link rel="icon" type="image/png" href="/assets/logo.png?v=170">
+    <link rel="apple-touch-icon" href="/assets/logo.png?v=170">
+    <meta name="theme-color" content="#f8f2e9">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Nav">
+    <meta property="og:title" content="Nav — find a place on KuikAR and get the road to it">
+    <meta property="og:description" content="Map the streets around you, see which KuikAR shops and companies are on them, and get the driving route and the turn list to a place.">
+    <meta property="og:url" content="https://nav.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Nav — find a place on KuikAR and get the road to it">
+    <meta name="twitter:description" content="Streets from OpenStreetMap, pins from KuikAR shops, and the road route to whichever one you choose.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <script src="/js/lights.js?v=170"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=170">
+    <link rel="stylesheet" href="/market/market.css?v=170">
+    <link rel="stylesheet" href="/tool/tool.css?v=170">
+    <link rel="stylesheet" href="/nav/vendor/leaflet.css">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Nav.</h1>
+            <p>Streets drawn from OpenStreetMap, and the KuikAR shops and companies that have set a pin of their
+                own. Search a place, look at the road to it, and hand the journey to your phone when you set off.</p>
+        </div>
+
+        <form id="nv-find" class="nv-look" autocomplete="off">
+            <input class="input" id="nv-words" type="search" name="q" maxlength="90"
+                   placeholder="A street, an area, a shop" aria-label="Where do you want to get to">
+            <button class="btn" type="submit">Find</button>
+            <button class="btn btn-quiet" type="button" id="nv-near">Near me</button>
+        </form>
+        <p class="tool-state" id="nv-find-say" role="status" aria-live="polite"></p>
+
+        <div id="nv-map" class="nv-map" role="application"
+             aria-label="Map. Drag to move, pinch or use the buttons to zoom."></div>
+        <p class="nv-credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+            contributors, ODbL 1.0. Roads, searches and distances come from free OpenStreetMap services, so a
+            street that is not mapped yet cannot be found by name — drop the pin where the door is instead.</p>
+
+        <ul class="nv-results" id="nv-results" hidden></ul>
+
+        <section class="nv-place" id="nv-place" hidden>
+            <header class="nv-place-head">
+                <div>
+                    <p class="nv-place-kicker" id="nv-kicker"></p>
+                    <h2 id="nv-name"></h2>
+                </div>
+                <button class="btn btn-quiet" type="button" id="nv-close">Close</button>
+            </header>
+            <p class="nv-place-note" id="nv-note"></p>
+            <p class="nv-place-addr" id="nv-addr"></p>
+            <p class="nv-place-acts" id="nv-acts"></p>
+
+            <div class="nv-go">
+                <h3>Getting there</h3>
+                <form id="nv-route-form" class="nv-look" autocomplete="off">
+                    <input class="input" id="nv-from" type="text" maxlength="90"
+                           placeholder="Start: an area, a street, or your position" aria-label="Where you are starting from">
+                    <button class="btn" type="submit">Route</button>
+                    <button class="btn btn-quiet" type="button" id="nv-here">Use my position</button>
+                </form>
+                <p class="tool-state" id="nv-route-say" role="status" aria-live="polite"></p>
+                <p class="nv-figure" id="nv-figure" hidden></p>
+                <ol class="nv-turns" id="nv-turns"></ol>
+                <p class="nv-quiet">Distances and times are the road, not the traffic — the free router has no
+                    live conditions, and it plans one mode: by road. On the way, hand the turn list to your
+                    phone's maps for voice directions.</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+
+    <script src="/nav/vendor/leaflet.js"></script>
+    <script type="module" src="/nav/home.js?v=170"></script>
+</body>
+</html>
