@@ -27,7 +27,7 @@ const SHELLS = {
     '--nav': '/nav/home.html',
     '--ship': '/ship/home.html'
 };
-/* kuikar.com owns four extensionless documents of its own. Without this map the
+/* kuikar.com owns three extensionless documents of its own.
    preview answers the landing page for /terms, so a link check passes for the
    wrong reason. The account hub is not in it: the apex only forwards that path
    to account.kuikar.com now, and the preview mirrors the forward below. Neither
@@ -38,7 +38,6 @@ const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
     '/contact': '/legal/contact.html',
-    '/delivery': '/products/delivery.html'
 };
 // Copied from worker.js — the preview that disagrees with the Worker is worse than no preview.
 const BUILT_PRODUCTS = {
@@ -52,6 +51,7 @@ const BUILT_PRODUCTS = {
     '/record': 'https://record.kuikar.com/',
     '/team': 'https://team.kuikar.com/',
     '/nav': 'https://nav.kuikar.com/',
+    '/delivery': 'https://ship.kuikar.com/',
     '/blog': 'https://blog.kuikar.com/'
 };
 /* A deleted brochure's own file name moves with it: here a missing file is a 404, but the
@@ -94,8 +94,9 @@ const FILE_PATH = /\.[a-z0-9]{1,12}$/i;
 const PROOF_PATH = /^\/RP-[0-9A-Fa-f]{8}\/?$/;
 // Same shape as NAV_SHEET in worker.js: a shop's directions sheet is one word, not a file.
 const NAV_SHEET = /^\/go\/[a-z0-9][a-z0-9-]{1,79}\/?$/;
-// Same shape as WAYBILL_PATH in worker.js: a delivery code is the public tracking door, not a file.
-const WAYBILL_PATH = /^\/SD-[0-9A-Fa-f]{8}\/?$/;
+// Same shape as SHIP_WAYBILL in worker.js: a delivery code is the public tracking door, not a file, and
+// a phone types it lowercase, so the shape is read without regard to case.
+const WAYBILL_PATH = /^\/sd-[0-9a-f]{8}\/?$/i;
 // Same shape as worker.js: the hub's old apex page path forwards to its own host.
 const HUB_PAGE = /^\/account(\/home(\.html)?)?\/?$/;
 

@@ -5,8 +5,8 @@
 // opens the product itself where one is built; the planned ones open the page on
 // kuikar.com that says what they will be.
 
-import { editButton, editHint, orderedProducts } from './product-order.js?v=173';
-import { productLabel } from './product-list.js?v=173';
+import { editButton, editHint, orderedProducts } from './product-order.js?v=174';
+import { productLabel } from './product-list.js?v=174';
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);

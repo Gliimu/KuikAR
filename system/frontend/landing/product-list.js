@@ -3,8 +3,9 @@
 // pages and the grid shown in the landing hero both read this list, so a name,
 // icon or link changes in one place.
 //
-// A product that answers on its own host is opened there. The ones still only
-// planned link to their brochure on kuikar.com, which says what they will be.
+// A product that answers on its own host is opened there. Nothing in this list points at a
+// brochure any more: Delivery was the last tile still describing a tool instead of opening it.
+//
 
 const ICON = (body) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -110,7 +111,7 @@ export const PRODUCTS = [
     },
     {
         name: 'Delivery',
-        href: 'https://kuikar.com/delivery',
+        href: 'https://ship.kuikar.com',
         icon: 'icon-ship',
         svg: ICON(
             '<path d="M14.6 17.5V5.7a1.8 1.8 0 0 0-1.8-1.8H4.4a1.8 1.8 0 0 0-1.8 1.8v11.8"></path>' +

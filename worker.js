@@ -68,10 +68,10 @@ const JOBS_HOSTS = new Set(['jobs.kuikar.com']);
 // Records left it too — its own host is built, and the day Cloudflare attaches the
 // address below is the day that page becomes the product. Team left the same way:
 // team.kuikar.com was already in this map as a brochure, so nothing about that address
-// changes when it starts answering with the roster instead. Nav left the same way again.
-const PRODUCT_PAGE_HOSTS = new Map([
-    ['ship.kuikar.com', '/products/delivery']
-]);
+// changes when it starts answering with the roster instead. Nav left the same way again, and Delivery left
+// the same way after it: nothing is queued here any more, because every product KuikAR has built now starts
+// on an address of its own rather than on a card describing it.
+const PRODUCT_PAGE_HOSTS = new Map([]);
 // The console is a staff tool behind a login. Nothing here is secret — the sign-in
 // page is the same shell as the app — but a search result that says "KuikAR Admin"
 // is an invitation to try passwords on it.
@@ -92,6 +92,15 @@ const RECORD_PAGE = '/record/home';
 const RECORD_PROOF = '/record/proof';
 const NAV_PAGE = '/nav/home';
 const NAV_PLACE = '/nav/place';
+/* ship.kuikar.com is a shop's own desk: the waybills it sent out, at the root, and one parcel at the code
+   its message carries. KuikAR carries nothing here — no fleet, no fee, no promise of an hour — so the host
+   is paper and a trail, which is what the shop was already keeping in its head. */
+const SHIP_HOSTS = new Set(['ship.kuikar.com']);
+const SHIP_PAGE = '/ship/home';
+const SHIP_TRACK = '/ship/track';
+// The same shape as SHIP_CODE in server.js: SD- and eight hex digits, made by the door that sends the
+// parcel out. A code reaches a reader from a chat message, and a phone types lowercase, so both cases open.
+const SHIP_WAYBILL = /^\/sd-[0-9a-f]{8}\/?$/i;
 // s.kuikar.com/<word> (or l./sl.) is a short link's public address: one path
 // segment of case-sensitive letters, digits and hyphens. /s/<word> is the same
 // door from the first release and keeps opening it on the short hosts.
@@ -121,8 +130,8 @@ const LANDING_DOCS = {
     // One landing page per product that is still only planned, each saying what the
     // product will be, so every tile in the Products menu lands on an explanation
     // rather than a dead end. A product that answers on its own host is not here:
-    // it is opened there, see BUILT_PRODUCTS below.
-    '/delivery': '/products/delivery'
+    // it is opened there, see BUILT_PRODUCTS below. Delivery was the last card on this
+    // list, and the desk opening took it off, so nothing here is a product page any more.
 };
 
 /* A product that answers on its own host has no business also holding a brochure at the apex, so the
@@ -145,6 +154,9 @@ const BUILT_PRODUCTS = {
     '/team': 'https://team.kuikar.com/',
     // Nav was that card too. The map is open now, and a shop's directions sheet lives on it.
     '/nav': 'https://nav.kuikar.com/',
+    // Delivery promised "book a rider, follow the drop, keep it on record" for months. The shop's own desk
+    // at ship.kuikar.com does those three things, so the apex keeps the address and stops writing the page.
+    '/delivery': 'https://ship.kuikar.com/',
     // Not a product tile — the blog is nowhere in the Products menu — but the same fact: the words live on
     // their own host, so the apex keeps the address and gives up the page.
     '/blog': 'https://blog.kuikar.com/'
@@ -156,8 +168,8 @@ const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] 
    is not a 404 here: the asset layer answers a miss with index.html at 200, so
    kuikar.com/products/market.html is now the till's shell wearing a page's address.
    The same move is applied to those names, and only to the ones whose product answers on its own
-   host - /products/delivery is now the last brochure still written as a file, because every other
-   product outgrew its card and opened on an address of its own. */
+   host. Delivery's card was the last brochure still written as a file, so every name in that map is now
+   a redirect: there is no product page left to serve under /products/. */
 const brochureMoved = (pathname) => {
     const name = /^\/products\/([a-z]+)(?:\.html?)?$/.exec(pathname)?.[1];
     return name ? BUILT_PRODUCTS['/' + name] : '';
@@ -229,7 +241,7 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console, the account hub nor the money
     // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/consent', '/delivery']
+        ? ['/', '/terms', '/privacy', '/contact', '/consent']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)
@@ -469,6 +481,18 @@ export default {
                 || url.pathname === '/js/lights.js';
             if (passthrough) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(EARN_PAGE, url), request));
+        }
+
+        if (SHIP_HOSTS.has(url.hostname)) {
+            /* The desk at the root, one parcel at its code, and every file at the address it was asked for.
+               A code is not hidden from the index by a rule: it is eight digits the door made, so a crawler
+               has nothing to stumble into — the same reasoning the proof ledger runs on, written down there
+               rather than duplicated as a second policy. */
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
+            if (SHIP_WAYBILL.test(url.pathname)) {
+                return env.ASSETS.fetch(new Request(new URL(SHIP_TRACK, url), request));
+            }
+            return env.ASSETS.fetch(new Request(new URL(SHIP_PAGE, url), request));
         }
 
         if (BLOG_HOSTS.has(url.hostname)) {

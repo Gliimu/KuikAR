@@ -2,15 +2,15 @@
 // One listing, the shop behind it, and the two ways to reach that shop: chat for
 // a member, and the number the shop published for anybody else.
 
-import { getListing, getRelated, countView } from '../api.js?v=173';
+import { getListing, getRelated, countView } from '../api.js?v=174';
 import { parseImages, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=173';
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=173';
-import { icon } from '../icons.js?v=173';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=173';
-import { shareDoor, shareUrl, wireShare } from '../share.js?v=173';
-import { setShopPlain } from '../brand.js?v=173';
-import { planNow } from '../plan.js?v=173';
+    emptyBox, listingGrid, keepRow, chatDoor, wireChatDoors, shopContact } from './parts.js?v=174';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, moneyPlain } from '../format.js?v=174';
+import { icon } from '../icons.js?v=174';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=174';
+import { shareDoor, shareUrl, wireShare } from '../share.js?v=174';
+import { setShopPlain } from '../brand.js?v=174';
+import { planNow } from '../plan.js?v=174';
 
 const CONDITION_LABELS = { new: 'New', used: 'Used', refurbished: 'Refurbished', any: 'Any condition' };
 

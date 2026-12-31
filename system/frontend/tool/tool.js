@@ -9,11 +9,11 @@
    It is deliberately not a router: a tool page is one file, and the page keeps its own markup between the
    bar and the footer. */
 
-import { esc } from '/market/js/format.js?v=173';
-import { icon } from '/market/js/icons.js?v=173';
-import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=173';
-import { productMark } from '/landing/product-list.js?v=173';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=173';
+import { esc } from '/market/js/format.js?v=174';
+import { icon } from '/market/js/icons.js?v=174';
+import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=174';
+import { productMark } from '/landing/product-list.js?v=174';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=174';
 
 const ACCOUNT_CLASS = 'show-account';
 const PRODUCTS_CLASS = 'show-products';

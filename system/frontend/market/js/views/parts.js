@@ -2,19 +2,19 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=173';
-import { icon } from '../icons.js?v=173';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=173';
-import { isSaved, shortlistCount } from '../shortlist.js?v=173';
-import { businessesOf, accountShopOf } from '../account.js?v=173';
-import { noticePanel } from '../notices.js?v=173';
-import { openChat, openOrderChat } from '../api.js?v=173';
-import { go } from '../nav.js?v=173';
-import { productOrigin } from '/js/utils/env.js?v=173';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=173';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=173';
-import { productLabel } from '/landing/product-list.js?v=173';
-import { isVideoUrl } from '../player.js?v=173';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=174';
+import { icon } from '../icons.js?v=174';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=174';
+import { isSaved, shortlistCount } from '../shortlist.js?v=174';
+import { businessesOf, accountShopOf } from '../account.js?v=174';
+import { noticePanel } from '../notices.js?v=174';
+import { openChat, openOrderChat } from '../api.js?v=174';
+import { go } from '../nav.js?v=174';
+import { productOrigin } from '/js/utils/env.js?v=174';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=174';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=174';
+import { productLabel } from '/landing/product-list.js?v=174';
+import { isVideoUrl } from '../player.js?v=174';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -353,13 +353,14 @@ const PRODUCT_HOSTS = {
     Payments: 'pay',
     Record: 'record',
     Team: 'team',
-    Nav: 'nav'
+    Nav: 'nav',
+    Delivery: 'ship'
 };
 
 /* Every name above has a hostname that answers, which is the rule this list is held to: a tile that points at
    an address Cloudflare has no record for is a button that goes nowhere, so Nav waited here for its host while
-   the product was being built. Delivery is the product still missing from this list — its tile keeps pointing
-   at the brochure at kuikar.com, which is the only place a planned product can be read today. */
+   the product was being built. Delivery waited for the same reason and joined the day
+   ship.kuikar.com began answering: a tile is a promise that an address opens. */
 
 /* The switch that opens productsMenu(). Nine dots, which is the mark every clay header already uses for
    the same list, so the thing that says "the rest of KuikAR" looks the same on the four pages that offer
