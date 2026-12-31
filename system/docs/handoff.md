@@ -25,8 +25,11 @@ resume from here rather than from anything someone remembers.
   because the `?v=` token lives inside the file body while the edge caches the URL, so the same path without a query
   can keep answering the previous deploy for hours.
 - **Local preview, no deploy needed:** `node tools/serve.mjs [--ship|--nav|--record|--blog|--shop|--account|--ads|…]
-  [port]` serves that product's shell and mirrors its Worker routes (a waybill address, a proof reference, a blog
-  word). It reaches the real API, so it writes real rows — read-only probes are the default here.
+  [port]` serves that product's shell and mirrors its Worker routes — a waybill address, a proof reference, a blog word
+  all resolve to the right document, measured 2026-12-31 on `--ship` (`/sd-1a2b3c4d` and `/SD-1A2B3C4D` both answer the
+  tracking page). **But it serves files only.** There is no API proxy in it: `/api/anything` comes back `200` with the
+  *app shell* as HTML, so nothing local writes a row, and a 200 there is not evidence about a door. Anything that has
+  to be seen against real data is curled on the product host, with a cache-busting query.
 - **The one fact that explains most open items:** nothing that needs a signed-in person has ever been watched working
   end to end — no sale, no order, no signature, no proof, no waybill, no blog entry. Not because the doors fail but
   because the manager password belongs to the owner and has never been typed in this line of work. The tasks named
@@ -51,8 +54,9 @@ advertising and payments):
 
 **Only the owner can move these:** pay one bill; type the manager password once so a signed-in flow can be observed;
 add `short.kuikar.com` to the Worker and set `KUIKAR_LINK_SECRET` (every short link 404s by design without it); route
-`support@kuikar.com` (no MX today, so nothing must advertise that address); Dojah keys if identity checks should
-start; and the five `R2_*` Render variables if listing video should stop reporting "not switched on".
+`support@kuikar.com`, which had no MX record when last checked — re-check before anything advertises that address;
+Dojah keys if identity checks should start; and the five `R2_*` Render variables if listing video should stop
+reporting "not switched on".
 
 ## On the new machine, in order
 
