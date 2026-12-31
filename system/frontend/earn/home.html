@@ -3,70 +3,158 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Earn — KuikAR</title>
-    <meta name="description" content="Track what your KuikAR short links earn, and the ways to earn on KuikAR.">
+    <title>KuikAR Earn — what your links counted, and how a partnership is agreed</title>
+    <meta name="description" content="The links you made on KuikAR and the clicks they received, the published price of advertising, and the one arrangement that pays a person today: showing KuikAR ads on a site you already run. No balance is shown that KuikAR cannot prove from a real count.">
     <link rel="canonical" href="https://earn.kuikar.com/">
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-earn-favicon.png?v=174">
-    <link rel="icon" type="image/svg+xml" href="/assets/platform-earn.svg?v=174">
-    <link rel="apple-touch-icon" href="/assets/platform-earn-touch.png?v=174">
-    <meta name="theme-color" content="#fbf3ea">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-earn-favicon.png?v=175">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-earn.svg?v=175">
+    <link rel="apple-touch-icon" href="/assets/platform-earn-touch.png?v=175">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="KuikAR Earn">
-    <meta property="og:title" content="Earn — KuikAR">
-    <meta property="og:description" content="Track what your KuikAR short links earn, and the ways to earn on KuikAR.">
+    <meta property="og:title" content="KuikAR Earn — what your links counted">
+    <meta property="og:description" content="Your links and their clicks, the real price of advertising, and how to show KuikAR ads on your own site.">
     <meta property="og:url" content="https://earn.kuikar.com/">
     <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <script src="/js/lights.js?v=174"></script>
-    <link rel="stylesheet" href="/landing/landing.css?v=174">
+    <meta name="twitter:title" content="KuikAR Earn — what your links counted">
+    <meta name="twitter:description" content="Two honest numbers about your links, the published price list, and the one way KuikAR pays a person.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="theme-color" content="#fbf3ea">
+    <script src="/js/lights.js?v=175"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=175">
+    <link rel="stylesheet" href="/market/market.css?v=175">
+    <link rel="stylesheet" href="/tool/tool.css?v=175">
 </head>
 <body>
-    <div class="clay-blobs" aria-hidden="true">
-        <span class="blob blob-a"></span>
-        <span class="blob blob-b"></span>
-        <span class="blob blob-c"></span>
-    </div>
+    <div id="tool-bar"></div>
 
-    <header class="nav">
-        <nav class="nav-links">
-            <a class="nav-login" href="https://account.kuikar.com" aria-label="Log in or create an account" title="Log in">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.4" cy="7.6" r="3.2"></circle><path d="M3.2 20.6v-1.5a6.2 6.2 0 0 1 6.2-6.2h.6a6.2 6.2 0 0 1 6.2 6.2v1.5"></path><g transform="translate(14.6 2.9) scale(0.34)" stroke-width="4.2"><path d="M4.5 5.5L11 12l-6.5 6.5"></path><path d="M12.5 5.5L19 12l-6.5 6.5"></path></g></svg>
-            </a>
-        </nav>
-    </header>
-
-    <main class="tool">
-        <p class="eyebrow">KuikAR Earn</p>
-        <h1>Earn.</h1>
-        <p class="lede">Share ads and links for pay. Rates agreed in writing. Track what your links earn, and choose how you earn on KuikAR.</p>
-
-        <div class="cards" style="margin-top: 28px;">
-            <article class="clay-card">
-                <h3>Your short links</h3>
-                <p>Links you shorten while signed in are saved under your KuikAR account. Your clicks are counted on every link you make.</p>
-                <a class="card-more" href="https://shorten.kuikar.com/links">Open your links <span>→</span></a>
-            </article>
-            <article class="clay-card">
-                <h3>Earning modes</h3>
-                <p>Sharing ads and links for pay is not open yet. Rates are agreed in writing; nothing is deducted from your account.</p>
-                <a class="card-more" href="https://kuikar.com/contact">Tell us what you need <span>→</span></a>
-            </article>
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Earn.</h1>
+            <p>What your KuikAR links have counted, what advertising really costs, and the one arrangement that
+                pays a person today — showing KuikAR ads on a site you already run.</p>
         </div>
 
-        <p class="tool-note" style="margin-top: 24px;">Links are made at <a href="https://shorten.kuikar.com">shorten.kuikar.com</a>. Businesses run their ads at <a href="https://ads.kuikar.com">ads.kuikar.com</a>.</p>
+        <section class="figure-row" aria-label="Your numbers">
+            <div class="figure">
+                <p class="figure-label">Your links</p>
+                <p class="figure-value" id="fig-links">—</p>
+                <p class="figure-note">Live links on your account, of <span id="fig-cap">50</span> allowed.</p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">Clicks counted</p>
+                <p class="figure-value" id="fig-clicks">—</p>
+                <p class="figure-note">People who reached a page through one of your links.</p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">Partner share</p>
+                <p class="figure-value" id="fig-share">70%</p>
+                <p class="figure-note">of a sponsorship belongs to the site that showed it.</p>
+            </div>
+        </section>
+
+        <p class="tool-state" id="en-state" role="status" aria-live="polite"></p>
+
+        <section class="card" id="en-gate" hidden>
+            <h2>Sign in to see your links</h2>
+            <p class="muted">A link made while signed in is kept under your KuikAR account and its clicks are counted
+                against it. The same sign-in opens every KuikAR product, so there is no second password here.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Sign in</a>
+                <a class="link-more" href="https://shorten.kuikar.com">Shorten a link first</a>
+            </div>
+        </section>
+
+        <section class="card" id="en-links" hidden>
+            <h2>Your links, by clicks</h2>
+            <div class="en-list" id="en-list"></div>
+            <p class="muted" id="en-empty" hidden>You have no live links yet. Make one at
+                <a href="https://shorten.kuikar.com">shorten.kuikar.com</a> and its clicks start counting here.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://shorten.kuikar.com">Shorten something</a>
+                <a class="link-more" href="https://shorten.kuikar.com/links">Manage all your links</a>
+            </div>
+        </section>
+
+        <section class="card" id="en-cost">
+            <h2>What advertising costs</h2>
+            <p class="muted">These are prices you pay, not money you are owed. They are read from the same live price
+                list the ad doors bill from, so a figure here cannot disagree with a bill. Spend joins a business's
+                one monthly KuikAR bill under the rules at <a href="https://kuikar.com/terms">kuikar.com/terms</a>.</p>
+            <dl class="en-facts">
+                <div>
+                    <dt>Pop-up</dt>
+                    <dd><span id="cost-popup">₦600</span> per 1,000 views, on your own short link.
+                        From <span id="cost-popup-min">₦1,500</span>.</dd>
+                </div>
+                <div>
+                    <dt>Sponsorship</dt>
+                    <dd><span id="cost-sponsor">₦1,500</span> per 1,000 views, on a KuikAR surface or a partner site.
+                        From <span id="cost-sponsor-min">₦3,000</span> a week.</dd>
+                </div>
+                <div>
+                    <dt>Launch seats</dt>
+                    <dd id="cost-launch">Half price for the first 20 advertisers.</dd>
+                </div>
+                <div>
+                    <dt>How it is paid</dt>
+                    <dd>On the bill at <a href="https://pay.kuikar.com">pay.kuikar.com</a>. No card is asked for
+                        anywhere on this page.</dd>
+                </div>
+            </dl>
+            <div class="form-actions">
+                <a class="btn btn-ghost" href="https://ads.kuikar.com">Run an ad</a>
+            </div>
+        </section>
+
+        <section class="card" id="en-apply">
+            <h2>Show KuikAR ads on a site you run</h2>
+            <p>This is the only arrangement that pays a person today. A sponsorship placed on partner sites keeps
+                <strong><span id="apply-share">70</span>%</strong> of its naira for the site that showed it, and KuikAR
+                keeps the rest for selling the campaign and screening where it leads. Nothing is deducted from an
+                account and no card is stored.</p>
+            <p class="muted">There is no automatic ledger yet, so a rate, a start date and a proof of the placement are
+                agreed in writing first. Say what you publish and who reads it — a person reads this in the same queue
+                as a support message.</p>
+            <form class="en-apply" id="apply-form" novalidate autocomplete="off">
+                <div class="en-grid">
+                    <label class="field" for="ap-name">Your name
+                        <input class="input" id="ap-name" type="text" maxlength="120" autocomplete="name">
+                    </label>
+                    <label class="field" for="ap-contact">How to answer you
+                        <input class="input" id="ap-contact" type="text" maxlength="160"
+                            placeholder="Phone or email" autocomplete="email">
+                    </label>
+                    <label class="field en-wide" for="ap-site">The site, channel or page
+                        <input class="input" id="ap-site" type="text" maxlength="200"
+                            placeholder="Its address, or the channel's name">
+                    </label>
+                    <label class="field en-wide" for="ap-note">Who sees it
+                        <textarea class="input" id="ap-note" rows="3" maxlength="1200"
+                            placeholder="Roughly how many readers or viewers, and what the audience is about"></textarea>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" id="ap-send" type="submit">Send it</button>
+                    <a class="link-more" href="https://kuikar.com/contact">Rather write something longer?</a>
+                </div>
+                <p class="tool-state" id="ap-status" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section class="card" id="en-none">
+            <h2>What this page does not show yet</h2>
+            <p>No balance and no payout button. KuikAR keeps no earnings ledger: a sponsorship sold for a partner site
+                records its <span id="none-share">70</span>% share on the campaign, but nothing yet records whose site
+                carried the ad, so nothing can honestly be counted as owed, and a number nobody can prove is not going
+                to be printed on a page. When that ledger exists, this card becomes what you have earned and where you
+                want it sent.</p>
+        </section>
     </main>
 
-    <footer class="footer">
-        <nav class="footer-links">
-            <a href="https://account.kuikar.com">Account</a>
-            <a href="https://kuikar.com/terms">Terms</a>
-            <a href="https://kuikar.com/privacy">Privacy</a>
-            <a href="https://blog.kuikar.com">Blog</a>
-            <a href="https://kuikar.com/contact">Contact</a>
-        </nav>
-        <p>&copy; 2026 KuikAR. All rights reserved.</p>
-    </footer>
-<script type="module" src="/landing/nav-account.js?v=174"></script>
-<script type="module" src="/landing/nav-menu.js?v=174"></script>
+    <div id="tool-foot"></div>
+    <script type="module" src="/earn/home.js?v=175"></script>
 </body>
 </html>

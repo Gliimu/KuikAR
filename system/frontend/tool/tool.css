@@ -1296,3 +1296,69 @@ html[data-tool].show-account .topbar { z-index: 950; }
     .sh-card { padding-left: 0; border-left: 0; }
     .sh-event { break-inside: avoid; }
 }
+
+/* ── Earn (earn.kuikar.com) ───────────────────────────────────────────────────────────────────────────── */
+
+/* A link row is the address first, its destination second and the count last, so the row reads the same way
+   the short-link list does: what you made, where it goes, what it did. */
+.en-list {
+    display: grid;
+    margin-top: 8px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+}
+
+.en-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 11px 14px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.en-row + .en-row { border-top: 1px solid var(--rule); }
+.en-row:hover { background: var(--paper-2); }
+
+.en-code {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--fs-15);
+    overflow-wrap: anywhere;
+}
+
+.en-where {
+    flex: 1 1 180px;
+    min-width: 0;
+    color: var(--ink-3);
+    font-size: var(--fs-13);
+    overflow-wrap: anywhere;
+}
+
+.en-clicks { color: var(--ink); font-size: var(--fs-14); font-weight: 700; }
+.en-quiet { color: var(--ink-3); font-size: var(--fs-12); }
+
+/* The price list is read, not typed, so each line is a label and a sentence rather than a table of numbers. */
+.en-facts { display: grid; margin: 14px 0 0; }
+
+.en-facts > div {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 2px 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+}
+
+.en-facts dt { color: var(--ink-3); font-size: var(--fs-12); font-weight: 700; }
+.en-facts dd { margin: 0; color: var(--ink); font-size: var(--fs-14); }
+
+.en-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.en-grid .en-wide { grid-column: span 2; }
+
+@media (max-width: 720px) {
+    .en-facts > div { grid-template-columns: 1fr; gap: 2px; }
+    .en-grid { grid-template-columns: 1fr; }
+    .en-grid .en-wide { grid-column: span 1; }
+}

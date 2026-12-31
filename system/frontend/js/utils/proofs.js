@@ -6,7 +6,7 @@
 //
 // Nothing here renders a page. Markup belongs to each surface, because the till prints on
 // till paper and the host prints a card — the facts they carry are the same facts.
-import { supabase } from '../config/supabaseClient.js?v=174';
+import { supabase } from '../config/supabaseClient.js?v=175';
 
 export const VERTICALS = {
     health: 'Health',

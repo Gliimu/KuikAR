@@ -1,12 +1,12 @@
 // dashboard.js
-import { state } from '../state.js?v=174';
-import { getSidebar } from '../layouts/sidebar.js?v=174';
-import { getTopbar } from '../layouts/topbar.js?v=174';
-import { supabase } from '../config/supabaseClient.js?v=174';
-import { getFooter } from '../layouts/footer.js?v=174';
-import { cached } from '../utils/cache.js?v=174';
-import { showModal } from '../utils/modal.js?v=174';
-import { mayCorrect, openCorrection, openCorrectionRow, readCorrections } from '../utils/corrections.js?v=174';
+import { state } from '../state.js?v=175';
+import { getSidebar } from '../layouts/sidebar.js?v=175';
+import { getTopbar } from '../layouts/topbar.js?v=175';
+import { supabase } from '../config/supabaseClient.js?v=175';
+import { getFooter } from '../layouts/footer.js?v=175';
+import { cached } from '../utils/cache.js?v=175';
+import { showModal } from '../utils/modal.js?v=175';
+import { mayCorrect, openCorrection, openCorrectionRow, readCorrections } from '../utils/corrections.js?v=175';
 
 let lastSales = [];
 let membersCache = [];

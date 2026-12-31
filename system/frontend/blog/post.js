@@ -3,7 +3,7 @@
 // The address IS the entry: /api/blog/:word answers by the same word, so a headline may change afterwards without
 // breaking a link somebody already shared. The door hands back paragraphs, already split on a blank line, and this
 // file prints them as text — the only formatting an author has is a blank line, on purpose.
-import { BACKEND_URL } from '/js/config/backend.js?v=174';
+import { BACKEND_URL } from '/js/config/backend.js?v=175';
 
 const kicker = document.getElementById('entry-kicker');
 const heading = document.getElementById('entry-title');

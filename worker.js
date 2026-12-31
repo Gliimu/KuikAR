@@ -475,11 +475,10 @@ export default {
         }
 
         if (EARN_HOSTS.has(url.hostname)) {
-            const passthrough = url.pathname.startsWith('/assets/')
-                || url.pathname.startsWith('/earn/')
-                || url.pathname.startsWith('/landing/')
-                || url.pathname === '/js/lights.js';
-            if (passthrough) return env.ASSETS.fetch(request);
+            /* The page wears the tool shell, so the shared stylesheet, the shell module and the fonts are files of
+               its own rather than something to fold back into the page: every address with an extension is served
+               at that address, as on the desk and the money page, and everything else is Earn. */
+            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
             return env.ASSETS.fetch(new Request(new URL(EARN_PAGE, url), request));
         }
 
