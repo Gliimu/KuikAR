@@ -9,6 +9,51 @@ The repository is **public**. Everything in it is world-readable, so nothing sec
 nothing here should be treated as private just because it is a small project. Making the repository
 private is the owner's decision to make in GitHub settings.
 
+## Start here: where the work stands
+
+An assistant's own notes are kept per machine and **do not travel with the clone**. This file is what travels, so
+resume from here rather than from anything someone remembers.
+
+- **The current state is the last dated section of this file.** Today that is *"Delivery took its host and the last
+  brochure in the repo went (`3e43437a`, `?v=174`)"*, 2026-12-31. Everything above it is history, kept because a rule
+  in it is still being honoured.
+- **Re-derive, do not trust prose.** Four commands say where things actually are:
+  `git log --oneline -6` and `git status -sb` (what is committed and pushed),
+  `node tools/db.mjs status` (the migration ledger: applied, pending, drift),
+  `node tools/check-links.mjs && node tools/check-order.mjs && node tools/check-tokens.mjs` (the checkout is coherent),
+  and a curl of a host **with a query nobody has asked for** — `https://shop.kuikar.com/js/app.js?cb=$(date +%s)` —
+  because the `?v=` token lives inside the file body while the edge caches the URL, so the same path without a query
+  can keep answering the previous deploy for hours.
+- **Local preview, no deploy needed:** `node tools/serve.mjs [--ship|--nav|--record|--blog|--shop|--account|--ads|…]
+  [port]` serves that product's shell and mirrors its Worker routes (a waybill address, a proof reference, a blog
+  word). It reaches the real API, so it writes real rows — read-only probes are the default here.
+- **The one fact that explains most open items:** nothing that needs a signed-in person has ever been watched working
+  end to end — no sale, no order, no signature, no proof, no waybill, no blog entry. Not because the doors fail but
+  because the manager password belongs to the owner and has never been typed in this line of work. The tasks named
+  "prove one real …" are that gap, and no amount of curling closes them.
+
+**Work still open, in the owner's own order** (make POS solid, then secure the POS↔Market link, then Market, then
+advertising and payments):
+
+- **POS first.** One real sale rung through a till, and one sale correction seen through. A bill paid for real.
+- **Delivery (#93).** One real waybill: booked at the desk, trail written, then read at `ship.kuikar.com/SD-…` signed
+  out. `ship_waybills` is empty, so nothing downstream has been observed.
+- **Nav (#79, #84, #85).** One real journey measured, the Products launcher and the avatar on the Nav shell, and the
+  shop's own pin picker inside Shop details.
+- **Records (#50) and Vault (#52).** One real proof sealed and read back; the Vault needs the owner's decisions before
+  it is built.
+- **Team (#22, #23, #24).** POS stops owning staff set-up, board shops take members by role, and the pages that point
+  people at the right product.
+- **Market and money (#26, #27, #28, #54, #55, #29).** Affiliate tiles in a shop, a short link that says what it is
+  for, Earn showing promoted/advertised/earnings, one Pay statement covering every kind of bill, the earnings ledger
+  and payout details, and a notices door on the hub.
+- **Notifications (#18).** Channels — email first — which need the owner's choices and a mailbox.
+
+**Only the owner can move these:** pay one bill; type the manager password once so a signed-in flow can be observed;
+add `short.kuikar.com` to the Worker and set `KUIKAR_LINK_SECRET` (every short link 404s by design without it); route
+`support@kuikar.com` (no MX today, so nothing must advertise that address); Dojah keys if identity checks should
+start; and the five `R2_*` Render variables if listing video should stop reporting "not switched on".
+
 ## On the new machine, in order
 
 1. Install Qoder (or any editor), `git`, and Node (on Windows, `winget install OpenJS.NodeJS.LTS`).
@@ -83,8 +128,11 @@ When checking a deploy from the outside, three things have fooled people here:
 - **Live numbers stay where they are set.** The figures a bill is made of are read from `/api/pricing` and
   printed on the Usage page; the Terms document describes the rules and points there for amounts.
 - **A product that is not open gets an address, not a button.** The landing page lists the tools and only
-  links the ones a person can actually use today; `ship.` still appears as text because Delivery is not answering
-  on its own host yet. Nothing anywhere should advertise a page that answers nothing.
+  links the ones a person can actually use today, and a product keeps its tile off `PRODUCT_HOSTS` until its
+  hostname resolves. Nothing anywhere should advertise a page that answers nothing. As of 2026-12-31 every tile in
+  the Products grid opens a host that answers: Delivery was the last one pointing at a brochure, and the brochure
+  went the day `ship.kuikar.com` began answering. There is no brochure left — `system/frontend/products/` is deleted,
+  so a tool that is only planned is described in words and given no link.
 - **No page tells anyone to write to an email that has no mailbox.** Until `support@kuikar.com` is routed, the
   only intake is the form at `kuikar.com/contact`, which lands in the console's queries queue.
 
@@ -95,7 +143,7 @@ Do the work and report what changed; only ask for the parts that genuinely requi
 secrets, payments, and anything that touches production dashboards. Prefer free tiers and name the quota
 before recommending a paid service. SMS is not to be spent on; email and in-app messaging are enough.
 
-## Open items as of 2026-12-13
+## The log starts here — 2026-12-13 (every section below is dated, oldest first, so read backwards: the last one is the present)
 
 - **2026-12-13 — the market starts charging for one thing: Pro shops.** `?v=107`. A shop is free to
   open and sell on, with **3 photos a listing**; **Pro** raises that to **10** today, priced at

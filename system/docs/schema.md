@@ -6,6 +6,11 @@ business name or 4-digit business code plus a username and maps it to a namespac
 record, so nothing can be sent to it and no real email account is ever shadowed. Migration 016
 moved the accounts that were built under `@ramsypos.app`.
 
+This document names the tables a screen reads, not every object in the database. What exists **today** is
+`node tools/db.mjs status`: it reads the checksummed ledger `public.kuikar_migrations` and reports applied, pending
+and drift, and the DDL itself is the files in `system/docs/migrations/`. Nothing here is evidence that a migration
+ran — a table this document describes can still be missing from a database, and one it does not name can exist.
+
 ## Tables
 
 | Table | Key columns | Notes |
@@ -521,6 +526,44 @@ and it is out of the Products grid, the share card and the marks. `kuikar.com/bl
 entry's words survive the move. Because a single word on this host *is* an entry, the two shells write every link to
 another document in full — `https://kuikar.com/terms` and not `/terms` — or a footer link would be read as a word and
 answered with an entry that does not exist.
+
+## Delivery (`ship.kuikar.com`)
+
+Migration `075_ship_waybills.sql`, **applied 2026-12-31**. Three tables, and the line they hold is that KuikAR
+*records* a delivery and never performs one: there is no fee column, no arrival-promise column, no position column and
+nothing that moves cash. A delivery charge is the shop's to set, and `getBill()` in `system/backend/server.js` stays
+the only arithmetic in the product.
+
+`ship_riders` is the list a shop picks from — `name`, `phone`, `kind` (`bike`/`van`/`truck`/`other`), `note`,
+`active`. No login, no plate, no capacity: a rider is a person the shop already knows, and the phone is stored for one
+reason (to call them), which is why the public tracking page never prints it.
+
+`ship_waybills` is the paper: `code` (unique, `^SD-[0-9A-F]{8}$`, so the code a shop writes on a bag is also an
+address), `goods`, `pieces` (1–99), a pickup place with `pickup_latitude`/`pickup_longitude`, a drop place with its own
+coordinates plus `drop_note`, `receiver_name`/`receiver_phone`, the rider frozen onto the row as `rider_id` +
+`rider_name` + `rider_kind`, `status` + `status_at`, and `collect_amount` — cash the rider is told to bring back, which
+this desk counts and never moves. Coordinates follow the rule 071 and 074 set: a hand on the map or Nav's own answer,
+never a suburb guessed out of typed words. `status` is `booked` → `assigned` → `picked_up` → `arrived` →
+`delivered`/`failed`/`cancelled`, and `booked` may not carry a rider. A waybill hangs off `org_id` **or** `vendor_id` —
+a till business and a board shop are different rows and neither has to be the other, exactly as 068 models
+membership — so every read the desk makes stays inside one place. The `ship_waybill_content_freeze` trigger refuses to
+let the goods/pieces/places/receiver/amount change once the parcel is `delivered`, `failed` or `cancelled`: a trail
+that can be edited after the fact is not a trail.
+
+`ship_waybill_events` is the trail: `kind` (the seven statuses plus `note`), `place`, `note`, `actor_user_id`,
+`created_at`. Insert-only even for the service role (`revoke update, delete … from service_role`), and its FK to the
+waybill is `RESTRICT`, which — because every waybill gets a `booked` event the moment it exists — is what makes a
+booked delivery impossible to erase. A shop cancels one; it does not delete one.
+
+All three are revoked from `anon`, `authenticated` and `public`, RLS is on with a service-role-only policy, so the
+browser touches none of them directly. The doors are `GET /api/ship/businesses` and `GET /api/ship/desk` (the signed-in
+shop's own board), `POST /api/ship/waybills` and `POST /api/ship/waybills/:code/trail` (a person at the shop),
+`POST /api/ship/riders`, and the one anonymous door `GET /api/ship/track/:code`. That last door uppercases the code it
+is given — a lowercase code typed on a phone is the same delivery — is limited to 120 lookups per 10 minutes per
+address, and answers a *field list* rather than a row: who sent it, the status and its word and time, goods, pieces,
+the two places, the receiver's **first name only**, the rider's name and vehicle kind, and the trail as
+kind/place/time capped at 40. Nobody's phone number is in it. Anyone holding a code may read it, which is exactly why
+it hands back so little.
 
 ## Tenant isolation
 
