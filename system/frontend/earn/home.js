@@ -6,7 +6,7 @@
 // an invented figure. The partnership form writes one row through the public queries door that a person reads
 // in the console, which is how an arrangement gets agreed before any number exists.
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=175';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=176';
 
 const stateLine = document.getElementById('en-state');
 const applyLine = document.getElementById('ap-status');
@@ -68,7 +68,6 @@ function paintRates(rates) {
     if (Number.isFinite(share)) {
         document.getElementById('fig-share').textContent = `${share}%`;
         document.getElementById('apply-share').textContent = String(share);
-        document.getElementById('none-share').textContent = String(share);
     }
     document.getElementById('cost-popup').textContent = naira(popup);
     document.getElementById('cost-sponsor').textContent = naira(sponsor);
@@ -200,7 +199,7 @@ async function loadRates() {
         here: 'Earn',
         product: 'Earn',
         tool: 'earn',
-        glyph: '/assets/platform-earn-glyph.svg?v=175',
+        glyph: '/assets/platform-earn-glyph.svg?v=176',
         person,
         doors: [
             ['https://shorten.kuikar.com', 'Shorten a link', 'scissors', true],

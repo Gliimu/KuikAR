@@ -1,15 +1,15 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=175';
-import { pinMarkup, pinValues, wirePin } from '../pin.js?v=175';
-import { uploadShopImage } from '../upload.js?v=175';
-import { squareIconBlob } from '/js/utils/appicon.js?v=175';
-import { go } from '../nav.js?v=175';
-import { esc, NIGERIAN_STATES } from '../format.js?v=175';
-import { tabs } from './tabs.js?v=175';
-import { hubBrandNote } from './parts.js?v=175';
-import { icon } from '../icons.js?v=175';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=176';
+import { pinMarkup, pinValues, wirePin } from '../pin.js?v=176';
+import { uploadShopImage } from '../upload.js?v=176';
+import { squareIconBlob } from '/js/utils/appicon.js?v=176';
+import { go } from '../nav.js?v=176';
+import { esc, NIGERIAN_STATES } from '../format.js?v=176';
+import { tabs } from './tabs.js?v=176';
+import { hubBrandNote } from './parts.js?v=176';
+import { icon } from '../icons.js?v=176';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);

@@ -10,10 +10,10 @@
    from the map's own answer, never a suburb inferred from typed words. And it does no arithmetic with money — the
    "to bring back" figure is the shop's own number, counted from the open waybills by the server. */
 
-import '/js/sso.js?v=175';
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=175';
-import { supabase } from '/js/config/supabaseClient.js?v=175';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=175';
+import '/js/sso.js?v=176';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=176';
+import { supabase } from '/js/config/supabaseClient.js?v=176';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=176';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^SD-[0-9A-F]{8}$/;
@@ -701,7 +701,7 @@ $('till-form').addEventListener('submit', signIn);
         here: 'Delivery',
         product: 'Delivery',
         tool: 'ship',
-        glyph: '/assets/platform-ship-glyph.svg?v=175',
+        glyph: '/assets/platform-ship-glyph.svg?v=176',
         person,
         doors: session
             ? [['#sh-new', 'Send something out', 'package'], ['#sh-board', 'On the road', 'truck'], ['#sh-riders', 'Your riders', 'users']]
