@@ -747,6 +747,9 @@ const SUCCESS_URL = process.env.SUCCESS_URL || 'https://kuikar.com/successful';
 // Where a market plan checkout hands the shop back, and where the photos of a
 // plan live in prose. The plan page verifies the reference on return.
 const MARKET_URL = process.env.MARKET_URL || 'https://shop.kuikar.com';
+// Support is written once, at kuikar.com, and an email quotes that address rather than a product's
+// own — a person told to go to a product page for help finds a page that no longer exists.
+const SUPPORT_URL = 'https://kuikar.com/support';
 
 // The caps are a product rule, not a price: they live here and in the 054 triggers, which are the copy
 // that actually binds. They are served through /api/pricing and the plan facts so the form, the plan page
@@ -2229,22 +2232,6 @@ app.get('/api/stats', async (req, res) => {
   }
 });
 
-// The caller's running bill, broken down for the Usage page. Only the roles that
-// see that page may read it.
-app.get('/api/usage', async (req, res) => {
-  const caller = await getCaller(req);
-  if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!isManager(caller.profile) && !(await isPlatformAdmin(caller.user.id))) {
-    return res.status(403).json({ error: 'Only managers can view the bill' });
-  }
-
-  try {
-    res.json({ ...await getBill(caller.profile.organization_id), mode: 'postpaid' });
-  } catch (error) {
-    return serverError(req, res, error);
-  }
-});
-
 app.get('/api/admin/settings', async (req, res) => {
   const caller = await getCaller(req);
   if (!caller) return res.status(401).json({ error: 'Not signed in' });
@@ -3517,6 +3504,34 @@ app.get('/api/pos/links', async (req, res) => {
   }
 });
 
+/* Which KuikAR products the person holding a till screen belongs to.
+   The till learns what its business runs on the other boards from /api/pos/links; what it cannot learn
+   there is whether the particular member at the keyboard was added to those places, because the rosters
+   live in tables a till must not read. So this door answers one question — what THIS login is on — and
+   the header composes the Products panel out of the two answers.
+   A back-office member runs the business, so the panel offers them every product the platform has. A
+   till-only member was given the till and, at most, their name on a shop's or a company's roster, and
+   that is exactly what they are offered: a product nobody added them to is not a door to show them.
+   Nothing here grants anything. Each product still checks the sign-in on its own side, so a wrong row
+   could point at a room but never open one. */
+app.get('/api/pos/products', async (req, res) => {
+  const caller = await getCaller(req);
+  if (!caller) return res.json({ runs: false, places: [], personal: false });
+
+  const role = caller.profile?.role;
+  const [{ data: places }, { data: account }] = await Promise.all([
+    supabaseAdmin.rpc('kuikar_member_places_for', { p_user: caller.user.id }),
+    supabaseAdmin.from('kuikar_accounts').select('id').eq('user_id', caller.user.id).maybeSingle()
+  ]);
+
+  res.json({
+    runs: role === 'manager' || role === 'admin',
+    // 'pos', 'market' and 'jobs' — the kinds of place this login's own name appears on.
+    places: [...new Set((places || []).map(row => row.kind))],
+    personal: Boolean(account)
+  });
+});
+
 // The public face of KuikAR POS: the shops that also sell on the market, with
 // what they sell. No sign-in and no personal data: an approved shop with at
 // least one live listing is listed unless it flipped its own hide switch.
@@ -3588,35 +3603,22 @@ async function directoryRows(vendors) {
   };
 }
 
-// Turning a paid add-on on or off. The bill itself is still worked out in one
-// place, getBill(); this only moves a feature key, and it does so here rather
-// than in the browser so the console and a tenant cannot disagree about what
-// a business is paying for. Migration 036 is what closes the old direct write.
-app.post('/api/features', async (req, res) => {
-  const caller = await getCaller(req);
-  if (!caller) return res.status(401).json({ error: 'Sign in to the business first' });
-  if (!isManager(caller.profile)) {
-    return res.status(403).json({ error: 'Only a manager or admin can change add-ons' });
-  }
-
-  const add = req.body?.add === true;
-  const feature = String(req.body?.feature || '').trim();
-  if (!FEATURES[feature] || FEATURES[feature].group !== 'addon') {
-    return res.status(400).json({ error: 'That add-on is not on the price list' });
-  }
-
+// Moving one add-on on one business. Two doors reach it — the till's own caller and the money
+// host's sealed account — and both come through here, because the day a switch moves is the day
+// its price starts or stops and a ledger written by only one of the doors would be a lie.
+async function applyFeatureSwitch(organizationId, feature, add) {
   const { data: org } = await supabaseAdmin
     .from('organizations')
     .select('id, enabled_features')
-    .eq('id', caller.profile.organization_id)
+    .eq('id', organizationId)
     .maybeSingle();
-  if (!org) return res.status(404).json({ error: 'That business was not found' });
+  if (!org) return { status: 404, error: 'That business was not found' };
 
   const current = sanitizeFeatures(org.enabled_features);
   const has = current.includes(feature);
   // A repeated tap asks for the state the row is already in, so nothing is
   // written twice and the page still gets the live list back.
-  if (add === has) return res.json({ features: current, changed: false });
+  if (add === has) return { features: current, changed: false };
 
   const wanted = add ? [...current, feature] : current.filter(f => f !== feature);
   const { data: saved, error } = await supabaseAdmin
@@ -3625,16 +3627,22 @@ app.post('/api/features', async (req, res) => {
     .eq('id', org.id)
     .select('enabled_features')
     .maybeSingle();
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return { status: 500, error: error.message };
 
   const features = sanitizeFeatures(saved?.enabled_features);
   // The day an add-on moved is the day its price starts and stops: written here so the
   // ledger holds the switch on the day it happened rather than whenever someone next
   // opens the bill.
   await countBillDay(org.id, { features });
-  return res.json({ features, changed: features.includes(feature) === add });
-});
+  return { features, changed: features.includes(feature) === add };
+}
 
+// A word a person typed is not a feature key, and only an add-on may be switched here —
+// the three workspace features are in every bill and have no price to move.
+function addOnKey(raw) {
+  const feature = String(raw || '').trim();
+  return FEATURES[feature] && FEATURES[feature].group === 'addon' ? feature : '';
+}
 
 // Putting an inventory item on the global market (and taking it back off).
 // The listing is the shop's, the stock is the terminal's; both point at the
@@ -4865,7 +4873,7 @@ app.post('/api/admin/market/vendors/:id/status', async (req, res) => {
     mailPerson(before.user_id, `KuikAR ${status === 'suspended' ? 'suspended' : 'rejected'} your shop`,
       `${before.shop_name} is ${status} on the KuikAR board.\n\n`
       + (req.body?.note ? `Reason given: ${String(req.body.note).slice(0, 500)}\n\n` : '')
-      + `Answer or ask about it here: ${MARKET_URL}/support\n\nKuikAR`);
+      + `Answer or ask about it here: ${SUPPORT_URL}\n\nKuikAR`);
   }
 
   res.json({ message: `Shop marked ${status}` });
@@ -5004,7 +5012,7 @@ app.post('/api/admin/market/listings/:id/status', async (req, res) => {
       `"${before.title}" is no longer on the board.\n\n`
       + `Reason: ${reason}\n\n`
       + `Your listings: ${MARKET_URL}/dashboard/listings\n`
-      + `Disagree with this? ${MARKET_URL}/support\n\nKuikAR`);
+      + `Disagree with this? ${SUPPORT_URL}\n\nKuikAR`);
   }
 
   res.json({ message: status === 'live' ? 'Listing put back' : 'Listing taken down' });
@@ -8410,7 +8418,7 @@ app.post('/api/admin/identity/:id/decide', async (req, res) => {
           `${shop?.shop_name || 'Your shop'} is still on the board, but the tick needs documents `
           + `KuikAR can read.\n\n`
           + (note ? `What was wrong: ${note}\n\n` : '')
-          + `Send them again from here: ${MARKET_URL}/support\n\nKuikAR`);
+          + `Ask about it here: ${SUPPORT_URL}\n\nKuikAR`);
       }
     } else {
       const { data: company } = await supabaseAdmin
@@ -8424,7 +8432,7 @@ app.post('/api/admin/identity/:id/decide', async (req, res) => {
           `${company?.company_name || 'Your company'} can still be seen on KuikAR Jobs, but the tick `
           + `needs documents KuikAR can read.\n\n`
           + (note ? `What was wrong: ${note}\n\n` : '')
-          + `Send them again from here: https://jobs.kuikar.com/dashboard/verify\n\nKuikAR`);
+          + `Ask about it here: https://jobs.kuikar.com/dashboard/verify\n\nKuikAR`);
       }
     }
 
@@ -10583,6 +10591,9 @@ app.get('/api/pay/summary', async (req, res) => {
         // The till's whole price list, so the money page states a figure it did not
         // invent. billing.mjs is still the only thing that turns them into a bill.
         ...ratesFrom(settings),
+        // The free days a new business runs before its first window opens. The money page is the only
+        // place a bill is now read in full, so it has to state the grace the till used to state.
+        trial_days: Number(settings.trial_days ?? 3),
         market_regular_monthly: planPrice('regular', settings),
         market_pro_monthly: planPrice('pro', settings),
         market_promax_monthly: planPrice('promax', settings),
@@ -10590,11 +10601,40 @@ app.get('/api/pay/summary', async (req, res) => {
         grace_days: BILL_GRACE_DAYS
       },
       businesses: bills.businesses,
+      // The optional three, named by the same table that prices them. The money page lists what a
+      // business may switch, and never has to remember a feature word a browser invented.
+      add_ons: Object.entries(FEATURES)
+        .filter(([, meta]) => meta.group === 'addon')
+        .map(([key, meta]) => ({ key, label: meta.label, rate_key: `addon_${key}_monthly` })),
       plans
     });
   } catch (error) {
     return serverError(req, res, error);
   }
+});
+
+// The same switch the till's own Usage page used to own, now on the money page. The seal names the
+// account, the account must own the business, and the business must be one KuikAR can bill — a
+// business with no organization behind it has no features to price.
+app.post('/api/pay/features', async (req, res) => {
+  const account = await adAccount(req);
+  if (!account) return res.status(401).json({ error: 'Sign in to change what a business pays for.' });
+  if (limited(payWriteAttempts, `f:${account.sealed}`, 60 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is enough switching for one hour. Try again shortly.' });
+  }
+
+  const feature = addOnKey(req.body?.feature);
+  if (!feature) return res.status(400).json({ error: 'That add-on is not on the price list' });
+  const businessId = String(req.body?.business_id || '');
+
+  const owned = await adBillableBusinesses(account);
+  if (owned.error) return serverError(req, res, owned.error);
+  const target = owned.businesses.find(b => b.business_id === businessId && b.billable);
+  if (!target) return res.status(404).json({ error: 'That business is not on your account.' });
+
+  const out = await applyFeatureSwitch(target.organization_id, feature, req.body?.add === true);
+  if (out.error) return res.status(out.status).json({ error: out.error });
+  return res.json({ features: out.features, changed: out.changed, business: target.name });
 });
 
 // Everything paid for, in one list: bills from every business of theirs and the prepaid months from

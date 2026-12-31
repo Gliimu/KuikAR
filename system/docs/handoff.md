@@ -5221,3 +5221,38 @@ pass, and 52 tracked images and fonts md5-matched `HEAD`.
 **Not seen happen.** No waybill has been booked, so the desk has never been opened by a person, no code has been
 issued, and no trail line has been read from production. `ship_waybills` was 0 rows after the apply and nothing in this
 pass writes a row: every door behind the desk needs a signed-in shop.
+
+## 2026-12-31 (later): the shop's own page, one support page, and a terminal that knows the other products
+
+**Posting is five steps, not one wall.** `market/js/views/listing-form.js` breaks the form into numbered panels under
+a chip rail (`<ol class="step-rail">` + five `.step` panels), with `answered(n)` deciding what still counts as empty,
+`say(n, message)` writing one error line per step, `goStep(n,{check,scroll})` refusing a jump over an unanswered step
+and disabling chips past the furthest reached, and a final review panel that prints the answers as a `.review-list`
+definition list before the post is sent. The form is `novalidate` because the browser's own bubble cannot say which
+step to go back to. Enter submits only once steps 1 and 2 are answered, so a keypress cannot post an empty listing.
+Under 560px a review row stacks its label above its value: at 320px the two-column grid left the answer a 34px strip.
+
+**`/dashboard` and `/shop/<slug>` are one page seen from two sides.** `shop.js` exports `shopPlate(vendor, {owner,
+account, own, sample})` and `onSaleSection(listings)`; `dashboard.js` renders the same plate with `{owner:true}` and
+adds a `.shop-desk` under it — the stat pills, then Post something new / Your plan / **View as visitor**. The visitor
+view is a query, not a route (`/dashboard?as=visitor`), so no router or Worker change was needed, and `main.js`
+suppresses the footer's install ask on that path because it mirrors the shop page. Preview lists are the owner's own
+read filtered to `status==='live'`, so a sold item shows the buyer's gap: 2 owner rows, 1 preview card. A Promax shop
+keeps the bar visible in preview even though its real page hides it — said out loud in the preview sentence — so the
+owner always has a way back. `/shop/<slug>` stays the canonical, indexable, OG-tagged address.
+
+**Menu, names, and where money and support live.** The avatar panel dropped the row that repeated the Products panel.
+The catalogue calls the till **Terminal**. `js/views/payments.js`, `js/views/support.js`, `market/js/views/support.js`
+and `jobs/js/views/support.js` are deleted: support is one page at `kuikar.com/support` (`legal/support.html`, printed
+by `footer.js` beside terms and privacy), and the bill's only page is `pay.kuikar.com` — the terminal's `#payments` is
+now that address rather than a view. The terminal's header gained the shared Products panel
+(`js/layouts/products.js`), filled from `GET /api/pos/products` (`runs` + `places` from `kuikar_member_places_for`), so
+a member switches only among the products their own membership reaches. `success.css` had no night painting, which left
+the receipt-of-payment card bright in Night; it now has its own dark tokens.
+
+**Not seen happen.** The Products panel, the pay host's Features card and the terminal's Messages page were never
+measured signed in: every one of them needs a real session, and this pass holds no member password. Both themes were
+checked on the surfaces that render without one — the legal pages (support/contact/terms paint dark, no run under AA,
+no horizontal overflow at 1280), the shop stepper and the merged shop page (worst 6.34, all AA), and the success card
+(17.97 / 11.20 dark after the fix). Jobs' example companies and vacancies were deleted from production earlier in this
+batch; no listing has been posted, no waybill booked, no bill paid since.

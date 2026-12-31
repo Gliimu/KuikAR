@@ -7,7 +7,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin.woff2?v=176") format("woff2");
+    src: url("/assets/fonts/nunito-latin.woff2?v=177") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
         U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
         U+FEFF, U+FFFD;
@@ -18,7 +18,7 @@
     font-style: normal;
     font-weight: 200 1000;
     font-display: swap;
-    src: url("/assets/fonts/nunito-latin-ext.woff2?v=176") format("woff2");
+    src: url("/assets/fonts/nunito-latin-ext.woff2?v=177") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
         U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
         U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -31,6 +31,45 @@
     --primary: #0e5d52;
     --button-bg: #0e5d52;
     --shadow-lg: 6px 10px 26px rgba(120, 92, 64, 0.2), -4px -4px 16px rgba(255, 255, 255, 0.72);
+}
+
+/* The card is reached straight from the bank, so it carries its own stylesheet rather than the app's.
+   That independence costs a night painting of its own: without these lines a member who reads every
+   other KuikAR page in Night is handed a bright page at the one moment the money has arrived. The warm
+   cast is kept, only deepened, so it stays the same card rather than a different one. */
+:root[data-theme="dark"] {
+    --clay: #1d211f;
+    --text: #eceee9;
+    --text-muted: #b8bfba;
+    --primary: #7cc4b8;
+    --button-bg: #14544a;
+    --shadow-lg: 6px 10px 26px rgba(0, 0, 0, 0.45), -4px -4px 16px rgba(255, 255, 255, 0.03);
+}
+
+:root[data-theme="dark"] body {
+    background-image:
+        radial-gradient(440px 440px at 4% -6%, rgba(120, 88, 32, 0.34), transparent 70%),
+        radial-gradient(380px 380px at 104% 32%, rgba(30, 74, 66, 0.4), transparent 70%),
+        radial-gradient(440px 440px at 38% 108%, rgba(96, 58, 40, 0.3), transparent 70%);
+}
+
+:root[data-theme="dark"] body::before {
+    mix-blend-mode: screen;
+    opacity: 0.05;
+}
+
+:root[data-theme="dark"] .login-card {
+    background: linear-gradient(150deg, #242925 0%, #1f2421 100%);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-lg), inset 1px 1px 2px rgba(255, 255, 255, 0.05), inset -2px -2px 4px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme="dark"] .login-header img {
+    box-shadow: 3px 3px 9px rgba(0, 0, 0, 0.4), -2px -2px 7px rgba(255, 255, 255, 0.04);
+}
+
+:root[data-theme="dark"] .back {
+    box-shadow: 3px 4px 11px rgba(0, 0, 0, 0.4), -2px -2px 8px rgba(255, 255, 255, 0.04), inset 1px 1px 2px rgba(255, 255, 255, 0.12);
 }
 
 * { box-sizing: border-box; }

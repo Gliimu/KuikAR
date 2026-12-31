@@ -101,12 +101,16 @@ workspace. Workspace — Analytics, Point of Sale and Inventory — is included 
 business, cannot be switched off, and counts as 3 features in billing. Add-ons:
 Management (team page), Forum and Port (showing items on a phone or tablet away from
 the counter). New businesses start with the workspace only and
-signup takes the manager straight to Usage, where each add-on is listed with a short
-explanation and a button to add or remove it. The Usage page also shows the workspace
-as included and the current add-ons.
+signup leaves the manager on their own till. Add-ons are listed with a short
+explanation and a switch on `pay.kuikar.com`, which is also where the workspace is shown as
+included and the current add-ons counted — the terminal no longer holds a page about money.
 CSV export ships with Analytics and barcode scanning with Point of Sale, so neither is
-a separate feature. The sidebar groups tabs as Workspace / Add-ons / Platform (Support,
-Usage, Settings) and lists an add-on tab only while that add-on is switched on — an org
+a separate feature. The sidebar groups tabs as Workspace / Add-ons / Settings, while the
+Products panel in the top bar lists every KuikAR product this person may enter. The list is the
+backend's answer, not the page's guess (`GET /api/pos/products` → `runs` plus `places`, from
+`kuikar_member_places_for`), so a business's owner sees all of them and a member sees only the
+businesses and products their own membership was added to. The sidebar lists
+an add-on tab only while that add-on is switched on — an org
 row with no stored add-ons shows the workspace alone. The router redirects away from
 Management, Forum or Port when that add-on is off.
 
@@ -157,8 +161,9 @@ not match the bill, and an unsigned or wrongly signed post is refused with 401, 
 the live `bill` object (window, due date, grace end, days used, amount due, state =
 `trial`/`current`/`due`/`overdue`).
 
-Unpaid past the 3-day grace blocks selling only: POS, Port and the Forum redirect to
-Usage, while Analytics, Inventory, Management and Settings stay open. `/api/subscription`
+Unpaid past the 3-day grace blocks selling only: POS, Port and the Forum send the member to
+`pay.kuikar.com` (the terminal's `#payments` is that address, not a page of its own), while
+Analytics, Inventory, Management and Settings stay open. `/api/subscription`
 derives `is_active` from that state, so the old prepaid date check is gone. That redirect is
 no longer the whole of it: since `037` the same calculation also stores the instant behind it
 on the business row (`organizations.till_locked_at`), and the `sales` insert policy reads that,
@@ -191,8 +196,8 @@ and while the address ended in a bare `.kuikar` every bill payment was refused �
 button and from `pay.kuikar.com` alike, because both call the same builder. Nothing receives mail at
 `kuikar.com` yet, so a receipt sent there still goes nowhere until the owner turns on mail routing.
 
-Usage (`#payments`) shows only what is owed right now — amount, badge, window, due date
-and the Pay-now button — plus the add-on picker. The rate table and the billing rules
+The money host (`pay.kuikar.com`) shows only what is owed right now — amount, badge, window,
+due date and the Pay-now button — plus the add-on picker and the closed statements. The rate table and the billing rules
 live on the Terms of Usage page instead, built from the public `GET /api/pricing`, which
 returns the prices, the feature catalog with its `basic`/`addon` groups and a `billing`
 block (`due_day`, `grace_days`, `days_per_month`, `free_member_every`); `views/pages.js`
@@ -234,10 +239,11 @@ it writes `kuikar_blog`, KuikAR's own news, and no business has a row there. The
 **Team** tab holds a **Platform admins** card where a full admin grants, narrows or removes
 another admin's scopes; **Market → Shops** and **Jobs → Companies** rows carry **Verify ID** /
 **Remove ID mark** for the identity mark.
-Footer (terms/privacy/support/training + copyright) appears on every in-app page. Terms, Privacy and Blog are printed
-by `js/layouts/footer.js` whatever the Pages table holds, at their `kuikar.com` addresses; a row the console wrote (a
-support page, or one added later) is added beside them, and a table row named `blog` is dropped rather than printed twice.
-The Support page is the chat card (or the signed-out message form) with the admin's page
+Footer (terms/privacy/support + copyright) appears on every in-app page. Terms, Privacy, Support and Blog are printed
+by `js/layouts/footer.js` whatever the Pages table holds, at their `kuikar.com` addresses — support included since the
+product copies of the page were deleted, so one document answers for nine products; a row the console wrote for any of
+those slugs is dropped rather than printed twice. The Support page is the chat card (or the signed-out message form)
+with the admin's page
 text rendered as a separate card underneath it — contacts plus "Response time: within
 24 hours. / Support hours: Monday - Friday, 9am - 6pm WAT." — so there is no intro card
 above the chat and the hours stay editable from the pages editor.

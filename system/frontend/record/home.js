@@ -8,14 +8,14 @@
 
    Nothing on this page holds a file. The fingerprint is made in this tab from bytes the tab then forgets. */
 
-import '/js/sso.js?v=176';
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=176';
-import { supabase } from '/js/config/supabaseClient.js?v=176';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=176';
+import '/js/sso.js?v=177';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=177';
+import { supabase } from '/js/config/supabaseClient.js?v=177';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=177';
 import {
     VERTICALS, shapeOf, sizeOf, dayOf, shortDigest, ledgerMissing,
     readLedger, fingerprintOf, recordProof, endProof, kindsByVertical
-} from '/js/utils/proofs.js?v=176';
+} from '/js/utils/proofs.js?v=177';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-Z0-9-]{6,24}$/;
@@ -498,11 +498,8 @@ $('rec-switch').addEventListener('click', async () => {
         here: 'Records',
         product: 'Records',
         tool: 'record',
-        glyph: '/assets/platform-record-glyph.svg?v=176',
+        glyph: '/assets/platform-record-glyph.svg?v=177',
         person,
-        doors: session
-            ? [['#rec-attest', 'Prove a document', 'upload'], ['#rec-ledger', 'The ledger', 'file-text']]
-            : [['#rec-look', 'Check a reference', 'search']],
         note: session ? '' : (person ? 'Pick the business that is attesting.' : 'A proof is free, and so is signing in.'),
         trust: [['shield-check', 'The document never leaves this device — only its fingerprint is kept'],
             ['eye-off', 'No field in the ledger could hold what your file says']],

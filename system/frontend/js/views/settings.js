@@ -1,14 +1,14 @@
 // settings.js
-import { state, setOrganization, setAccountIdentity } from '../state.js?v=176';
-import { getSidebar } from '../layouts/sidebar.js?v=176';
-import { getTopbar } from '../layouts/topbar.js?v=176';
-import { supabase } from '../config/supabaseClient.js?v=176';
-import { showModal } from '../utils/modal.js?v=176';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=176';
-import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=176';
-import { pushAccountPrefs } from '../utils/accountPrefs.js?v=176';
-import { saveAccountIdentity } from '../utils/sessionBridge.js?v=176';
-import { getFooter } from '../layouts/footer.js?v=176';
+import { state, setOrganization, setAccountIdentity } from '../state.js?v=177';
+import { getSidebar } from '../layouts/sidebar.js?v=177';
+import { getTopbar } from '../layouts/topbar.js?v=177';
+import { supabase } from '../config/supabaseClient.js?v=177';
+import { showModal } from '../utils/modal.js?v=177';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=177';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=177';
+import { pushAccountPrefs } from '../utils/accountPrefs.js?v=177';
+import { saveAccountIdentity } from '../utils/sessionBridge.js?v=177';
+import { getFooter } from '../layouts/footer.js?v=177';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -120,7 +120,7 @@ export async function renderSettings(container) {
 
                             <div style="grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 15px;">
                                 <p style="color: var(--text-muted); font-size: 13px;">
-                                    Add-ons and your monthly bill are on the <a href="#payments" style="color: var(--primary); font-weight: 600;">Usage</a> page.
+                                    Add-ons and your monthly bill are on <a href="https://pay.kuikar.com" style="color: var(--primary); font-weight: 600;">pay.kuikar.com</a>.
                                     Leave "Name printed on receipts" empty to print your business name instead.
                                 </p>
                             </div>

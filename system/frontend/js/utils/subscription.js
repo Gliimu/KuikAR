@@ -1,7 +1,7 @@
 // subscription.js
-import { supabase } from '../config/supabaseClient.js?v=176';
+import { supabase } from '../config/supabaseClient.js?v=177';
 
-import { BACKEND_URL } from '../config/backend.js?v=176';
+import { BACKEND_URL } from '../config/backend.js?v=177';
 
 async function authHeader() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -52,22 +52,6 @@ export function clearSubscriptionCache(userId) {
   }
 }
 
-export async function initializePayment(userId) {
-  try {
-    const response = await fetch(`${BACKEND_URL}/api/paystack/initialize`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
-      body: JSON.stringify({ userId })
-    });
-    const data = await response.json();
-    if (!response.ok) return { error: data.error || 'Payment could not be started.' };
-    return data;
-  } catch (error) {
-    console.error('Error initializing payment:', error);
-    return { error: error.message };
-  }
-}
-
 export async function verifyPayment(reference) {
   try {
     const response = await fetch(`${BACKEND_URL}/api/paystack/verify/${reference}`, {
@@ -79,24 +63,6 @@ export async function verifyPayment(reference) {
   } catch (error) {
     console.error('Error verifying payment:', error);
     return null;
-  }
-}
-
-// Ask the backend to look up what Paystack has actually settled for this business.
-// The browser never sees a Paystack key and cannot name a business: the session says
-// who is asking and the server decides whose bills may be re-checked.
-export async function collectPayments() {
-  try {
-    const response = await fetch(`${BACKEND_URL}/api/paystack/collect`, {
-      method: 'POST',
-      headers: await authHeader()
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) return { error: data?.error || 'Paystack could not be reached.' };
-    return data;
-  } catch (error) {
-    console.error('Error checking for a settled payment:', error);
-    return { error: error.message };
   }
 }
 

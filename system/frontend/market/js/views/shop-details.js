@@ -1,15 +1,15 @@
 // shop-details.js
 // The shop's own card: what buyers see at the top of its page.
 
-import { saveShopDetails, directoryVisibility } from '../api.js?v=176';
-import { pinMarkup, pinValues, wirePin } from '../pin.js?v=176';
-import { uploadShopImage } from '../upload.js?v=176';
-import { squareIconBlob } from '/js/utils/appicon.js?v=176';
-import { go } from '../nav.js?v=176';
-import { esc, NIGERIAN_STATES } from '../format.js?v=176';
-import { tabs } from './tabs.js?v=176';
-import { hubBrandNote } from './parts.js?v=176';
-import { icon } from '../icons.js?v=176';
+import { saveShopDetails, directoryVisibility } from '../api.js?v=177';
+import { pinMarkup, pinValues, wirePin } from '../pin.js?v=177';
+import { uploadShopImage } from '../upload.js?v=177';
+import { squareIconBlob } from '/js/utils/appicon.js?v=177';
+import { go } from '../nav.js?v=177';
+import { esc, NIGERIAN_STATES } from '../format.js?v=177';
+import { tabs } from './tabs.js?v=177';
+import { hubBrandNote } from './parts.js?v=177';
+import { icon } from '../icons.js?v=177';
 
 export async function renderShopDetails(page, { vendor }) {
     const hiddenFromDirectory = await directoryVisibility(vendor.id).catch(() => null);
@@ -105,7 +105,7 @@ export async function renderShopDetails(page, { vendor }) {
                     ${hiddenFromDirectory === null ? '' : `
                     <label class="pick-row">
                         <input type="checkbox" name="hide_from_directory" ${hiddenFromDirectory ? 'checked' : ''}>
-                        Keep my shop out of the public shops list on KuikAR POS
+                        Keep my shop out of the public shops list on KuikAR Terminal
                     </label>`}
                     <div class="notice notice-trust notice-final">
                         ${icon('shield-check', { class: 'mk-ico-sm' })}A buyer reaches you two ways: the chat door on

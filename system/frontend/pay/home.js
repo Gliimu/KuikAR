@@ -6,7 +6,7 @@
 //
 // Every server string is written with textContent: a business name is typed by somebody, somewhere else.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=176';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=177';
 
 const $ = (id) => document.getElementById(id);
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
@@ -17,6 +17,7 @@ const gate = $('pay-gate');
 const retryCard = $('pay-retry');
 const noneCard = $('pay-none');
 const billsCard = $('pay-bills');
+const featuresCard = $('pay-features');
 const plansCard = $('pay-plans');
 const historyCard = $('pay-history');
 const returnCard = $('pay-return');
@@ -30,8 +31,26 @@ let rates = {
     addon_management_monthly: 2500, addon_forum_monthly: 1000, addon_port_monthly: 1500,
     turnover_rate_pct: 1, turnover_cap_monthly: 25000, days_per_window: 30,
     market_regular_monthly: 900, market_pro_monthly: 1500, market_promax_monthly: 3000,
-    due_day: 28, grace_days: 3
+    trial_days: 3, due_day: 28, grace_days: 3
 };
+
+/* The three optional features, in the words a person decides on. Which keys exist and what each is
+   called come from the server — the same table that prices them — so a feature that stops being
+   sellable disappears from this page without a second list having to be edited here. The one thing
+   kept here is the sentence, because a page of prices without a sentence explains nothing. */
+const ADDON_WORDS = {
+    management: 'Add staff, set their roles and departments, and decide who may open Inventory, sell at the till or read Analytics.',
+    forum: 'A private notice board for the team — announcements, shift notes and handovers, kept out of a chat group.',
+    port: 'Put the till on a phone or tablet: staff scan a code, enter their password, and carry the till to the customer.'
+};
+const FALLBACK_ADDONS = [
+    { key: 'management', label: 'Management', rate_key: 'addon_management_monthly' },
+    { key: 'forum', label: 'Forum', rate_key: 'addon_forum_monthly' },
+    { key: 'port', label: 'Port', rate_key: 'addon_port_monthly' }
+];
+const addOns = () => (summary?.add_ons?.length ? summary.add_ons : FALLBACK_ADDONS)
+    .filter((addon) => ADDON_WORDS[addon.key]);
+const addOnLabel = (key) => (addOns().find((a) => a.key === key) || {}).label || key;
 
 // A Pay button asks once. The second tap on the same row is the instruction to open the card page.
 let armed = '';
@@ -123,7 +142,8 @@ function paintRules() {
         + `Forum ${naira(rates.addon_forum_monthly)}, Port ${naira(rates.addon_port_monthly)}.`;
     $('why-part').textContent = 'There is no minimum to a bill: a part month is counted by the day, each day is billed '
         + 'for the team it actually had, and the only percentage is on what the till rings up — '
-        + `${naira(Math.round(rates.turnover_rate_pct * 10))} per ${naira(1000)}, capped at ${naira(rates.turnover_cap_monthly)} a month.`;
+        + `${naira(Math.round(rates.turnover_rate_pct * 10))} per ${naira(1000)}, capped at ${naira(rates.turnover_cap_monthly)} a month. `
+        + `A business runs ${rates.trial_days} days before its first window opens.`;
     $('why-ads').textContent = 'Ads you buy are added to this same bill, so one payment settles the till and '
         + 'the advertising together.';
 }
@@ -192,6 +212,22 @@ function billRow(business) {
     return node;
 }
 
+/* One switch, one row. The business is named in the row because a person with four of them has to
+   know which bill the feature lands on, and the price is read from the rates the bill was computed
+   with — so a card and the statement under it cannot disagree. */
+function featureRow(business, addon) {
+    const live = (business.feature_keys || []).includes(addon.key);
+    const price = naira(rates[addon.rate_key]);
+    const toggle = button(live ? 'Turn off' : 'Turn on', { primary: !live });
+    toggle.dataset.feature = addon.key;
+    toggle.dataset.business = business.business_id;
+    toggle.dataset.on = live ? '1' : '0';
+    return row(`${business.name} · ${addon.label}`,
+        [ADDON_WORDS[addon.key],
+            live ? `On — ${price} a month, charged for the days it stays on` : `Off — ${price} a month if you turn it on`],
+        [toggle]);
+}
+
 function planRow(plan) {
     const paid = plan.plan !== 'free';
     const live = plan.expires_at && new Date(plan.expires_at) >= new Date();
@@ -236,6 +272,16 @@ function render() {
         ? `${naira(summary.total_due)} is due right now. Paying here closes the same window a payment in the `
             + 'till would — it is one bill with two doors.'
         : 'Nothing is due today. Figures appear as each business fills its month.';
+
+    const features = businesses.filter((b) => b.has_pos)
+        .flatMap((b) => addOns().map((addon) => featureRow(b, addon)));
+    fill($('feature-list'), features, 'None of your businesses is billed yet, so there is nothing to switch.',
+        (node) => node);
+    featuresCard.hidden = !features.length;
+    $('features-foot').textContent = features.length
+        ? 'Turning one off stops the charge on your next bill — the days it ran are still billed, and the tab closes '
+            + 'once that bill is settled. This is the same switch the till used to keep.'
+        : '';
 
     const plans = summary.plans || [];
     fill($('plan-list'), plans, 'No market shop sits on this account yet.', planRow);
@@ -332,6 +378,32 @@ async function check(businessId) {
     credited ? 'ok' : 'error');
 }
 
+/* ---------- Switching a feature ---------- */
+
+/* The write goes to the same helper the till's own switch used, which also marks the day in the
+   billing ledger. The page is re-read rather than patched, so the row, the monthly total and the
+   amount due all move together — a feature card that said "on" above a bill that did not know it
+   would be the worst kind of wrong. */
+async function setFeature(businessId, key, add) {
+    const label = addOnLabel(key);
+    say(pageState, add ? `Adding ${label}…` : `Removing ${label}…`);
+    const { response, data } = await call('/api/pay/features', {
+        method: 'POST',
+        body: JSON.stringify({ business_id: businessId, feature: key, add })
+    });
+    if (!response.ok) {
+        if (summary) await load();
+        say(pageState, data.error || 'That switch did not move.', 'error');
+        return;
+    }
+    if (summary) await load();
+    const who = data.business || 'That business';
+    say(pageState, add
+        ? `${label} is on for ${who}, and billed from today.`
+        : `${label} is off for ${who}. The days it ran are still billed; the charge stops on your next bill.`,
+    'ok');
+}
+
 /* ---------- Coming back from Paystack ---------- */
 
 async function checkReturn() {
@@ -363,6 +435,7 @@ function show(which) {
     retryCard.hidden = which !== 'retry';
     noneCard.hidden = which !== 'none';
     billsCard.hidden = which !== 'app';
+    featuresCard.hidden = which !== 'app';
     if (which !== 'app') {
         plansCard.hidden = true;
         historyCard.hidden = true;
@@ -384,6 +457,8 @@ document.addEventListener('click', (event) => {
     }
     const checkBtn = event.target.closest('[data-check]');
     if (checkBtn) check(checkBtn.dataset.check);
+    const featureBtn = event.target.closest('[data-feature]');
+    if (featureBtn) setFeature(featureBtn.dataset.business, featureBtn.dataset.feature, featureBtn.dataset.on !== '1');
 });
 
 $('pay-retry-btn').addEventListener('click', load);
@@ -398,11 +473,8 @@ paintRules();
         here: 'Payments',
         product: 'Payments',
         tool: 'pay',
-        glyph: '/assets/platform-pay-glyph.svg?v=176',
+        glyph: '/assets/platform-pay-glyph.svg?v=177',
         person,
-        doors: person
-            ? [['#pay-bills', 'Your bills', 'banknote'], ['#pay-history', 'Paid so far', 'clock']]
-            : [],
         note: person ? '' : 'Sign in to see what you owe.',
         trust: [['shield-check', 'The same bill your till shows — one answer, two doors'],
             ['external-link', 'Card details go to Paystack, never to KuikAR']],

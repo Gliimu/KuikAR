@@ -2,12 +2,12 @@
 // sso.js must evaluate first:
 // a sign-in handed over from account.kuikar.com is exchanged for a session
 // before the router reads one.
-import './sso.js?v=176';
-import './router.js?v=176';
-import { clearUser } from './state.js?v=176';
-import { applyBranding } from './utils/theme.js?v=176';
-import { promptInstall } from './utils/install.js?v=176';
-import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=176';
+import './sso.js?v=177';
+import './router.js?v=177';
+import { clearUser } from './state.js?v=177';
+import { applyBranding } from './utils/theme.js?v=177';
+import { promptInstall } from './utils/install.js?v=177';
+import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=177';
 
 // One personal sign-in follows the person here from any other KuIKAR product.
 // Settled before the first paint so the router reads the session, not a gap.
@@ -31,6 +31,15 @@ function closeUserMenu() {
     if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
+// The products panel and the account panel are two doors on the same corner of the header. Opening one
+// shuts the other, the way the boards' header does it, so a member never has two panels over the page.
+function closeProducts() {
+    const panel = document.querySelector('#pos-products');
+    const btn = document.querySelector('[data-pos-products]');
+    if (panel) panel.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
 document.addEventListener('click', async (e) => {
     if (e.target.closest('#install-app')) {
         e.preventDefault();
@@ -51,8 +60,19 @@ document.addEventListener('click', async (e) => {
         const menu = document.querySelector('.user-menu');
         const btn = e.target.closest('.user-menu-btn');
         const open = menu.hidden;
+        closeProducts();
         menu.hidden = !open;
         btn.setAttribute('aria-expanded', String(open));
+        return;
+    }
+
+    if (e.target.closest('[data-pos-products]')) {
+        const panel = document.querySelector('#pos-products');
+        if (!panel) return;
+        const open = panel.hidden;
+        closeUserMenu();
+        panel.hidden = !open;
+        e.target.closest('[data-pos-products]').setAttribute('aria-expanded', String(open));
         return;
     }
 
@@ -60,11 +80,19 @@ document.addEventListener('click', async (e) => {
     // account hub's does. Its own toggle is handled above, and a link that leaves for
     // another product opens in a fresh tab so a sale in progress is never abandoned.
     if (e.target.closest('.user-menu a')) closeUserMenu();
+    if (e.target.closest('.pos-prods a')) closeProducts();
 
     if (!e.target.closest('.user-menu')) closeUserMenu();
+    if (!e.target.closest('.pos-prods')) closeProducts();
 });
 
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeUserMenu();
+    if (e.key === 'Escape') {
+        closeUserMenu();
+        closeProducts();
+    }
 });
-window.addEventListener('hashchange', closeUserMenu);
+window.addEventListener('hashchange', () => {
+    closeUserMenu();
+    closeProducts();
+});

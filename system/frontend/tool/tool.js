@@ -9,11 +9,11 @@
    It is deliberately not a router: a tool page is one file, and the page keeps its own markup between the
    bar and the footer. */
 
-import { esc } from '/market/js/format.js?v=176';
-import { icon } from '/market/js/icons.js?v=176';
-import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=176';
-import { productMark } from '/landing/product-list.js?v=176';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=176';
+import { esc } from '/market/js/format.js?v=177';
+import { icon } from '/market/js/icons.js?v=177';
+import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=177';
+import { productMark } from '/landing/product-list.js?v=177';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=177';
 
 const ACCOUNT_CLASS = 'show-account';
 const PRODUCTS_CLASS = 'show-products';
@@ -55,6 +55,13 @@ export async function currentPerson() {
 }
 
 const initials = (text) => String(text || '?').trim().charAt(0).toUpperCase();
+
+/* The account panel is a list of places you can go, so a row whose address is the page you are standing on is
+   removed before the panel is drawn — a door to the room you are in reads as a bug, and every section a page
+   offers as a #anchor is already in front of the reader. The check keeps a trailing slash honest, because
+   /record/ and /record are one page to a person. */
+const here = location.pathname.replace(/\/+$/, '');
+const elsewhere = ([href]) => !!href && !href.startsWith('#') && href.replace(/\/+$/, '') !== here;
 
 function letters(value) {
     return esc(initials(value));
@@ -130,7 +137,7 @@ export function bar({ here, product, glyph, person, doors = [], note = '' }) {
                             </span>
                         </div>` : ''}
                         <p class="acct-title">${person ? 'Your account' : 'Your visit'}</p>
-                        ${doors.map(row).join('')}
+                        ${doors.filter(elsewhere).map(row).join('')}
                         ${note ? `<p class="acct-quiet">${esc(note)}</p>` : ''}${acctDoors}
                     </div>
                     <div class="theme-set">
@@ -169,6 +176,7 @@ export function footer({ trust = [], links = [] } = {}) {
                 <a href="https://kuikar.com/terms">Terms</a>
                 <a href="https://kuikar.com/privacy">Privacy</a>
                 <a href="https://blog.kuikar.com">Blog</a>
+                <a href="https://kuikar.com/support">Support</a>
                 <a href="https://kuikar.com/contact">Contact</a>
             </nav>
         </footer>`;

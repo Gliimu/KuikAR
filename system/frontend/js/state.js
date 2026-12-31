@@ -1,5 +1,5 @@
 // state.js
-import { invalidate } from './utils/cache.js?v=176';
+import { invalidate } from './utils/cache.js?v=177';
 
 export const state = {
     user: null,
@@ -12,7 +12,11 @@ export const state = {
     // The shop and company this business also runs on the other boards, so the
     // header can offer the same doors every product offers.
     marketShop: null,
-    jobCompany: null
+    jobCompany: null,
+    // What this login itself belongs to: { runs, places, personal }. The Products panel is drawn from
+    // it, so an attendant is offered the till and the boards their own name is on rather than the
+    // whole platform.
+    products: null
 };
 
 export function setUser(name, role, category, organizationId, mustChangePassword, avatarUrl) {
@@ -34,6 +38,10 @@ export function setAccountIdentity(identity) {
 export function setProductLinks(links) {
     state.marketShop = links?.shop || null;
     state.jobCompany = links?.company || null;
+}
+
+export function setProductAccess(access) {
+    state.products = access && typeof access === 'object' ? access : null;
 }
 
 export function setOrganization(organization) {
@@ -58,6 +66,7 @@ export function clearUser() {
     state.footerLinks = [];
     state.marketShop = null;
     state.jobCompany = null;
+    state.products = null;
     invalidate('kuikar:');
 }
 

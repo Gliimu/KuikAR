@@ -4,7 +4,7 @@
 // own link to preview. Publishing is the one step that screens the destination and lets the ad be seen.
 // Everything the server sends back is written with textContent: an ad's words are a stranger's words.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=176';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=177';
 
 const $ = (id) => document.getElementById(id);
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
@@ -549,9 +549,8 @@ async function loadAccount(person) {
         here: 'Advertising',
         product: 'Ads',
         tool: 'ads',
-        glyph: '/assets/platform-ads-glyph.svg?v=176',
+        glyph: '/assets/platform-ads-glyph.svg?v=177',
         person,
-        doors: person ? [['#ads-new', 'New ad', 'plus'], ['#ads-list', 'Your ads', 'megaphone']] : [],
         note: person ? '' : 'Sign in to run an ad.',
         trust: [['shield-check', 'Every destination is checked before an ad goes live'],
             ['eye', 'You pay for views, up to your budget, never for clicks']],

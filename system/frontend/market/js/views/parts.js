@@ -2,19 +2,19 @@
 // Markup shared by the marketplace pages: the cards a buyer scans, and the three
 // overlays that belong to the bar rather than to any one page.
 
-import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=176';
-import { icon } from '../icons.js?v=176';
-import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=176';
-import { isSaved, shortlistCount } from '../shortlist.js?v=176';
-import { businessesOf, accountShopOf } from '../account.js?v=176';
-import { noticePanel } from '../notices.js?v=176';
-import { openChat, openOrderChat } from '../api.js?v=176';
-import { go } from '../nav.js?v=176';
-import { productOrigin } from '/js/utils/env.js?v=176';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=176';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=176';
-import { productLabel } from '/landing/product-list.js?v=176';
-import { isVideoUrl } from '../player.js?v=176';
+import { esc, priceLabel, place, timeAgo, initials, moneyNote, NIGERIAN_STATES } from '../format.js?v=177';
+import { icon } from '../icons.js?v=177';
+import { CURRENCIES, LANGUAGES, LANGUAGES_SOON, getCurrency, getRegion, ratesReady } from '../prefs.js?v=177';
+import { isSaved, shortlistCount } from '../shortlist.js?v=177';
+import { businessesOf, accountShopOf } from '../account.js?v=177';
+import { noticePanel } from '../notices.js?v=177';
+import { openChat, openOrderChat } from '../api.js?v=177';
+import { go } from '../nav.js?v=177';
+import { productOrigin } from '/js/utils/env.js?v=177';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=177';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=177';
+import { productLabel } from '/landing/product-list.js?v=177';
+import { isVideoUrl } from '../player.js?v=177';
 
 /* A card is a whole target, so the anchor carries the frame and the words and the shortlist disc sits
    beside it rather than inside it — a button in a link is not something a browser or a screen reader
@@ -231,24 +231,30 @@ export function accountMenu(vendor, account) {
        the strip, so that is not a link here either. A buyer who runs shops
        gets those as buttons first: one account is enough to walk into any of them. */
     const title = vendor ? 'Your shop' : account ? 'Your account' : 'Your visit';
+    /* A door to the room you are already standing in reads as a bug, so no row in this panel may point at
+       the address it is being opened on. The shortlist row has always removed itself for that reason; the
+       rule now covers every row, and it runs on the trailing slash too because /dashboard/ and /dashboard
+       are the same page to a reader. A button row — one with no address, which opens a shop the account
+       owns — is an action rather than a place, so it always stays. */
+    const here = window.location.pathname.replace(/\/+$/, '');
+    const elsewhere = (rows) => rows.filter((row) => row[3] || (row[0] && row[0].replace(/\/+$/, '') !== here));
     // The shop that hangs off the account itself is opened by the same session, so its door is a
     // plain link; a business's shop needs the one-time handover and stays a button.
     const ownShop = account ? accountShopOf() : null;
     const owned = account
         ? (businessesOf() || []).filter(business => business.shop)
         : [];
-    // The public shop page is a door of its own: a shop owner who wants to see
-    // what a buyer sees should not have to remember the address, and until now
-    // there was no link to it anywhere.
-    const shop = vendor
+    /* A shop that is signed in has one page now: /dashboard carries the shop's own plate with its controls
+       on, and the same plate without them is the button inside it. A row for the buyer's address beside it
+       would be two doors to one room, and the address is on the plate the moment you want to send it. */
+    const shop = elsewhere(vendor
         ? [
-            [`/shop/${vendor.shop_slug}`, 'View your shop', 'external-link'],
-            ['/dashboard', 'Shop overview', 'layout-grid'],
+            ['/dashboard', 'My shop', 'store'],
             ['/dashboard/orders', 'Shop orders', 'truck'],
             ['/dashboard/chats', 'Shop chat', 'message-square'],
             ['/dashboard/enquiries', 'Past enquiries', 'inbox'],
             ['/dashboard/new', 'Post a listing', 'plus'],
-            ['/dashboard/shop', 'Shop page and details', 'store'],
+            ['/dashboard/shop', 'Shop details', 'pencil'],
             ['/dashboard/plan', 'Your plan', 'banknote']
         ]
         : account
@@ -260,14 +266,13 @@ export function accountMenu(vendor, account) {
                 .concat([
                     ['/orders', 'Your orders', 'package'],
                     ['/messages', 'Your messages', 'message-square'],
-                    ['/account', 'Your account', 'user'],
                     ['/start-selling', 'Open a shop', 'sparkles']
                 ])
             : [
                 ['/join', 'Create an account', 'user-plus'],
                 ['/sign-in', 'Sign in', 'user'],
                 ['/start-selling', 'Open a shop', 'sparkles']
-            ];
+            ]);
     // The bar's own product doors live in productsMenu(), not here: an account panel is the list of
     // things you can do as this shop or this person, and a switcher between the platform's tools is a
     // different kind of list that the reader should be able to find from every page, signed in or not.
@@ -344,7 +349,7 @@ export function accountMenu(vendor, account) {
    which landing/product-order.js keeps and draws. */
 const PRODUCT_HOSTS = {
     Market: 'shop',
-    'POS / Terminal': 'pos',
+    Terminal: 'pos',
     'Job board': 'jobs',
     Advertising: 'ads',
     Shorten: 'shorten',
@@ -710,7 +715,7 @@ export function sampleNote(what = 'listing') {
    buyer's contact details: the shop is the one that leaves a way back. An example
    shop's numbers are invented, so a sample prints none of them; a stranger must
    never be dialled toward a real line by art. */
-export function shopContact(shop) {
+export function shopContact(shop, { owner = false } = {}) {
     if (isSample(shop)) return '';
     const phone = String(shop?.phone || '').trim();
     const email = String(shop?.email || '').trim();
@@ -725,7 +730,9 @@ export function shopContact(shop) {
     return `
         <div class="shop-contact">
             <p class="shop-contact-row">${rows.join('')}</p>
-            <p class="small muted">${icon('info', { class: 'mk-ico-sm' })}This is the shop's own line, not KuikAR's. The shop answers it itself.</p>
+            <p class="small muted">${icon('info', { class: 'mk-ico-sm' })}${owner
+                ? 'These are the lines buyers dial from your shop page. Change them in Shop details.'
+                : 'This is the shop&rsquo;s own line, not KuikAR&rsquo;s. The shop answers it itself.'}</p>
         </div>`;
 }
 
@@ -841,9 +848,9 @@ const REPORT_REASONS = [
     ['other', 'Something else']
 ];
 
-/* One button, three subjects: pressed under a listing it reports that listing, pressed on a shop page it
-   reports the shop, and pressed from the support page it carries nothing and lets the buyer name what they
-   mean. Only the support one is filled — that page has no other way into the queue. */
+/* One button, two subjects: pressed under a listing it reports that listing, pressed on a shop page it
+   reports the shop. A report always names the thing it is about, because a queue that has to ask
+   "which one?" is a queue that answers a day later. */
 export function reportButton({ listingId = '', listingTitle = '', shopSlug = '', shopName = '', primary = false } = {}) {
     const about = listingId ? 'this listing' : shopSlug ? 'this shop' : 'a shop or a listing';
     return `
@@ -855,10 +862,9 @@ export function reportButton({ listingId = '', listingTitle = '', shopSlug = '',
         </button>`;
 }
 
-/* `about` only appears when the sheet was opened with nothing in hand — from the
-   support page, where a buyer has a shop name or a link they were sent rather than the
-   listing they are standing on. main.js reads a /l/<id> out of it as a listing, and
-   treats anything else as a shop handle. */
+/* `about` only appears when the sheet was opened with nothing in hand — a reader who has a shop name or a
+   link they were sent rather than the listing they are standing on. main.js reads a /l/<id> out of it as a
+   listing, and treats anything else as a shop handle. */
 export function reportSheet({ listingId = '', listingTitle = '', shopSlug = '', shopName = '' } = {}) {
     const subject = [listingTitle, shopName].filter(Boolean).join(' — ');
     return `

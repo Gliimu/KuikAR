@@ -39,7 +39,7 @@ export const TRAINING_LESSONS = [
         title: 'Showing items away from the counter (Port)',
         points: 15,
         steps: [
-            'Port is an optional add-on for phones and tablets. A manager enables it on the Usage page.',
+            'Port is an optional add-on for phones and tablets. A manager turns it on at pay.kuikar.com.',
             'Open Port in the sidebar and scan the code with the phone or tablet you want to use.',
             'Type your password on that device — the code never contains it. The device opens on your account, so sales stay under your name.',
             'Codes last 3 hours for attendants; managers can pick a longer validity or end a device early from the Port page.'
@@ -70,10 +70,11 @@ export const TRAINING_LESSONS = [
         title: 'Add-ons and billing',
         points: 10,
         steps: [
-            'Analytics, Point of Sale and Inventory are one workspace that costs ₦3,000 a month and includes your first 3 staff; each person after that is ₦700.',
-            'Optional add-ons — Management, Forum and Port — are chosen on the Usage page at a flat ₦2,500, ₦1,000 and ₦1,500 a month, whatever your headcount.',
-            'The till is also metered: ₦10 for every ₦1,000 rung through it, capped at ₦25,000 a month, and Market orders are excluded because the shop plan already bills them.',
-            'Billing is post-paid: usage accrues daily at each day\'s own team and switches, the bill closes on the 28th of the month, and the rates it opened with are the rates it settles at. Pay within 3 days or selling pauses.'
+            'Analytics, Point of Sale and Inventory are one workspace billed monthly, and it already includes a few staff; everyone after that is counted on the bill.',
+            'Optional add-ons — Management, Forum and Port — are switched on at pay.kuikar.com for one flat price per business, the same figure with two staff or twenty.',
+            'The till is also metered: a share of what you ring through it each month, capped, and Market orders are excluded because the shop plan already bills them.',
+            'Billing is post-paid: usage accrues daily at each day\'s own team and switches, the bill closes on the 28th of the month, and the rates it opened with are the rates it settles at. Pay within the grace days or selling pauses.',
+            'What every feature costs and what you owe are the figures on pay.kuikar.com; the rules behind them are at kuikar.com/terms.'
         ]
     },
     {

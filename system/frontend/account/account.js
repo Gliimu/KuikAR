@@ -10,13 +10,13 @@
 // decides from that token what the person owns — nothing here is trusted with
 // an id it could swap.
 
-import { supabase } from '/js/config/supabaseClient.js?v=176';
-import { BACKEND_URL } from '/js/config/backend.js?v=176';
-import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=176';
-import { squareIconBlob } from '/js/utils/appicon.js?v=176';
-import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=176';
-import { productMark } from '/landing/product-list.js?v=176';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=176';
+import { supabase } from '/js/config/supabaseClient.js?v=177';
+import { BACKEND_URL } from '/js/config/backend.js?v=177';
+import { esc, NIGERIAN_STATES } from '/market/js/format.js?v=177';
+import { squareIconBlob } from '/js/utils/appicon.js?v=177';
+import { rememberSession, sessionReady, signOutEverywhere, watchSession } from '/js/utils/sessionBridge.js?v=177';
+import { productMark } from '/landing/product-list.js?v=177';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=177';
 
 /* The page talks to the API through its own address. worker.js hands /api/* to the
    service on every kuikar.com host, so a call here is same-origin: no preflight
@@ -1141,7 +1141,7 @@ function shopDoor(business) {
             <span class="biz-door-name">Market</span>
             <span class="biz-state">${label}</span>
             ${shop.note ? `<span class="biz-note">${esc(shop.note)}</span>` : ''}
-            <a class="biz-link" href="https://shop.kuikar.com/support">Ask about it</a>
+            <a class="biz-link" href="https://kuikar.com/support">Ask about it</a>
         </div>`;
 }
 
@@ -1204,7 +1204,7 @@ function companyDoor(business) {
             <span class="biz-door-name">Job board</span>
             <span class="biz-state">${label}</span>
             ${company.note ? `<span class="biz-note">${esc(company.note)}</span>` : ''}
-            <a class="biz-link" href="https://jobs.kuikar.com/support">Ask about it</a>
+            <a class="biz-link" href="https://kuikar.com/support">Ask about it</a>
         </div>`;
 }
 
@@ -1359,7 +1359,7 @@ function bizCard(business) {
     return `
         <article class="biz-card">
             <div class="biz-head">
-                ${productMark('POS / Terminal', 'door-glyph')}
+                ${productMark('Terminal', 'door-glyph')}
                 <div class="biz-copy">
                     <h3 data-biz-name="${esc(business.id)}">${esc(business.name)}</h3>
                     <p class="biz-meta">${business.pos ? `Point of sale · business code ${esc(code)}` : 'Point of sale not set up'}</p>

@@ -24,8 +24,8 @@ const ROUTES = {
         '/dashboard/new', '/start-selling', '/sign-in', '/sign-out', '/l/00000000-0000-4000-8000-000000000000',
         '/shop/baibatr'],
     '--jobs': ['/', '/search'],
-    '--landing': ['/', '/terms', '/privacy', '/contact'],
-    '--apex': ['/', '/terms', '/privacy', '/contact']
+    '--landing': ['/', '/terms', '/privacy', '/support', '/contact'],
+    '--apex': ['/', '/terms', '/privacy', '/support', '/contact']
 };
 const MODE = args.find((a) => a in SHELLS) || '';
 const shellPath = SHELLS[MODE] || '/index.html';

@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KuikAR Payments — every bill and subscription in one place</title>
-    <meta name="description" content="See what each of your businesses owes KuikAR, pay a bill by card, and keep every subscription you have on one page. The figures are the same ones your till shows.">
+    <meta name="description" content="What each of your businesses owes KuikAR, which features each one pays to have open, and everything you have paid for — one page, the same figures your till shows.">
     <link rel="canonical" href="https://pay.kuikar.com/">
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-pay-favicon.png?v=176">
-    <link rel="icon" type="image/svg+xml" href="/assets/platform-pay.svg?v=176">
-    <link rel="apple-touch-icon" href="/assets/platform-pay-touch.png?v=176">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-pay-favicon.png?v=177">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-pay.svg?v=177">
+    <link rel="apple-touch-icon" href="/assets/platform-pay-touch.png?v=177">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="KuikAR Payments">
     <meta property="og:title" content="KuikAR Payments — every bill and subscription in one place">
@@ -22,10 +22,10 @@
     <meta name="twitter:description" content="Bills, due dates and subscriptions for every business on your KuikAR account.">
     <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
     <meta name="theme-color" content="#f8f2e9">
-    <script src="/js/lights.js?v=176"></script>
-    <link rel="stylesheet" href="/market/fonts.css?v=176">
-    <link rel="stylesheet" href="/market/market.css?v=176">
-    <link rel="stylesheet" href="/tool/tool.css?v=176">
+    <script src="/js/lights.js?v=177"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=177">
+    <link rel="stylesheet" href="/market/market.css?v=177">
+    <link rel="stylesheet" href="/tool/tool.css?v=177">
 </head>
 <body>
     <div id="tool-bar"></div>
@@ -33,9 +33,9 @@
     <main class="tool-main">
         <div class="page-head">
             <h1>Payments.</h1>
-            <p>Every business on your account, what it owes and when the bill is due — on one page. This is not a
-                second account and no card details are stored here: the figures are the same ones your till
-                shows, and a card payment goes to Paystack and back.</p>
+            <p>Every business on your account, what it owes, what it pays to have open and when the bill is due — on
+                one page. This is not a second account and no card details are stored here: the figures are the same
+                ones your till shows, and a card payment goes to Paystack and back.</p>
         </div>
 
         <!-- The glance is a read, not a promise: it appears with the figures that fill it, so a signed-out
@@ -101,6 +101,17 @@
             <p class="hint" id="bills-foot"></p>
         </section>
 
+        <section class="card" id="pay-features" hidden>
+            <h2>Features</h2>
+            <p class="muted">What each business pays to have open. Analytics, the Point of Sale and Inventory are in
+                every bill. The three below are optional and each is one flat price for the whole business — the same
+                figure with two staff or twenty — charged only for the days it stays on: <strong>Management</strong>
+                runs your team and their access, <strong>Forum</strong> is the team's own notice board, and
+                <strong>Port</strong> puts the till on a phone.</p>
+            <div class="tool-list" id="feature-list"></div>
+            <p class="hint" id="features-foot"></p>
+        </section>
+
         <section class="card" id="pay-plans" hidden>
             <h2>Subscriptions</h2>
             <div class="tool-list" id="plan-list"></div>
@@ -119,7 +130,7 @@
                 <li id="why-members"></li>
                 <li id="why-part"></li>
                 <li>The rates on a bill are the ones that month opened with, so a price we change later moves
-                    your next bill and not this one. The till's Usage page shows which features are counted.</li>
+                    your next bill and not this one. The Features list above shows what each business has switched on.</li>
                 <li><span id="why-ads"></span> Rates are at
                     <a href="https://ads.kuikar.com">ads.kuikar.com</a>.</li>
                 <li>A bill unpaid past its grace days locks the till until it settles. Paying releases it
@@ -131,6 +142,6 @@
 
     <div id="tool-foot"></div>
 
-    <script type="module" src="/pay/home.js?v=176"></script>
+    <script type="module" src="/pay/home.js?v=177"></script>
 </body>
 </html>

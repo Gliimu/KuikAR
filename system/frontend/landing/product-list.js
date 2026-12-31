@@ -58,7 +58,7 @@ export const PRODUCTS = [
         )
     },
     {
-        name: 'POS / Terminal',
+        name: 'Terminal',
         href: 'https://pos.kuikar.com',
         icon: 'icon-pos',
         svg: ICON(

@@ -3,10 +3,9 @@
 // send them back to it. It sends every payer here instead: one card that settles the
 // reference, says so plainly, and offers the one thing the redirect took away — an
 // arrow back to the page they left (router.js records that on every real page).
-import { state } from '../state.js?v=176';
-import { verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=176';
-import { invalidate } from '../utils/cache.js?v=176';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=176';
+import { state } from '../state.js?v=177';
+import { verifyPayment, clearSubscriptionCache } from '../utils/subscription.js?v=177';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=177';
 
 export const BACK_KEY = 'kuikar:lastPage';
 
@@ -23,10 +22,10 @@ function referenceFromHash() {
 }
 
 function backDestination() {
-    let last = '#payments';
+    let last = '#dashboard';
     try { last = sessionStorage.getItem(BACK_KEY) || last; } catch { /* storage unavailable */ }
     // The card itself is never a place to return to.
-    return last.split('?')[0] === '#thanks' ? '#payments' : last;
+    return last.split('?')[0] === '#thanks' ? '#dashboard' : last;
 }
 
 export async function renderThanks(container) {
@@ -35,10 +34,7 @@ export async function renderThanks(container) {
 
     if (reference) {
         verified = await verifyPayment(reference);
-        if (verified) {
-            clearSubscriptionCache(state.user?.id);
-            invalidate('kuikar:usage');
-        }
+        if (verified) clearSubscriptionCache(state.user?.id);
     }
 
     const money = verified && Number(verified.amount) > 0
@@ -48,8 +44,8 @@ export async function renderThanks(container) {
     const copy = verified
         ? `${money ? `${money} is settled. ` : 'Your bill is settled. '}A new billing period starts tomorrow.`
         : reference
-            ? 'If you were charged, the bill updates by itself as soon as Paystack confirms — open Usage in a moment to check.'
-            : 'Payments end here. Open Usage to see your bill.';
+            ? 'If you were charged, the bill updates by itself as soon as Paystack confirms — pay.kuikar.com shows it settled a moment later.'
+            : 'Payments are made and read at pay.kuikar.com.';
 
     container.innerHTML = `
         <div class="login-container">

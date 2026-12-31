@@ -417,6 +417,35 @@ body > .footer { width: 100%; flex: none; }
 .doc .blog-byline { margin: 0 0 24px; font-size: 13.5px; font-weight: 800; color: var(--ink-soft); }
 .blog-more { margin: 26px 0 0; }
 
+/* The support page answers in numbered steps rather than paragraphs, and its questions open where they
+   are asked, so a reader never leaves the page to find out whether the next question is theirs. */
+.doc ol { margin: 0 0 16px; padding-left: 24px; max-width: 66ch; }
+.doc ol li { margin-bottom: 9px; font-size: 16.5px; }
+
+.faq {
+    margin: 0 0 8px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--face);
+    box-shadow: var(--shadow-out), var(--shadow-in);
+}
+
+.faq summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 800;
+    list-style: none;
+}
+
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--amber-deep); font-weight: 900; }
+.faq[open] summary::after { content: "\2212"; }
+.faq p { margin: 10px 0 0; }
+
 @media (max-width: 560px) {
     /* The entry's own words are the page: the plate narrows and the quiet "Read" gives its column to the headline
        instead of trading letters with it. */

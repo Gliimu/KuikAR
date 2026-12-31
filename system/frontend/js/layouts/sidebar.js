@@ -1,7 +1,7 @@
 // sidebar.js
-import { state } from '../state.js?v=176';
-import { brandingOf } from '../utils/theme.js?v=176';
-import { canOpen } from '../utils/access.js?v=176';
+import { state } from '../state.js?v=177';
+import { brandingOf } from '../utils/theme.js?v=177';
+import { canOpen } from '../utils/access.js?v=177';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -25,7 +25,7 @@ const ICONS = {
 export function getConsoleSidebar(activeKey, sections) {
     return `
         <div class="sidebar-brand">
-            <img class="brand-logo" src="/assets/logo.png?v=176" alt="KuikAR">
+            <img class="brand-logo" src="/assets/logo.png?v=177" alt="KuikAR">
             <span class="brand-name">KuikAR</span>
         </div>
         <div class="nav-console-label">Platform console</div>
@@ -51,8 +51,8 @@ export function getSidebar(activePage, userRole) {
     const brand = brandingOf(state.organization);
     const isAdmin = state.isPlatformAdmin;
     const has = (feature) => isAdmin || brand.features.includes(feature);
-    // Support is asked of the same access table the router refuses with, so the
-    // menu can never promise a page that then bounces the member back out.
+    // The conversation with KuikAR is asked of the same access table the router refuses
+    // with, so the menu can never promise a page that then bounces the member back out.
     const supportOpen = canOpen('#support', userRole);
 
     const item = (key, href, icon, label) => `
@@ -89,8 +89,7 @@ export function getSidebar(activePage, userRole) {
 
         <div class="sidebar-footer">
             ${section('Platform')}
-            ${supportOpen ? item('support', '/support', svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>'), 'Support') : ''}
-            ${canOpen('#payments', userRole) ? item('payments', '#payments', svg('<rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line>'), 'Usage') : ''}
+            ${supportOpen ? item('support', '/support', svg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>'), 'Messages') : ''}
             ${item('settings', '#settings', svg('<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>'), 'Settings')}
             ${isAdmin ? item('admin', '#admin', svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>'), 'Platform Admin') : ''}
         </div>

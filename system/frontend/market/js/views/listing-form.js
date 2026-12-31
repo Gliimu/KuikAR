@@ -3,13 +3,34 @@
 // ordered list on the row: the seller picks files in any order, each file's
 // kind is read from the file itself, and the gallery keeps that order.
 
-import { getOwnListing, saveListing } from '../api.js?v=176';
-import { getPlan } from '../plan.js?v=176';
-import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=176';
-import { go } from '../nav.js?v=176';
-import { esc, NIGERIAN_STATES } from '../format.js?v=176';
-import { icon } from '../icons.js?v=176';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=176';
+import { getOwnListing, saveListing } from '../api.js?v=177';
+import { getPlan } from '../plan.js?v=177';
+import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=177';
+import { go } from '../nav.js?v=177';
+import { esc, NIGERIAN_STATES } from '../format.js?v=177';
+import { icon } from '../icons.js?v=177';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=177';
+
+/* Posting is five questions asked one at a time rather than one long form: the rail says which
+   question is being answered, a step holds only its own fields, and nothing is refused until the
+   seller tries to leave the step it belongs to. */
+const STEPS = [
+    { chip: 'What it is' },
+    { chip: 'Price' },
+    { chip: 'Where buyers get it' },
+    { chip: 'Photos' },
+    { chip: 'Check and post' }
+];
+
+const stepError = (n) => `<p class="step-error" id="step-error-${n}" role="alert" hidden></p>`;
+
+// Every step answers itself; only the last one posts, and its own buttons are written there.
+const stepActions = (n, total) => `
+    <div class="form-actions">
+        ${n > 1 ? `<button class="btn" type="button" data-back>${icon('arrow-left', { class: 'mk-ico-sm' })}Back</button>` : ''}
+        <button class="btn btn-primary" type="button" data-next>${icon('arrow-right', { class: 'mk-ico-sm' })}Next</button>
+        <span class="small muted">Step ${n} of ${total}</span>
+    </div>`;
 
 // Browsers only know a clip's length once its metadata has arrived, so the
 // form waits for that before it asks the backend for an upload address.
@@ -114,90 +135,138 @@ export async function renderListingForm(page, { vendor, categories, id }) {
         <div class="wrap">
             <div class="page-head">
                 <h1>${editing ? 'Change this listing' : 'Post something new'}</h1>
-                <p class="muted">Listings appear on the board as soon as you save them, so write what you would want
-                    to read as a buyer.</p>
+                <p class="muted">Five short steps, one thing asked in each. A listing appears on the board the moment
+                    you save it, so write what you would want to read as a buyer.</p>
             </div>
 
             ${postingNote}
 
-            <form class="card form-grid" id="listing-form">
-                <label class="field">Title
-                    <input class="input" name="title" required maxlength="120" value="${esc(row.title)}"
-                        placeholder="Brother printer, works well, Lagos">
-                </label>
+            <ol class="step-rail" id="step-rail" aria-label="Steps">
+                ${STEPS.map((step, index) => `
+                    <li><button type="button" class="step-chip" data-goto="${index + 1}" id="chip-${index + 1}">
+                        <span class="step-num" aria-hidden="true">${index + 1}</span>${step.chip}
+                    </button></li>`).join('')}
+            </ol>
 
-                <label class="field">Description
-                    <textarea class="input box" name="description" maxlength="4000"
-                        placeholder="What it is, what state it is in, what is included, how a buyer collects it.">${esc(row.description)}</textarea>
-                </label>
+            <form class="card form-steps" id="listing-form" novalidate>
+                <section class="step" data-step="1">
+                    <h2 class="step-title">What you are selling</h2>
+                    <p class="step-help">Name it the way you would search for it, then say what a buyer actually gets.</p>
 
-                <div class="form-two">
-                    <label class="field">Selling
-                        <select class="input" name="kind">
-                            <option value="goods"${row.kind === 'goods' ? ' selected' : ''}>A physical thing</option>
-                            <option value="service"${row.kind === 'service' ? ' selected' : ''}>A service</option>
-                        </select>
+                    <label class="field">Title
+                        <input class="input" name="title" required maxlength="120" value="${esc(row.title)}"
+                            placeholder="Brother printer, works well, Lagos">
                     </label>
-                    <label class="field" id="condition-field">Condition
-                        <select class="input" name="condition">
-                            ${['new', 'used', 'refurbished', 'any'].map(c => `<option value="${c}"${row.condition === c ? ' selected' : ''}>${c[0].toUpperCase() + c.slice(1)}</option>`).join('')}
-                        </select>
-                    </label>
-                </div>
 
-                <div class="form-two">
+                    <label class="field">Description
+                        <textarea class="input box" name="description" maxlength="4000"
+                            placeholder="What it is, what state it is in, what is included, how a buyer collects it.">${esc(row.description)}</textarea>
+                    </label>
+
+                    <div class="form-two">
+                        <label class="field">Selling
+                            <select class="input" name="kind">
+                                <option value="goods"${row.kind === 'goods' ? ' selected' : ''}>A physical thing</option>
+                                <option value="service"${row.kind === 'service' ? ' selected' : ''}>A service</option>
+                            </select>
+                        </label>
+                        <label class="field" id="condition-field">Condition
+                            <select class="input" name="condition">
+                                ${['new', 'used', 'refurbished', 'any'].map(c => `<option value="${c}"${row.condition === c ? ' selected' : ''}>${c[0].toUpperCase() + c.slice(1)}</option>`).join('')}
+                            </select>
+                        </label>
+                    </div>
+
                     <label class="field">Category
                         <select class="input" name="category_id">
                             <option value="">Choose one</option>
                             ${categories.map(cat => `<option value="${cat.id}"${String(cat.id) === String(row.category_id) ? ' selected' : ''}>${esc(cat.name)}</option>`).join('')}
                         </select>
                     </label>
-                    <label class="field">Price
-                        <select class="input" name="price_type">
-                            <option value="fixed"${row.price_type === 'fixed' ? ' selected' : ''}>Fixed price</option>
-                            <option value="negotiable"${row.price_type === 'negotiable' ? ' selected' : ''}>Negotiable</option>
-                            <option value="on_request"${row.price_type === 'on_request' ? ' selected' : ''}>Price on request</option>
-                        </select>
-                    </label>
-                </div>
 
-                <div class="form-two">
-                    <label class="field" id="amount-field">Amount (₦)
-                        <input class="input" name="price" type="number" min="0" step="50" value="${esc(row.price ?? '')}" placeholder="0">
-                    </label>
-                    <label class="field">State
-                        <select class="input" name="state">
-                            <option value="">Not stated</option>
-                            ${NIGERIAN_STATES.map(s => `<option value="${esc(s)}"${s === row.state ? ' selected' : ''}>${esc(s)}</option>`).join('')}
-                        </select>
-                    </label>
-                </div>
+                    ${stepError(1)}
+                    ${stepActions(1, STEPS.length)}
+                </section>
 
-                <label class="field">Town or city buyers collect from
-                    <input class="input" name="city" maxlength="60" value="${esc(row.city || '')}">
-                </label>
+                <section class="step" data-step="2" hidden>
+                    <h2 class="step-title">What it costs</h2>
+                    <p class="step-help">A stated price is what makes a card worth tapping. If you would rather talk
+                        first, say so instead of leaving it blank.</p>
 
-                <div>
-                    <p class="field">Photos and video</p>
+                    <div class="form-two">
+                        <label class="field">Price
+                            <select class="input" name="price_type">
+                                <option value="fixed"${row.price_type === 'fixed' ? ' selected' : ''}>Fixed price</option>
+                                <option value="negotiable"${row.price_type === 'negotiable' ? ' selected' : ''}>Negotiable</option>
+                                <option value="on_request"${row.price_type === 'on_request' ? ' selected' : ''}>Price on request</option>
+                            </select>
+                        </label>
+                        <label class="field" id="amount-field">Amount (₦)
+                            <input class="input" name="price" type="number" min="0" step="50" value="${esc(row.price ?? '')}" placeholder="0">
+                        </label>
+                    </div>
+
+                    ${stepError(2)}
+                    ${stepActions(2, STEPS.length)}
+                </section>
+
+                <section class="step" data-step="3" hidden>
+                    <h2 class="step-title">Where a buyer gets it</h2>
+                    <p class="step-help">Town and state decide who sees the listing when somebody searches near them,
+                        so name the place you actually hand the thing over.</p>
+
+                    <div class="form-two">
+                        <label class="field">State
+                            <select class="input" name="state">
+                                <option value="">Not stated</option>
+                                ${NIGERIAN_STATES.map(s => `<option value="${esc(s)}"${s === row.state ? ' selected' : ''}>${esc(s)}</option>`).join('')}
+                            </select>
+                        </label>
+                        <label class="field">Town or city buyers collect from
+                            <input class="input" name="city" maxlength="60" value="${esc(row.city || '')}">
+                        </label>
+                    </div>
+
+                    ${stepError(3)}
+                    ${stepActions(3, STEPS.length)}
+                </section>
+
+                <section class="step" data-step="4" hidden>
+                    <h2 class="step-title">Photos and video</h2>
+                    <p class="step-help">Pictures of the actual item, not a stock image, are what makes a shop worth
+                        writing to. Pick them in the order a buyer should see them.</p>
+
                     <div class="thumbs photo-strip" id="media-strip"></div>
                     <div id="video-slot"></div>
                     <input class="input" type="file" id="media-file" accept="image/*,video/*" multiple>
                     <div class="upload-meter" id="media-meter" hidden><span></span></div>
                     <p class="small muted" id="media-note">${mediaNote}</p>
                     <p class="small media-alert" id="media-state"></p>
-                </div>
 
-                <div class="notice notice-warn">
-                    ${icon('triangle-alert', { class: 'mk-ico-sm' })}
-                    Say what the buyer gets and where they collect it. Photos of the actual item, not a stock image,
-                    are what makes a shop worth writing to.
-                </div>
+                    ${stepError(4)}
+                    ${stepActions(4, STEPS.length)}
+                </section>
 
-                <div class="form-actions">
-                    <button class="btn btn-primary" type="submit">${icon(editing ? 'check' : 'plus', { class: 'mk-ico-sm' })}${editing ? 'Save changes' : 'Put it on the board'}</button>
-                    <a class="btn" href="/dashboard">Cancel</a>
-                    <span class="small muted" id="listing-state"></span>
-                </div>
+                <section class="step" data-step="5" hidden>
+                    <h2 class="step-title">Check it, then put it on the board</h2>
+                    <p class="step-help">This is the card a buyer sees. Jump back to any step above to change it.</p>
+
+                    <dl class="review-list" id="review-list"></dl>
+
+                    <div class="notice notice-warn">
+                        ${icon('triangle-alert', { class: 'mk-ico-sm' })}
+                        Say what the buyer gets and where they collect it. Photos of the actual item, not a stock image,
+                        are what makes a shop worth writing to.
+                    </div>
+
+                    ${stepError(5)}
+                    <div class="form-actions">
+                        <button class="btn btn-primary" type="submit">${icon(editing ? 'check' : 'plus', { class: 'mk-ico-sm' })}${editing ? 'Save changes' : 'Put it on the board'}</button>
+                        <button class="btn" type="button" data-back>${icon('arrow-left', { class: 'mk-ico-sm' })}Back</button>
+                        <a class="btn btn-ghost" href="/dashboard">Cancel</a>
+                        <span class="small muted" id="listing-state"></span>
+                    </div>
+                </section>
             </form>
         </div>`;
 
@@ -279,6 +348,94 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     form.elements.kind.addEventListener('change', syncFields);
     form.elements.price_type.addEventListener('change', syncFields);
     syncFields();
+
+    /* One step on screen at a time. The rail and the buttons both walk through goStep, and every
+       field stays inside the same form the whole time, so stepping back never costs a seller what
+       they already typed. */
+    const panels = [...form.querySelectorAll('.step')];
+    const chips = [...document.querySelectorAll('#step-rail .step-chip')];
+    const rail = document.getElementById('step-rail');
+    let shown = 1;
+    let furthest = 1;
+
+    function say(n, message) {
+        const box = document.getElementById(`step-error-${n}`);
+        if (!box) return;
+        box.textContent = message || '';
+        box.hidden = !message;
+    }
+
+    // A step refuses only what would make the listing wrong rather than merely thin: a card with no
+    // name cannot be searched for, and a fixed price with no figure reads as though it were free.
+    function answered(n) {
+        if (n === 1) {
+            if (String(form.elements.title.value || '').trim()) return true;
+            say(1, 'Give it a name a buyer would search for.');
+            form.elements.title.focus();
+            return false;
+        }
+        say(2, '');
+        if (form.elements.price_type.value !== 'fixed') return true;
+        const amount = Number(form.elements.price.value);
+        if (Number.isFinite(amount) && amount > 0) return true;
+        say(2, 'A fixed price needs a figure — or choose Negotiable or Price on request.');
+        form.elements.price.focus();
+        return false;
+    }
+
+    function paintReview() {
+        const service = form.elements.kind.value === 'service';
+        const priceType = form.elements.price_type.value;
+        const amount = Number(form.elements.price.value);
+        const figure = Number.isFinite(amount) && amount > 0 ? `₦${amount.toLocaleString('en-GB')}` : '';
+        const price = priceType === 'on_request' ? 'Price on request'
+            : priceType === 'negotiable' ? (figure ? `${figure}, negotiable` : 'Negotiable')
+                : figure || 'Not stated';
+        const chosen = categories.find(cat => String(cat.id) === String(form.elements.category_id.value));
+        const town = [String(form.elements.city.value || '').trim(), String(form.elements.state.value || '').trim()]
+            .filter(Boolean).join(', ');
+        const photos = media.filter(item => item.kind === 'image').length;
+        const clips = media.filter(item => item.kind === 'video').length;
+        const rows = [
+            ['Title', String(form.elements.title.value || '').trim()],
+            ['Selling', service ? 'A service' : `A physical thing · ${form.elements.condition.value}`],
+            ['Category', chosen ? chosen.name : ''],
+            ['Price', price],
+            ['Buyers collect from', town],
+            ['Pictures', `${photos} photo${photos === 1 ? '' : 's'}${clips ? ` + ${clips} video${clips === 1 ? '' : 's'}` : ''}`]
+        ];
+        document.getElementById('review-list').innerHTML = rows
+            .map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value || '—')}</dd></div>`)
+            .join('');
+    }
+
+    function goStep(n, { check = true, scroll = true } = {}) {
+        if (check) {
+            for (let at = shown; at < n; at++) if (!answered(at)) return;
+        }
+        say(shown, '');
+        shown = n;
+        furthest = Math.max(furthest, n);
+        panels.forEach(panel => { panel.hidden = Number(panel.dataset.step) !== n; });
+        chips.forEach(chip => {
+            const at = Number(chip.dataset.goto);
+            chip.classList.toggle('is-now', at === n);
+            chip.classList.toggle('is-done', at < n);
+            chip.disabled = at > furthest;
+            if (at === n) chip.setAttribute('aria-current', 'step');
+            else chip.removeAttribute('aria-current');
+        });
+        if (n === STEPS.length) paintReview();
+        if (scroll) rail.scrollIntoView({ block: 'start' });
+    }
+
+    form.querySelectorAll('[data-next]').forEach(button =>
+        button.addEventListener('click', () => goStep(shown + 1)));
+    form.querySelectorAll('[data-back]').forEach(button =>
+        button.addEventListener('click', () => goStep(shown - 1, { check: false })));
+    chips.forEach(chip => chip.addEventListener('click', () =>
+        goStep(Number(chip.dataset.goto), { check: Number(chip.dataset.goto) > shown })));
+    goStep(1, { check: false, scroll: false });
 
     // One picker for both kinds. Each file is classified on its own, in the
     // order it was picked, and a file that breaks a rule never starts uploading.
@@ -376,21 +533,32 @@ export async function renderListingForm(page, { vendor, categories, id }) {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button[type="submit"]');
+        // Enter in a field submits the form whichever step the seller is standing on, so the two
+        // answers that cannot be empty are settled here rather than left to the review card.
+        for (const at of [1, 2]) {
+            if (!answered(at)) {
+                goStep(at, { check: false });
+                return;
+            }
+        }
         const clips = media.filter(item => item.kind === 'video');
         if (media.length > mediaCap) {
             // A listing may have been saved under a paid plan that has since run
             // out; saving it again is what the database refuses.
-            state.textContent = `This listing has ${media.length} items — a ${planLabel} shop can keep up to ${mediaCap}. Remove the extras first.`;
+            goStep(4, { check: false });
+            say(4, `This listing has ${media.length} items — a ${planLabel} shop can keep up to ${mediaCap}. Remove the extras first.`);
             return;
         }
         if (clips.length > clipCap) {
             // Same story as the cap: the 040 trigger refuses more clips than the
             // plan allows, so say it before the round trip does.
-            state.textContent = clipCap === 0
+            goStep(4, { check: false });
+            say(4, clipCap === 0
                 ? `Video comes with Regular, Pro or Promax. Your ${planLabel} plan does not carry it — remove the video, or upgrade, before saving.`
-                : `A ${planLabel} listing holds ${clipWords}. This one has ${clips.length} — remove the extras before saving.`;
+                : `A ${planLabel} listing holds ${clipWords}. This one has ${clips.length} — remove the extras before saving.`);
             return;
         }
+        say(4, '');
         button.disabled = true;
         state.textContent = 'Saving...';
 
@@ -427,7 +595,11 @@ export async function renderListingForm(page, { vendor, categories, id }) {
             go('/dashboard');
         } catch (error) {
             button.disabled = false;
-            state.textContent = error.message || 'That listing did not save.';
+            const message = error.message || 'That listing did not save.';
+            // The line under the button is off screen when Enter was pressed two steps earlier,
+            // so the refusal is also written where the seller is standing.
+            state.textContent = message;
+            say(shown, message);
         }
     });
 }

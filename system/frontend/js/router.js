@@ -1,35 +1,34 @@
 // router.js
-import { renderLogin } from './views/login.js?v=176';
-import { renderDashboard } from './views/dashboard.js?v=176';
-import { renderPos } from './views/pos.js?v=176';
-import { renderInventory } from './views/inventory.js?v=176';
-import { renderTeam } from './views/team.js?v=176';
-import { renderSettings } from './views/settings.js?v=176';
-import { renderPayments } from './views/payments.js?v=176';
-import { renderInfoPage } from './views/pages.js?v=176';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=176';
-import { renderSignup } from './views/signup.js?v=176';
-import { renderAdmin } from './views/admin.js?v=176';
-import { renderProfile } from './views/profile.js?v=176';
-import { renderPort } from './views/port.js?v=176';
-import { renderDeviceLogin } from './views/device.js?v=176';
-import { renderSetPassword } from './views/set-password.js?v=176';
-import { renderThanks } from './views/thanks.js?v=176';
-import { renderStores } from './views/stores.js?v=176';
-import { renderRecords } from './views/records.js?v=176';
-import { renderChoose } from './views/choose.js?v=176';
-import { BACK_KEY } from './views/thanks.js?v=176';
-import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=176';
-import { getProductLinks } from './api.js?v=176';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=176';
-import { loadSignInProfile } from './utils/profile.js?v=176';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=176';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=176';
-import { supabase } from './config/supabaseClient.js?v=176';
-import { showModal } from './utils/modal.js?v=176';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=176';
-import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=176';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=176';
+import { renderLogin } from './views/login.js?v=177';
+import { renderDashboard } from './views/dashboard.js?v=177';
+import { renderPos } from './views/pos.js?v=177';
+import { renderInventory } from './views/inventory.js?v=177';
+import { renderTeam } from './views/team.js?v=177';
+import { renderSettings } from './views/settings.js?v=177';
+import { renderInfoPage } from './views/pages.js?v=177';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=177';
+import { renderSignup } from './views/signup.js?v=177';
+import { renderAdmin } from './views/admin.js?v=177';
+import { renderProfile } from './views/profile.js?v=177';
+import { renderPort } from './views/port.js?v=177';
+import { renderDeviceLogin } from './views/device.js?v=177';
+import { renderSetPassword } from './views/set-password.js?v=177';
+import { renderThanks } from './views/thanks.js?v=177';
+import { renderStores } from './views/stores.js?v=177';
+import { renderRecords } from './views/records.js?v=177';
+import { renderChoose } from './views/choose.js?v=177';
+import { BACK_KEY } from './views/thanks.js?v=177';
+import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks, setProductAccess } from './state.js?v=177';
+import { getProductAccess, getProductLinks } from './api.js?v=177';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=177';
+import { loadSignInProfile } from './utils/profile.js?v=177';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=177';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=177';
+import { supabase } from './config/supabaseClient.js?v=177';
+import { showModal } from './utils/modal.js?v=177';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=177';
+import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=177';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=177';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -58,8 +57,7 @@ const routes = {
     '#inventory': renderInventory,
     '#team': renderTeam,
     '#settings': renderSettings,
-    '#payments': renderPayments,
-    '#support': (app) => renderInfoPage(app, { slug: 'support', navKey: 'support', heading: 'Contact Support' }),
+    '#support': (app) => renderInfoPage(app, { slug: 'support', navKey: 'support', heading: 'Messages with KuikAR' }),
     '#training': (app) => renderInfoPage(app, { slug: 'training', navKey: 'training', heading: 'Training' }),
     '#forum': renderForum,
     '#signup': renderSignup,
@@ -74,12 +72,14 @@ const routes = {
     '#choose': renderChoose
 };
 
-// The company's rules are written once, at kuikar.com, so every product can point at one copy
-// instead of maintaining six. These names still resolve — an old bookmark or a link in somebody's
+// Written once, read everywhere: the rules are written once, at kuikar.com, and a bill is worked
+// out once, on the money host, so every product points at one copy instead of maintaining six.
+// These names still resolve — an old bookmark or a link in somebody's
 // notes is followed to the current document rather than landing on a page this app no longer draws.
 const CANONICAL_PAGES = {
     '#terms': 'https://kuikar.com/terms',
-    '#privacy': 'https://kuikar.com/privacy'
+    '#privacy': 'https://kuikar.com/privacy',
+    '#payments': 'https://pay.kuikar.com'
 };
 
 const FEATURE_ROUTES = {
@@ -238,7 +238,7 @@ async function router() {
     // payer back to it. Doors that would bounce them onward are not recorded.
     // The success card lives on kuikar.com, another origin, so the same page is
     // also left in a cookie on the shared domain — sessionStorage cannot cross.
-    if (!['#thanks', '#set-password', '#login', '/', '#signup', '#device'].includes(path)) {
+    if (!['#thanks', '#set-password', '#login', '/', '#signup', '#device', '#payments'].includes(path)) {
         try { sessionStorage.setItem(BACK_KEY, rawHash); } catch { /* storage unavailable */ }
         const host = window.location.hostname;
         const domain = host === 'kuikar.com' || host.endsWith('.kuikar.com') ? '; domain=kuikar.com' : '';
@@ -293,6 +293,12 @@ async function router() {
         // header can offer those doors without knowing the address scheme.
         if (!state.marketShop && !state.jobCompany) {
             jobs.push(getProductLinks().then(links => links && setProductLinks(links)));
+        }
+
+        // What this login itself belongs to, so the Products panel offers an attendant the till and the
+        // boards their own name is on instead of every product the platform has.
+        if (!state.products) {
+            jobs.push(getProductAccess().then(access => access && setProductAccess(access)));
         }
 
         // Subscription only gates POS/Forum and the expiry notice, so the view
@@ -394,10 +400,18 @@ async function router() {
         }
 
         // Selling stops while a bill is unpaid (POS, Port and the Forum close). The
-        // bill is the manager's page, so an attendant is sent to their own profile
-        // with the reason instead — Usage stays closed to a role that cannot pay it.
+        // bill is the manager's, so an attendant is sent to their own profile with the
+        // reason instead — the money host is a door a role that cannot pay is not shown.
         if (['#pos', '#port', '#forum'].includes(path) && !state.isPlatformAdmin) {
             await subscriptionJob;
+            if (!isSubscriptionActive(state.subscriptionData)) {
+                // A bill settled on the money host would otherwise keep the till shut for
+                // the rest of the cache's life, because that payment happens in another
+                // tab on another host. So the lock is confirmed against the server before
+                // it binds, and a payer coming back walks straight into their till.
+                const fresh = await getSubscriptionStatus(userId, { force: true });
+                if (fresh) setSubscription(fresh);
+            }
             if (!isSubscriptionActive(state.subscriptionData)) {
                 if (isBackOffice()) {
                     navigate('#payments');

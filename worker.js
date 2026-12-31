@@ -117,6 +117,7 @@ const CAMPAIGN_PATH = /^\/c\/[A-Za-z0-9][A-Za-z0-9-]{1,30}[A-Za-z0-9]\/?$/;
 const LANDING_DOCS = {
     '/terms': '/legal/terms',
     '/privacy': '/legal/privacy',
+    '/support': '/legal/support',
     '/contact': '/legal/contact',
     /* The public halves of a signing: an address a reference can be pasted into, and the consent
        form a facility prints. Both read the same archive the account hub signs against, so neither
@@ -178,7 +179,14 @@ const brochureMoved = (pathname) => {
 /* The terminal used to draw its own terms and privacy pages. A link still in somebody's notes, a
    bookmark, or an older build of another product is moved at the edge instead of waiting for
    script to notice: a legal URL that lands on a page the app no longer renders is a dead end. */
-const MOVED_TO_APEX = { '/terms': 'https://kuikar.com/terms', '/privacy': 'https://kuikar.com/privacy' };
+const MOVED_TO_APEX = {
+    '/terms': 'https://kuikar.com/terms',
+    '/privacy': 'https://kuikar.com/privacy',
+    /* Support was a page each board drew for itself. One page is written at the apex now, and a product's
+       old address is moved at the edge rather than left to a shell that no longer renders it — the
+       addresses were printed on cards and written into other people's notes. */
+    '/support': 'https://kuikar.com/support'
+};
 
 /* The hub used to be a path on the apex. Every product still carries links to that
    address, and people have it written down, so the old page path is moved at the edge
@@ -241,7 +249,7 @@ function sitemap(host) {
     // board has its own sign-up, and neither the console, the account hub nor the money
     // page — each behind a login, each about one reader — is in any index at all.
     const paths = LANDING_HOSTS.has(host)
-        ? ['/', '/terms', '/privacy', '/contact', '/consent']
+        ? ['/', '/terms', '/privacy', '/support', '/contact', '/consent']
         : MARKET_HOSTS.has(host)
             ? ['/', '/search', '/join']
             : JOBS_HOSTS.has(host)

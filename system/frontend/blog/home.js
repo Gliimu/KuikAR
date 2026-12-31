@@ -3,7 +3,7 @@
 // One door, no sign-in: /api/blog answers whatever is published, newest first, as a fixed field list. The row is
 // built with the DOM rather than a string of HTML because an entry's headline is text somebody typed, and a page
 // that paints it as markup hands that person the page.
-import { BACKEND_URL } from '/js/config/backend.js?v=176';
+import { BACKEND_URL } from '/js/config/backend.js?v=177';
 
 const list = document.getElementById('blog-list');
 const state = document.getElementById('blog-state');

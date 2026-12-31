@@ -38,6 +38,7 @@ const APEX_DOCS = {
     '/terms': '/legal/terms.html',
     '/privacy': '/legal/privacy.html',
     '/contact': '/legal/contact.html',
+    '/support': '/legal/support.html',
 };
 // Copied from worker.js — the preview that disagrees with the Worker is worse than no preview.
 const BUILT_PRODUCTS = {

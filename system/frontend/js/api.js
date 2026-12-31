@@ -1,8 +1,8 @@
 // api.js
-import { supabase } from './config/supabaseClient.js?v=176';
-import { BACKEND_URL } from './config/backend.js?v=176';
-import { state } from './state.js?v=176';
-import { cached, invalidate } from './utils/cache.js?v=176';
+import { supabase } from './config/supabaseClient.js?v=177';
+import { BACKEND_URL } from './config/backend.js?v=177';
+import { state } from './state.js?v=177';
+import { cached, invalidate } from './utils/cache.js?v=177';
 
 const itemsKey = () => `kuikar:items:${state.organizationId || 'none'}`;
 const ITEMS_TTL = 45 * 1000;
@@ -69,6 +69,21 @@ export async function getProductLinks() {
     if (!session) return null;
     try {
         const response = await fetch(`${BACKEND_URL}/api/pos/links`, {
+            headers: { Authorization: `Bearer ${session.access_token}` }
+        });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+// Which products the login at this screen belongs to. The header asks once, the same way it asks which
+// boards the business runs, because the answer comes from rosters the till must not read directly.
+export async function getProductAccess() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/pos/products`, {
             headers: { Authorization: `Bearer ${session.access_token}` }
         });
         return response.ok ? await response.json() : null;

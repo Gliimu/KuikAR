@@ -3,8 +3,8 @@
 // no sign-in. A card opens the shop on the board, where buying actually
 // happens; the staff door is the only part that asks for a password.
 
-import { BACKEND_URL } from '../config/backend.js?v=176';
-import { productOrigin } from '../utils/env.js?v=176';
+import { BACKEND_URL } from '../config/backend.js?v=177';
+import { productOrigin } from '../utils/env.js?v=177';
 
 const marketOrigin = () => productOrigin('shop');
 const jobsOrigin = () => productOrigin('jobs');
@@ -56,7 +56,7 @@ export async function renderStores(container) {
             <header class="stores-bar">
                 <a class="stores-brand" href="/">
                     <img src="/assets/platform-pos-favicon.png" alt="">
-                    <span>KuikAR <strong>POS / Terminal</strong></span>
+                    <span>KuikAR <strong>Terminal</strong></span>
                 </a>
                 <nav class="stores-nav">
                     <a href="${esc(jobsOrigin())}">Jobs</a>

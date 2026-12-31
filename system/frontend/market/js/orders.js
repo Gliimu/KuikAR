@@ -3,8 +3,8 @@
 // listing rows, reserves stock, and writes the POS sale when the shop completes
 // the order. The browser only says which listing and how many.
 
-import { supabase } from '/js/config/supabaseClient.js?v=176';
-import { BACKEND_URL } from '/js/config/backend.js?v=176';
+import { supabase } from '/js/config/supabaseClient.js?v=177';
+import { BACKEND_URL } from '/js/config/backend.js?v=177';
 
 async function sessionToken() {
     const { data: { session } } = await supabase.auth.getSession();

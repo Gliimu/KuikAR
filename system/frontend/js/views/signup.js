@@ -1,10 +1,10 @@
 // signup.js
-import { setUser } from '../state.js?v=176';
-import { showModal } from '../utils/modal.js?v=176';
-import { DEFAULT_LOGO } from '../utils/theme.js?v=176';
-import { supabase } from '../config/supabaseClient.js?v=176';
+import { setUser } from '../state.js?v=177';
+import { showModal } from '../utils/modal.js?v=177';
+import { DEFAULT_LOGO } from '../utils/theme.js?v=177';
+import { supabase } from '../config/supabaseClient.js?v=177';
 
-import { BACKEND_URL } from '../config/backend.js?v=176';
+import { BACKEND_URL } from '../config/backend.js?v=177';
 
 export async function renderSignup(container) {
     let pricing = null;
@@ -46,7 +46,7 @@ export async function renderSignup(container) {
                         <label>What's included</label>
                         <p style="color: var(--text-muted); font-size: 13px; margin: 0;">
                             Every business starts with Analytics, Point of Sale and Inventory.
-                            After creating your account you can add optional extras from the Usage page.
+                            After creating your account you can switch on optional extras at pay.kuikar.com.
                         </p>
                     </div>
                     <button type="submit" style="margin-top: 10px;">Create account</button>
@@ -93,8 +93,8 @@ export async function renderSignup(container) {
             if (profileError) throw profileError;
 
             setUser(profile.full_name, profile.role, profile.category, profile.organization_id, undefined, profile.avatar_url);
-            await showModal(`Business created! Your business code is ${result.code}. Next, check your plan and pick any add-ons on the Usage page.`);
-            window.location.hash = '#payments';
+            await showModal(`Business created! Your business code is ${result.code}. Your bill and any add-ons are on pay.kuikar.com — the sign-in is this same one.`);
+            window.location.hash = '#dashboard';
         } catch (error) {
             await showModal('Could not create account: ' + error.message);
             button.disabled = false;

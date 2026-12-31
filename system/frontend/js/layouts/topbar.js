@@ -1,16 +1,15 @@
 // topbar.js
-// Shared page header: title on the left, avatar button with an account menu on the
-// right. That menu is the one place leaving lives, and it carries the same doors the
-// account hub's own header carries — a till and a hub are the same person, so the way
-// out and the way back to their settings must not differ by product. The doors to the
-// other boards sit under those, and only for the roles that run the business: an
-// attendant is offered their own page, the settings they are allowed to change, and
-// nothing else. Click handling lives in app.js so every view gets it without extra
-// wiring.
-import { state } from '../state.js?v=176';
-import { isBackOffice } from '../utils/access.js?v=176';
-import { isAdminHost, adminOrigin, productOrigin } from '../utils/env.js?v=176';
-import { accountDoors, SIGN_OUT_LABEL } from '../utils/account-menu.js?v=176';
+// Shared page header: title on the left, then the two switches on the right — the nine dots that open
+// the rest of KuikAR, and the avatar that opens the account. That account menu used to carry doors to the
+// other boards and to Profile and Settings; those rows are gone because the dots now hold the products
+// and the sidebar already shows Profile and Settings, and a menu that repeats the page next to it is
+// noise. What stays is the person's own account: the four hub doors and the way out. The doors to the
+// rest of the platform are the same on every product, and a panel is drawn from what the backend says
+// this login belongs to. Click handling lives in app.js so every view gets it without extra wiring.
+import { state } from '../state.js?v=177';
+import { isAdminHost, adminOrigin } from '../utils/env.js?v=177';
+import { accountDoors, SIGN_OUT_LABEL } from '../utils/account-menu.js?v=177';
+import { productsPanel, productsToggle } from './products.js?v=177';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -18,24 +17,6 @@ function initials(name) {
     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return '?';
     return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
-}
-
-// Every product wears the same door order: the thing this business runs on the
-// other boards first, then the two public boards themselves.
-function productDoors() {
-    const market = productOrigin('shop');
-    const jobs = productOrigin('jobs');
-    const rows = [];
-    if (state.marketShop) {
-        rows.push(`<a class="user-menu-item" href="${esc(market)}/shop/${esc(state.marketShop)}" target="_blank" rel="noopener">View shop</a>`);
-    }
-    if (state.jobCompany) {
-        rows.push(`<a class="user-menu-item" href="${esc(jobs)}/company/${esc(state.jobCompany)}" target="_blank" rel="noopener">View job board</a>`);
-    }
-    rows.push(`<a class="user-menu-item" href="${esc(market)}">KuikAR Market</a>`);
-    rows.push(`<a class="user-menu-item" href="${esc(jobs)}">KuikAR Jobs</a>`);
-    rows.push('<a class="user-menu-item" href="/stores">Shops directory</a>');
-    return rows.join('');
 }
 
 // The account's own doors, each leaving for the hub it is reached from. A till signs
@@ -52,17 +33,13 @@ function accountGroup(user) {
 export function getTopbar(title, { adminLink = false } = {}) {
     const user = state.user || { name: 'Guest' };
     const onConsole = isAdminHost();
-    // The staff page and the settings are everyone's. The doors to the rest of the
-    // platform stay with the people who run the business — and with a visitor who
-    // has no business at all, for whom they are the only way out of the terminal.
     const appMenu = !onConsole;
-    const isStaff = !!state.user && !isBackOffice(user.role);
-    const showDoors = appMenu && !isStaff;
     return `
         <header class="topbar">
             <h2>${esc(title)}</h2>
             <div class="topbar-user">
                 ${adminLink && !onConsole ? `<a id="platform-admin-link" href="${esc(adminOrigin())}/#admin" style="display: none; font-size: 13px; color: var(--primary); text-decoration: none;">Platform console</a>` : ''}
+                ${appMenu ? `<span class="topbar-switch">${productsToggle()}${productsPanel()}</span>` : ''}
                 <button type="button" class="user-menu-btn" aria-expanded="false" aria-controls="user-menu">
                     <span class="user-avatar" aria-hidden="true">${user.avatarUrl
                         ? `<img src="${esc(user.avatarUrl)}" alt="">`
@@ -72,9 +49,6 @@ export function getTopbar(title, { adminLink = false } = {}) {
                 </button>
                 <div class="user-menu" id="user-menu" role="group" aria-label="Your account" hidden>
                     ${user.username ? `<p class="user-menu-who">${esc(user.name)}<span>@${esc(user.username)}</span></p>` : ''}
-                    ${appMenu ? '<a class="user-menu-item" href="#profile">Profile</a>' : ''}
-                    ${appMenu ? '<a class="user-menu-item" href="#settings">Settings</a>' : ''}
-                    ${showDoors ? productDoors() : ''}
                     ${accountGroup(user)}
                     <div class="user-menu-foot">
                         <button type="button" class="user-menu-item danger" id="user-menu-signout">${SIGN_OUT_LABEL}</button>

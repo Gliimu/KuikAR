@@ -1,16 +1,19 @@
 // footer.js
-import { state } from '../state.js?v=176';
-import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=176';
+import { state } from '../state.js?v=177';
+import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=177';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Terms and privacy are the company's, written once at kuikar.com so all nine products can quote
-// the same sentence. A page an admin wrote in the console — support, or anything added later —
-// stays here, at a clean one-segment path: deeper paths would resolve the app's relative assets
-// wrongly, and the Worker serves this shell for anything the folder names do not cover.
+// the same sentence. Support is written once there too: this app keeps the business's own
+// conversation with KuikAR, but the page of rules, hours and first fixes belongs to the platform.
+// Anything an owner wrote in the console stays here, at a clean one-segment path: deeper paths would
+// resolve the app's relative assets wrongly, and the Worker serves this shell for whatever the
+// folder names do not cover.
 const CANONICAL_PAGES = {
     terms: 'https://kuikar.com/terms',
     privacy: 'https://kuikar.com/privacy',
+    support: 'https://kuikar.com/support',
     blog: 'https://blog.kuikar.com'
 };
 
@@ -19,11 +22,13 @@ export function footerHref(slug) {
     return CANONICAL_PAGES[key] || `/${key}`;
 }
 
-// These three are not console content — the words are in the repo and every product quotes them — so they are
-// painted whatever the Pages table holds. The console adds what an owner wrote: support, or a page made later.
+// These four are not console content — the words are in the repo and every product quotes them — so
+// they are painted whatever the Pages table holds. The console adds what an owner wrote: a page of
+// their own, made later.
 const ALWAYS = [
     { slug: 'terms', title: 'Terms of Usage' },
     { slug: 'privacy', title: 'Privacy Policy' },
+    { slug: 'support', title: 'Support' },
     { slug: 'blog', title: 'Blog' }
 ];
 

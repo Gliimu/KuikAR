@@ -290,6 +290,106 @@ body.dark-mode .topbar {
     border-top: 1px solid var(--border);
 }
 
+/* -----------------------------------------
+   The Products switch in the till's header
+   -----------------------------------------
+   The nine dots the boards already use, so the thing that says "the rest of KuikAR" looks
+   the same on every product. Everything is drawn from the same tokens the rest of the shell
+   uses, which is why no night-mode rule is needed here. */
+.topbar-switch {
+    position: relative;
+    display: inline-flex;
+}
+
+.pos-prods-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.pos-prods-btn:hover { background: var(--bg); border-color: var(--border); color: var(--text); }
+.pos-prods-btn[aria-expanded="true"] { background: var(--bg); border-color: var(--border); color: var(--text); }
+
+/* Sized in CSS rather than left to the svg's own width attribute: a button is a flex
+   container here, and an attribute-sized svg inside one collapses to its content width. */
+.pos-prods-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.pos-prods {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: min(348px, calc(100vw - 28px));
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    padding: 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+    z-index: 200;
+}
+
+.pos-prods[hidden] { display: none; }
+
+.pos-prods-title {
+    margin: 0 2px 8px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.pos-prod-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+}
+
+/* A tile is the drawing and the word. No note about whether a product is live: that page says so itself. */
+.pos-prod {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.pos-prod:hover { background: var(--bg); color: var(--text); }
+.pos-prod[aria-current="page"] { background: var(--bg); border-color: var(--border); color: var(--text); }
+
+/* The catalogue's marks are drawn without a size, so the panel gives them one. */
+.pos-prod-mark {
+    display: inline-flex;
+    flex: none;
+}
+
+.pos-prod-mark svg {
+    width: 24px;
+    height: 24px;
+}
+
 /* =========================================
    Main content
    ========================================= */
@@ -412,6 +512,8 @@ body.dark-mode .topbar {
     .user-menu-btn > svg { display: none; }
     /* A finger, matching the account hub's own dropdown at the same width. */
     .user-menu-item { min-height: 44px; }
+    .pos-prods-btn { width: 40px; height: 40px; }
+    .pos-prod { min-height: 44px; justify-content: center; }
 }
 
 @media (max-width: 640px) {

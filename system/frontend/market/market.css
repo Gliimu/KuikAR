@@ -3609,6 +3609,42 @@ button.acct-link {
     margin: 0 0 16px;
 }
 
+/* The owner's own block sits under the plate it controls: the numbers first, then the three things that can be
+   done here, then the one sentence that says what the board does with a post. It is a shelf rather than a card,
+   because the shop up above is already the card — a second box around their own buttons would read as a second
+   shop. */
+.shop-desk { margin: 16px 0 22px; }
+.shop-desk .dash-stats { margin: 0 0 10px; }
+.desk-doors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.desk-note { margin: 9px 0 0; max-width: 62ch; }
+
+/* The preview has to be impossible to mistake for the real thing from the far end of a long page: a shop owner
+   who believes they are on their own page and finds no buttons concludes the page is broken. So it wears the
+   accent wash, names the address a buyer actually uses, and is answered again at the bottom. */
+.preview-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--accent-ink);
+    border-radius: var(--r);
+    background: var(--accent-3);
+}
+
+.preview-said { flex: 1 1 320px; margin: 0; color: var(--ink); font-size: var(--fs-14); line-height: 1.55; }
+.preview-said code {
+    padding: 1px 5px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+    background: var(--face);
+    font-size: var(--fs-13);
+    overflow-wrap: anywhere;
+}
+
+.preview-back { margin: 18px 0 0; }
+
 .tabs {
     display: flex;
     gap: 18px;
@@ -3746,6 +3782,99 @@ button.acct-link {
 .form-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
 .form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+
+/* Posting is taken in five short steps instead of one long form: one question answered at a time,
+   with the rail above as the map of the walk. The step being answered is outlined and its number
+   filled, a step already passed wears the accent, and a step not yet reached is dimmed and shut
+   because its answer has not been asked for yet. */
+.step-rail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.step-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px 7px 7px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--fs-12);
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color var(--t), color var(--t);
+}
+
+.step-chip:hover:not(:disabled) { border-color: var(--accent-ink); color: var(--accent-ink); }
+.step-chip:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.step-chip:disabled { cursor: default; color: var(--ink-3); }
+.step-chip.is-now { border-color: var(--accent-ink); color: var(--ink); }
+.step-chip.is-done { border-color: var(--accent-2); color: var(--accent-ink); }
+
+.step-num {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--paper-3);
+    color: var(--ink-2);
+    font-size: var(--fs-12);
+    font-weight: 700;
+}
+
+.step-chip.is-now .step-num { background: var(--accent-ink); color: var(--paper); }
+.step-chip.is-done .step-num { background: var(--accent-3); color: var(--accent-ink); }
+
+/* A step's fields sit in one column. The step not being answered is taken clean out of the layout —
+   which is why the form itself carries no validation and each step checks its own answer before it
+   lets the seller on: a hidden required box would otherwise refuse the whole form in silence. */
+.step { display: grid; gap: 15px; }
+.step[hidden] { display: none; }
+.step + .step { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
+
+.step-title { margin: 0; font-size: var(--fs-17); }
+.step-help { margin: -7px 0 0; max-width: 62ch; color: var(--ink-2); font-size: var(--fs-14); line-height: 1.55; }
+
+.step-error { margin: 0; color: var(--warn); font-size: var(--fs-13); font-weight: 600; }
+.step-error[hidden] { display: none; }
+
+/* The last step repeats the card back to the seller before it goes on the board, in the order a
+   buyer reads it. */
+.review-list {
+    display: grid;
+    margin: 0;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    overflow: hidden;
+}
+
+.review-list > div {
+    display: grid;
+    grid-template-columns: minmax(110px, 150px) minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 12px;
+}
+
+.review-list > div + div { border-top: 1px solid var(--rule); }
+.review-list dt { color: var(--ink-3); font-size: var(--fs-12); font-weight: 600; letter-spacing: 0.02em; }
+.review-list dd { margin: 0; color: var(--ink); font-size: var(--fs-14); overflow-wrap: anywhere; }
+
+/* On a phone the label column is the first thing to go: 110px of label beside a two-word answer leaves
+   the answer a strip too narrow to read, and a buyer's eye wants the value on a line of its own. The
+   pills take the thumb height every other control on the board takes here. */
+@media (max-width: 560px) {
+    .step-chip { min-height: var(--tap-sm); }
+    .review-list > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
 
 /* One listing at the top of the checkout, in the shape it had on the board. */
 .order-summary { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--paper-2); }
