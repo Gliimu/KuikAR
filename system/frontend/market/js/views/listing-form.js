@@ -3,13 +3,13 @@
 // ordered list on the row: the seller picks files in any order, each file's
 // kind is read from the file itself, and the gallery keeps that order.
 
-import { getOwnListing, saveListing } from '../api.js?v=172';
-import { getPlan } from '../plan.js?v=172';
-import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=172';
-import { go } from '../nav.js?v=172';
-import { esc, NIGERIAN_STATES } from '../format.js?v=172';
-import { icon } from '../icons.js?v=172';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=172';
+import { getOwnListing, saveListing } from '../api.js?v=173';
+import { getPlan } from '../plan.js?v=173';
+import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=173';
+import { go } from '../nav.js?v=173';
+import { esc, NIGERIAN_STATES } from '../format.js?v=173';
+import { icon } from '../icons.js?v=173';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=173';
 
 // Browsers only know a clip's length once its metadata has arrived, so the
 // form waits for that before it asks the backend for an upload address.

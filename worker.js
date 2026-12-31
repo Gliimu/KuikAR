@@ -30,12 +30,13 @@ const SHORT_HOSTS = new Set(['s.kuikar.com', 'l.kuikar.com', 'sl.kuikar.com']);
 const SHORTEN_HOSTS = new Set(['shorten.kuikar.com']);
 const EARN_HOSTS = new Set(['earn.kuikar.com']);
 const SHORTEN_ORIGIN = 'https://shorten.kuikar.com';
-/* blog.kuikar.com is one host doing two jobs, told apart by how many words the address carries:
-     /                    the writer — a business signs in and puts up a post
-     /<business>          that business's page, as its customers read it
-     /<business>/<post>   one post on that page
-   The two reader addresses are the reason the product has a host of its own: a business can say
-   "our page is blog.kuikar.com/our-shop", and that sentence stays true whatever else changes. */
+/* blog.kuikar.com is KuikAR's own news page: what the platform shipped, what changed, what is coming,
+   written by a platform admin in the console. It stays on this host because the name already says what the
+   page is, and because a per-business address was printed on cards and in notes — the word keeps its meaning,
+   only the author changed. It answers two documents from one address shape:
+     /          the list, newest first
+     /<word>    one entry, addressed by a word that never changes when its headline does
+   Everything else on the host is its own stylesheet, module or mark, served at the path the page asked for. */
 const BLOG_HOSTS = new Set(['blog.kuikar.com']);
 /* record.kuikar.com is Records without the till, and it answers two different documents from one address shape:
    /                   the ledger — sign in as a business, prove a document, read what was proved
@@ -82,9 +83,11 @@ const JOBS_PAGE = '/jobs/home';
 const ADS_PAGE = '/ads/home';
 const PAY_PAGE = '/pay/home';
 const EARN_PAGE = '/earn/home';
-const BLOG_PAGE = '/blog/home';
-const BLOG_FEED = '/blog/feed';
+const BLOG_LIST = '/blog/home';
 const BLOG_POST = '/blog/post';
+// One path segment of lowercase letters, digits and hyphens is an entry's own word. A name with a dot in it
+// is never one, which is why a file at the root of the host still reaches the asset layer.
+const BLOG_ENTRY = /^\/[a-z0-9][a-z0-9-]{1,58}[a-z0-9]\/?$/i;
 const RECORD_PAGE = '/record/home';
 const RECORD_PROOF = '/record/proof';
 const NAV_PAGE = '/nav/home';
@@ -135,14 +138,16 @@ const BUILT_PRODUCTS = {
     '/earn': 'https://earn.kuikar.com/',
     // The apex's brochure said what a payments page would be; pay.kuikar.com now is it.
     '/payments': 'https://pay.kuikar.com/',
-    '/blog': 'https://blog.kuikar.com/',
     // Its brochure said what Records would be; record.kuikar.com now is it.
     '/record': 'https://record.kuikar.com/',
     // Team was the same kind of page — a card describing a tool that did not exist. The roster
     // exists now, and a business keeps its people there.
     '/team': 'https://team.kuikar.com/',
     // Nav was that card too. The map is open now, and a shop's directions sheet lives on it.
-    '/nav': 'https://nav.kuikar.com/'
+    '/nav': 'https://nav.kuikar.com/',
+    // Not a product tile — the blog is nowhere in the Products menu — but the same fact: the words live on
+    // their own host, so the apex keeps the address and gives up the page.
+    '/blog': 'https://blog.kuikar.com/'
 };
 // Only the bare path moves: kuikar.com/market/js/format.js is still an asset.
 const builtProduct = (pathname) => BUILT_PRODUCTS[pathname.replace(/\/+$/, '')] || '';
@@ -230,10 +235,10 @@ function sitemap(host) {
             : JOBS_HOSTS.has(host)
                 ? ['/', '/search']
                 : BLOG_HOSTS.has(host)
-                    /* The root of this host is the writer — a door, not a page — and every real
-                       address on it is a business's own word, which the edge cannot enumerate.
-                       A list naming only the door would be worse than an empty one. */
-                    ? []
+                    /* The list is the page worth finding. The entries under it change their headlines without
+                       changing their address, which is a thing a crawler works out for itself — the edge cannot
+                       enumerate a platform's own news, so it does not pretend to. */
+                    ? ['/']
                     : SHORT_HOSTS.has(host) || ACCOUNT_HOSTS.has(host) || PAY_HOSTS.has(host)
                     ? []
                     : ['/'];
@@ -340,8 +345,16 @@ export default {
         if (LANDING_HOSTS.has(url.hostname)) {
             const product = builtProduct(url.pathname) || brochureMoved(url.pathname);
             if (product) return Response.redirect(product + url.search, 301);
-            const doc = LANDING_DOCS[url.pathname];
+            // A trailing slash is the same address: kuikar.com/terms/ is the page, not a missing file that
+            // quietly falls back to the brochure. BUILT_PRODUCTS already reads addresses this way.
+            const doc = LANDING_DOCS[url.pathname.replace(/\/+$/, '') || '/'];
             if (doc) return env.ASSETS.fetch(new Request(new URL(doc, url), request));
+            /* The bare /blog moves through BUILT_PRODUCTS above. This catches the deeper ones, which is what an
+               entry address looked like while the page briefly lived here: an old bookmark should open the same
+               entry on the host rather than land on the landing page. */
+            if (url.pathname.startsWith('/blog/')) {
+                return Response.redirect('https://blog.kuikar.com/' + url.pathname.slice(6) + url.search, 301);
+            }
             /* The landing page's own files keep their addresses; everything else on
                the apex shows the landing page. /js/config/backend.js is allowed through on
                its own — the contact form needs the backend hostname and must not repeat it,
@@ -459,15 +472,12 @@ export default {
         }
 
         if (BLOG_HOSTS.has(url.hostname)) {
-            /* The address itself says what a reader is about to see, so no script has to run for the
-               edge to pick the page: the root is the writer, one word is a business's page and two
-               words are a post on it. A deeper path keeps the page the word count asks for — the
-               reader script re-reads the address and answers "No page at that address" rather than a
-               browser showing an empty tab, which is what the other hosts arrange for too. */
-            if (FILE_PATH.test(url.pathname)) return env.ASSETS.fetch(request);
-            const words = url.pathname.split('/').filter(Boolean).length;
-            const page = words === 0 ? BLOG_PAGE : words === 1 ? BLOG_FEED : BLOG_POST;
-            return env.ASSETS.fetch(new Request(new URL(page, url), request));
+            // The list at the root, one entry at a word, and anything else — a stylesheet, a module, the mark —
+            // at the exact address the page asked for.
+            const here = url.pathname.replace(/\/+$/, '') || '/';
+            if (here === '/') return env.ASSETS.fetch(new Request(new URL(BLOG_LIST, url), request));
+            if (BLOG_ENTRY.test(here)) return env.ASSETS.fetch(new Request(new URL(BLOG_POST, url), request));
+            return env.ASSETS.fetch(request);
         }
 
         if (RECORD_HOSTS.has(url.hostname)) {

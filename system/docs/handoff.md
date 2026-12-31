@@ -83,8 +83,8 @@ When checking a deploy from the outside, three things have fooled people here:
 - **Live numbers stay where they are set.** The figures a bill is made of are read from `/api/pricing` and
   printed on the Usage page; the Terms document describes the rules and points there for amounts.
 - **A product that is not open gets an address, not a button.** The landing page lists the tools and only
-  links the ones a person can actually use today; `pay.`, `ads.`, `ship.`, `team.`, `blog.` and `earn.`
-  appear as text. Nothing anywhere should advertise a page that answers nothing.
+  links the ones a person can actually use today; `ship.` still appears as text because Delivery is not answering
+  on its own host yet. Nothing anywhere should advertise a page that answers nothing.
 - **No page tells anyone to write to an email that has no mailbox.** Until `support@kuikar.com` is routed, the
   only intake is the form at `kuikar.com/contact`, which lands in the console's queries queue.
 
@@ -4917,3 +4917,167 @@ a signed-in platform admin, because that password is the owner's and never taken
 browser through `/api/nav/places`, and no shop has set its own pin since the picker went live. No route has been
 re-measured against the `1 hr` / `2 hr 22 min` wording on production, and the Nav bar's Products launcher and avatar
 have never been clicked by a signed-in person on a live host.
+
+
+## 2026-12-31 — the blog stops being a product and becomes KuikAR's own page (migration 076)
+
+**The owner's word on 2026-12-30:** "remove the blog feature (product completely) we no longer need it. Blog is only going
+to be for the kuikar admin to upload updates and it's news and what's new", and then "since the blog would no longer be in
+the product list. have it placed in the footer as a link." So the publishing product is gone and one page is left: news
+about KuikAR, written in the console, addressed at `blog.kuikar.com`.
+
+**What a product was, and what a page is.** Migration 052 built the first: a page per business, a moderation queue, a
+takedown state, a per-business cap, a reader counter with a day bucket, a picture folder, one screened link out of every
+post. Every one of those exists to hold *strangers'* words accountable, and once the only author is the platform there is
+no stranger to hold. So 076 **drops** `blog_posts`, `blog_seen`, `blog_post_view()`, `blog_posts_sweep()`,
+`platform_settings.blog_live_max` and the `platform_pages` row whose slug was `blog`, and raises `kuikar_blog` in its
+place — slug, kind (`update`/`news`), title, standfirst, body, published, published_at, author_name. Three rules carried
+across because they were rules and not features: plain paragraphs, no HTML; one lowercase word-address per entry that
+never changes once written; a published entry is dated and has something to read. **076 was applied on 2026-12-31**, after the two
+rows it deletes were read: `blog_posts` and `blog_seen` held **zero rows**, and the `platform_pages` row whose slug was
+`blog` still held the sentence 006 seeded it with — "News and product updates from KuikAR are coming soon.", untouched
+since 2026-11-30. Nothing was dropped that anybody had written. `blogUnavailable()`
+(`503 "The blog is not open yet."`) stays as the answer for a database that has never been migrated, which is a
+different thing from a blog with nothing published yet — the empty list answers `{"entries": []}` and the page says so.
+
+**Gone from the repo:** `system/frontend/blog/{feed.html,feed.js,post.html,post.js,home.html,home.js}` (the old three
+shells — three new files stand in their place, see below), `system/frontend/assets/platform-blog{.svg,-glyph.svg,
+-favicon.png,-touch.png}`, `blog` from `PRODUCT_HOSTS` and the landing catalogue, `.icon-blog` from landing.css, the
+`blog` ink from `tools/build-mark.mjs`, the Blog chip from `tools/share/kuikar-share.svg`, the `#blog` route in
+router.js, `blog-theme` from the legacy cookie list in lights.js, the business `blogDoor()` on the account hub's business
+card, and the whole business-blog section of `server.js` (742 lines). `blog` stays in `RESERVED_BUSINESS_SLUGS` and in
+the advertising word-block list — an address people expect KuikAR to own is reserved whether or not a product sits on it.
+
+**What stands.** `server.js` gained a KUIKAR BLOG section: `GET /api/blog` (published, newest 30) and
+`GET /api/blog/:word` for a reader, and `/api/admin/blog/{posts,save,publish,delete}` for the console, the last under
+the `blog` scope `adminScopeForPath` already gave the path. Both reader doors hand back a **field list**, not a row —
+076 grants `anon` and `authenticated` nothing and the policy is service-role only, so what a stranger may read is decided
+by the doors. The console has a **Blog** tab (`js/views/admin.js`): the entries table, a draft state, publish/take back,
+delete behind a confirm, and an address that is locked once written, because a link somebody shared *is* that address.
+
+**The page has an address of its own, and dresses as a document.** The owner's word on 2026-12-31 was "the blog should
+still go with the blog.kuikar.com domain", so the page that was briefly an apex document moved back to the host the old
+product owned: `BLOG_HOSTS` sends the root to `blog/home.html` and a single lowercase word — `BLOG_ENTRY`,
+case-insensitive because the door lowercases the word anyway — to `post.html`, and everything else on the host is fetched
+at the address that was asked for. `/blog` left `LANDING_DOCS` and joined `BUILT_PRODUCTS`, so `kuikar.com/blog` `301`s
+to the host, and the apex's own `/blog/<word>` `301`s to the same word there because entry addresses were written down
+while the page lived on the apex. The apex sitemap lost `/blog`; the host's sitemap names only `/`, since an entry's
+words outlive its headline. The two files still wear the apex chrome (landing.css + legal.css, the clay nav and footer)
+and their rules still sit in `legal.css`, not `tool/tool.css`: the routing is a host, the page is a document. It is a
+list of headlines with a date plate, not a grid of picture tiles — nothing in the schema holds a picture, and a headline
+with a date beside it still reads at 360px.
+
+**One cost of putting a document on a host: its relative links change meaning.** On the apex `/terms` is a document; on
+`blog.kuikar.com` it is a single word, which is the shape of an entry, so a footer that said `/terms` would ask the door
+for an entry named "terms" and be told none is published. Every link from the two shells to another document is therefore
+written out in full — `https://kuikar.com/terms`, `/privacy`, `/contact` — and the entry's own "All KuikAR news" button is
+`/`. The `/api/*` proxy is keyed on the pathname rather than the hostname and the origin check already accepts any
+`*.kuikar.com`, so `BACKEND_URL` did not move with the page: the same `https://kuikar.com` door answers from either host.
+
+**The footer link, which is how anyone finds it.** `js/layouts/footer.js` now prints Terms, Privacy **and Blog** itself
+whatever the Pages table holds, and filters a console row named `blog` so the same word cannot grow two links; the apex
+pages, the hub, the shop, the job board, the till's own shell and the product brochure each carry the link in their static
+footer. `js/views/profile.js` stopped reading `platform_pages` for it and asks `/api/blog` for three headlines instead.
+
+**Proven.** The preview (`node tools/serve.mjs --apex 4387`) answers `/blog` and `/blog/` with the list (3,368 bytes),
+`/blog/hello-world` and `/blog/Two-Words-Here` with the entry shell (2,803), `/blog/home.js` as `text/javascript`, a
+missing module as 404, and `/terms/` still with terms. Rendered in a 1280×800 frame against a stubbed door: two rows,
+plate 62px + text 616px + Read 30px, no horizontal overflow, day plate `29 / Dec 2026`, and a row with no standfirst
+printing its opening line instead; at 504px the plate narrows to 50px and Read disappears. The kind word paints `#8a4b00` by day and `#ffbc55` at night, not the
+site amber `#ea8510`: amber measures 2.44:1 on this paper against `#8a4b00`'s 6.22:1, which is the exact reason
+`legal.css` defines `--link` rather than using amber for a link. An entry page canonicalises its own word-address
+instead of the list, and paints kicker, headline, standfirst, byline and paragraphs at 16.5 / 44 / 19 / 13.5 /
+16.5px with the state line hidden. Against the **live** API — which has no `/api/blog` until this is deployed —
+the page says "The blog could not be reached just now" rather than "nothing has been published", which is the distinction
+the content-type guard exists for. `node --check` is clean on `server.js`, `worker.js`, `tools/serve.mjs`, both page
+modules and `profile.js`.
+
+**Not seen happen.** No entry has been published: writing one needs a signed-in platform admin, and that password is the
+owner's and never taken from here. So no real headline, date plate or paragraph has been read from production, and the
+console's Blog tab has never been opened by a person. What *was* read before the apply is recorded above: both dropped
+tables were empty and the seeded page row was still 006's placeholder. What has not been fetched is the live `301` from
+`kuikar.com/blog` and the live list at `blog.kuikar.com` — the Worker carrying that branch is not deployed as this is
+written, so the host's behaviour is proved against `tools/serve.mjs --blog`, which carries the same two rules.
+
+## 2026-12-31 — the shop's own delivery desk (migration 075, `?v=173`)
+
+**The owner's word:** "build ship.kuikar.com to resemble GIG logistics platform in a way that makes sense." "In a way
+that makes sense" is the whole design brief, because KuikAR owns no bike, employs no rider, promises no hour of arrival
+and insures nothing. What a shop across town already has is a boy on a bike it knows; what it never had is a waybill.
+So this is the paper and the trail behind it, not a logistics company. `kuikar.com/delivery` has promised "book a rider
+or a van, follow the drop, and keep every delivery on record" for months; those three clauses are what 075 had to be
+able to support.
+
+**Three tables, one of them a ledger.** `ship_riders` is the list a shop picks from — a name, a kind
+(`bike`/`van`/`truck`/`other`), an optional number — because a parcel should not be addressed to "the bike guy".
+`ship_waybills` is one parcel: goods, pieces, pickup and drop as words, an optional `collect_amount` (the cash a rider
+is told to bring back, which this desk counts and never moves), the receiver, and a status. `ship_waybill_events` is
+append-only: the seven statuses (`booked`, `assigned`, `picked_up`, `arrived`, `delivered`, `failed`, `cancelled`) plus
+`note`, each with the place it happened and when, so "delivered" is a person's word at a time rather than a column
+someone overwrote. A waybill hangs off whichever place sent it — `org_id` for a till business, `vendor_id` for a shop
+on the board — the way 068 models membership, and the two keys never mix in one query.
+
+**What is deliberately absent, and why.** No fee column: a delivery charge is the shop's to set and `getBill()` stays
+the only arithmetic in this product. No promise column and no stored ETA — Nav's hours are what the road is like at the
+moment of asking (`ship/home.js:316`), and writing one down is how KuikAR invents a number and then has to defend it.
+No live position: a rider has no login, so a moving pin would be invented rather than reported. No coordinates written
+from typed words either — a place gets a pin from a hand on the map or from Nav, the rule 071 and 074 set. No coverage
+zones, fleet register, capacity or insured value: each is a promise about goods KuikAR is not carrying. No per-plan cap
+either — delivery is free for every shop, and the day that needs a price goes through `getBill()` rather than a limit
+invented in a column.
+
+**Six doors** (`server.js:12556` onwards): `GET /api/ship/businesses` and `GET /api/ship/desk` for the signed-in desk,
+`POST /api/ship/waybills` to send something out, `POST /api/ship/waybills/:code/trail` to say what happened,
+`POST /api/ship/riders` for the list, and `GET /api/ship/track/:code` for the reader. A code is `SD-` and eight hex
+digits, made by the door. Two guards earn their keep: `SHIP_PHONE` refuses a number that cannot be dialled, and
+`SHIP_NUMBER_RUN` refuses a run of seven digits inside goods, pickup or drop — that field is where a phone number gets
+typed by accident, and the public page prints the place.
+
+**The public half is the honest half.** `ship/track.html` needs no sign-in and asks only for the code, which is what
+the owner chose ("Anyone with the code, no sign-in"). What that door hands back is a decision, not a row: the sending
+shop's name, the status and when it was said, goods, pieces, the two places, the rider's *name and kind* — never the
+number — the receiver's **first name only**, the amount to collect, and the trail. 120 lookups per IP per 10 minutes.
+Hours are worded the way a person says them (`ship/home.js:71`): `58 mins`, `2hr 22min`, `1hr`.
+
+**The mark.** `tools/build-mark.mjs` now builds `platform-ship.{svg,-glyph.svg,-favicon.png,-touch.png}`, and the
+glyph ink is `#5b7d99` rather than the tile's deep stop `#40607a`: measured, `#40607a` is 2.24:1 on the night board and
+a bar glyph that vanishes when the bar flips is not a glyph. `#5b7d99` measures 4.3:1 by day and 3.4:1 at night.
+(Reading the same table, `account`'s `#454d59` sits at 1.99:1 at night — noted, not touched, because that glyph was
+not this task.)
+
+**Still waiting on the owner, as with Nav:** `ship.kuikar.com` has no Cloudflare record and no Worker binding yet, so
+`worker.js` still sends that hostname to the brochure (`worker.js:73`) and `kuikar.com/delivery` still serves
+`products/delivery.html`. The four switches — `SHIP_HOSTS`, the `PRODUCT_PAGE_HOSTS` entry, `BUILT_PRODUCTS['/delivery']`
+and deleting the brochure, plus `PRODUCT_HOSTS` and the landing tile — are written down in that order and held until
+the hostname resolves. The desk and the tracking page are live code behind `/ship/` on the Worker assets bundle the
+moment 173 deploys, reachable at the paths `tools/serve.mjs --ship` mirrors.
+
+**Not seen happen.** No waybill has been written: every door needs a signed-in shop, and no sign-in was rung through
+this pass. So no real code, trail line, or public tracking page has been read from production, and the desk has never
+been opened by a person. `ship_waybills` was read back at **0 rows** after the apply, which is the expected state of a
+desk nobody has opened yet.
+
+## 173 goes live: two ledgers applied, the blog given its own host (2026-12-31)
+
+**The owner's word:** "do the production write, the bump and the push." `node tools/db.mjs status` read 73 applied and
+2 pending before this; both ran in order and the ledger now reads **75 applied, 0 pending**.
+
+**Read back, not assumed.** `kuikar_blog`, `ship_riders`, `ship_waybills` and `ship_waybill_events` exist; `blog_posts`
+and `blog_seen` do not; `platform_settings.blog_live_max` is gone; `blog_post_view()` and `blog_posts_sweep()` are gone;
+`platform_pages` reads `terms, privacy, support, training` with no `blog` row; `kuikar_blog` and `ship_waybills` each
+hold zero rows; and the grants on `kuikar_blog` are `service_role` and `postgres` only — no `anon`, no
+`authenticated`, which is what makes the doors' field list a rule instead of a suggestion.
+
+**One verify line is expected, not a fault.** `node tools/db.mjs verify` reports `gaps 052_blog_posts.sql 2/9` and
+lists the tables, indexes and functions 052 created. They are absent *because 076 dropped them on purpose*. The
+ledger is a record of what was applied, so 052 stays recorded and this line stays in the output; faking it away with
+`adopt` would be the dishonest option.
+
+**What else is in this push.** The blog teardown (076 + the pages and doors above), the delivery desk (075 + its pages
+and doors), Delivery's mark, and the blog moved onto `blog.kuikar.com` across `worker.js`, `tools/serve.mjs`, both blog
+shells, every product footer, the hub, the till's profile shelf and the console's Blog tab. `tools/bump.mjs 173` moved
+the frontend token; `worker.js` and `tools/*.mjs` carry their own latin1 pass because the bump does not walk them.
+
+**Not seen happen.** As ever: no entry published, no waybill booked, no bill paid. What can be proved without a person
+is proved in the sections above against the preview and the live database; what needs a signed-in human is listed there
+as not seen, and stays open.

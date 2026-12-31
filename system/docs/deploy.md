@@ -777,9 +777,8 @@ is still only *planned* and keeps its brochure (`/delivery`), since that page is
 explained; `ship.kuikar.com` serves it today. Nav left that list on 2026-12-30: `nav.kuikar.com` resolves and
 answers through the Worker, so `/nav` moves to the map like the others and the brochure
 `system/frontend/products/nav.html` is deleted with it. Hosts leave that list as a product opens on
-them: `pay.kuikar.com` (see the payments section below), `blog.kuikar.com` (see the blog section below),
-and `record.kuikar.com`, `team.kuikar.com` and `nav.kuikar.com` (see *Two more products opened their own doors*
-above), whose brochure `system/frontend/products/team.html` is deleted on 2026-12-30 — every one of those
+them: `pay.kuikar.com` (see the payments section below) and `record.kuikar.com`, `team.kuikar.com`
+and `nav.kuikar.com`, plus `blog.kuikar.com` (see the blog section below) — every one of those
 files is gone from the repo, which is exactly why `brochureMoved()` exists.
 
 Dashboard: **Workers & Pages → kuikar → Settings → Domains & Routes → Add → Custom Domain**,
@@ -816,30 +815,25 @@ own reader's money. `kuikar.com/payments` now `301`s to it through `BUILT_PRODUC
 deleted before it. **No Cloudflare step is needed**: the hostname was already attached to this Worker while it
 served the brochure, so the new routing goes live with the Worker deploy alone.
 
-`blog.kuikar.com` is one host doing two jobs, and the address itself says which: the root is the writer
-(`system/frontend/blog/home.html`), one word is that business's page as its customers read it
-(`feed.html`), two words are one post on it (`post.html`). `BLOG_HOSTS` picks the shell from the word count
-before anything else, and a path with a file extension still goes to the asset layer, which is how
-`/blog/feed.js`, `/market/market.css` and `/assets/platform-blog.png` load. The edge chooses the document
-from the URL alone so a customer following `blog.kuikar.com/gliimu-merch/price-list` gets the right shell
-before any script runs — which is the whole reason the product has a host instead of a path on the hub.
-**No Cloudflare step is needed here either:** the hostname was attached to this Worker while it served the
-brochure, so deleting its `PRODUCT_PAGE_HOSTS` entry and adding the new branch went live with a Worker deploy
-alone. Both sides of that were measured: **before** the push the host answered `200` with the 4,065-byte
-brochure and `kuikar.com/api/blog/page/gliimu-merch` answered Express's `Cannot GET`; **after** `0cf729f` the
-root answers `200` with the 9,667-byte writer, `/<business>` with the 3,322-byte feed shell and
-`/<business>/<word>` with the 4,250-byte post shell, and the API returns real JSON from the new tables.
-`kuikar.com/blog` and `kuikar.com/products/blog.html` both `301` to the host, and the apex sitemap fell to
-eight paths.
+`blog.kuikar.com` is KuikAR's own news page — a host in the routing and a document in the dress. `BLOG_HOSTS`
+sends the root to `system/frontend/blog/home.html` and a single lowercase word to `post.html`, and anything else on
+the host is fetched at the exact address that was asked for, which is how `/blog/home.js`, `/legal/legal.css` and
+`/assets/logo.png` load. Two files answer an address that already says which one is wanted, and the edge chooses the
+document from the URL alone, so a reader following a shared word gets the entry before any script runs. They wear the
+apex chrome — landing.css plus legal.css, the clay nav and footer, `.doc` for the reading column — and the rules they
+need live in `legal.css` beside the other documents, because a page of news is a document and not a till. A trailing
+slash is the same address, which is what a messenger app appends.
 
-Crawling on this host is deliberately uneven. The writer is a door, so `blog/home.html` carries
-`<meta name="robots" content="noindex">` instead of a canonical, and the host's sitemap names nothing — the
-Worker cannot know which business words exist, and a list holding only the sign-in page is worse than an
-empty one. `robots.txt` still says `Allow: /` for it (the fall-through arm), because a reader's page is the
-thing worth finding and a crawler has to be able to reach the writer to read its own `noindex`. Each reader's
-shell then rewrites `rel=canonical`, `og:url`, `og:title`, `og:description` and `og:image` once the word is
-resolved (`blog/feed.js:91`, `blog/post.js:111`), so three files serve an unlimited number of addresses
-without three pages ever claiming to be the same one.
+The apex no longer hosts it: `BUILT_PRODUCTS['/blog']` moves `kuikar.com/blog` to the host, and a deeper
+`/blog/<word>` `301`s to the same word there, because entry addresses were written down while the page lived on the
+apex. The publishing product `blog.kuikar.com` used to hold was taken away on 2026-12-30 — its feed and writer shells,
+the `platform-blog` marks, the `Blog` tile in the Products launcher and `BLOG_FEED` are all gone from the repo — and
+the host's sitemap names only the list, since an entry's words never change even when its headline does.
+
+Putting a document on a host of its own costs one habit: every link from it to another document is written out in
+full. On the apex a footer may say `/terms`; on `blog.kuikar.com` that is a single word, which is the shape of a blog
+entry, so a reader clicking Terms would be told nothing is published there. The two shells carry
+`https://kuikar.com/terms`, `/privacy` and `/contact`, and the entry's own way back to the list is `/`.
 
 **`/robots.txt` and `/sitemap.xml` are answered by the Worker, not by files in `frontend/`.** They
 cannot be files, because on every host an unmatched path deliberately returns a *page* — so a
@@ -1095,7 +1089,7 @@ already treats any non-OK answer here as "do nothing".
    `X-Robots-Tag: noindex`, and pasting the kuikar.com address into WhatsApp produces a card with
    the share picture on it. Each built product's old apex address must still move rather than 404:
    `curl -I` on each key of `BUILT_PRODUCTS` — `/market`, `/pos`, `/shorten`, `/jobs`, `/ads`, `/earn`,
-   `/payments`, `/blog`, `/record` and `/team` — gives **301 → that product's own host**, while only the two
+   `/payments`, `/record`, `/team` and `/blog` — gives **301 → that product's own host**, while only the two
    still-planned ones — `/delivery` and `/nav`, the last two files in `system/frontend/products/` — answer 200
    with their brochures, and `/market/js/format.js` is still the file rather than a redirect.
    `/products/market.html` must answer 301 as well — **a 200 there means the Worker is not running the

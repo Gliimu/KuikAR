@@ -2,10 +2,10 @@
 // One page for every list of vacancies: a search, a field, or both with filters. The address carries
 // the state, so a narrowed board stays a link worth sending to someone.
 
-import { browsePostings, PAGE_SIZE } from '../api.js?v=172';
-import { esc, naira } from '../format.js?v=172';
-import { icon } from '/market/js/icons.js?v=172';
-import { emptyBox, errorBox, loadingRows, postingGrid, readError, safetyStrip, noteBoardResults } from './parts.js?v=172';
+import { browsePostings, PAGE_SIZE } from '../api.js?v=173';
+import { esc, naira } from '../format.js?v=173';
+import { icon } from '/market/js/icons.js?v=173';
+import { emptyBox, errorBox, loadingRows, postingGrid, readError, safetyStrip, noteBoardResults } from './parts.js?v=173';
 
 // What the bar's Filter sheet can set, in the words a candidate would use. The chips are removable and
 // each one writes through the same [data-param] switch the sheet uses, so there is one set of filters

@@ -358,8 +358,6 @@ async function getPlatformSettings() {
     ads_partner_share: 70,
     ads_founding_left: 20,
     ads_founding_rate_pct: 50,
-    // Migration 052 owns this too: how many posts a business may have out at once.
-    blog_live_max: 10,
     ...(data || {})
   };
 }
@@ -5776,26 +5774,6 @@ async function accountOverview(account) {
     };
   }
 
-  /* Blog counts, because the hub has to tell "nothing published yet" from "nothing read".
-     A missing table (052 not applied on a fresh project) leaves `blogTally` null and the card
-     shows no number rather than a zero the database was never asked about. */
-  let blogTally = null;
-  if (ids.length) {
-    const { data, error: blogError } = await supabaseAdmin
-      .from('blog_posts')
-      .select('business_id, status')
-      .in('business_id', ids);
-    if (blogError) {
-      console.warn('Account overview: blog unreadable yet:', blogError.message);
-    } else {
-      blogTally = new Map((businesses || []).map(b => [b.id, { live: 0, draft: 0, removed: 0 }]));
-      for (const row of data || []) {
-        const at = blogTally.get(row.business_id);
-        if (at && row.status in at) at[row.status] += 1;
-      }
-    }
-  }
-
   return {
     account,
     shop: ownShop,
@@ -5849,8 +5827,7 @@ async function accountOverview(account) {
           name: company.company_name,
           status: company.status,
           note: company.review_note || ''
-        } : null,
-        blog: blogTally ? blogTally.get(b.id) || null : null
+        } : null
       };
     })
   };
@@ -7922,7 +7899,8 @@ const TOOL_HOSTS = {
   jobs: 'https://jobs.kuikar.com',
   pos: 'https://pos.kuikar.com',
   record: 'https://record.kuikar.com',
-  team: 'https://team.kuikar.com'
+  team: 'https://team.kuikar.com',
+  ship: 'https://ship.kuikar.com'
 };
 
 // The account page does not ask for a password it already earned. The market
@@ -7951,9 +7929,10 @@ app.post('/api/account/open', async (req, res) => {
     let targetUserId = account.user_id;
     let path = '/';
 
-    // Records proves a document for a business, and Team keeps its people, so both open exactly as the till
-    // does: as that business's own login, whose rows the roster and the ledger are written against.
-    if (tool === 'pos' || tool === 'record' || tool === 'team') {
+    // Records proves a document for a business, Team keeps its people and Delivery keeps its waybills, so all
+   // three open exactly as the till does: as that business's own login, whose rows the roster, the ledger and the
+   // board are written against.
+    if (tool === 'pos' || tool === 'record' || tool === 'team' || tool === 'ship') {
       const business = await ownedBusiness(account, req.body?.business_id);
       if (!business) return res.status(404).json({ error: 'That business is not on this account' });
       targetUserId = business.auth_user_id;
@@ -11518,52 +11497,36 @@ app.get('/api/admin/jobs/stats', async (req, res) => {
 });
 
 // =========================================
-// BUSINESS BLOG (blog.kuikar.com)
+// KUIKAR BLOG (blog.kuikar.com)
 // =========================================
 //
-// What kuikar.com/blog used to promise is what this section delivers: a business writes posts and
-// customers get a page that tells its story. Migration 052 holds the rules, and this section is
-// the only door to them — 052 grants a browser nothing, so a reader, a writer and the console all
-// ask here.
+// One page, written by KuikAR: what shipped, what is new, what is happening. The owner's word on
+// 2026-12-30 took the publishing product away — businesses do not publish here — and 076 dropped the
+// schema that held their words. What stands here is the platform's own table and five doors: two that
+// answer a reader, three that answer the console.
 //
-// One host carries every business: blog.kuikar.com/<business-slug>/<post-slug>. A business slug is
-// already unique and already has words refused (024), so a blog needs no identity of its own, no
-// wildcard DNS and no per-tenant row anywhere.
+// The reader is not signed in and is not asked to be. A footer link on every product leads here, so the
+// page has to work for somebody who has never heard of KuikAR. It gets a fixed field list from
+// /api/blog rather than a row, which is the same reason the tracking door hands out fields instead of a
+// waybill: 076 grants both browser roles nothing, so what a stranger may read is decided by these doors.
 //
-// Nobody signs in twice. The writer is whoever holds the shared seal, which is the reader ads
-// already built (adSignedIn/adAccount) — reused rather than copied, so one cookie rotation cannot
-// leave one product behind. A post is always written against a business that account owns, proved
-// on every request instead of trusted from a form field.
-//
-// A post is plain paragraphs, not markdown: the feed, the post page and the writer's preview all
-// split on a blank line and escape everything else, so three renderers cannot disagree about what
-// an apostrophe or a '#' meant.
+// Nothing here is screened, reviewed or moderated, and that is deliberate. A takedown queue and a
+// per-business cap exist to hold strangers accountable, and the only author left is the platform. The
+// console keeps a draft state for a different reason: an entry half-written at midnight should not go
+// out because somebody closed the tab.
 
-const BLOG_BODY_MAX = 20000;
-const BLOG_TITLE_MAX = 120;
-// A business that wants more room than this is having a conversation, not a fight: the number
-// lives on the settings row the console edits (052), and the default is what a launch needs.
-const BLOG_LIVE_DEFAULT = 10;
+const BLOG_TITLE_MAX = 140;
+const BLOG_STAND_MAX = 240;
+const BLOG_BODY_MAX = 40000;
+// Two words, because the page is two kinds of thing and a third kind is invented by whoever types it.
+const BLOG_KINDS = new Set(['update', 'news']);
 
-// The second path segment on this host is a route as much as it is an address, so a post cannot
-// be named "write". This is the lesson the link shortener learned the hard way when one host held
-// both words — the API refuses these; 052 deliberately does not, for the same reason it leaves a
-// campaign's door words to the API.
-const BLOG_RESERVED_WORDS = new Set([
-  'write', 'feed', 'post', 'api', 'assets', 'about', 'help', 'new', 'blog', 'shop', 'stores',
-  'terms', 'privacy', 'contact', 'success', 'support', 'login', 'account', 'admin',
-  'robots.txt', 'sitemap.xml', 'favicon.ico', 'manifest.webmanifest'
-]);
-
-const blogWriteAttempts = new Map();
-const blogPublishAttempts = new Map();
-const blogPictureAttempts = new Map();
 const blogReadAttempts = new Map();
+const blogWriteAttempts = new Map();
 
-// Lowercase, hyphenated, and shaped to what 052 accepts (3 to 60 characters). A title too short to
-// make a word — "Hi" — gets the word it can stand on rather than a random string a reader would
-// have to believe.
-function blogWordFrom(raw) {
+// Lowercase, hyphenated, 3 to 60 characters — the shape 076 checks. A headline becomes an address by
+// taking its first words; a title too short to make words gets one the admin typed instead.
+function blogSlugFrom(raw) {
   const base = String(raw || '')
     .toLowerCase()
     .normalize('NFKD')
@@ -11572,692 +11535,235 @@ function blogWordFrom(raw) {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/g, '');
-  if (!base) return '';
-  if (base.length < 3) return `${base}-post`;
-  return /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(base) ? base : '';
+  return base.length >= 3 && /^[a-z0-9][a-z0-9-]+[a-z0-9]$/.test(base) ? base : '';
 }
 
-// Rule 2 of 052: the word is unique inside the business, so this only asks about that business.
-async function uniqueBlogWord(businessId, base) {
-  let word = base;
-  let suffix = 1;
-  while (true) {
-    const { data: taken } = await supabaseAdmin
-      .from('blog_posts')
-      .select('id')
-      .eq('business_id', businessId)
-      .eq('slug', word)
-      .maybeSingle();
-    if (!taken) return word;
-    suffix += 1;
-    word = `${base.slice(0, 55)}-${suffix}`;
+// Addresses are cheap and a shared one is a wrong page, so a collision walks forward rather than
+// answering 23505 with a message about a database index.
+async function blogFreeSlug(base) {
+  for (let n = 1; n <= 20; n += 1) {
+    const word = n === 1 ? base : `${base.slice(0, 57)}-${n}`;
+    const { data } = await supabaseAdmin
+      .from('kuikar_blog').select('id').eq('slug', word).maybeSingle();
+    if (!data) return word;
   }
+  return `${base.slice(0, 44)}-${Date.now().toString(36)}`.slice(0, 60);
 }
 
-// The picture rules are 051's rules for an ad creative, and for the same two reasons: a page a
-// customer returns to must not depend on somebody else's host, and a kuikar.com address must not
-// be a web page wearing a picture's name. So the file comes through here, into this account's own
-// folder, and only an address from that folder is ever accepted back.
-function blogImageRoot(account) {
-  const origin = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-  return `${origin}/storage/v1/object/public/item_images/blog/${account.sealed}/`;
+// Paragraphs, not markdown and not HTML. The list, the entry page and the console's preview all split on
+// a blank line and the page escapes what comes back, so three renderers cannot disagree about what an
+// apostrophe or a '#' meant. That is the rule the publishing product ran on, kept because it was a rule.
+function blogParagraphs(body) {
+  return String(body || '')
+    .split(/\n\s*\n/)
+    .map((para) => para.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
 }
 
-function blogImageProblem(value, account) {
-  const raw = String(value ?? '').trim();
-  if (!raw) return null;
-  if (raw.length > 400) return 'That picture address is too long.';
-  if (raw.startsWith(blogImageRoot(account))) return null;
-  return 'Upload the picture here, rather than pointing at one kept somewhere else.';
-}
-
-async function blogImagePrune(value, account) {
-  const raw = String(value || '');
-  const root = blogImageRoot(account);
-  if (!raw.startsWith(root)) return;
-  const file = raw.slice(root.length);
-  if (!file || file.includes('/') || file.includes('\\')) return;
-  await supabaseAdmin.storage
-    .from('item_images')
-    .remove([`blog/${account.sealed}/${file}`]);
-}
-
-// The line a page of posts shows. A summary the writer typed wins; otherwise the opening paragraph,
-// cut at a word. Computed here so no renderer invents its own.
-function blogExcerpt(row) {
-  const typed = String(row.summary || '').trim();
-  if (typed) return typed.length > 200 ? `${typed.slice(0, 199).trimEnd()}…` : typed;
-  const first = String(row.body || '').trim().split(/\n{2,}/)[0].replace(/\s+/g, ' ').trim();
-  if (!first) return '';
-  if (first.length <= 180) return first;
-  const cut = first.slice(0, 180);
-  return `${cut.slice(0, cut.lastIndexOf(' ') > 60 ? cut.lastIndexOf(' ') : 180).trimEnd()}…`;
-}
-
-function blogPostView(row, businessSlug) {
+// What a reader may see about an entry. The byline is words the entry carries, not an account: a public
+// page prints no identity a stranger could go and use.
+function blogEntry(row, withBody) {
+  const paras = withBody ? blogParagraphs(row.body) : [];
+  // The stored standfirst and the first line of the body are kept apart: a list may print the opening when
+  // nobody wrote a standfirst, but the console must not read that fallback back as authored text.
+  const opening = blogParagraphs(row.body)[0] || '';
   return {
-    id: row.id,
-    word: row.slug,
+    slug: row.slug,
+    kind: row.kind,
     title: row.title,
-    summary: row.summary || '',
-    excerpt: blogExcerpt(row),
-    body: row.body || '',
-    paragraphs: String(row.body || '').trim() ? String(row.body).trim().split(/\n{2,}/) : [],
-    image_url: row.image_url || '',
-    link_url: row.link_url || '',
-    link_result: row.link_result || null,
-    status: row.status,
-    pinned: Boolean(row.pinned),
-    views: row.views || 0,
-    published_at: row.published_at,
-    updated_at: row.updated_at,
-    created_at: row.created_at,
-    // The console's reason, never the reader's business.
-    review_note: row.review_note || '',
-    url: businessSlug
-      ? `https://blog.kuikar.com/${businessSlug}/${row.slug}`
-      : `https://blog.kuikar.com/${row.slug}`
+    standfirst: String(row.standfirst || '').trim(),
+    opening: opening.slice(0, 200) + (opening.length > 200 ? '\u2026' : ''),
+    author: row.author_name || 'The KuikAR team',
+    date: row.published_at || row.created_at,
+    url: `https://blog.kuikar.com/${row.slug}`,
+    ...(withBody ? { paragraphs: paras } : {})
   };
 }
 
-// A database without 052 applied is a blog that is not switched on yet, said plainly rather than
-// as a 500 — the same four answers Postgres gives for a missing table or function.
+// The byline a new entry takes: whoever is writing, by name, or the platform. Never an email address —
+// this string is printed on a public page.
+async function blogByline(userId) {
+  const { data } = await supabaseAdmin
+    .from('kuikar_accounts').select('display_name').eq('user_id', userId).maybeSingle();
+  const name = String(data?.display_name || '').trim().slice(0, 60);
+  return name.length >= 2 ? name : 'The KuikAR team';
+}
+
+// 076 not applied yet is a different answer from a database having a bad minute: the first means the
+// product is not released, the second means try again. Printing "no entries" for either would tell a
+// reader something untrue about a page that may simply be unreachable.
 function blogUnavailable(req, res, error) {
-  if (['42P01', 'PGRST205', '42883', 'PGRST202'].includes(error.code)) {
-    res.status(503).json({ error: 'The blog is not switched on yet.' });
-    return true;
-  }
-  serverError(req, res, error);
-  return true;
-}
-
-// What a writer may send, and nothing else: only fields actually present are touched, so saving an
-// edit cannot blank a picture somebody attached from another device. 052 checks the words of a LIVE
-// post; this checks the words of a draft, so a person is told what "ready" means before they press
-// publish rather than after.
-function cleanPost(input) {
-  const patch = {};
-  const has = (key) => Object.prototype.hasOwnProperty.call(input || {}, key);
-
-  if (has('title')) {
-    const title = String(input.title ?? '').replace(/\s+/g, ' ').trim();
-    if (title.length > BLOG_TITLE_MAX) return { error: `Keep the title under ${BLOG_TITLE_MAX} characters.` };
-    patch.title = title;
-  }
-  if (has('summary')) {
-    const summary = String(input.summary ?? '').replace(/\s+/g, ' ').trim();
-    if (summary.length > 240) return { error: 'The line shown on the page of posts is 240 characters long at most.' };
-    patch.summary = summary;
-  }
-  if (has('body')) {
-    // Blank lines separate paragraphs; three in a row are one. Nothing else is interpreted, which
-    // is why a post reads the same on every surface.
-    const body = String(input.body ?? '')
-      .replace(/\r\n?/g, '\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .replace(/[ \t]+\n/g, '\n')
-      .trim();
-    if (body.length > BLOG_BODY_MAX) return { error: 'A post is 20,000 characters long at most.' };
-    patch.body = body;
-  }
-  if (has('word')) {
-    const word = blogWordFrom(input.word);
-    if (!word) return { error: 'That page address is not something we can use. Letters, numbers and hyphens.' };
-    if (BLOG_RESERVED_WORDS.has(word)) return { error: 'That address is one of ours. Choose another word.' };
-    patch.slug = word;
-  }
-  if (has('image_url')) {
-    patch.image_url = String(input.image_url ?? '').trim() || null;
-  }
-  if (has('link_url')) {
-    const href = String(input.link_url ?? '').trim();
-    if (href) {
-      if (href.length > 500) return { error: 'That web address is too long.' };
-      let parsed;
-      try { parsed = new URL(href); } catch { return { error: 'The link has to be a full web address, starting with https://' }; }
-      if (!/^https?:$/.test(parsed.protocol)) return { error: 'A link can only open a web page.' };
-      patch.link_url = href;
-      // Rule 5 of 052: a verdict describes the link it looked at, so a changed link has none.
-      patch.link_result = 'unchecked';
-      patch.linked_at = null;
-    } else {
-      patch.link_url = null;
-      patch.link_result = null;
-      patch.linked_at = null;
-    }
-  }
-  return { patch };
-}
-
-// The writer's own list, and the businesses they can write for. Both need the seal, and both say
-// so in a sentence rather than a status code alone.
-app.get('/api/blog/businesses', async (req, res) => {
-  const account = await adAccount(req);
-  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
-
-  const { data: businesses, error } = await supabaseAdmin
-    .from('kuikar_businesses')
-    .select('id, name, slug, created_at')
-    .eq('owner_account_id', account.id)
-    .order('created_at', { ascending: true });
-  if (error) { blogUnavailable(req, res, error); return null; }
-
-  // Tallying in memory, as the market console does: at this size a join per business is a slower
-  // answer for the same numbers.
-  let counts = [];
-  if ((businesses || []).length) {
-    const { data: rows, error: postsError } = await supabaseAdmin
-      .from('blog_posts')
-      .select('business_id, status')
-      .in('business_id', businesses.map((b) => b.id));
-    if (postsError) { blogUnavailable(req, res, postsError); return null; }
-    counts = rows || [];
-  }
-  const tally = new Map();
-  for (const row of counts) {
-    const at = tally.get(row.business_id) || { draft: 0, live: 0, removed: 0, views: 0 };
-    if (row.status in at) at[row.status] += 1;
-    tally.set(row.business_id, at);
-  }
-
-  res.set('cache-control', 'no-store');
-  res.json({
-    businesses: (businesses || []).map((b) => ({
-      business_id: b.id,
-      name: b.name,
-      slug: b.slug,
-      page_url: `https://blog.kuikar.com/${b.slug}`,
-      posts: tally.get(b.id) || { draft: 0, live: 0, removed: 0, views: 0 }
-    }))
-  });
-});
-
-// Every post of one business, including the drafts and the ones that were taken down: the writer
-// is owed the whole truth about their own page.
-app.get('/api/blog/mine/:businessId', async (req, res) => {
-  const account = await adAccount(req);
-  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
-  const business = await ownedBusiness(account, req.params.businessId);
-  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
-
-  const { data: rows, error } = await supabaseAdmin
-    .from('blog_posts')
-    .select('*')
-    .eq('business_id', business.id)
-    .order('updated_at', { ascending: false })
-    .limit(200);
-  if (error) { blogUnavailable(req, res, error); return null; }
-
-  const settings = await getPlatformSettings();
-  res.set('cache-control', 'no-store');
-  res.json({
-    business: { business_id: business.id, name: business.name, slug: business.slug },
-    live_max: Number(settings.blog_live_max) || BLOG_LIVE_DEFAULT,
-    posts: (rows || []).map((row) => blogPostView(row, business.slug))
-  });
-});
-
-// Save is the only write a draft needs. It creates or edits, never publishes, and it is throttled
-// per person rather than per address so one shared office cannot be blocked by its neighbours.
-app.post('/api/blog/save', async (req, res) => {
-  const account = await adAccount(req);
-  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
-  if (limited(blogWriteAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 120)) {
-    return res.status(429).json({ error: 'That is a lot of saves in an hour. Wait a little and try again.' });
-  }
-
-  const business = await ownedBusiness(account, req.body?.business_id);
-  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
-
-  const { patch, error } = cleanPost(req.body);
-  if (error) return res.status(400).json({ error });
-  if (!Object.keys(patch).length) return res.status(400).json({ error: 'Nothing to save was sent.' });
-
-  const id = isUuid(req.body?.id) ? req.body.id : null;
-  const { data: prior, error: priorError } = id
-    ? await supabaseAdmin
-      .from('blog_posts')
-      .select('id, status, slug, image_url, link_url')
-      .eq('id', id)
-      .eq('business_id', business.id)
-      .maybeSingle()
-    : { data: null, error: null };
-  if (priorError) {
-    blogUnavailable(req, res, priorError);
-    return null;
-  }
-  if (id && !prior) return res.status(404).json({ error: 'That post is not on this business' });
-  if (!prior && !String(patch.title || '').trim()) {
-    return res.status(400).json({ error: 'Give the post a title before the first save.' });
-  }
-
-  if (patch.image_url) {
-    const problem = blogImageProblem(patch.image_url, account);
-    if (problem) return res.status(400).json({ error: problem });
-  }
-
-  // A post a reader can already open keeps the promise 052 makes about it. A new link on a live post
-  // is looked at on the spot, because the database refuses "live with an unexamined link" and a
-  // constraint violation is no use to a person holding a web address they copied.
-  if (prior?.status === 'live' && patch.link_url && patch.link_url !== prior.link_url) {
-    const screen = await screenAdTarget(patch.link_url);
-    if (screen.result === 'flagged') {
-      return res.status(400).json({ error: screen.message || 'That link did not pass our check.' });
-    }
-    patch.link_result = screen.result;
-    patch.linked_at = new Date().toISOString();
-  }
-
-  // A title can spell one of our own routes ("Write"), so a derived word is checked the same way a
-  // typed one is.
-  let word = patch.slug;
-  if (!word) {
-    const derived = blogWordFrom(patch.title) || `post-${Date.now().toString(36)}`;
-    word = prior?.slug || (BLOG_RESERVED_WORDS.has(derived) ? `${derived}-post` : derived);
-  } else if (word !== prior?.slug) {
-    word = await uniqueBlogWord(business.id, word);
-  }
-
-  const wrote = { ...patch, slug: word, updated_at: new Date().toISOString() };
-  const { data: row, error: writeError } = prior
-    ? await supabaseAdmin.from('blog_posts').update(wrote).eq('id', id).select().single()
-    : await supabaseAdmin.from('blog_posts').insert({
-      ...wrote,
-      business_id: business.id,
-      author_user_id: account.user_id,
-      status: 'draft'
-    }).select().single();
-  if (writeError) {
-    if (writeError.code === '23505') return res.status(400).json({ error: 'That address is already used by one of your posts.' });
-    blogUnavailable(req, res, writeError);
-    return null;
-  }
-
-  // A picture a post no longer shows is a file in KuikAR's own bucket that nothing can reach, so it
-  // goes with the change rather than ageing in the folder.
-  if (prior?.image_url && prior.image_url !== row.image_url) await blogImagePrune(prior.image_url, account);
-  res.json({ post: blogPostView(row, business.slug) });
-});
-
-// Publish is the moment a stranger can see the words, so it is where 052's three promises are
-// re-checked on the spot rather than assumed from the row: the post says something, its one link was
-// examined, and the business is not already full.
-app.post('/api/blog/publish', async (req, res) => {
-  const account = await adAccount(req);
-  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
-  if (limited(blogPublishAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 30)) {
-    return res.status(429).json({ error: 'Too many attempts in an hour. Try again later.' });
-  }
-
-  const business = await ownedBusiness(account, req.body?.business_id);
-  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
-  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to publish.' });
-
-  const { data: row, error } = await supabaseAdmin
-    .from('blog_posts')
-    .select('*')
-    .eq('id', req.body.id)
-    .eq('business_id', business.id)
-    .maybeSingle();
-  if (error) { blogUnavailable(req, res, error); return null; }
-  if (!row) return res.status(404).json({ error: 'That post is not on this business' });
-  if (row.status === 'live') return res.json({ post: blogPostView(row, business.slug), already: true });
-  if (row.status === 'removed') {
-    return res.status(400).json({ error: row.review_note ? `That post was taken down: ${row.review_note}` : 'That post was taken down. Ask KuikAR about it.' });
-  }
-
-  if (String(row.title || '').trim().length < 3 || String(row.body || '').trim().length < 40) {
-    return res.status(400).json({ error: 'A post needs a title and at least a paragraph before anyone can read it.' });
-  }
-
-  const settings = await getPlatformSettings();
-  const liveMax = Number(settings.blog_live_max) || BLOG_LIVE_DEFAULT;
-  const { count: liveNow } = await supabaseAdmin
-    .from('blog_posts')
-    .select('id', { count: 'exact', head: true })
-    .eq('business_id', business.id)
-    .eq('status', 'live');
-  if ((liveNow || 0) >= liveMax) {
-    return res.status(400).json({ error: `This business already has ${liveMax} posts out. Take one down first, or ask KuikAR for more room.` });
-  }
-
-  // Rule 5 of 052, on the row as it stands now: a post may carry one way out, and it must have been
-  // looked at. "unchecked" means the check never finished, so it runs here.
-  if (row.link_url && row.link_result !== 'clean') {
-    const screen = await screenAdTarget(row.link_url);
-    await supabaseAdmin
-      .from('blog_posts')
-      .update({
-        link_result: screen.result === 'flagged' ? 'flagged' : screen.result,
-        linked_at: new Date().toISOString()
-      })
-      .eq('id', row.id);
-    if (screen.result === 'flagged') {
-      return res.status(400).json({ error: screen.message || 'The link in that post did not pass our check.' });
-    }
-  }
-
-  const { data: fresh, error: liveError } = await supabaseAdmin
-    .from('blog_posts')
-    .update({
-      status: 'live',
-      published_at: row.published_at || new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', row.id)
-    .select()
-    .single();
-  if (liveError) { blogUnavailable(req, res, liveError); return null; }
-  res.json({ post: blogPostView(fresh, business.slug) });
-});
-
-// Pulling a post back is never a punishment of the reader: the words stay, the address keeps its
-// history, and publishing again shows exactly what was there.
-app.post('/api/blog/unpublish', async (req, res) => {
-  const account = await adAccount(req);
-  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
-  const business = await ownedBusiness(account, req.body?.business_id);
-  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
-  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to hide.' });
-
-  const { data: fresh, error } = await supabaseAdmin
-    .from('blog_posts')
-    .update({ status: 'draft', pinned: false, updated_at: new Date().toISOString() })
-    .eq('id', req.body.id)
-    .eq('business_id', business.id)
-    .eq('status', 'live')
-    .select()
-    .maybeSingle();
-  if (error) { blogUnavailable(req, res, error); return null; }
-  if (!fresh) return res.status(400).json({ error: 'That post is not being read right now.' });
-  res.json({ post: blogPostView(fresh, business.slug) });
-});
-
-// One pin per business is 052's partial unique index; this turns the database's sentence into one
-// a writer can act on.
-app.post('/api/blog/pin', async (req, res) => {
-  const account = await adAccount(req);
-  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
-  const business = await ownedBusiness(account, req.body?.business_id);
-  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
-  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to put first.' });
-
-  const on = req.body?.pinned !== false;
-  if (on) {
-    const { data: row } = await supabaseAdmin
-      .from('blog_posts').select('status').eq('id', req.body.id).eq('business_id', business.id).maybeSingle();
-    if (!row) return res.status(404).json({ error: 'That post is not on this business' });
-    if (row.status !== 'live') return res.status(400).json({ error: 'Publish the post first — only a post a reader can open gets pinned.' });
-  }
-
-  const { data: fresh, error } = await supabaseAdmin
-    .from('blog_posts')
-    .update({ pinned: on, updated_at: new Date().toISOString() })
-    .eq('id', req.body.id)
-    .eq('business_id', business.id)
-    .select()
-    .maybeSingle();
-  if (error) {
-    if (error.code === '23505') return res.status(400).json({ error: 'One post leads the page. Unpin it first.' });
-    blogUnavailable(req, res, error);
-    return null;
-  }
-  if (!fresh) return res.status(404).json({ error: 'That post is not on this business' });
-  res.json({ post: blogPostView(fresh, business.slug) });
-});
-
-// A writer deleting their own post takes the row with it — it is their writing. The platform never
-// does this: a takedown keeps the text so the business can see what stood (that is /api/admin/blog).
-app.post('/api/blog/delete', async (req, res) => {
-  const account = await adAccount(req);
-  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account to write.' });
-  const business = await ownedBusiness(account, req.body?.business_id);
-  if (!business) return res.status(404).json({ error: 'That business is not on this account' });
-  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post to delete.' });
-
-  const { data: row, error } = await supabaseAdmin
-    .from('blog_posts')
-    .select('id, image_url, status')
-    .eq('id', req.body.id)
-    .eq('business_id', business.id)
-    .maybeSingle();
-  if (error) { blogUnavailable(req, res, error); return null; }
-  if (!row) return res.status(404).json({ error: 'That post is not on this business' });
-
-  const del = await supabaseAdmin.from('blog_posts').delete().eq('id', row.id);
-  if (del.error) { blogUnavailable(req, res, del.error); return null; }
-  await blogImagePrune(row.image_url, account);
-  res.json({ message: 'The post is gone.' });
-});
-
-// Same three formats, same three megabytes, same reading of the bytes before the bucket sees them
-// as the ads door (051's rule 9) — in this account's blog folder instead.
-app.post('/api/blog/picture',
-  express.raw({ type: [...AD_IMAGE_KINDS.keys()], limit: AD_IMAGE_MAX }),
-  async (req, res) => {
-    const account = await adAccount(req);
-    if (!account) return res.status(401).json({ error: 'Sign in to upload a picture.' });
-    if (limited(blogPictureAttempts, `u:${account.sealed}`, 60 * 60 * 1000, 40)) {
-      return res.status(429).json({ error: 'Too many uploads in an hour. Try again later.' });
-    }
-
-    const claimed = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-    const kind = AD_IMAGE_KINDS.get(claimed);
-    const bytes = Buffer.isBuffer(req.body) ? req.body : null;
-    if (!kind || !bytes || !bytes.length) {
-      return res.status(400).json({ error: 'Send the picture itself, as a JPEG, PNG or WebP.' });
-    }
-    if (!kind.sniff(bytes)) return res.status(400).json({ error: 'That file is not the picture it says it is.' });
-
-    const file = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}.${kind.ext}`;
-    const { error } = await supabaseAdmin.storage
-      .from('item_images')
-      .upload(`blog/${account.sealed}/${file}`, bytes, { contentType: kind.mime, upsert: false });
-    if (error) {
-      console.error('Could not store a blog picture:', error.message);
-      return res.status(502).json({ error: 'The picture could not be stored. Try again.' });
-    }
-
+  console.error('Blog read failed:', error.code, error.message);
+  if (error.code === '42P01') {
     res.set('cache-control', 'no-store');
-    res.json({ image_url: `${blogImageRoot(account)}${file}`, bytes: bytes.length });
-  });
-
-// The reader's business, found by the word in the address. A page exists only when the account
-// behind it exists, and a blog is not a reason to leak which businesses there are: an unknown word
-// and a business with nothing published answer the same way.
-async function blogBusinessByWord(rawSlug) {
-  const slug = String(rawSlug || '').toLowerCase().slice(0, 60);
-  if (!/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(slug)) return { missing: true };
-  const { data, error } = await supabaseAdmin
-    .from('kuikar_businesses')
-    .select('id, name, slug, logo_url, banner_url, created_at')
-    .eq('slug', slug)
-    .maybeSingle();
-  if (error) return { error };
-  // select('*') would be the pre-migration safety net 044 used, but logo_url and banner_url are
-  // both from 050, which is applied — so a narrow read is honest here.
-  return data ? { business: data } : { missing: true };
+    return res.status(503).json({ error: 'The blog is not open yet.' });
+  }
+  return serverError(req, res, error);
 }
 
-// A business's page, for anyone. Sweeping and counting happen on the same request, because there is
-// no scheduler on this platform (the 051 shape).
-app.get('/api/blog/page/:business', async (req, res) => {
+// Everything that is out, newest first. `no-store` on purpose: a page whose whole claim is that
+// something is new must not answer from a cache the morning after it changes.
+app.get('/api/blog', async (req, res) => {
   const ip = clientIp(req);
   if (limited(blogReadAttempts, ip, 10 * 60 * 1000, 240)) {
     res.set('cache-control', 'no-store');
     return res.json({ error: 'Slow down for a moment, then try again.' });
   }
 
-  const found = await blogBusinessByWord(req.params.business);
-  if (found.error) { blogUnavailable(req, res, found.error); return null; }
-  if (found.missing) return res.status(404).json({ error: 'No page at that address.' });
-
-  await supabaseAdmin.rpc('blog_posts_sweep');
   const { data: rows, error } = await supabaseAdmin
-    .from('blog_posts')
-    .select('id, slug, title, summary, body, image_url, status, pinned, views, published_at')
-    .eq('business_id', found.business.id)
-    .eq('status', 'live')
-    .order('pinned', { ascending: false })
+    .from('kuikar_blog')
+    .select('slug, kind, title, standfirst, body, author_name, published_at, created_at')
+    .eq('published', true)
     .order('published_at', { ascending: false })
-    .limit(50);
-  if (error) { blogUnavailable(req, res, error); return null; }
+    .limit(30);
+  if (error) return blogUnavailable(req, res, error);
 
   res.set('cache-control', 'no-store');
-  res.json({
-    business: {
-      name: found.business.name,
-      slug: found.business.slug,
-      logo_url: found.business.logo_url || '',
-      banner_url: found.business.banner_url || '',
-      since: found.business.created_at
-    },
-    posts: (rows || []).map((row) => blogPostView(row, found.business.slug))
-  });
+  res.json({ entries: (rows || []).map((row) => blogEntry(row, false)) });
 });
 
-// One post. The view is counted by 052's function, which decides it itself: one visitor, one day,
-// one reader — so a refresh never inflates a number a business is shown.
-app.get('/api/blog/page/:business/:post', async (req, res) => {
+// One entry. The address is the entry's own word, so this door answers the whole of blog.kuikar.com/<word>.
+app.get('/api/blog/:word', async (req, res) => {
   const ip = clientIp(req);
   if (limited(blogReadAttempts, ip, 10 * 60 * 1000, 480)) {
     res.set('cache-control', 'no-store');
     return res.json({ error: 'Slow down for a moment, then try again.' });
   }
 
-  const found = await blogBusinessByWord(req.params.business);
-  if (found.error) { blogUnavailable(req, res, found.error); return null; }
-  if (found.missing) return res.status(404).json({ error: 'No page at that address.' });
+  const word = String(req.params.word || '').toLowerCase().slice(0, 60);
+  if (!/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(word)) {
+    return res.status(404).json({ error: 'Nothing is written at that address.' });
+  }
 
-  const word = String(req.params.post || '').toLowerCase().slice(0, 60);
   const { data: row, error } = await supabaseAdmin
-    .from('blog_posts')
+    .from('kuikar_blog')
     .select('*')
-    .eq('business_id', found.business.id)
     .eq('slug', word)
     .maybeSingle();
-  if (error) { blogUnavailable(req, res, error); return null; }
-  if (!row || row.status !== 'live') return res.status(404).json({ error: 'No post at that address.' });
-
-  await supabaseAdmin.rpc('blog_posts_sweep');
-  const counted = await supabaseAdmin
-    .rpc('blog_post_view', { p_post: row.id, p_visitor: adVisitorKey(req) });
-  if (counted.error) console.error('Blog view count failed:', counted.error.message);
-
-  const { data: more } = await supabaseAdmin
-    .from('blog_posts')
-    .select('slug, title, published_at, image_url')
-    .eq('business_id', found.business.id)
-    .eq('status', 'live')
-    .neq('id', row.id)
-    .order('published_at', { ascending: false })
-    .limit(3);
+  if (error) return blogUnavailable(req, res, error);
+  if (!row || !row.published) {
+    return res.status(404).json({ error: 'Nothing is published at that address.' });
+  }
 
   res.set('cache-control', 'no-store');
-  res.json({
-    business: {
-      name: found.business.name,
-      slug: found.business.slug,
-      logo_url: found.business.logo_url || '',
-      banner_url: found.business.banner_url || ''
-    },
-    post: blogPostView(row, found.business.slug),
-    counted: Boolean(counted.data),
-    next: (more || []).map((row2) => ({
-      word: row2.slug,
-      title: row2.title,
-      published_at: row2.published_at,
-      image_url: row2.image_url || '',
-      url: `https://blog.kuikar.com/${found.business.slug}/${row2.slug}`
-    }))
-  });
+  res.json({ entry: blogEntry(row, true) });
 });
 
-// The console's side: what stands on somebody's page, and the two hand decisions the owner is owed.
+// The console's desk: every entry, drafts first in the list's own order.
 app.get('/api/admin/blog/posts', async (req, res) => {
-  const caller = await getCaller(req);
-  if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!(await isPlatformAdmin(caller.user.id))) {
-    return res.status(403).json({ error: 'Platform admins only' });
-  }
-
-  const status = ['draft', 'live', 'removed'].includes(req.query.status) ? req.query.status : null;
-  let query = supabaseAdmin
-    .from('blog_posts')
-    .select('id, business_id, author_user_id, title, slug, summary, status, pinned, views, image_url, link_url, link_result, review_note, published_at, created_at, updated_at')
+  const { data: rows, error } = await supabaseAdmin
+    .from('kuikar_blog')
+    .select('id, slug, kind, title, standfirst, body, author_name, published, published_at, created_at, updated_at')
     .order('updated_at', { ascending: false })
-    .limit(300);
-  if (status) query = query.eq('status', status);
+    .limit(100);
+  if (error) return blogUnavailable(req, res, error);
 
-  const { data: rows, error } = await query;
-  if (error) { blogUnavailable(req, res, error); return null; }
-
-  const { data: businesses } = await supabaseAdmin
-    .from('kuikar_businesses')
-    .select('id, name, slug');
-  const byId = new Map((businesses || []).map((b) => [b.id, b]));
   res.set('cache-control', 'no-store');
   res.json({
-    posts: (rows || []).map((row) => ({
-      ...blogPostView(row, byId.get(row.business_id)?.slug || ''),
-      business_name: byId.get(row.business_id)?.name || 'a business that is gone'
+    entries: (rows || []).map((row) => ({
+      ...blogEntry(row, true),
+      id: row.id,
+      published: row.published,
+      edited_at: row.updated_at
     }))
   });
 });
 
-// A takedown keeps the words — rule 3 of 052 — and a reason is what makes it explainable to the
-// business tomorrow. Restoring goes back to 'live', which the database will refuse if the post no
-// longer holds what being read requires.
-app.post('/api/admin/blog/moderate', async (req, res) => {
-  const caller = await getCaller(req);
-  if (!caller) return res.status(401).json({ error: 'Not signed in' });
-  if (!(await isPlatformAdmin(caller.user.id))) {
-    return res.status(403).json({ error: 'Platform admins only' });
+// Write one entry. A new one takes its address from the headline unless the console supplies one; an
+// entry already written keeps its address whatever its title becomes, because a link someone shared is
+// that address and not the words around it.
+app.post('/api/admin/blog/save', async (req, res) => {
+  const caller = req.caller;
+  const ip = clientIp(req);
+  if (limited(blogWriteAttempts, ip, 10 * 60 * 1000, 80)) {
+    return res.status(429).json({ error: 'That is enough writing for a few minutes.' });
   }
-  if (!isUuid(req.body?.id)) return res.status(400).json({ error: 'Say which post.' });
 
-  const action = String(req.body?.action || '');
-  const reason = String(req.body?.reason || '').trim().slice(0, 240);
-  if (!['remove', 'restore'].includes(action)) return res.status(400).json({ error: 'Take it down or put it back.' });
-  if (action === 'remove' && reason.length < 3) {
-    return res.status(400).json({ error: 'Say why before taking a post down' });
+  const title = String(req.body?.title || '').trim().slice(0, BLOG_TITLE_MAX);
+  const standfirst = String(req.body?.standfirst || '').trim().slice(0, BLOG_STAND_MAX);
+  const body = String(req.body?.body || '').trim().slice(0, BLOG_BODY_MAX);
+  const kind = BLOG_KINDS.has(req.body?.kind) ? req.body.kind : 'update';
+  if (title.length < 4) return res.status(400).json({ error: 'Give it a headline of at least a few words.' });
+
+  const id = String(req.body?.id || '');
+  if (id && !isUuid(id)) return res.status(400).json({ error: 'That entry is not one we can find.' });
+
+  const wrote = { title, standfirst, body, kind, updated_at: new Date().toISOString() };
+
+  if (id) {
+    const { data: fresh, error } = await supabaseAdmin
+      .from('kuikar_blog')
+      .update(wrote)
+      .eq('id', id)
+      .select()
+      .maybeSingle();
+    if (error) return blogUnavailable(req, res, error);
+    if (!fresh) return res.status(404).json({ error: 'That entry is not here any more.' });
+    return res.json({ entry: { ...blogEntry(fresh, true), id: fresh.id, published: fresh.published } });
   }
+
+  const asked = blogSlugFrom(req.body?.slug);
+  const slug = await blogFreeSlug(asked || blogSlugFrom(title) || `entry-${Date.now().toString(36)}`.slice(0, 60));
+  const { data: fresh, error } = await supabaseAdmin
+    .from('kuikar_blog')
+    .insert([{ ...wrote, slug, author_name: String(req.body?.author || '').trim().slice(0, 60)
+        || await blogByline(caller?.user?.id) }])
+    .select()
+    .maybeSingle();
+  if (error) return blogUnavailable(req, res, error);
+  res.status(201).json({ entry: { ...blogEntry(fresh, true), id: fresh.id, published: fresh.published } });
+});
+
+// Out, or back to a draft. Publishing is where the two database guards matter — an entry needs something
+// to read, and it cannot go out undated — so the stamp is made here rather than typed, and it survives
+// going back to draft: the day an entry first appeared stays a fact.
+app.post('/api/admin/blog/publish', async (req, res) => {
+  const id = String(req.body?.id || '');
+  if (!isUuid(id)) return res.status(400).json({ error: 'Say which entry.' });
+  const on = req.body?.published !== false;
 
   const { data: prior } = await supabaseAdmin
-    .from('blog_posts')
-    .select('id, title, business_id')
-    .eq('id', req.body.id)
-    .maybeSingle();
-  if (!prior) return res.status(404).json({ error: 'That post is not here' });
+    .from('kuikar_blog').select('id, title, body, published, published_at').eq('id', id).maybeSingle();
+  if (!prior) return res.status(404).json({ error: 'That entry is not here.' });
 
-  // The address a post lives at is the business's word plus its own, so the
-  // takedown response can print the same url the owner saw on their page.
-  const { data: owner } = await supabaseAdmin
-    .from('kuikar_businesses')
-    .select('slug')
-    .eq('id', prior.business_id)
-    .maybeSingle();
+  if (on && blogParagraphs(prior.body).join(' ').trim().length < 40) {
+    return res.status(400).json({ error: 'Write a paragraph before anyone can read it.' });
+  }
 
-  const wrote = action === 'remove'
-    ? { status: 'removed', review_note: reason, pinned: false, updated_at: new Date().toISOString() }
-    : { status: 'live', review_note: null, updated_at: new Date().toISOString() };
+  const wrote = on
+    ? { published: true, published_at: prior.published_at || new Date().toISOString(), updated_at: new Date().toISOString() }
+    : { published: false, updated_at: new Date().toISOString() };
 
   const { data: fresh, error } = await supabaseAdmin
-    .from('blog_posts')
+    .from('kuikar_blog')
     .update(wrote)
-    .eq('id', req.body.id)
+    .eq('id', id)
     .select()
     .maybeSingle();
   if (error) {
     if (error.code === '23514') {
-      return res.status(400).json({ error: 'That post cannot be put back as it stands: a post a reader can open needs a title, a paragraph, an examined link and a publish stamp.' });
+      return res.status(400).json({ error: 'That entry is not ready to be read: it needs a headline, a paragraph and a date.' });
     }
-    blogUnavailable(req, res, error);
-    return null;
+    return blogUnavailable(req, res, error);
   }
+  res.json({ entry: { ...blogEntry(fresh, true), id: fresh.id, published: fresh.published } });
+});
 
-  await logMarketModeration(caller, action === 'remove' ? 'blog.removed' : 'blog.restored', 'blog_posts', fresh.id, reason || fresh.title);
-  res.json({ post: blogPostView(fresh, owner?.slug || '') });
+// Gone. An entry about the platform is not somebody's business record, so there is nothing to keep when
+// the owner takes it down — unlike a sale, a delivery or a proof, none of which live in this table.
+app.post('/api/admin/blog/delete', async (req, res) => {
+  const id = String(req.body?.id || '');
+  if (!isUuid(id)) return res.status(400).json({ error: 'Say which entry.' });
+
+  const { data: gone, error } = await supabaseAdmin
+    .from('kuikar_blog')
+    .delete()
+    .eq('id', id)
+    .select('slug')
+    .maybeSingle();
+  if (error) return blogUnavailable(req, res, error);
+  if (!gone) return res.status(404).json({ error: 'That entry is not here.' });
+  res.json({ removed: gone.slug });
 });
 
 
@@ -13037,6 +12543,524 @@ app.get('/api/nav/route', async (req, res) => {
 // unhandled one — so a single unanswered database call used to be enough to drop
 // the whole API for every business at once. Log it and stay up: a request that
 // fails this way is one the app retries, not an outage.
+// ─── DELIVERY (ship.kuikar.com) ──────────────────────────────────────────────────
+/*
+   The shop's own delivery desk. A waybill, whose rider it is on, and a trail of where it got to — the three clauses
+   kuikar.com/delivery has been promising ("book a rider, follow the drop, keep it on record"), and nothing more than
+   those three. KuikAR owns no bike and hires no rider, so no door here prices a trip, promises an hour, accepts a GPS
+   position or moves the cash a rider collects. Distance and time, when the desk shows them, come from Nav's own door
+   on the client; this file does no arithmetic at all, because `getBill()` is the only place KuikAR computes money and
+   a second one is how a shop gets charged twice.
+*/
+
+const SHIP_KINDS = ['bike', 'van', 'truck', 'other'];
+const SHIP_STATUSES = ['booked', 'assigned', 'picked_up', 'arrived', 'delivered', 'failed', 'cancelled'];
+const SHIP_EVENTS = [...SHIP_STATUSES, 'note'];
+const SHIP_CLOSED = ['delivered', 'failed', 'cancelled'];
+// One word per event, held here so the board, the customer's page and the ledger's `kind` cannot drift into saying
+// three different things about the same tap.
+const SHIP_WORDS = {
+  booked: 'Booked',
+  assigned: 'Rider assigned',
+  picked_up: 'Picked up',
+  arrived: 'At the door',
+  delivered: 'Delivered',
+  failed: 'Could not deliver',
+  cancelled: 'Cancelled',
+  note: 'Note'
+};
+const SHIP_CODE = /^SD-[0-9A-F]{8}$/;
+const SHIP_PHONE = /^\+?[0-9][0-9 ()\-]{6,19}$/;
+const SHIP_NUMBER_RUN = /[0-9]{7,}/;
+const shipLooks = new Map();
+
+/* Which place a login runs. A delivery is filed against a business when the person sending it keeps a till, and
+   against a shop on the board when that is all they have — those are the two kinds of place 075 allows, and a desk
+   with a book in each is one desk a shopkeeper can read. Never taken from the browser: it is derived from who is
+   asking, the same way the shop's own order doors do. */
+async function shipPlaces(req) {
+  const caller = await getCaller(req);
+  const user = caller?.user || await tokenUser(req);
+  if (!user) return null;
+
+  const places = { userId: user.id, orgId: null, orgName: '', vendorId: null, shopName: '' };
+  if (caller?.profile?.organization_id) {
+    places.orgId = caller.profile.organization_id;
+    const { data: org } = await supabaseAdmin
+      .from('organizations').select('name').eq('id', places.orgId).maybeSingle();
+    places.orgName = String(org?.name || '').slice(0, 80);
+  }
+  const vendor = await vendorOfUser(user.id);
+  if (vendor) {
+    places.vendorId = vendor.id;
+    places.shopName = String(vendor.shop_name || vendor.shop_slug || '').slice(0, 80);
+  }
+  if (!places.orgId && !places.vendorId) return null;
+  places.where = places.orgId ? { org_id: places.orgId } : { vendor_id: places.vendorId };
+  places.name = places.orgName || places.shopName;
+  return places;
+}
+
+function shipText(value, max) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function shipCoord(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 3.5 && n <= 14.0 ? n : null;
+}
+function shipLng(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 2.5 && n <= 15.0 ? n : null;
+}
+
+// Which businesses a sealed account may send parcels as. ship.kuikar.com holds no till session until a business is
+// chosen, so this list comes from the account's own businesses and the shared seal its browser already carries  the
+// same answer Records and Team hand their pickers, shaped the same way on purpose. A business with no login of its own
+// cannot be opened here: that login is the name a waybill is written under.
+app.get('/api/ship/businesses', async (req, res) => {
+  const account = ssoConfigured() ? await ssoAccount(req) : null;
+  if (!account) return res.status(401).json({ error: 'Sign in with your KuikAR account first.' });
+  try {
+    const { data: businesses, error } = await supabaseAdmin
+      .from('kuikar_businesses')
+      .select('id, name, slug, auth_user_id')
+      .eq('owner_account_id', account.id)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+
+    const ids = (businesses || []).map(b => b.id);
+    let orgs = [];
+    if (ids.length) {
+      const { data, error: orgError } = await supabaseAdmin
+        .from('organizations')
+        .select('business_id, code')
+        .in('business_id', ids);
+      if (orgError) throw orgError;
+      orgs = data || [];
+    }
+    const byBusiness = new Map(orgs.map(o => [o.business_id, o]));
+
+    res.json({
+      businesses: (businesses || []).map(b => {
+        const org = byBusiness.get(b.id);
+        return {
+          id: b.id,
+          name: b.name,
+          slug: b.slug,
+          has_till: Boolean(org && b.auth_user_id),
+          code: org ? org.code : '',
+          login: `${b.slug}.${account.username}@kuikar.com`
+        };
+      })
+    });
+  } catch (error) {
+    console.error('Delivery businesses read failed:', error && error.message);
+    res.status(503).json({ error: 'Your businesses could not be read just now.' });
+  }
+});
+
+// sd- + eight hex digits, the shape 075 pins. randomBytes rather than a counter: a code is read out over the phone,
+// not typed into a form twice, so it needs no pattern a person has to remember.
+function shipMintCode() {
+  return `SD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+// The desk: the riders, the board, and the tallies a shopkeeper reads before they scroll.
+app.get('/api/ship/desk', async (req, res) => {
+  const places = await shipPlaces(req);
+  if (!places) return res.status(401).json({ error: 'Sign in to your till or your shop first.' });
+
+  const { data: riders, error: riderError } = await supabaseAdmin
+    .from('ship_riders')
+    .select('id, name, phone, kind, note, active, created_at')
+    .match(places.where)
+    .order('name', { ascending: true })
+    .limit(100);
+  if (riderError) return res.status(500).json({ error: 'Your riders could not be read. Try again in a moment.' });
+
+  const { data: recent, error: wayError } = await supabaseAdmin
+    .from('ship_waybills')
+    .select('id, code, goods, pieces, pickup_place, drop_place, drop_note, status, status_at, collect_amount, rider_name, rider_kind, receiver_name, market_order_id, created_at')
+    .match(places.where)
+    .order('created_at', { ascending: false })
+    .limit(60);
+  if (wayError) return res.status(500).json({ error: 'Your deliveries could not be read. Try again in a moment.' });
+
+  // Every trail in one read, grouped here. One query per card would turn a busy board into sixty round trips.
+  const ids = (recent || []).map(w => w.id);
+  let events = [];
+  if (ids.length) {
+    const { data, error: eventError } = await supabaseAdmin
+      .from('ship_waybill_events')
+      .select('waybill_id, kind, place, created_at')
+      .in('waybill_id', ids)
+      .order('created_at', { ascending: true })
+      .limit(2000);
+    if (eventError) return res.status(500).json({ error: 'The delivery trails could not be read.' });
+    events = data || [];
+  }
+  const trails = new Map();
+  events.forEach(event => {
+    const list = trails.get(event.waybill_id);
+    if (list) list.push(event);
+    else trails.set(event.waybill_id, [event]);
+  });
+
+  /* The numbers above the board are counted from the rows themselves, not from the 60 cards in hand — a shop that has
+     sent 200 parcels must not be told it has 4 open because the list stopped at 60. */
+  const { count: openCount } = await supabaseAdmin
+    .from('ship_waybills')
+    .select('id', { count: 'exact', head: true })
+    .match(places.where)
+    .not('status', 'in', `(${SHIP_CLOSED.join(',')})`);
+  let owed = 0;
+  const { data: openRows } = await supabaseAdmin
+    .from('ship_waybills')
+    .select('collect_amount')
+    .match(places.where)
+    .not('status', 'in', `(${SHIP_CLOSED.join(',')})`)
+    .limit(500);
+  (openRows || []).forEach(row => { owed += Number(row.collect_amount) || 0; });
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  const { count: deliveredCount } = await supabaseAdmin
+    .from('ship_waybills')
+    .select('id', { count: 'exact', head: true })
+    .match(places.where)
+    .eq('status', 'delivered')
+    .gte('status_at', weekAgo);
+
+  res.json({
+    place: { name: places.name, kind: places.orgId ? 'business' : 'shop' },
+    riders: riders || [],
+    waybills: (recent || []).map(w => ({
+      ...w,
+      status_word: SHIP_WORDS[w.status] || w.status,
+      closed: SHIP_CLOSED.includes(w.status),
+      trail: (trails.get(w.id) || []).map(e => ({ kind: e.kind, word: SHIP_WORDS[e.kind], place: e.place, at: e.created_at }))
+    })),
+    tallies: { open: openCount || 0, owed, delivered_week: deliveredCount || 0 }
+  });
+});
+
+// Book a delivery. The desk names the goods, the two doors and who is receiving; nothing here is priced, and a rider
+// is optional because a great many parcels go out with the shopkeeper's own brother on a bike they never wrote down.
+app.post('/api/ship/waybills', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(shipLooks, ip, 10 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of deliveries. Try again in a few minutes.' });
+  }
+  const places = await shipPlaces(req);
+  if (!places) return res.status(401).json({ error: 'Sign in to your till or your shop first.' });
+
+  const body = req.body || {};
+  const goods = shipText(body.goods, 160);
+  const pieces = body.pieces === undefined || body.pieces === null || body.pieces === '' ? 1 : Number(body.pieces);
+  const pickupPlace = shipText(body.pickup_place, 160);
+  const dropPlace = shipText(body.drop_place, 160);
+  const dropNote = shipText(body.drop_note, 200);
+  const receiverName = shipText(body.receiver_name, 80);
+  const receiverPhone = shipText(body.receiver_phone, 20);
+  const pickupLat = shipCoord(body.pickup_latitude);
+  const pickupLng = shipLng(body.pickup_longitude);
+  const dropLat = shipCoord(body.drop_latitude);
+  const dropLng = shipLng(body.drop_longitude);
+
+  if (goods.length < 2) return res.status(400).json({ error: 'Say what is in the parcel, so the rider knows what they are carrying.' });
+  if (!Number.isInteger(pieces) || pieces < 1 || pieces > 99) {
+    return res.status(400).json({ error: 'How many pieces? A number between 1 and 99.' });
+  }
+  if (pickupPlace.length < 2 || dropPlace.length < 2) {
+    return res.status(400).json({ error: 'Name both doors — where it leaves from and where it is going.' });
+  }
+  if (pickupLat === null || pickupLng === null || dropLat === null || dropLng === null) {
+    return res.status(400).json({ error: 'Put both pins on the map. KuikAR does not guess a place from the words typed for it.' });
+  }
+  if (pickupLat === dropLat && pickupLng === dropLng) {
+    return res.status(400).json({ error: 'Those are the same pin. Move one to the door the parcel is going to.' });
+  }
+  if (receiverName.length < 2) return res.status(400).json({ error: 'Who is receiving it?' });
+  if (!SHIP_PHONE.test(receiverPhone)) {
+    return res.status(400).json({ error: 'Give a phone number the rider can actually dial.' });
+  }
+  // 075 refuses these too; saying it here is what turns a database refusal into a sentence.
+  if (SHIP_NUMBER_RUN.test(goods) || SHIP_NUMBER_RUN.test(pickupPlace) || SHIP_NUMBER_RUN.test(dropPlace)) {
+    return res.status(400).json({ error: 'A goods line or a place name cannot hold a long number — that is what the contact field is for.' });
+  }
+
+  let collect = null;
+  if (body.collect_amount !== undefined && body.collect_amount !== null && String(body.collect_amount).trim() !== '') {
+    collect = Number(String(body.collect_amount).replace(/[, ]/g, ''));
+    if (!Number.isFinite(collect) || collect < 0 || collect >= 100000000) {
+      return res.status(400).json({ error: 'What should the rider bring back? A naira amount, or leave it empty.' });
+    }
+  }
+
+  // A parcel can come out of an order on the board. It has to be one of that shop's own orders, and if it is, the
+  // order keeps its own sealed handover record — the desk does not make a second one for the same fact.
+  let orderId = null;
+  const askedOrder = shipText(body.market_order_id, 40);
+  if (askedOrder) {
+    const { data: order } = await supabaseAdmin
+      .from('market_orders')
+      .select('id, vendor_id, organization_id')
+      .eq('id', askedOrder)
+      .maybeSingle();
+    const mine = order && (order.organization_id === places.orgId || order.vendor_id === places.vendorId);
+    if (!mine) return res.status(404).json({ error: 'No order of yours by that number.' });
+    orderId = order.id;
+  }
+
+  let rider = null;
+  const askedRider = shipText(body.rider_id, 40);
+  if (askedRider) {
+    const { data: row } = await supabaseAdmin
+      .from('ship_riders').select('id, name, kind').match(places.where).eq('id', askedRider).maybeSingle();
+    if (!row) return res.status(404).json({ error: 'That rider is not on your list.' });
+    rider = row;
+  }
+
+  const row = {
+    code: shipMintCode(),
+    ...places.where,
+    market_order_id: orderId,
+    goods,
+    pieces,
+    pickup_place: pickupPlace,
+    pickup_latitude: pickupLat,
+    pickup_longitude: pickupLng,
+    drop_place: dropPlace,
+    drop_latitude: dropLat,
+    drop_longitude: dropLng,
+    drop_note: dropNote || null,
+    receiver_name: receiverName,
+    receiver_phone: receiverPhone,
+    rider_id: rider ? rider.id : null,
+    rider_name: rider ? rider.name : null,
+    rider_kind: rider ? rider.kind : null,
+    status: rider ? 'assigned' : 'booked',
+    status_at: new Date().toISOString(),
+    collect_amount: collect,
+    created_by: places.userId,
+    created_at: new Date().toISOString()
+  };
+
+  // One code, one insert — the same shape an order code already takes. `code` is unique, so the worst a collision
+  // can do is refuse this booking rather than quietly share a code with somebody else's parcel.
+  const { data: written, error: writeError } = await supabaseAdmin
+    .from('ship_waybills')
+    .insert(row)
+    .select('id')
+    .maybeSingle();
+  if (writeError || !written) {
+    console.error('Delivery could not be booked:', writeError && writeError.message);
+    return res.status(500).json({ error: 'The delivery could not be booked. Nothing has been saved.' });
+  }
+
+  // The trail starts at the booking even when a rider was chosen at the same moment, so the first thing a customer
+  // sees is the hour the parcel was asked for rather than the hour somebody picked it up.
+  const opens = [{ waybill_id: written.id, kind: 'booked', place: pickupPlace, actor_user_id: places.userId }];
+  if (rider) {
+    opens.push({
+      waybill_id: written.id,
+      kind: 'assigned',
+      place: pickupPlace,
+      note: `Sent with ${rider.name}`.slice(0, 200),
+      actor_user_id: places.userId
+    });
+  }
+  const { error: eventError } = await supabaseAdmin.from('ship_waybill_events').insert(opens);
+  if (eventError) console.error('Delivery booked but its trail did not open:', eventError.message);
+
+  const { data: stored } = await supabaseAdmin
+    .from('ship_waybills')
+    .select('id, code, goods, pieces, pickup_place, drop_place, status, status_at, collect_amount, rider_name, rider_kind, created_at')
+    .eq('id', written.id)
+    .maybeSingle();
+  res.json({ waybill: stored, trail: opens.map(e => ({ kind: e.kind, word: SHIP_WORDS[e.kind], place: e.place, at: row.status_at })) });
+});
+
+// Say what happened to a parcel. A status is a person speaking, so it is appended to the trail and the card's status
+// is the newest word — never the other way round.
+app.post('/api/ship/waybills/:code/trail', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(shipLooks, ip, 10 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'That is a lot of taps. Try again in a few minutes.' });
+  }
+  const places = await shipPlaces(req);
+  if (!places) return res.status(401).json({ error: 'Sign in to your till or your shop first.' });
+
+  const code = shipText(req.params.code, 20).toUpperCase();
+  if (!SHIP_CODE.test(code)) return res.status(404).json({ error: 'No delivery by that code.' });
+
+  const { data: found } = await supabaseAdmin
+    .from('ship_waybills')
+    .select('id, code, status, status_at, market_order_id')
+    .match(places.where)
+    .eq('code', code)
+    .maybeSingle();
+  if (!found) return res.status(404).json({ error: 'No delivery of yours by that code.' });
+
+  const body = req.body || {};
+  const kind = shipText(body.kind, 20).toLowerCase();
+  if (!SHIP_EVENTS.includes(kind)) return res.status(400).json({ error: 'Choose what happened from the list.' });
+  const place = shipText(body.place, 120);
+  const note = shipText(body.note, 200);
+  if (SHIP_NUMBER_RUN.test(place)) {
+    return res.status(400).json({ error: 'A place on the trail cannot hold a phone number — the customer sees that list.' });
+  }
+
+  const at = new Date().toISOString();
+  // Move the card first, then append. The other order leaves a trail the card never caught up with, which is the
+  // failure a shopkeeper cannot see; this one rolls back on itself instead.
+  if (kind !== 'note' && kind !== found.status) {
+    const { error: moveError } = await supabaseAdmin
+      .from('ship_waybills').update({ status: kind, status_at: at, updated_at: at }).eq('id', found.id);
+    if (moveError) return res.status(500).json({ error: 'The card could not be moved. Nothing has been recorded.' });
+    const { error } = await supabaseAdmin.from('ship_waybill_events').insert({
+      waybill_id: found.id, kind, place: place || null, note: note || null, actor_user_id: places.userId
+    });
+    if (error) {
+      await supabaseAdmin.from('ship_waybills')
+        .update({ status: found.status, status_at: found.status_at, updated_at: at }).eq('id', found.id);
+      console.error('Trail row refused:', error.message);
+      return res.status(503).json({ error: 'That could not be recorded, so the delivery is back where it was. Try again in a moment.' });
+    }
+  } else {
+    const { error } = await supabaseAdmin.from('ship_waybill_events').insert({
+      waybill_id: found.id, kind, place: place || null, note: note || null, actor_user_id: places.userId
+    });
+    if (error) {
+      console.error('Trail row refused:', error.message);
+      return res.status(503).json({ error: 'That could not be recorded. Try again in a moment.' });
+    }
+  }
+
+  const { data: fresh } = await supabaseAdmin
+    .from('ship_waybills').select('id, code, status, status_at').eq('id', found.id).maybeSingle();
+  res.json({ waybill: fresh, event: { kind, word: SHIP_WORDS[kind], place: place || null, at } });
+});
+
+// Add or correct a rider. Editing is the same door: the desk shows the list, a tap on a name opens it, and a rider
+// who has stopped coming back is switched off rather than deleted so the parcels that name them keep their words.
+app.post('/api/ship/riders', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(shipLooks, ip, 10 * 60 * 1000, 40)) {
+    return res.status(429).json({ error: 'That is a lot of changes. Try again in a few minutes.' });
+  }
+  const places = await shipPlaces(req);
+  if (!places) return res.status(401).json({ error: 'Sign in to your till or your shop first.' });
+
+  const body = req.body || {};
+  const name = shipText(body.name, 80);
+  const phone = shipText(body.phone, 20);
+  const kind = SHIP_KINDS.includes(body.kind) ? body.kind : 'bike';
+  const note = shipText(body.note, 200);
+  const active = body.active === undefined ? true : Boolean(body.active);
+
+  if (name.length < 2) return res.status(400).json({ error: 'What is the rider called?' });
+  if (phone && !SHIP_PHONE.test(phone)) return res.status(400).json({ error: 'That number cannot be dialled. Leave it empty if there is no number yet.' });
+
+  const row = { name, phone: phone || null, kind, note: note || null, active };
+  const askedId = shipText(body.id, 40);
+  if (askedId) {
+    const { data: mine } = await supabaseAdmin
+      .from('ship_riders').select('id').match(places.where).eq('id', askedId).maybeSingle();
+    if (!mine) return res.status(404).json({ error: 'That rider is not on your list.' });
+    const { error } = await supabaseAdmin.from('ship_riders').update({ ...row, updated_at: new Date().toISOString() }).eq('id', askedId);
+    if (error) {
+      if (/one_person/.test(String(error.message || ''))) {
+        return res.status(400).json({ error: 'You already have a rider with that name and number.' });
+      }
+      return res.status(500).json({ error: 'The rider could not be changed.' });
+    }
+  } else {
+    const { error } = await supabaseAdmin
+      .from('ship_riders').insert({ ...row, ...places.where, created_by: places.userId });
+    if (error) {
+      if (/one_person/.test(String(error.message || ''))) {
+        return res.status(400).json({ error: 'You already have a rider with that name and number.' });
+      }
+      return res.status(500).json({ error: 'The rider could not be added.' });
+    }
+  }
+
+  const { data: riders } = await supabaseAdmin
+    .from('ship_riders').select('id, name, phone, kind, note, active, created_at')
+    .match(places.where).order('name', { ascending: true }).limit(100);
+  res.json({ riders: riders || [] });
+});
+
+/* Where a parcel got to, for anyone holding the code. No sign-in — that is the whole point of a tracking page, and a
+   customer will not make an account to ask where their carton is. So the field list below is the entire answer, and
+   what it holds back matters as much: the receiver's number is never printed, their name is cut to what a rider
+   would say out loud, and the trail gives kinds and place names rather than the shop's own notes. Nothing here is a
+   select the browser makes; 075 gives both browser roles no read on these tables at all.
+
+   The limit is deliberately generous for one shared address. A Nigerian mobile network puts thousands of customers
+   behind one exit IP, so a tight per-IP cap would lock out real people checking one parcel each — this counts
+   glances per ten minutes, and the code itself is four billion shapes deep. */
+app.get('/api/ship/track/:code', async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(shipLooks, ip, 10 * 60 * 1000, 120)) {
+    return res.status(429).json({ error: 'Too many lookups from here. Try again in a few minutes.' });
+  }
+  const code = shipText(req.params.code, 20).toUpperCase();
+  if (!SHIP_CODE.test(code)) {
+    return res.status(404).json({ error: 'That is not a delivery code. They look like SD-1A2B3C4D.' });
+  }
+
+  const { data: waybill } = await supabaseAdmin
+    .from('ship_waybills')
+    .select('id, code, goods, pieces, pickup_place, drop_place, drop_note, status, status_at, collect_amount, rider_name, rider_kind, receiver_name, org_id, vendor_id, created_at')
+    .eq('code', code)
+    .maybeSingle();
+  if (!waybill) {
+    return res.status(404).json({ error: 'No delivery by that code. Check it against the message you were sent.' });
+  }
+
+  const { data: trail } = await supabaseAdmin
+    .from('ship_waybill_events')
+    .select('kind, place, created_at')
+    .eq('waybill_id', waybill.id)
+    .order('created_at', { ascending: true })
+    .limit(40);
+
+  let from = '';
+  if (waybill.org_id) {
+    const { data: org } = await supabaseAdmin.from('organizations').select('name').eq('id', waybill.org_id).maybeSingle();
+    from = String(org?.name || '').slice(0, 80);
+  } else {
+    const { data: vendor } = await supabaseAdmin
+      .from('marketplace_vendors').select('shop_name, shop_slug').eq('id', waybill.vendor_id).maybeSingle();
+    from = String(vendor?.shop_name || vendor?.shop_slug || '').slice(0, 80);
+  }
+
+  res.json({
+    code: waybill.code,
+    sent_by: from,
+    status: waybill.status,
+    status_word: SHIP_WORDS[waybill.status] || waybill.status,
+    status_at: waybill.status_at,
+    closed: SHIP_CLOSED.includes(waybill.status),
+    goods: waybill.goods,
+    pieces: waybill.pieces,
+    from_place: waybill.pickup_place,
+    to_place: waybill.drop_place,
+    arrival_note: waybill.drop_note,
+    to_first_name: waybill.receiver_name ? shipText(waybill.receiver_name, 80).split(' ')[0] : '',
+    rider: waybill.rider_name ? { name: waybill.rider_name, kind: waybill.rider_kind } : null,
+    collect_amount: waybill.collect_amount,
+    booked_at: waybill.created_at,
+    trail: (trail || []).map(event => ({
+      kind: event.kind,
+      word: SHIP_WORDS[event.kind] || event.kind,
+      place: event.place,
+      at: event.created_at
+    }))
+  });
+});
+
 process.on('unhandledRejection', (reason) => {
   console.error('Unhandled rejection:', reason && reason.message ? reason.message : reason);
 });

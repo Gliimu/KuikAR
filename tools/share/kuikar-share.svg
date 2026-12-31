@@ -49,9 +49,7 @@
         <text x="745" y="505">Delivery</text>
         <rect x="356" y="538" width="126" height="54" rx="27" fill="#f1e4d5"/>
         <text x="419" y="573">Team</text>
-        <rect x="502" y="538" width="100" height="54" rx="27" fill="#f1e4d5"/>
-        <text x="552" y="573">Blog</text>
-        <rect x="622" y="538" width="96" height="54" rx="27" fill="#f1e4d5"/>
-        <text x="670" y="573">Earn</text>
+        <rect x="502" y="538" width="96" height="54" rx="27" fill="#f1e4d5"/>
+        <text x="550" y="573">Earn</text>
     </g>
 </svg>

@@ -323,130 +323,6 @@
    it sits against, and the pale tint disappears into the paper by day. */
 .btn.is-armed { box-shadow: 0 0 0 3px var(--accent-2); }
 
-/* ---------- The blog ---------- */
-
-/* A business's page is read by a stranger who never signed up for KuikAR, so the two reader faces below are
-   the plainest things on the host: the plate that says whose page it is, then words. Nothing on a post competes
-   with the post — no sidebar, no chips, no count of what else could be clicked. */
-
-/* A display set by hand outranks the browser's own [hidden], and every one of these faces is shown by script
-   once its data lands. The rule is stated once here so a face cannot appear as an empty card mid-load. */
-.blog-plate[hidden],
-.blog-list[hidden],
-.blog-item[hidden],
-.blog-back[hidden],
-.blog-article[hidden],
-.blog-figure[hidden],
-.blog-ask[hidden],
-.blog-mark[hidden] { display: none; }
-
-/* The plate: the business's own mark, its name, and the address a customer would type. A mark is never cropped,
-   so the picture is pinned inside its frame and fitted the whole way in, as everywhere else on the platform. */
-.blog-plate {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 14px;
-    align-items: center;
-}
-
-.blog-mark,
-.blog-thumb {
-    position: relative;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border: 1px solid var(--rule);
-    border-radius: var(--r);
-    background: var(--paper-2);
-    color: var(--ink-2);
-    font-family: var(--font-display);
-    font-weight: 800;
-}
-
-.blog-mark { width: 56px; height: 56px; font-size: var(--fs-20); }
-.blog-mark.is-small { width: 34px; height: 34px; border-radius: var(--r-sm); font-size: var(--fs-14); }
-.blog-thumb { width: 62px; height: 62px; border-radius: var(--r-sm); font-size: var(--fs-17); }
-
-.blog-mark img,
-.blog-thumb img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-.blog-plate-body { min-width: 0; }
-.blog-plate h1 { margin: 0; font-size: var(--fs-20); }
-.blog-where { margin: 4px 0 0; color: var(--ink-3); font-size: var(--fs-12); overflow-wrap: anywhere; }
-
-/* Rows again, for the same reason the other tools use them: a list of posts is read down the page, and a card
-   around each one turns a blog into a grid of boxes. */
-.blog-list { display: grid; border-top: 1px solid var(--rule); }
-
-.blog-item {
-    display: grid;
-    grid-template-columns: 62px minmax(0, 1fr) auto;
-    gap: 4px 16px;
-    align-items: center;
-    padding: 15px 0;
-    border-bottom: 1px solid var(--rule);
-    text-decoration: none;
-}
-
-.blog-thumb { grid-row: 1 / span 3; grid-column: 1; }
-.blog-item-body { grid-column: 2; min-width: 0; display: grid; gap: 3px; }
-.blog-item-title { color: var(--ink); font-family: var(--font-display); font-size: var(--fs-17); font-weight: 800; letter-spacing: -0.01em; }
-.blog-item-ex { color: var(--ink-2); font-size: var(--fs-14); line-height: 1.5; }
-.blog-item-meta { color: var(--ink-3); font-size: var(--fs-12); }
-.blog-item-go { grid-column: 3; color: var(--ink-3); font-size: var(--fs-12); font-weight: 700; white-space: nowrap; }
-.blog-item:hover .blog-item-title { color: var(--accent-ink); }
-.blog-item:hover .blog-item-go { color: var(--accent-ink); }
-
-/* One post, read. The byline is the smallest thing on the page because the reader already chose the business by
-   arriving here; the headline is the first thing the eye lands on; the prose is set wider than a tool's form. */
-.blog-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--ink-2);
-    font-size: var(--fs-13);
-    text-decoration: none;
-}
-
-.blog-back:hover { color: var(--accent-ink); }
-
-.blog-article { padding: 24px; }
-.blog-byline { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
-.blog-byline-text { min-width: 0; display: grid; gap: 1px; }
-.blog-byline-name { color: var(--ink); font-size: var(--fs-14); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
-.blog-byline-name:hover { color: var(--accent-ink); }
-.blog-meta { color: var(--ink-3); font-size: var(--fs-12); }
-.blog-head { margin: 12px 0 0; font-size: clamp(23px, 5.4vw, 32px); line-height: 1.16; letter-spacing: -0.02em; }
-
-.blog-figure {
-    margin: 18px 0 0;
-    overflow: hidden;
-    border: 1px solid var(--rule);
-    border-radius: var(--r);
-    background: var(--paper-2);
-}
-
-.blog-figure img { display: block; width: 100%; height: auto; }
-
-.blog-prose { margin-top: 18px; }
-.blog-prose p { margin: 0 0 15px; color: var(--ink); font-size: var(--fs-15); line-height: 1.72; overflow-wrap: anywhere; }
-.blog-prose p:last-child { margin-bottom: 0; }
-
-/* The one link a post is allowed to carry, kept under the words rather than in them, so a reader meets it after
-   the argument instead of inside it — and it is the only thing on the page that leaves for another site. */
-.blog-ask { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rule); }
-.blog-ask .btn { white-space: nowrap; overflow-wrap: anywhere; }
-.blog-ask .hint { margin-top: 10px; }
-
-.blog-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
-.blog-address { min-width: 0; color: var(--ink-3); font-size: var(--fs-12); overflow-wrap: anywhere; }
-
 /* ---------- Records ---------- */
 
 /* A reference is typed by a stranger from a paper slip, so the field that takes it is the widest thing on
@@ -632,13 +508,6 @@
         justify-content: flex-start;
         margin-top: 8px;
     }
-    /* On a phone the post's own words are the page: the mark shrinks, and the quiet "Read" gives its column
-       to the title instead of trading letters with it. */
-    .blog-mark { width: 46px; height: 46px; }
-    .blog-item { grid-template-columns: 50px minmax(0, 1fr); gap: 3px 12px; }
-    .blog-thumb { width: 50px; height: 50px; }
-    .blog-item-go { display: none; }
-    .blog-article { padding: 16px; }
 }
 
 /* ---------- Nav ---------- */
@@ -673,7 +542,8 @@
 .nv-map { background: var(--paper-2); }
 /* Leaflet's own sheet is linked after this one, so its `.leaflet-container` background and Helvetica would
    win over a single-class rule here. The map node carries both names, and this rule names both. */
-.nv-map.leaflet-container { position: relative; font-family: inherit; background: var(--paper-2); }
+.nv-map.leaflet-container,
+.sh-map.leaflet-container { position: relative; font-family: inherit; background: var(--paper-2); }
 /* Only the plate on the map page is the whole window; the directions sheet keeps its own framed square. */
 .nv-app .nv-map { position: absolute; inset: 0; }
 
@@ -977,7 +847,8 @@ html[data-tool].show-account .topbar { z-index: 950; }
 /* The host's dark mode is a set of token swaps, but a map has no tokens — its colours arrive as tiles from a
    server. There is no dark tile set to ask for, and standing up a second tile dependency for one switch is not
    worth it, so the plate inverts its own paper instead. */
-[data-theme="dark"] .nv-map .leaflet-tile { filter: invert(.92) hue-rotate(180deg) saturate(.72) brightness(.96); }
+[data-theme="dark"] .nv-map .leaflet-tile,
+[data-theme="dark"] .sh-map .leaflet-tile { filter: invert(.92) hue-rotate(180deg) saturate(.72) brightness(.96); }
 [data-theme="dark"] .nv-app { --nv-route: #6ec17f; --nv-case: rgba(16, 20, 18, .92); --nv-on-route: #0e1512; }
 
 .nv-pin { background: none; border: 0; }
@@ -1011,7 +882,8 @@ html[data-tool].show-account .topbar { z-index: 950; }
 .nv-pin.is-chosen span { width: 26px; height: 33px; box-shadow: var(--sh-2); }
 .nv-pin.is-chosen span::after { inset: 7px; }
 
-.nv-map .leaflet-control-zoom a {
+.nv-map .leaflet-control-zoom a,
+.sh-map .leaflet-control-zoom a {
     width: 34px;
     height: 34px;
     line-height: 32px;
@@ -1021,13 +893,15 @@ html[data-tool].show-account .topbar { z-index: 950; }
 }
 /* Leaflet's own attribution rule names two classes, so this one has to name three to be heard at all — and
    its sheet is linked after this one, so an equal-specificity rule would lose. */
-.nv-map.leaflet-container .leaflet-control-attribution {
+.nv-map.leaflet-container .leaflet-control-attribution,
+.sh-map.leaflet-container .leaflet-control-attribution {
     color: var(--ink-3);
     background: color-mix(in srgb, var(--paper) 84%, transparent);
     font-size: var(--fs-11);
     padding: 2px 6px;
 }
-.nv-map.leaflet-container .leaflet-control-attribution a { color: var(--accent-ink); }
+.nv-map.leaflet-container .leaflet-control-attribution a,
+.sh-map.leaflet-container .leaflet-control-attribution a { color: var(--accent-ink); }
 .nv-map .leaflet-control-scale-line {
     color: var(--ink-2);
     background: color-mix(in srgb, var(--paper) 78%, transparent);
@@ -1103,4 +977,322 @@ html[data-tool].show-account .topbar { z-index: 950; }
     .nv-app .nv-map, .nv-app .leaflet-control { display: none !important; }
     .nv-rail { position: static; width: auto; pointer-events: auto; }
     .nv-card { padding: 0; border: 0; box-shadow: none; overflow: visible; }
+}
+
+/* ---------- Delivery ---------- */
+
+/* Delivery's ink is the slate the truck mark is drawn with in tools/build-mark.mjs, so the desk, the customer's page
+   and the landing tile are the same object. One further colour appears below and it is the rail's green: a parcel
+   that arrived is the only good news on this surface, and it is the only thing allowed to say so. Everything else is
+   ink, rule and the accent market.css already owns. */
+.sh-plate,
+.sh-card,
+.sh-track {
+    --sh-ink: #40607a;
+    --sh-done: #2f7d3f;
+    --sh-drop: #e2820c;
+}
+
+[data-theme="dark"] .sh-plate,
+[data-theme="dark"] .sh-card,
+[data-theme="dark"] .sh-track {
+    --sh-ink: #7fa8c4;
+    --sh-done: #6ec17f;
+    --sh-drop: #ffbc55;
+}
+
+/* A code is read out over the phone and pasted into a form, so it is set in the money face with its spacing opened,
+   the same treatment Records gives a reference. */
+.sh-look { display: flex; flex-wrap: wrap; gap: 10px; }
+.sh-look .input { flex: 1 1 240px; font-family: var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+
+/* ---------- The booking form ---------- */
+
+/* Four columns, because the desk is a paper waybill: two short numbers, then the two doors at full width. A field
+   spans two by default so the grid never leaves an orphan column at the end of a row. */
+.sh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; }
+.sh-grid .field { grid-column: span 2; min-width: 0; }
+.sh-grid .sh-narrow { grid-column: span 1; }
+.sh-grid .sh-wide { grid-column: span 4; }
+
+/* ---------- The two-pin plate ---------- */
+
+.sh-plate {
+    margin: 16px 0 0;
+    padding: 14px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r);
+    background: var(--paper-2);
+}
+
+.sh-plate-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.sh-target { flex: 1 1 220px; margin: 0; color: var(--ink-2); font-size: var(--fs-13); }
+.sh-target-acts { display: flex; gap: 8px; }
+
+/* Which mark the next tap moves has to be visible, not remembered: a tap that silently took the drop-off door when
+   the shopkeeper meant the pick-up puts a parcel on the wrong street, and nobody sees it until the rider calls. */
+.sh-target-acts .btn.is-on {
+    border-color: var(--sh-ink);
+    color: var(--sh-ink);
+    background: color-mix(in srgb, var(--sh-ink) 16%, transparent);
+}
+
+.sh-find { display: flex; gap: 8px; margin-top: 12px; }
+.sh-list { display: grid; margin-top: 8px; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--r-sm); }
+.sh-list:empty { display: none; }
+.sh-hit {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 9px 11px;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    background: none;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.sh-hit:last-child { border-bottom: 0; }
+.sh-hit:hover { background: var(--paper); }
+.sh-hit-name { color: var(--ink); font-size: var(--fs-14); font-weight: 700; }
+.sh-hit-where { color: var(--ink-3); font-size: var(--fs-12); }
+
+.sh-map {
+    position: relative;
+    height: 340px;
+    margin-top: 12px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-sm);
+}
+
+/* The two marks are one drawing in two inks — the slate of the desk for where the parcel starts, the shop's own amber
+   for the customer's door — so a plate with both pins on it never has a mark whose owner is a guess. */
+.sh-mark { background: none; border: 0; }
+.sh-mark span {
+    position: relative;
+    display: block;
+    width: 22px;
+    height: 28px;
+    border: 2px solid var(--paper);
+    border-radius: 50% 50% 50% 0;
+    box-shadow: var(--sh-1);
+    transform: rotate(-45deg);
+}
+.sh-mark span::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    background: var(--paper);
+}
+.sh-mark.is-pickup span { background: var(--sh-ink); }
+.sh-mark.is-drop span { background: var(--sh-drop); }
+
+/* ---------- The board ---------- */
+
+.sh-card { margin-top: 12px; padding-left: 16px; border-left: 3px solid var(--rule); }
+
+/* An edge, not a fill: a board of twenty parcels where every open one is amber is a board with no information on it.
+   The stripe says "this one is still out" and the badge on the right says how far it got. */
+.sh-card.sh-is-booked,
+.sh-card.sh-is-assigned,
+.sh-card.sh-is-picked_up,
+.sh-card.sh-is-arrived { border-left-color: var(--sh-ink); }
+.sh-card.sh-is-delivered { border-left-color: var(--sh-done); }
+
+.sh-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sh-code {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--fs-17);
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-decoration: none;
+}
+.sh-code:hover { text-decoration: underline; }
+
+.sh-status {
+    margin: 0 0 0 auto;
+    padding: 4px 11px;
+    border-radius: var(--r-pill);
+    background: var(--accent-3);
+    color: var(--accent-ink);
+    font-size: var(--fs-12);
+    font-weight: 800;
+}
+.sh-is-delivered .sh-status {
+    background: color-mix(in srgb, var(--sh-done) 18%, transparent);
+    color: var(--sh-done);
+}
+.sh-is-failed .sh-status,
+.sh-is-cancelled .sh-status { background: var(--warn-3); color: var(--warn); }
+
+.sh-line { margin: 8px 0 0; color: var(--ink); font-size: var(--fs-15); font-weight: 700; }
+.sh-route { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-14); overflow-wrap: anywhere; }
+
+.sh-trail {
+    display: grid;
+    gap: 3px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--rule);
+}
+.sh-trail-line { display: flex; flex-wrap: wrap; gap: 3px 10px; margin: 0; color: var(--ink-2); font-size: var(--fs-12); }
+.sh-trail-line.is-delivered { color: var(--sh-done); font-weight: 700; }
+.sh-trail-where { color: var(--ink-3); overflow-wrap: anywhere; }
+.sh-trail-at { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+.sh-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* ---------- The riders ---------- */
+
+.sh-rider-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sh-rider-form .input { flex: 1 1 150px; }
+
+/* Switched off, not deleted: the parcels that name a rider keep their words, so the row stays on the list and only
+   loses its voice in the picker. */
+.tool-row.is-off .tool-row-name { color: var(--ink-3); }
+
+/* ---------- The customer's page ---------- */
+
+.sh-track-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 4px; }
+.sh-track-kicker {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+.sh-track-code {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(24px, 6vw, 34px);
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+/* Before a parcel is read there is nothing to badge, and an empty pill would paint a bead of colour over a page that
+   has not answered yet. */
+.sh-track-status {
+    margin: 0 0 0 auto;
+    padding: 4px 12px;
+    border-radius: var(--r-pill);
+    background: var(--accent-3);
+    color: var(--accent-ink);
+    font-size: var(--fs-13);
+    font-weight: 800;
+}
+.sh-track-status:empty { display: none; }
+.sh-track-status.is-booked { border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink-2); }
+.sh-track-status.is-delivered {
+    background: color-mix(in srgb, var(--sh-done) 18%, transparent);
+    color: var(--sh-done);
+}
+.sh-track-status.is-failed,
+.sh-track-status.is-cancelled { background: var(--warn-3); color: var(--warn); }
+
+/* The rail. A step is filled because the shop said that step happened, so the connector between two filled steps is
+   drawn filled too — and an arrival hour is nowhere on this page, because there is nothing behind it. */
+.sh-rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 20px 0 6px; }
+.sh-step { position: relative; display: grid; justify-items: center; gap: 7px; text-align: center; }
+.sh-step::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: -50%;
+    width: 100%;
+    height: 2px;
+    background: var(--rule);
+}
+.sh-step:first-child::before { content: none; }
+.sh-step.is-done::before { background: var(--sh-done); }
+.sh-step-dot {
+    position: relative;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--rule);
+    border-radius: 50%;
+    background: var(--paper-2);
+}
+.sh-step.is-done .sh-step-dot { border-color: var(--sh-done); background: var(--sh-done); }
+.sh-step.is-now .sh-step-dot { box-shadow: 0 0 0 3px var(--accent-3); }
+.sh-step-word {
+    color: var(--ink-3);
+    font-size: var(--label);
+    font-weight: 700;
+    letter-spacing: var(--label-space);
+    text-transform: uppercase;
+}
+.sh-step.is-done .sh-step-word,
+.sh-step.is-now .sh-step-word { color: var(--ink); }
+.sh-rail-stopped {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--warn);
+    font-size: var(--fs-14);
+    font-weight: 700;
+}
+
+/* The trail is the whole page's reason: a line the shop wrote, with the hour it was written, and nothing edited since.
+   The newest line is the only one marked, because that is the one a customer acts on. */
+.sh-trail-wrap { margin-top: 18px; }
+.sh-events { display: grid; margin: 6px 0 0; padding: 0; list-style: none; }
+.sh-event {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding: 10px 0 10px 20px;
+    border-bottom: 1px solid var(--rule);
+}
+.sh-event:last-child { border-bottom: 0; }
+.sh-event::before {
+    content: "";
+    position: absolute;
+    top: 20px;
+    bottom: -1px;
+    left: 4px;
+    width: 2px;
+    background: var(--rule);
+}
+.sh-event:last-child::before { display: none; }
+.sh-event::after {
+    content: "";
+    position: absolute;
+    top: 15px;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--rule);
+    border-radius: 50%;
+    background: var(--paper);
+}
+.sh-event.is-latest::after { border-color: var(--sh-ink); background: var(--sh-ink); }
+.sh-event-word { margin: 0; color: var(--ink-2); font-size: var(--fs-14); font-weight: 700; }
+.sh-event.is-latest .sh-event-word { color: var(--ink); }
+.sh-event.is-delivered .sh-event-word { color: var(--sh-done); }
+.sh-event-at { margin: 0; color: var(--ink-3); font-size: var(--fs-12); text-align: right; font-variant-numeric: tabular-nums; }
+.sh-event-place { grid-column: 1; margin: 2px 0 0; color: var(--ink-3); font-size: var(--fs-13); overflow-wrap: anywhere; }
+
+/* ---------- Narrow, and paper ---------- */
+
+@media (max-width: 640px) {
+    .sh-grid .field { grid-column: span 4; }
+    .sh-grid .sh-narrow { grid-column: span 2; }
+    .sh-map { height: 280px; }
+    .sh-step-word { letter-spacing: 0; }
+}
+
+/* A customer prints this in a shop to hand over a counter, so the interface drops out and the parcel's own words,
+   its rail and its trail stay. */
+@media print {
+    #tool-bar, #tool-foot, #sh-look, #sh-new, #sh-riders, #sh-board, #sh-how, #tr-look, #tr-how,
+    .sh-look, .sh-plate, .sh-acts, .sh-copy, .form-actions { display: none !important; }
+    .sh-card { padding-left: 0; border-left: 0; }
+    .sh-event { break-inside: avoid; }
 }

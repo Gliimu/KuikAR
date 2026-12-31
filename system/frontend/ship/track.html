@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track a KuikAR delivery — ship.kuikar.com</title>
+    <meta name="description" content="Paste a KuikAR Delivery code to see where your parcel got to: what was booked, which rider took it, and every line the shop added since. No account, and your phone number is never shown.">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ship-favicon.png?v=173">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-ship.svg?v=173">
+    <link rel="apple-touch-icon" href="/assets/platform-ship-touch.png?v=173">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Delivery">
+    <meta property="og:title" content="Track a KuikAR delivery">
+    <meta property="og:description" content="A delivery code opens the shop's own trail: booked, picked up, at the door, delivered. No account needed.">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#fbf3ea">
+    <script src="/js/lights.js?v=173"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=173">
+    <link rel="stylesheet" href="/market/market.css?v=173">
+    <link rel="stylesheet" href="/tool/tool.css?v=173">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1 id="tr-title">Your parcel.</h1>
+            <p id="tr-standfirst">Everything below is what the shop that sent your parcel wrote down about it. A line
+                appears when somebody at the shop says the parcel moved — KuikAR does not watch the road and has no
+                live position for the rider.</p>
+        </div>
+
+        <p class="tool-state" id="tr-state" role="status" aria-live="polite"></p>
+
+        <section class="card sh-track" id="tr-card" hidden>
+            <div class="sh-track-head">
+                <p class="sh-track-kicker">Delivery from <span id="tr-from">a KuikAR shop</span></p>
+                <p class="sh-track-code" id="tr-code">—</p>
+                <p class="sh-track-status" id="tr-badge"></p>
+            </div>
+
+            <div class="sh-rail" id="tr-rail" aria-label="How far the parcel has come"></div>
+
+            <dl class="rec-facts" id="tr-facts"></dl>
+
+            <div class="sh-trail-wrap">
+                <p class="rec-fact-label">The trail</p>
+                <ol class="sh-events" id="tr-events"></ol>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" id="tr-print" type="button">Print this page</button>
+                <a class="link-more" href="https://kuikar.com/contact">Something wrong with it?</a>
+            </div>
+        </section>
+
+        <section class="card" id="tr-none" hidden>
+            <h2>No parcel with that code</h2>
+            <p class="muted" id="tr-none-line">A delivery code is what the shop sends you after it books the drop, and
+                looks like SD-1A2B3C4D. Check the letters, or ask the shop for the code again.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="/">Track another code</a>
+            </div>
+        </section>
+
+        <section class="card" id="tr-look">
+            <h2>Track another parcel</h2>
+            <form class="sh-look" id="look-form" autocomplete="off">
+                <input class="input" id="look-code" type="text" inputmode="latin" maxlength="24"
+                    placeholder="SD-1A2B3C4D" aria-label="Delivery code" spellcheck="false">
+                <button class="btn btn-primary" type="submit">Track it</button>
+            </form>
+        </section>
+
+        <section class="card" id="tr-how">
+            <h2>What this page can and cannot tell you</h2>
+            <ul class="why-list">
+                <li>It tells you what the shop booked, which rider it named, and every line the shop added afterwards
+                    with the time it was added.</li>
+                <li>It cannot tell you where the rider is right now. There is no live position on any KuikAR page,
+                    because KuikAR is not carrying the parcel and no app of ours is running on that rider's phone.</li>
+                <li>It shows your first name only, and never your phone number — not to you in this list, and not to
+                    anybody else who types in the same code.</li>
+                <li>A cash-on-delivery figure is the amount the shop expects back from you. KuikAR holds no wallet and
+                    settles nothing between you, the shop and the rider.</li>
+            </ul>
+            <p class="hint">The shop keeps its own copy of every line here, with its riders and its fees, on
+                <a class="link-more" href="https://ship.kuikar.com">its delivery desk</a>.
+                <a class="link-more" href="https://kuikar.com/privacy">How KuikAR handles what is typed in</a></p>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+    <script type="module" src="/ship/track.js?v=173"></script>
+</body>
+</html>

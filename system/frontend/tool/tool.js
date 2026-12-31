@@ -9,11 +9,11 @@
    It is deliberately not a router: a tool page is one file, and the page keeps its own markup between the
    bar and the footer. */
 
-import { esc } from '/market/js/format.js?v=172';
-import { icon } from '/market/js/icons.js?v=172';
-import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=172';
-import { productMark } from '/landing/product-list.js?v=172';
-import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=172';
+import { esc } from '/market/js/format.js?v=173';
+import { icon } from '/market/js/icons.js?v=173';
+import { productsMenu, productsToggle } from '/market/js/views/parts.js?v=173';
+import { productMark } from '/landing/product-list.js?v=173';
+import { accountDoors, SIGN_OUT_LABEL } from '/js/utils/account-menu.js?v=173';
 
 const ACCOUNT_CLASS = 'show-account';
 const PRODUCTS_CLASS = 'show-products';
@@ -168,6 +168,7 @@ export function footer({ trust = [], links = [] } = {}) {
                 ${links.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('')}
                 <a href="https://kuikar.com/terms">Terms</a>
                 <a href="https://kuikar.com/privacy">Privacy</a>
+                <a href="https://blog.kuikar.com">Blog</a>
                 <a href="https://kuikar.com/contact">Contact</a>
             </nav>
         </footer>`;

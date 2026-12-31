@@ -13,7 +13,7 @@
     // The keys each product wrote before one choice existed. Only one of them can ever be present on an
     // origin, so trying them in order costs nothing and keeps a visitor's existing choice.
     var LEGACY = ['market-theme', 'jobs-theme', 'account-theme', 'landing-theme', 'ads-theme',
-        'shorten-theme', 'pay-theme', 'blog-theme', 'darkMode'];
+        'shorten-theme', 'pay-theme', 'darkMode'];
     var YEAR = 31536000;
 
     function cookie(name) {

@@ -1225,6 +1225,23 @@ body.dark-mode .query { background: rgba(255, 255, 255, 0.03); }
 
 .lesson.done .lesson-points { color: var(--success); }
 
+/* What's new at KuikAR, on the member's own page. The shelf asks the same public door kuikar.com/blog
+   asks, so it can never show a headline the website does not carry. */
+.news-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.news-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--text);
+}
+.news-row:last-child { border-bottom: 0; }
+.news-title { font-weight: 600; min-width: 0; }
+.news-when { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+
 /* The public shops directory at /stores: a signed-out visitor's way into the
    businesses selling on KuikAR, with the staff door kept separate. */
 .stores-page { max-width: 1180px; margin: 0 auto; padding: 22px 20px 64px; }

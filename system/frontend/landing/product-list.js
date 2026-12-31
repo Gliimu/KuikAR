@@ -136,16 +136,7 @@ export const PRODUCTS = [
             CHEVRONS(16.9, 12.6, 0.37)
         )
     },
-    {
-        name: 'Blog',
-        href: 'https://blog.kuikar.com',
-        icon: 'icon-blog',
-        svg: ICON(
-            '<rect x="4.4" y="3.8" width="15.2" height="16.4" rx="2"></rect>' +
-            '<path d="M8.4 3.8v16.4"></path>' +
-            CHEVRONS(9.45, 7.96, 0.37)
-        )
-    },
+
     {
         name: 'Earn',
         href: 'https://earn.kuikar.com',

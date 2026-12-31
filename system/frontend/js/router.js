@@ -1,35 +1,35 @@
 // router.js
-import { renderLogin } from './views/login.js?v=172';
-import { renderDashboard } from './views/dashboard.js?v=172';
-import { renderPos } from './views/pos.js?v=172';
-import { renderInventory } from './views/inventory.js?v=172';
-import { renderTeam } from './views/team.js?v=172';
-import { renderSettings } from './views/settings.js?v=172';
-import { renderPayments } from './views/payments.js?v=172';
-import { renderInfoPage } from './views/pages.js?v=172';
-import { renderForum, resetUnreadCount } from './views/forum.js?v=172';
-import { renderSignup } from './views/signup.js?v=172';
-import { renderAdmin } from './views/admin.js?v=172';
-import { renderProfile } from './views/profile.js?v=172';
-import { renderPort } from './views/port.js?v=172';
-import { renderDeviceLogin } from './views/device.js?v=172';
-import { renderSetPassword } from './views/set-password.js?v=172';
-import { renderThanks } from './views/thanks.js?v=172';
-import { renderStores } from './views/stores.js?v=172';
-import { renderRecords } from './views/records.js?v=172';
-import { renderChoose } from './views/choose.js?v=172';
-import { BACK_KEY } from './views/thanks.js?v=172';
-import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=172';
-import { getProductLinks } from './api.js?v=172';
-import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=172';
-import { loadSignInProfile } from './utils/profile.js?v=172';
-import { isAdminHost, adminAllowedHere } from './utils/env.js?v=172';
-import { canOpen, isBackOffice, homePage } from './utils/access.js?v=172';
-import { supabase } from './config/supabaseClient.js?v=172';
-import { showModal } from './utils/modal.js?v=172';
-import { pullAccountPrefs } from './utils/accountPrefs.js?v=172';
-import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=172';
-import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=172';
+import { renderLogin } from './views/login.js?v=173';
+import { renderDashboard } from './views/dashboard.js?v=173';
+import { renderPos } from './views/pos.js?v=173';
+import { renderInventory } from './views/inventory.js?v=173';
+import { renderTeam } from './views/team.js?v=173';
+import { renderSettings } from './views/settings.js?v=173';
+import { renderPayments } from './views/payments.js?v=173';
+import { renderInfoPage } from './views/pages.js?v=173';
+import { renderForum, resetUnreadCount } from './views/forum.js?v=173';
+import { renderSignup } from './views/signup.js?v=173';
+import { renderAdmin } from './views/admin.js?v=173';
+import { renderProfile } from './views/profile.js?v=173';
+import { renderPort } from './views/port.js?v=173';
+import { renderDeviceLogin } from './views/device.js?v=173';
+import { renderSetPassword } from './views/set-password.js?v=173';
+import { renderThanks } from './views/thanks.js?v=173';
+import { renderStores } from './views/stores.js?v=173';
+import { renderRecords } from './views/records.js?v=173';
+import { renderChoose } from './views/choose.js?v=173';
+import { BACK_KEY } from './views/thanks.js?v=173';
+import { state, setUser, setAccountIdentity, setOrganization, clearUser, setSubscription, setPlatformAdmin, setFooterLinks, setProductLinks } from './state.js?v=173';
+import { getProductLinks } from './api.js?v=173';
+import { applyBranding, brandingOf, DEFAULT_FOOTER_LINKS } from './utils/theme.js?v=173';
+import { loadSignInProfile } from './utils/profile.js?v=173';
+import { isAdminHost, adminAllowedHere } from './utils/env.js?v=173';
+import { canOpen, isBackOffice, homePage } from './utils/access.js?v=173';
+import { supabase } from './config/supabaseClient.js?v=173';
+import { showModal } from './utils/modal.js?v=173';
+import { pullAccountPrefs } from './utils/accountPrefs.js?v=173';
+import { sessionReady, accountIdentity } from './utils/sessionBridge.js?v=173';
+import { getSubscriptionStatus, isSubscriptionActive, isWithinWarningPeriod, getDaysUntilPaymentDue } from './utils/subscription.js?v=173';
 
 const DEVICE_KEY = 'kuikar:deviceExp';
 
@@ -60,7 +60,6 @@ const routes = {
     '#settings': renderSettings,
     '#payments': renderPayments,
     '#support': (app) => renderInfoPage(app, { slug: 'support', navKey: 'support', heading: 'Contact Support' }),
-    '#blog': (app) => renderInfoPage(app, { slug: 'blog', navKey: 'blog', heading: 'Blog' }),
     '#training': (app) => renderInfoPage(app, { slug: 'training', navKey: 'training', heading: 'Training' }),
     '#forum': renderForum,
     '#signup': renderSignup,
@@ -324,7 +323,7 @@ async function router() {
                     .order('sort_order')
                     .order('slug');
                 const links = (pagesError ? DEFAULT_FOOTER_LINKS : (pages || []))
-                    .filter(l => l.slug !== 'blog' && l.slug !== 'training');
+                    .filter(l => l.slug !== 'training');
                 setFooterLinks(links);
                 if (!pagesError) writeCache('kuikar:footer', links);
             })());

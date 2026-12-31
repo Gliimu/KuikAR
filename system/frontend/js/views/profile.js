@@ -2,13 +2,13 @@
 // The signed-in user's own page: who they are and the training lessons that
 // teach them how to use the platform. Signing a phone in moved to the Port
 // add-on page.
-import { state } from '../state.js?v=172';
-import { getSidebar } from '../layouts/sidebar.js?v=172';
-import { getTopbar } from '../layouts/topbar.js?v=172';
-import { supabase } from '../config/supabaseClient.js?v=172';
-import { getFooter } from '../layouts/footer.js?v=172';
-import { cached } from '../utils/cache.js?v=172';
-import { TRAINING_LESSONS } from '../utils/training.js?v=172';
+import { state } from '../state.js?v=173';
+import { getSidebar } from '../layouts/sidebar.js?v=173';
+import { getTopbar } from '../layouts/topbar.js?v=173';
+import { supabase } from '../config/supabaseClient.js?v=173';
+import { getFooter } from '../layouts/footer.js?v=173';
+import { BACKEND_URL } from '../config/backend.js?v=173';
+import { TRAINING_LESSONS } from '../utils/training.js?v=173';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -63,14 +63,10 @@ export async function renderProfile(container) {
     }
     const username = user.username || (profile.email ? profile.email.split('@')[0].split('.').pop() : profile.full_name);
     const roleLabel = ROLE_LABELS[profile.role] || profile.role || 'Member';
-    const blog = await cached('kuikar:page:blog', 5 * 60 * 1000, async () => {
-        const { data } = await supabase
-            .from('platform_pages')
-            .select('title, content')
-            .eq('slug', 'blog')
-            .maybeSingle();
-        return data || null;
-    });
+    // What's new is KuikAR's own news, not a page an owner wrote, so this shelf asks the same public
+    // door blog.kuikar.com asks. null means the door could not be reached: printing "nothing new" for
+    // that would tell the member something the website does not know.
+    const news = await latestNews();
 
     const done = readProgress(userId);
     const totalPoints = TRAINING_LESSONS.reduce((sum, l) => sum + l.points, 0);
@@ -123,12 +119,18 @@ export async function renderProfile(container) {
                     <p class="muted small" style="margin-top: 12px;">Progress is saved on this device.</p>
                 </div>
 
-                ${blog ? `
+                ${news === null ? '' : `
                 <div class="card" style="margin-bottom: 20px;">
-                    <h3 style="margin-bottom: 6px;">What's new at KuikAR</h3>
-                    <p class="muted small" style="margin-bottom: 14px;">${esc(blog.title || 'Updates from the KuikAR team')}</p>
-                    <div class="prose" style="white-space: pre-wrap; line-height: 1.7;">${esc(blog.content || '')}</div>
-                </div>` : ''}
+                    <div class="news-head">
+                        <h3>What's new at KuikAR</h3>
+                        <a class="btn ghost sm" href="https://blog.kuikar.com">All news</a>
+                    </div>
+                    ${news.length ? news.map(n => `
+                    <a class="news-row" href="https://blog.kuikar.com/${encodeURIComponent(n.slug)}">
+                        <span class="news-title">${esc(n.title)}</span>
+                        <span class="news-when">${esc(newsDate(n.date))}</span>
+                    </a>`).join('') : '<p class="muted small">Nothing has been published yet.</p>'}
+                </div>`}
 
                 ${getFooter()}
             </main>
@@ -145,6 +147,26 @@ export async function renderProfile(container) {
             refreshTraining(container, userId, totalPoints, next);
         });
     });
+}
+
+// Three headlines, dated. The full entry is one click away on the website, which is where news belongs.
+async function latestNews() {
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/blog`);
+        if (!(res.headers.get('content-type') || '').includes('application/json')) return null;
+        const body = await res.json();
+        return Array.isArray(body.entries) ? body.entries.slice(0, 3) : null;
+    } catch {
+        return null;
+    }
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function newsDate(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 function donePoints(done) {

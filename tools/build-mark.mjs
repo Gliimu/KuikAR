@@ -29,10 +29,13 @@ try {
 // white drawing inset at 48/64 with a soft shadow under it. The bar glyph is that same drawing in a
 // single ink, lifted by the same shadow. The inks clear 3:1 against both a white board and the
 // near-black one, since the bar flips with the theme and an image cannot follow a CSS colour.
-const GLYPH_INK = { market: '#c9760a', pos: '#1c7f6f', jobs: '#e2735a', ads: '#8f5be0', pay: '#3f78e8', blog: '#1d7f93', nav: '#37894a', record: '#6b74d6', team: '#5f8f1e', account: '#454d59' };
+const GLYPH_INK = { market: '#c9760a', pos: '#1c7f6f', jobs: '#e2735a', ads: '#8f5be0', pay: '#3f78e8', nav: '#37894a', record: '#6b74d6', team: '#5f8f1e', account: '#454d59',
+    // Not the tile's deep stop (#40607a): that measures 2.2:1 on the night board, and a glyph that disappears when
+    // the bar flips is not a glyph. This is the same family one step lighter, 4.3:1 by day and 3.4:1 at night.
+    ship: '#5b7d99' };
 const RIM = '<rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.2"/>';
 
-for (const product of ['market', 'pos', 'jobs', 'ads', 'pay', 'blog', 'nav', 'record', 'team', 'account']) {
+for (const product of ['market', 'pos', 'jobs', 'ads', 'pay', 'nav', 'record', 'team', 'account', 'ship']) {
     const card = PRODUCTS.find(item => item.icon === `icon-${product}`)?.svg;
     assert.ok(card, `Missing catalogue logo for ${product}`);
     const colours = styles.match(new RegExp(`\\.icon-${product}\\s*\\{[^}]*linear-gradient\\((#[a-f0-9]{6}),\\s*(#[a-f0-9]{6})\\)`, 'i'));

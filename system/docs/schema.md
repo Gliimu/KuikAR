@@ -20,7 +20,8 @@ moved the accounts that were built under `@ramsypos.app`.
 | `platform_settings` | id (always 1), the till's rate list (`price_base_business`, `members_included`, `price_per_extra_member`, `addon_management_monthly`, `addon_forum_monthly`, `addon_port_monthly`, `turnover_rate_pct`, `turnover_cap_monthly`, `days_per_window` — migration 060), trial_days, market_* plan prices, ads_* rates, banner_* (`price_per_feature_member`, `price_per_addon_member` and `min_monthly` are retired, unread) | Billing + trial defaults. No RLS policies: backend-only via service role. A dial edited here prices only the windows that open after the edit. |
 | `kuikar_bill_days` | id, organization_id, day, members, features (text[]), turnover_naira, sales_count, counted_at | The daily ledger a bill is built from (migration 060), written on the day itself by migration 061's triggers from the till and by the backend at the doors that change a shape. `members` and `features` only ever move upward for a day already written. RLS on, no policies: service role only. |
 | `kuikar_invoices` | id, code, organization_id, org_name, window_start, due_date, grace_end, rates (jsonb), lines (jsonb), days_billed, the naira columns, state (`open`/`final`/`settled`/`waived`), opened_at, finalised_at, settled_at, reference, waived_for | One statement per business per window (migration 060). `rates` is the frozen price list the window opened with; `lines` is the statement as printed. The `kuikar_invoice_guard` trigger refuses to let a closed row's numbers move or its state go backwards, so "immutable" is a constraint rather than an intention. `waived_for` is an enum, never prose. RLS on, no policies — a business sees its closed rows only through `getBill()` (`bill.statements`), which is what the Usage page's Statements table prints. |
-| `platform_pages` | slug (terms/privacy/support/blog/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. |
+| `platform_pages` | slug (terms/privacy/support/training), title, content, updated_at | Admin-editable footer pages; world-readable for signed-out visitors. Its `blog` row goes with 076: KuikAR's news is `kuikar_blog`, not a page an owner writes. |
+| `kuikar_blog` | id, slug, kind (`update`/`news`), title, standfirst, body, published, published_at, author_name, created_at, updated_at | KuikAR's own news, written in the console and read at `blog.kuikar.com` (migration 076). RLS on with a service-role-only policy, so a reader gets only the field list `GET /api/blog` hands back. |
 | `platform_messages` | id, organization_id, body, created_at, read_at, sender_role, sender_name, sender_avatar_url | The support conversation between a business and KuikAR, read and written through `/api/support/*`. |
 | `org_options` | id, organization_id, kind (`role`/`department`/`category`), name, access_level | Company-defined roles (with app permission level), departments and item categories; seeded defaults per org. `020_role_gating.sql` kept writing these to the manager alone; `034_admin_item_categories.sql`, **applied 2026-12-11**, widened the insert and delete policies to `('manager','admin')` so an admin can file the category an enlistment needs. |
 | `device_sessions` | id, organization_id, profile_id, device_label, scanned_at, expires_at, ended_at | One row per phone/tablet signed in from the Port page (migration 011). `expires_at` null = never; `ended_at` set when access is ended. |
@@ -223,11 +224,14 @@ Visible to rows in `platform_admins`, narrowed by each row's `permissions` (an `
 sees everything; otherwise only the tabs it names). Can: pause/activate a company, set a
 company's trial length, delete a
 company with all members/items/sales/messages (the `kuikar` tenant is protected), edit
-pricing settings, and edit the terms, privacy, support, blog, and training pages. The
+pricing settings, and edit the terms, privacy, support and training pages. The **Blog** tab is different from those:
+it writes `kuikar_blog`, KuikAR's own news, and no business has a row there. The
 **Team** tab holds a **Platform admins** card where a full admin grants, narrows or removes
 another admin's scopes; **Market → Shops** and **Jobs → Companies** rows carry **Verify ID** /
 **Remove ID mark** for the identity mark.
-Footer (terms/privacy/support/blog/training + copyright) appears on every in-app page.
+Footer (terms/privacy/support/training + copyright) appears on every in-app page. Terms, Privacy and Blog are printed
+by `js/layouts/footer.js` whatever the Pages table holds, at their `kuikar.com` addresses; a row the console wrote (a
+support page, or one added later) is added beside them, and a table row named `blog` is dropped rather than printed twice.
 The Support page is the chat card (or the signed-out message form) with the admin's page
 text rendered as a separate card underneath it — contacts plus "Response time: within
 24 hours. / Support hours: Monday - Friday, 9am - 6pm WAT." — so there is no intro card
@@ -481,72 +485,42 @@ same way for a linked shop/company: the namespace becomes the business slug and 
 `@shop.kuikar.com` / `@jobs.kuikar.com` namespace, unchanged. Organizations created at the
 terminal itself also keep `business_id` null and their existing namespaces.
 
-## Blog (`blog.kuikar.com`)
+## The KuikAR blog (`blog.kuikar.com`)
 
-The newest product host, and the only one whose data hangs off a *business* rather than a till.
-Migration `052_blog_posts.sql` was **applied and verified on 2026-12-20** (9/9 objects, `51 applied /
-0 pending`), so the routes answer on their own merits instead of through `blogUnavailable()` — which is
-the same failsafe advertising sat behind before 051, and the reason the code could be pushed a few
-minutes before the tables existed. Checked against production afterwards: `GET /api/blog/page/gliimu-merch`
-→ `200 {"business":{…},"posts":[]}`, an unknown word → `404 "No page at that address."`, and a write
-without the seal → `401 "Sign in with your KuikAR account to write."`
+The blog stopped being a product on 2026-12-30, when the owner took the publishing feature away  "Blog is only going to be
+for the kuikar admin to upload updates and it's news and what's new." Migration `076_kuikar_blog.sql` **drops** what 052
+built: `blog_posts`, `blog_seen`, `blog_post_view()`, `blog_posts_sweep()`, `platform_settings.blog_live_max`, and the
+`platform_pages` row whose slug was `blog`. Those existed to hold strangers' words accountable  a moderation queue, a
+takedown state, a per-business cap, a reader counter  and once only KuikAR writes, there is no stranger to hold. Dropping
+them is the honest end of a feature; leaving them dark would leave a schema nobody reads. **Applied on 2026-12-31**, and
+read back: `blog_posts` and `blog_seen` held zero rows when they went, the `platform_pages` row that went with them was
+still the sentence 006 seeded it with, and `kuikar_blog` is empty — so the doors answer an empty list rather than a 503,
+which is what `blogUnavailable()` (`503 "The blog is not open yet."`) is kept for: a database that has never been
+migrated, not a blog with nothing published yet.
 
-Two tables. `blog_posts` hangs off `kuikar_businesses` (`business_id` not null, on delete cascade — a
-post survives the till being detached because 024 already made the business unique, lowercase and
-slug-safe, and `blog` itself is refused as a business word), with `author_user_id` into `auth.users`
-(nullable, on delete set null: a writer leaves, the post stays). Content columns are capped in the
-database, not only in the form: `title` ≤120, `slug` `^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$`,
-`summary` ≤240, `body` ≤20000 (plain text — a blank line is a paragraph, so nothing a browser pastes
-can smuggle markup into a reader's page), `image_url` ≤400. `status` is `draft`, `live` or `removed`,
-`review_note` ≤240 is the console's reason, `pinned` and `views` are display state, and
-`link_url`/`link_result`/`linked_at` carry the one outbound link a post may make plus what screening
-found.
+One table, `kuikar_blog`: `slug` (lowercase words, `^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$`, unique, and it never changes once
+written, because a link somebody shared *is* that address and not the words around it), `kind` (`update` or `news`),
+`title` 4140, `standfirst` d240, `body` d40000 of plain paragraphs, `published`, `published_at`, `author_name` 260 
+words the entry carries, never an email address, since a public page prints no identity a stranger could use  and the two
+timestamps. Two constraints do the product's promising: a published entry is dated, and a published entry has something to
+read (e40 characters of body). One index, `(published, published_at desc)`, is the list.
 
-Four constraints and four indexes hold the promises the product makes:
+**There is no browser door.** Both roles are revoked everything and RLS is on with a service-role-only policy, so what a
+stranger may read is exactly what the doors hand back as a field list: `GET /api/blog` (published, newest 30, 240 reads per
+10 min per IP) and `GET /api/blog/:word` (one published entry, 480 per 10 min). Writing belongs to the console 
+`/api/admin/blog/{posts,save,publish,delete}` behind the admin gate and the `blog` scope `adminScopeForPath` already gave
+that path  with the **Blog** tab in `js/views/admin.js` as the only writer. A draft is a state, not a review: an entry
+half-written at midnight should not go out because somebody closed the tab.
 
-- **A live post has something to read** (`blog_post_live_needs_content`: title ≥3, body ≥40).
-- **A live post's link has been screened** (`blog_post_live_needs_clean_link`: `link_result` must be
-  `clean` if there is a link at all). Saving a *draft* is never blocked, so writing is not held
-  hostage by a checker.
-- **A removal is written down** (`blog_post_removed_needs_reason`), and reinstate clears the note —
-  which is why a `live` row can never leak the console's sentence to a reader.
-- **A live post has a publication day** (`blog_post_live_needs_published`).
-- `(business_id, slug)` is unique, so a word belongs to one shop's blog, not to the platform; the
-  partial unique index on `(business_id) where pinned and status = 'live'` means one pinned post and
-  the writer does not have to un-pin the other first and hope.
-
-`blog_seen(post_id, visitor, day_bucket)` is *readers*, not views: primary key on the whole triple, so
-a person counts once per post per day, and `blog_posts_sweep()` throws away buckets older than three
-days — the count that survives is `views` on the post. `blog_post_view(p_post, p_visitor)` does the
-insert-on-conflict-do-nothing and only then raises `views`, and only for a `live` row, so a draft
-cannot be inflated. The visitor id is advertising's `adVisitorKey()` — a sha256 over a salt drawn once
-per process, the day, the IP and the user-agent — so the row says *a* post was read on *a* day, stores
-no address or name, and the key a browser presents changes tomorrow.
-
-`platform_settings.blog_live_max` (default 10, 1–200) is the per-business cap, the same knob 051 gave
-advertising, so a limit is changed in the database rather than in code.
-
-**There is no browser door.** RLS is enabled on both tables and every grant is revoked from `anon` and
-`authenticated` — a reader's feed and a writer's list both come from the backend's service-role key.
-That is deliberate: a public page is served by `GET /api/blog/page/:business[/:post]` (240 and 480
-reads per 10 min per IP), and the writer's routes (`/api/blog/save` 120/hour, `/publish` 30/hour,
-`/unpublish`, `/pin`, `/delete`, `/picture` 40/hour) are gated on the signed `kuikar_sso` seal, so
-they key off `account.sealed` and no one can post as another business. `/api/blog/picture` takes the
-raw bytes, sniffs them against the same image kinds advertising accepts, and stores under
-`item_images/blog/<account.sealed>/`.
-
-Two things are not built yet: the console has the moderation routes (`/api/admin/blog/posts`,
-`/api/admin/blog/moderate`, scoped to section `blog` by `adminScopeForPath`) but `js/views/admin.js`
-has no **Blog** tab and no `blog` entry in `SCOPE_WORDS`, so no admin can reach them from the page; and
-the Privacy/Terms copy has not been walked for the new `blog_seen` reader counting.
-
-**The word is already used for something else, and these tables are not it.** `platform_pages` has had a
-`blog` slug from the beginning, and it is *KuikAR's own* announcements: the till reads it inside the
-member's Profile page ("Updates from the KuikAR team", `js/views/profile.js:66`), and a hand-typed `#blog`
-hash still renders it as an info page (`js/router.js:61`). The footer drops that slug on purpose
-(`js/layouts/footer.js:31`), so nothing links to it. A business's own writing is only ever
-`blog_posts`, served by the backend through `GET /api/blog/page/<business>` — never by PostgREST, and never
-from `platform_pages`.
+The page answers on `blog.kuikar.com`: `worker.js` sends the host's root to `system/frontend/blog/home.html` and a
+single lowercase word — `BLOG_ENTRY` — to `post.html`, and fetches anything else at the address asked for. It wears the
+apex chrome (landing.css + legal.css, the clay nav and footer) and the rules it needs live in `legal.css` with the other
+documents, because the routing is a product host and the page itself is a document. Every product's footer links to it,
+and it is out of the Products grid, the share card and the marks. `kuikar.com/blog` and any `kuikar.com/blog/<word>`
+`301` to the host instead: per-business addresses were printed on cards and written into other people's notes, and an
+entry's words survive the move. Because a single word on this host *is* an entry, the two shells write every link to
+another document in full — `https://kuikar.com/terms` and not `/terms` — or a footer link would be read as a word and
+answered with an entry that does not exist.
 
 ## Tenant isolation
 

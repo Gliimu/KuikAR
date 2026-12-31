@@ -10,8 +10,8 @@
    from OpenStreetMap's own search or from the owner's hand. And it does not load a map library for somebody who
    never opens the plate — Leaflet is 147 KB, and the dashboard is a place people come to read an order. */
 
-import { icon } from './icons.js?v=172';
-import { esc } from './format.js?v=172';
+import { icon } from './icons.js?v=173';
+import { esc } from './format.js?v=173';
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';

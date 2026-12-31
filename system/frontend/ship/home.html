@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KuikAR Delivery — your own rider, your own waybill, on record</title>
+    <meta name="description" content="Book a parcel out to a customer on a rider you already know, follow it from booked to delivered, and give the buyer a code they can check without an account. KuikAR owns no bikes and promises no hour — this is your delivery desk, not a courier.">
+    <link rel="canonical" href="https://ship.kuikar.com/">
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/platform-ship-favicon.png?v=173">
+    <link rel="icon" type="image/svg+xml" href="/assets/platform-ship.svg?v=173">
+    <link rel="apple-touch-icon" href="/assets/platform-ship-touch.png?v=173">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KuikAR Delivery">
+    <meta property="og:title" content="KuikAR Delivery — your own rider, your own waybill, on record">
+    <meta property="og:description" content="Write the waybill, send the rider you already use, and hand the buyer a code they can follow. Free for every shop.">
+    <meta property="og:url" content="https://ship.kuikar.com/">
+    <meta property="og:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KuikAR Delivery — your own rider, your own waybill, on record">
+    <meta name="twitter:description" content="The waybill and the trail behind it. KuikAR owns no bikes and insures nothing — your delivery, kept on record.">
+    <meta name="twitter:image" content="https://kuikar.com/assets/share-kuikar.png">
+    <meta name="theme-color" content="#fbf3ea">
+    <script src="/js/lights.js?v=173"></script>
+    <link rel="stylesheet" href="/market/fonts.css?v=173">
+    <link rel="stylesheet" href="/market/market.css?v=173">
+    <link rel="stylesheet" href="/tool/tool.css?v=173">
+</head>
+<body>
+    <div id="tool-bar"></div>
+
+    <main class="tool-main">
+        <div class="page-head">
+            <h1>Delivery.</h1>
+            <p>The waybill you already write on paper, and the trail behind it. Book a parcel, put both doors on the
+                map, choose the rider you send things out with, and give the buyer a code they can follow without
+                making an account. KuikAR owns no bikes, hires no riders and promises no hour of arrival — this is
+                your delivery desk, and the riders stay yours.</p>
+        </div>
+
+        <!-- A customer holding a code needs no account, no business and no reason to sign up for anything. This door
+             sits above the sign-in for exactly that reason, and it is the same door the code in their message opens. -->
+        <section class="card" id="sh-look" aria-labelledby="sh-look-title">
+            <h2 id="sh-look-title">Where is my parcel?</h2>
+            <p class="muted">A shop that sent you something gives you a code like <strong>SD-1A2B3C4D</strong>. Type it
+                here and you get the same list the shop sees: what was booked, when a rider took it, and whether it
+                arrived. Nothing about you is shown, and your phone number never appears.</p>
+            <form class="sh-look" id="look-form" autocomplete="off">
+                <input class="input" id="look-code" type="text" inputmode="latin" maxlength="24"
+                    placeholder="SD-1A2B3C4D" aria-label="Delivery code" spellcheck="false">
+                <button class="btn btn-primary" type="submit">Track it</button>
+            </form>
+        </section>
+
+        <p class="tool-state" id="sh-state" role="status" aria-live="polite"></p>
+
+        <section class="card" id="sh-gate" hidden>
+            <h2>Your own delivery desk</h2>
+            <p class="muted">The board, the waybills and the rider list open with a sign-in — either your KuikAR
+                account, which brings your businesses with it, or the login your till uses. A shop with a login on the
+                board can use this page too. Delivery is free for every shop: KuikAR takes no cut of a delivery fee
+                and does not set one.</p>
+            <div class="form-actions">
+                <a class="btn btn-primary" href="https://account.kuikar.com">Sign in with your account</a>
+                <button class="btn btn-ghost" type="button" id="sh-till-open">Use my till login</button>
+            </div>
+        </section>
+
+        <section class="card" id="sh-till" hidden>
+            <h2>Sign in at the till</h2>
+            <p class="muted">The same three answers your point of sale asks for, and the same session it would make. A
+                waybill written after this carries the name and role the business has for you.</p>
+            <form class="sh-sign" id="till-form" autocomplete="off">
+                <label class="field"><span>Business code</span>
+                    <input class="input" id="till-business" type="text" maxlength="40" placeholder="e.g. 4821">
+                </label>
+                <label class="field"><span>Your login</span>
+                    <input class="input" id="till-user" type="text" maxlength="60" placeholder="What you type at sign-in">
+                </label>
+                <label class="field"><span>Password</span>
+                    <input class="input" id="till-pass" type="password" maxlength="200" autocomplete="current-password">
+                </label>
+                <div class="form-actions">
+                    <button class="btn btn-primary" id="till-go" type="submit">Sign in</button>
+                    <a class="link-more" href="https://kuikar.com/contact">Lost your till login?</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="card" id="sh-choose" hidden>
+            <h2>Which business is sending?</h2>
+            <p class="muted">A waybill belongs to a place, not to a person's own account, so the deliveries of two
+                businesses never share one board.</p>
+            <div class="tool-list" id="choose-list"></div>
+        </section>
+
+        <section class="figure-row" id="sh-figures" aria-label="Your desk at a glance" hidden>
+            <div class="figure">
+                <p class="figure-label">Still out</p>
+                <p class="figure-value" id="sum-open">—</p>
+                <p class="figure-note">booked, on the road or at a door</p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">To bring back</p>
+                <p class="figure-value" id="sum-owed">—</p>
+                <p class="figure-note">cash your riders owe you, counted from open parcels</p>
+            </div>
+            <div class="figure">
+                <p class="figure-label">Delivered</p>
+                <p class="figure-value" id="sum-done">—</p>
+                <p class="figure-note">in the last seven days</p>
+            </div>
+        </section>
+
+        <section class="card" id="sh-new" hidden>
+            <h2>Send something out</h2>
+            <form class="sh-form" id="way-form" autocomplete="off">
+                <div class="sh-grid">
+                    <label class="field"><span>What is in it</span>
+                        <input class="input" id="sh-goods" type="text" maxlength="160" required
+                            placeholder="Two cartons of shoes">
+                    </label>
+                    <label class="field sh-narrow"><span>Pieces</span>
+                        <input class="input" id="sh-pieces" type="number" min="1" max="99" value="1">
+                    </label>
+                    <label class="field"><span>Receiving it</span>
+                        <input class="input" id="sh-name" type="text" maxlength="80" required placeholder="Who takes delivery">
+                    </label>
+                    <label class="field sh-narrow"><span>Their number</span>
+                        <input class="input" id="sh-phone" type="tel" maxlength="20" required placeholder="0803 000 0000"
+                            inputmode="tel">
+                    </label>
+                    <label class="field"><span>Leaves from</span>
+                        <input class="input" id="sh-pickup" type="text" maxlength="160" required placeholder="Your shop, Wuse 2">
+                    </label>
+                    <label class="field"><span>Going to</span>
+                        <input class="input" id="sh-drop" type="text" maxlength="160" required placeholder="Plot 14, Gwarinpa">
+                    </label>
+                    <label class="field"><span>Rider</span>
+                        <select class="input" id="sh-rider" aria-label="Which rider">
+                            <option value="">Nobody yet</option>
+                        </select>
+                    </label>
+                    <label class="field sh-narrow"><span>To bring back</span>
+                        <input class="input" id="sh-collect" type="text" inputmode="decimal" maxlength="14"
+                            placeholder="Cash on delivery">
+                    </label>
+                    <label class="field sh-wide"><span>Anything that helps the rider arrive</span>
+                        <input class="input" id="sh-note" type="text" maxlength="200"
+                            placeholder="Blue gate opposite the filling station, call on arrival">
+                    </label>
+                </div>
+
+                <!-- Two pins, not one guess. KuikAR will not infer a place from the words typed above: a parcel is
+                     filed where a person put the mark, which is the same rule Nav and the shop's own card keep. -->
+                <div class="sh-plate" id="sh-plate">
+                    <div class="sh-plate-head">
+                        <p class="sh-target" id="sh-target">Both doors go on the map.</p>
+                        <div class="sh-target-acts">
+                            <button class="btn btn-sm" type="button" id="sh-pick-pickup" data-target="pickup">Pick up</button>
+                            <button class="btn btn-sm" type="button" id="sh-pick-drop" data-target="drop">Drop off</button>
+                        </div>
+                    </div>
+                    <div class="sh-find">
+                        <input class="input" id="sh-q" type="search" maxlength="90" autocomplete="off"
+                            placeholder="Street, area or landmark" aria-label="Search the map">
+                        <button class="btn btn-sm" type="button" id="sh-find">Find</button>
+                    </div>
+                    <div class="sh-list" id="sh-list"></div>
+                    <div class="sh-map" id="sh-map"></div>
+                    <p class="small muted" id="sh-say">Tap the map to move the mark, or drag it.</p>
+                </div>
+                <input type="hidden" id="sh-pickup-lat" name="pickup_latitude">
+                <input type="hidden" id="sh-pickup-lng" name="pickup_longitude">
+                <input type="hidden" id="sh-drop-lat" name="drop_latitude">
+                <input type="hidden" id="sh-drop-lng" name="drop_longitude">
+
+                <div class="form-actions">
+                    <button class="btn btn-primary" id="sh-book" type="submit">Book the delivery</button>
+                    <span class="small muted">You get a code to send the buyer, like SD-1A2B3C4D.</span>
+                </div>
+            </form>
+            <p class="tool-state" id="sh-form-state" role="status"></p>
+        </section>
+
+        <section class="card" id="sh-riders" hidden>
+            <div class="rec-head">
+                <h2>Your riders</h2>
+                <p class="muted">The names you send things out with, kept so a waybill names a person instead of
+                    retyping one. A rider who has stopped coming back is switched off rather than deleted, so the
+                    parcels that name them keep their words.</p>
+            </div>
+            <div class="tool-list" id="rider-list"></div>
+            <form class="sh-rider-form" id="rider-form" autocomplete="off">
+                <input class="input" id="r-name" type="text" maxlength="80" placeholder="Name" aria-label="Rider name">
+                <input class="input" id="r-phone" type="tel" maxlength="20" placeholder="Number" aria-label="Rider number"
+                    inputmode="tel">
+                <select class="input" id="r-kind" aria-label="What they ride">
+                    <option value="bike">Bike</option>
+                    <option value="van">Van</option>
+                    <option value="truck">Truck</option>
+                    <option value="other">On foot or other</option>
+                </select>
+                <button class="btn btn-sm btn-primary" type="submit">Add</button>
+            </form>
+            <p class="tool-state" id="sh-rider-state" role="status"></p>
+        </section>
+
+        <section class="card" id="sh-board" hidden>
+            <div class="rec-head">
+                <h2>On the road</h2>
+                <p class="muted" id="board-note"></p>
+            </div>
+            <div class="tool-list" id="board-list"></div>
+        </section>
+
+        <section class="card" id="sh-how">
+            <h2>What this is, and what it is not</h2>
+            <ul class="why-list">
+                <li><strong>It is your desk.</strong> The riders are yours, the fee is yours to set, and the parcel
+                    leaves on a bike you chose. KuikAR does not own vehicles, hire riders or take a cut of a delivery.</li>
+                <li><strong>A status means a person said it.</strong> When you tap "picked up", that is what is on the
+                    trail — nobody at KuikAR knows where the bike is, and there is no live position on this page
+                    because there is no feed for it.</li>
+                <li><strong>The trail never overwrites.</strong> Every tap is a new line with a time, so a delivery
+                    that was marked delivered by mistake is answered by another line rather than erased. Once a
+                    parcel is closed, what was in it and where it went cannot be rewritten.</li>
+                <li><strong>Cash on delivery is counted, not moved.</strong> The amount a rider should bring back sits
+                    on the waybill so you can see what is owed to you. KuikAR holds no wallet and settles nothing.</li>
+                <li><strong>No promise column.</strong> There is no insured value, no coverage map and no arrival hour
+                    stored against a parcel, because those are promises about goods KuikAR is not carrying. Ask Nav for
+                    the distance and the hours it would take on the road as it is now.</li>
+            </ul>
+            <p class="hint">A parcel that came out of an order on the board keeps the proof KuikAR already sealed for
+                that handover — what was ordered and how it left the shop, sealed the day it was placed.
+                <a class="link-more" href="https://kuikar.com/terms">How KuikAR writes it down</a></p>
+        </section>
+    </main>
+
+    <div id="tool-foot"></div>
+    <script type="module" src="/ship/home.js?v=173"></script>
+</body>
+</html>

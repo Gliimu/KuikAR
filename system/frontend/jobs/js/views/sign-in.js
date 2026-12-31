@@ -3,11 +3,11 @@
 // to learn a second habit for a third board. The second card takes the person's own KuikAR account,
 // which opens any company they run without a second password — the company's staff login stays.
 
-import { signIn } from '../session.js?v=172';
-import { signInAccount } from '../account.js?v=172';
-import { go } from '/market/js/nav.js?v=172';
-import { esc } from '../format.js?v=172';
-import { icon } from '/market/js/icons.js?v=172';
+import { signIn } from '../session.js?v=173';
+import { signInAccount } from '../account.js?v=173';
+import { go } from '/market/js/nav.js?v=173';
+import { esc } from '../format.js?v=173';
+import { icon } from '/market/js/icons.js?v=173';
 
 export async function renderSignIn(page, { query }) {
     const next = query.get('next') || '/dashboard';
@@ -15,7 +15,7 @@ export async function renderSignIn(page, { query }) {
     page.innerHTML = `
         <div class="wrap">
             <div class="card card-narrow">
-                <img class="signin-mark" src="/assets/platform-jobs-glyph.svg?v=172" width="44" height="44" alt="">
+                <img class="signin-mark" src="/assets/platform-jobs-glyph.svg?v=173" width="44" height="44" alt="">
                 <h2>Sign in to your company</h2>
                 <p class="small muted">Use the company name you registered with, your username and the password you
                     chose. No company yet? The second button below registers one free, in one form.</p>

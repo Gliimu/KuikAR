@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=172';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=172';
-import { getTopbar } from '../layouts/topbar.js?v=172';
-import { supabase } from '../config/supabaseClient.js?v=172';
-import { showModal, showConfirm } from '../utils/modal.js?v=172';
-import { getFooter } from '../layouts/footer.js?v=172';
-import { invalidate } from '../utils/cache.js?v=172';
-import { avatarDisc } from '../utils/avatar.js?v=172';
+import { state } from '../state.js?v=173';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=173';
+import { getTopbar } from '../layouts/topbar.js?v=173';
+import { supabase } from '../config/supabaseClient.js?v=173';
+import { showModal, showConfirm } from '../utils/modal.js?v=173';
+import { getFooter } from '../layouts/footer.js?v=173';
+import { invalidate } from '../utils/cache.js?v=173';
+import { avatarDisc } from '../utils/avatar.js?v=173';
 
-import { BACKEND_URL } from '../config/backend.js?v=172';
+import { BACKEND_URL } from '../config/backend.js?v=173';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -104,6 +104,7 @@ const SCOPE_WORDS = {
     places: 'Places pinned on the map',
     identity: 'Identity checks',
     pages: 'Pages and footer',
+    blog: 'KuikAR blog entries',
     admins: 'Other platform admins'
 };
 
@@ -118,7 +119,8 @@ const TABS = [
     { key: 'ads', label: 'Ads' },
     { key: 'places', label: 'Places' },
     { key: 'identity', label: 'Identity' },
-    { key: 'pages', label: 'Pages & Footer' }
+    { key: 'pages', label: 'Pages & Footer' },
+    { key: 'blog', label: 'Blog' }
 ];
 
 let threadPolling = null;
@@ -402,6 +404,72 @@ export async function renderAdmin(container) {
                                 <button type="submit" class="btn primary">Create page</button>
                             </form>
                             <p class="muted" style="font-size: 12px; margin-top: 12px;">Pages appear in the footer for every business. The link opens at <code>/&lt;slug&gt;</code>.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- KuikAR's own blog (migration 076). The platform writes here and nobody else: a business has no
+                     page to publish on, which is the whole difference from the product 052 built and why there is no
+                     queue, no takedown and no reason attached to anything on this page. -->
+                <section class="admin-panel hidden" data-panel="blog">
+                    <div class="two-col">
+                        <div class="card">
+                            <div class="card-head">
+                                <h3>Entries</h3>
+                                <button class="btn ghost sm" id="refresh-blog">Refresh</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Headline</th>
+                                            <th>Address</th>
+                                            <th>State</th>
+                                            <th style="text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="blog-table"></tbody>
+                                </table>
+                            </div>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                What stands on blog.kuikar.com, newest first. A reader signs in for none of it: the
+                                page is reached from the footer of every product. There is no link out, no picture and
+                                no count of who read it, because none of that is a thing this page is for.
+                            </p>
+                        </div>
+
+                        <div class="card">
+                            <h3 style="margin-bottom: 16px;" id="blog-form-head">Write an entry</h3>
+                            <form id="blog-form" class="stack-form">
+                                <input type="hidden" id="blog-id">
+                                <label>Headline
+                                    <input type="text" id="blog-title" maxlength="140" placeholder="e.g. Delivery opens for every shop" required>
+                                </label>
+                                <label>Kind
+                                    <select id="blog-kind">
+                                        <option value="update">What's new</option>
+                                        <option value="news">News</option>
+                                    </select>
+                                </label>
+                                <label>Standfirst
+                                    <textarea id="blog-stand" rows="2" maxlength="240" placeholder="One line under the headline. Left empty, the list prints your opening line instead."></textarea>
+                                </label>
+                                <label>Body
+                                    <textarea id="blog-body" rows="10" placeholder="Plain paragraphs, separated by a blank line. No links, no formatting." required></textarea>
+                                </label>
+                                <label>Address (optional)
+                                    <input type="text" id="blog-slug" maxlength="60" placeholder="built from the headline">
+                                </label>
+                                <label>Byline
+                                    <input type="text" id="blog-author" maxlength="60" placeholder="your name, or The KuikAR team">
+                                </label>
+                                <button type="submit" class="btn primary" id="blog-save">Save as draft</button>
+                            </form>
+                            <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                                Saving keeps it a draft  nobody reads it until you publish. Publishing needs a
+                                headline and a paragraph, and stamps the day it first appeared. Putting an entry back
+                                to draft keeps that day, because it happened.
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -918,6 +986,7 @@ export async function renderAdmin(container) {
         if (btn.dataset.tab === 'jobs') loadJobs();
         if (btn.dataset.tab === 'ads') loadAds();
         if (btn.dataset.tab === 'places') loadPlaces();
+        if (btn.dataset.tab === 'blog') loadBlog();
         if (btn.dataset.tab === 'identity') openIdentity();
     });
 
@@ -1167,8 +1236,8 @@ export async function renderAdmin(container) {
     // server enforces the same sections; this only draws them.
 
     /* One checkbox per section. A scope the door honours but this list omits can only ever be given as part of
-       "all": `ads` sat in that gap until now, and `blog` still does, because no console tab asks for it yet. */
-    const PERMISSION_ORDER = ['all', 'companies', 'team', 'messages', 'queries', 'pricing', 'market', 'jobs', 'ads', 'places', 'identity', 'pages', 'admins'];
+       "all": `ads` sat in that gap until the Ads tab came, and `blog` now sits beside the tab that writes it. */
+    const PERMISSION_ORDER = ['all', 'companies', 'team', 'messages', 'queries', 'pricing', 'market', 'jobs', 'ads', 'places', 'identity', 'pages', 'blog', 'admins'];
 
     /* One checkbox per section. "Everything" is not a box that sits beside the
        others: ticking it clears them, and ticking any of them clears it. */
@@ -2776,6 +2845,131 @@ export async function renderAdmin(container) {
             await showModal(error.message);
         }
     });
+
+    /* ---------- KuikAR's own blog (migration 076) ---------- */
+
+    // The list shows drafts beside what is published, because the person writing has to know which is which.
+    // A reader never sees a draft: /api/blog asks the table for published rows only.
+    const BLOG_DAY = (value) => {
+        const at = value ? new Date(value) : null;
+        return at && !Number.isNaN(at.getTime())
+            ? at.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+            : 'no date yet';
+    };
+
+    function resetBlogForm() {
+        document.getElementById('blog-id').value = '';
+        document.getElementById('blog-title').value = '';
+        document.getElementById('blog-kind').value = 'update';
+        document.getElementById('blog-stand').value = '';
+        document.getElementById('blog-body').value = '';
+        document.getElementById('blog-slug').value = '';
+        document.getElementById('blog-slug').disabled = false;
+        document.getElementById('blog-author').value = '';
+        document.getElementById('blog-form-head').textContent = 'Write an entry';
+        document.getElementById('blog-save').textContent = 'Save as draft';
+    }
+
+    // An entry already written keeps its address whatever its headline becomes: a link somebody shared is
+    // that address, not the words around it. So the field is disabled rather than merely prefilled.
+    function openBlogEntry(row) {
+        document.getElementById('blog-id').value = row.id;
+        document.getElementById('blog-title').value = row.title || '';
+        document.getElementById('blog-kind').value = row.kind === 'news' ? 'news' : 'update';
+        document.getElementById('blog-stand').value = row.standfirst || '';
+        document.getElementById('blog-body').value = (row.paragraphs || []).join('\n\n');
+        document.getElementById('blog-slug').value = row.slug;
+        document.getElementById('blog-slug').disabled = true;
+        document.getElementById('blog-author').value = row.author || '';
+        document.getElementById('blog-form-head').textContent = `Change ${row.title}`;
+        document.getElementById('blog-save').textContent = 'Save changes';
+        document.getElementById('blog-form').scrollIntoView({ block: 'nearest' });
+    }
+
+    async function loadBlog() {
+        const tbody = document.getElementById('blog-table');
+        tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        let rows = [];
+        try {
+            rows = (await api('/api/admin/blog/posts')).entries || [];
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="4" class="muted" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+            return;
+        }
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="muted" style="padding: 20px;">Nothing written yet.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(row => `
+            <tr>
+                <td>
+                    <div>${esc(row.title)}</div>
+                    <div class="muted small">${esc(row.kind === 'news' ? 'News' : "What's new")} · ${esc(row.author)}</div>
+                </td>
+                <td class="small">blog.kuikar.com/${esc(row.slug)}</td>
+                <td class="small">${row.published ? `Out since ${esc(BLOG_DAY(row.date))}` : 'Draft'}</td>
+                <td>
+                    <div class="row-actions" style="justify-content: flex-end;">
+                        <button class="btn ghost sm blog-edit" data-id="${esc(row.id)}">Change</button>
+                        <button class="btn ${row.published ? 'ghost' : 'primary'} sm blog-publish" data-id="${esc(row.id)}" data-on="${row.published ? 'off' : 'on'}">${row.published ? 'Take back' : 'Publish'}</button>
+                        <button class="btn danger sm blog-remove" data-id="${esc(row.id)}" data-title="${esc(row.title)}">Delete</button>
+                    </div>
+                </td>
+            </tr>`).join('');
+
+        tbody.querySelectorAll('.blog-edit').forEach(btn => btn.addEventListener('click', () => {
+            const row = rows.find(r => r.id === btn.dataset.id);
+            if (row) openBlogEntry(row);
+        }));
+        tbody.querySelectorAll('.blog-publish').forEach(btn => btn.addEventListener('click', async () => {
+            try {
+                await api('/api/admin/blog/publish', {
+                    method: 'POST',
+                    body: JSON.stringify({ id: btn.dataset.id, published: btn.dataset.on === 'on' })
+                });
+                await loadBlog();
+            } catch (error) {
+                await showModal(error.message);
+            }
+        }));
+        tbody.querySelectorAll('.blog-remove').forEach(btn => btn.addEventListener('click', async () => {
+            if (!(await showConfirm(`Delete ${btn.dataset.title} from the blog? Nobody can read it afterwards.`))) return;
+            try {
+                await api('/api/admin/blog/delete', { method: 'POST', body: JSON.stringify({ id: btn.dataset.id }) });
+                await loadBlog();
+            } catch (error) {
+                await showModal(error.message);
+            }
+        }));
+    }
+
+    document.getElementById('refresh-blog').addEventListener('click', loadBlog);
+    document.getElementById('blog-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const button = document.getElementById('blog-save');
+        button.disabled = true;
+        try {
+            const id = document.getElementById('blog-id').value;
+            await api('/api/admin/blog/save', {
+                method: 'POST',
+                body: JSON.stringify({
+                    id: id || undefined,
+                    title: document.getElementById('blog-title').value,
+                    kind: document.getElementById('blog-kind').value,
+                    standfirst: document.getElementById('blog-stand').value,
+                    body: document.getElementById('blog-body').value,
+                    slug: document.getElementById('blog-slug').value,
+                    author: document.getElementById('blog-author').value
+                })
+            });
+            resetBlogForm();
+            await loadBlog();
+        } catch (error) {
+            await showModal(error.message);
+        }
+        button.disabled = false;
+    });
+    resetBlogForm();
 
     /* ---------- Places on the map (migration 074) ---------- */
 

@@ -367,3 +367,62 @@ body > .footer { width: 100%; flex: none; }
     .consent-note { background: none; border-left-color: #000; color: #000; }
     .consent-rule { color: #000; }
 }
+
+/* ---------- The blog (kuikar.com/blog) ----------
+   KuikAR's own news page — updates and what's new, written by the platform admin in the console. It is a list of
+   headlines with a date plate, not a grid of picture tiles: nothing in the schema holds a picture, and a headline
+   with a date beside it still reads at 360px. The only colour a row spends is the deep amber on its kind word,
+   and that word wears --link rather than --amber-deep: the site amber measures 2.44:1 on this paper, which is the
+   exact reason this file defines --link at all. */
+
+.blog-list { display: grid; border-top: 1px solid var(--rule); }
+
+.blog-item {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr) auto;
+    gap: 3px 16px;
+    align-items: center;
+    padding: 18px 6px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.blog-item:hover .blog-item-title { color: var(--link-hover); }
+.blog-item:hover .blog-item-go { text-decoration: underline; }
+
+/* The plate is a calendar square, so it belongs to the whole entry and holds its own height across the three
+   lines it stands beside. */
+.blog-date {
+    grid-row: 1 / span 3;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 1px;
+    padding-right: 14px;
+    border-right: 1px solid var(--rule);
+}
+.blog-date-day { font-size: 22px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: var(--ink); }
+.blog-date-when { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+
+.blog-kind { grid-column: 2; font-size: 11.5px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--link); }
+.blog-item-title { grid-column: 2; font-size: 19px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.22; color: var(--ink); overflow-wrap: anywhere; }
+.blog-item-stand { grid-column: 2; font-size: 15px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.blog-item-go { grid-column: 3; grid-row: 1 / span 3; align-self: center; font-size: 12.5px; font-weight: 900; color: var(--link); white-space: nowrap; }
+
+.blog-none { margin: 26px 0 0; font-size: 16.5px; color: var(--ink-soft); }
+
+/* One entry: the standfirst is the sentence a reader decides on, so it is set larger than the body it previews. */
+/* Both are <p> inside .doc, whose own rule sizes a paragraph — the document has to be named as well or that
+   rule wins on specificity and these two never take effect. */
+.doc .blog-stand { margin: 0 0 20px; max-width: 62ch; font-size: 19px; line-height: 1.45; color: var(--ink-soft); }
+.doc .blog-byline { margin: 0 0 24px; font-size: 13.5px; font-weight: 800; color: var(--ink-soft); }
+.blog-more { margin: 26px 0 0; }
+
+@media (max-width: 560px) {
+    /* The entry's own words are the page: the plate narrows and the quiet "Read" gives its column to the headline
+       instead of trading letters with it. */
+    .blog-item { grid-template-columns: 50px minmax(0, 1fr); gap: 2px 12px; padding: 15px 2px; }
+    .blog-date { padding-right: 10px; }
+    .blog-date-day { font-size: 19px; }
+    .blog-item-title { font-size: 17px; }
+    .blog-item-go { display: none; }
+}

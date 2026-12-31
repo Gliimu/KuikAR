@@ -1,6 +1,6 @@
 // footer.js
-import { state } from '../state.js?v=172';
-import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=172';
+import { state } from '../state.js?v=173';
+import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=173';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -10,7 +10,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 // wrongly, and the Worker serves this shell for anything the folder names do not cover.
 const CANONICAL_PAGES = {
     terms: 'https://kuikar.com/terms',
-    privacy: 'https://kuikar.com/privacy'
+    privacy: 'https://kuikar.com/privacy',
+    blog: 'https://blog.kuikar.com'
 };
 
 export function footerHref(slug) {
@@ -18,17 +19,19 @@ export function footerHref(slug) {
     return CANONICAL_PAGES[key] || `/${key}`;
 }
 
-// These two are not console content — the words are in the repo and every product quotes them — so they are
+// These three are not console content — the words are in the repo and every product quotes them — so they are
 // painted whatever the Pages table holds. The console adds what an owner wrote: support, or a page made later.
 const ALWAYS = [
     { slug: 'terms', title: 'Terms of Usage' },
-    { slug: 'privacy', title: 'Privacy Policy' }
+    { slug: 'privacy', title: 'Privacy Policy' },
+    { slug: 'blog', title: 'Blog' }
 ];
 
 export function getFooter() {
-    // Blog and training now live on each member's profile page.
+    // Training lives on each member's profile page and the blog is KuikAR's own news at
+    // blog.kuikar.com, so neither is printed a second time from whatever the Pages table holds.
     const links = (state.footerLinks.length ? state.footerLinks : DEFAULT_FOOTER_LINKS)
-        .filter(l => l.slug !== 'blog' && l.slug !== 'training' && !CANONICAL_PAGES[l.slug]);
+        .filter(l => l.slug !== 'training' && !CANONICAL_PAGES[l.slug]);
     const installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     return `
         <footer class="app-footer">
