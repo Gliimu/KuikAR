@@ -5123,3 +5123,49 @@ served `products/delivery.html`, which only the Worker can do — and `blog.kuik
 pattern covers these subdomains. That removes the only thing the six Delivery switches were waiting on: `SHIP_HOSTS`,
 the `PRODUCT_PAGE_HOSTS` entry, `BUILT_PRODUCTS['/delivery']`, deleting the brochure, `PRODUCT_HOSTS['Delivery']` and
 the landing tile's href. They are unwired as of this commit, so the host still wears the brochure.
+
+## 2026-12-31 — Delivery took its host and the last brochure in the repo went (`3e43437a`, `?v=174`)
+
+**Supersedes the paragraph above**, which was written minutes earlier and was true when written: the owner's word was
+"Flip and push now", and the switches are in.
+
+**Seven changes, not six.** The six written down above, plus the route the desk needed and nobody had listed: a waybill
+code is an address, so `SHIP_WAYBILL` sends `/SD-…` to `ship/track` the way `PROOF_PATH` sends a reference to
+`record/proof`. The pattern is `/^\/sd-[0-9a-f]{8}\/?$/i`, and the `i` is not decoration — `ship/track.js:22` already
+uppercases the word it reads from the address, so a reader who types the code lowercase on a phone reaches their trail
+rather than the desk. The desk answers everything else, and files still answer at their own address.
+
+**Proved against the real Worker before pushing.** `worker.js` is an ES module whose handler takes `env`, so a throwaway
+script can import it, pass an `ASSETS` stub that resolves to a marker string instead of a file, and ask which document
+each address would get — no deploy, no browser, no edge cache. That is what caught the case-sensitive code pattern
+above, which reading the file had not. The stub run answered: desk at `/`, track at `SD-` and `sd-`, desk at
+`SD-1A2B3C4` (seven digits is not a code), `/ship/home.js?v=173` untouched as a file, and on the apex
+`301 → https://ship.kuikar.com/` for `/delivery`, `/delivery/` and `/products/delivery.html`.
+
+**Live, by title rather than by size.** The brochure and the desk are both Delivery documents of about the same length,
+so the first read — which matched on size — proved nothing and was thrown away. Reading titles:
+`ship.kuikar.com/` is *"KuikAR Delivery — your own rider, your own waybill, on record"*, and both `/SD-1A2B3C4D` and
+`/sd-1a2b3c4d` are *"Track a KuikAR delivery — ship.kuikar.com"*. `/ship/home.js` is `text/javascript` carrying
+`v=174`, `/assets/platform-ship.svg` is `image/svg+xml`, `/api/blog` on that host is JSON, `robots.txt` and
+`sitemap.xml` are generated. The apex answers 301 → `https://ship.kuikar.com/` for `/delivery`, `/delivery/` and
+`/products/delivery.html`, and `/blog` and `/nav` still move to their own hosts. Terms now reads "delivery desk at
+`ship.kuikar.com`" under a heading that no longer claims a tool is unbuilt, and the contact page says "own delivery
+desk". `parts.js` holds `Delivery: 'ship'` and `product-list.js` holds `href: 'https://ship.kuikar.com'`.
+
+**A push is not instant across the edge.** The first read after this push found `kuikar.com/products/delivery.html`
+already 301 while `kuikar.com/delivery` still answered 200 and the ship host still served the brochure at every path:
+one colod running the new Worker, another the old. The same read minutes later answered consistently everywhere. So a
+single curl is not evidence of a rollout — retry until the reads agree, and say which read you are quoting.
+
+**What else went with the brochure.** `system/frontend/products/` is now empty and gone: Delivery's card was the last
+file in it, so `brochureMoved()` maps every `/products/<name>` to a host and no product page remains to serve.
+`PRODUCT_PAGE_HOSTS` is an empty Map, kept because a product that has a hostname before it has a page needs it.
+`tools/serve.mjs` mirrors all of it, `WAYBILL_PATH` included. `landing/home.html`'s Twitter line, `nav-menu.js`'s
+header and `landing/product-list.js`'s header all stopped describing a planned product. The token went to **174**
+because `parts.js` and `product-list.js` are published files whose bodies changed under a URL the edge had already
+cached at 173 — the same cache that made the read-back above need a query string. 150 files moved, three check tools
+pass, and 52 tracked images and fonts md5-matched `HEAD`.
+
+**Not seen happen.** No waybill has been booked, so the desk has never been opened by a person, no code has been
+issued, and no trail line has been read from production. `ship_waybills` was 0 rows after the apply and nothing in this
+pass writes a row: every door behind the desk needs a signed-in shop.

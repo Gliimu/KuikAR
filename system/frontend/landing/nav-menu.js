@@ -1,9 +1,9 @@
 // nav-menu.js
 // One Products menu for every clay page except the landing, which shows the same
 // products in its hero instead. A grid icon opens a panel of product tiles, each
-// an icon with its name under it, in one plain list with no status notes. A tile
-// opens the product itself where one is built; the planned ones open the page on
-// kuikar.com that says what they will be.
+// an icon with its name under it, in one plain list with no status notes. Every tile opens
+// a product that operates, on that product's own host: the list stopped carrying tiles that
+// described a tool instead of opening it, and kuikar.com/products/ went with them.
 
 import { editButton, editHint, orderedProducts } from './product-order.js?v=174';
 import { productLabel } from './product-list.js?v=174';
