@@ -5081,3 +5081,45 @@ the frontend token; `worker.js` and `tools/*.mjs` carry their own latin1 pass be
 **Not seen happen.** As ever: no entry published, no waybill booked, no bill paid. What can be proved without a person
 is proved in the sections above against the preview and the live database; what needs a signed-in human is listed there
 as not seen, and stays open.
+
+## 173 is live (2026-12-31, `2d7a0884`)
+
+**The push.** `f64c6d4c..2d7a0884`, one commit as Gliimu, 175 paths. `git diff --ignore-cr-at-eol` on the three
+CRLF shells (`account/home.html`, `earn/home.html`, `landing/home.html`) came back as nothing but token lines and the
+one Blog link, which is the check that a footer inserted into a mixed-ending file did not silently rewrite the file:
+those three documents already carried LF lines among their CRs in `HEAD`, so an equal CR count either side is the
+expected reading, not a corruption. The three check tools pass; 50 tracked images and fonts md5-matched `HEAD`.
+
+**A host read through Cloudflare needs a query, or it lies.** `https://pos.kuikar.com/js/app.js` answered `?v=172`
+after the deploy because the token lives in the file's body, not in its URL, so the edge still held the entry it filled
+before the push. Append any query nobody has asked for — `?cb=<epoch>` — and the same path returns 2,283 bytes
+carrying `v=173`. Every read below is of that kind.
+
+**Every host answers 173.** `pos`, `shop`, `jobs`, `pay`, `ads`, `team`, `record`, `nav`, `admin` and `blog` all served
+`/js/layouts/footer.js` at 2,283 bytes with two `v=173` tokens and two `blog.kuikar.com` links. `kuikar.com` and
+`account.kuikar.com` answer that path with their own shell rather than the module (5,468 and 3,668 bytes, 7 and 9
+tokens, one Blog link each) — which is the expected shape of those two hosts, not a miss. Three hosts dropped their
+first TLS handshake, as this network does; the retry answered identically.
+
+**The blog host answers, and answers in its own language.** `blog.kuikar.com/` returns the list shell —
+`<title>What's new at KuikAR`, `h1` "The KuikAR blog", canonical `https://blog.kuikar.com`, `/blog/home.js?v=173`.
+One bare word returns the entry shell: `/records-goes-live` is 2,871 bytes of `post.html` with `/blog/post.js?v=173`
+and its back-link at `href="/"`. `/api/blog` is JSON (`{"entries":[]}` — the ledger is empty, no entry has been
+written). `/terms` on that host is a 301, because the canonical-page guard runs before the entry rule, so even a
+relative link that survived the sweep would still land on the apex document.
+
+**The apex hands over.** `kuikar.com/blog` → 301 `https://blog.kuikar.com/`, and
+`kuikar.com/blog/records-goes-live` → 301 `https://blog.kuikar.com/records-goes-live`. The landing footer's Blog link
+is `href="https://blog.kuikar.com"`, and `landing/product-list.js` holds no Blog tile.
+
+**The backend is deployed.** Through the Worker: `kuikar.com/api/blog` answers `{"entries":[]}` and
+`kuikar.com/api/ship/track/SD-00000000` answers 404 JSON with the tracking wording — both routes exist only in the
+pushed `server.js`, so Render has the new code. `kuikar.onrender.com` still refuses a TLS handshake from this machine,
+which is the known route to the edge, not a fault in the service.
+
+**`ship.kuikar.com` has a record now.** `nslookup` returns Cloudflare's two addresses for it, and a nonsense hostname
+under `kuikar.com` returns nothing, so it is a real record rather than a wildcard. The hostname reaches the Worker — it
+served `products/delivery.html`, which only the Worker can do — and `blog.kuikar.com` resolving proves the Worker route
+pattern covers these subdomains. That removes the only thing the six Delivery switches were waiting on: `SHIP_HOSTS`,
+the `PRODUCT_PAGE_HOSTS` entry, `BUILT_PRODUCTS['/delivery']`, deleting the brochure, `PRODUCT_HOSTS['Delivery']` and
+the landing tile's href. They are unwired as of this commit, so the host still wears the brochure.
