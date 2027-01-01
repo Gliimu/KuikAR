@@ -5441,3 +5441,15 @@ till hold, so a payment is recorded here by the person who moved the money until
 **Not seen happen:** no partner row, campaign, counted view or payment was created — production has no partner yet,
 so every figure above came from a stub in a scratch harness, not from the ledger. The first real number on this page
 will be the first real partner.
+
+**One thing only production could tell us.** After the push, `/api/ads/partner` and `/api/admin/ads/partners` answered
+401 as intended, but the click door answered **Cloudflare 522** for every request — with and without a token, whatever
+the `to` was. The cause is the Worker, not the door: the `/api/*` proxy calls `fetch()` with the default
+`redirect: "follow"`, so the door's `302` to `https://ads.kuikar.com/…` was followed by Cloudflare as a subrequest
+back into the same Worker, and the loop was cut instead of handed to the visitor. The door now answers a small
+document that navigates in the browser (`location.replace`, plus a meta refresh for scripting off), which survives
+any proxy. **Rule for every future door: a redirect out of `/api/*` is eaten by the Worker. Anything that must send a
+person somewhere answers a document, or is served outside `/api/`.** The same follow explains a second, older
+observation: `/api/market/video/…` answers its signed R2 redirect by having the Worker fetch the clip, so listing
+videos travel through Cloudflare rather than going browser-to-storage as that door's comment claims. Playback is
+correct today; it is a Worker-bandwidth fact, not a bug, and is written here so nobody re-discovers it by surprise.
