@@ -3,16 +3,16 @@
 // console), plus the `support` slug — which in this app is the business's own message thread
 // with KuikAR, not a page of help text. Terms, privacy and the written support page are the
 // company's, written once at kuikar.com; the router sends anybody who asks for them there.
-import { state } from '../state.js?v=181';
-import { getSidebar } from '../layouts/sidebar.js?v=181';
-import { getTopbar } from '../layouts/topbar.js?v=181';
-import { getFooter } from '../layouts/footer.js?v=181';
-import { supabase } from '../config/supabaseClient.js?v=181';
-import { showModal } from '../utils/modal.js?v=181';
-import { cached } from '../utils/cache.js?v=181';
-import { avatarDisc } from '../utils/avatar.js?v=181';
+import { state } from '../state.js?v=182';
+import { getSidebar } from '../layouts/sidebar.js?v=182';
+import { getTopbar } from '../layouts/topbar.js?v=182';
+import { getFooter } from '../layouts/footer.js?v=182';
+import { supabase } from '../config/supabaseClient.js?v=182';
+import { showModal } from '../utils/modal.js?v=182';
+import { cached } from '../utils/cache.js?v=182';
+import { avatarDisc } from '../utils/avatar.js?v=182';
 
-import { BACKEND_URL } from '../config/backend.js?v=181';
+import { BACKEND_URL } from '../config/backend.js?v=182';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

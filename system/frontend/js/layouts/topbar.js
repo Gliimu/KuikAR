@@ -5,10 +5,10 @@
 // twice and, on a narrow screen, would push the two switches off the bar. What the avatar opens is this
 // screen's own Settings and the way out: the account is a product like the rest, so its doors are listed
 // in the dots rather than copied again underneath. Click handling lives in app.js for every view.
-import { state } from '../state.js?v=181';
-import { isAdminHost, adminOrigin } from '../utils/env.js?v=181';
-import { SIGN_OUT_LABEL } from '../utils/account-menu.js?v=181';
-import { productsPanel, productsToggle } from './products.js?v=181';
+import { state } from '../state.js?v=182';
+import { isAdminHost, adminOrigin } from '../utils/env.js?v=182';
+import { SIGN_OUT_LABEL } from '../utils/account-menu.js?v=182';
+import { productsPanel, productsToggle } from './products.js?v=182';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

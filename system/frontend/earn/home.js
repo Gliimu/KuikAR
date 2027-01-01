@@ -10,7 +10,7 @@
 // ledger to print from. It has one now. The rule it still keeps is the one that mattered: a number appears
 // only when something real was counted, and a share becomes owed only on a report the partner has agreed.
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=181';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=182';
 
 const stateLine = document.getElementById('en-state');
 const applyLine = document.getElementById('ap-status');
@@ -728,7 +728,7 @@ async function loadRates() {
         here: 'Earn',
         product: 'Earn',
         tool: 'earn',
-        glyph: '/assets/platform-earn-glyph.svg?v=181',
+        glyph: '/assets/platform-earn-glyph.svg?v=182',
         person,
         doors: [['https://shorten.kuikar.com', 'Shorten a link', 'scissors', true]],
         note: person ? '' : 'A link is free, and so is the sign-in that keeps it.',

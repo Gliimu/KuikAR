@@ -11,10 +11,10 @@
    (system/backend/server.js:508), which 068 never wrote to — so nobody can be added to a bill from here.
    Taking the login-making half over is the next task, not this page. */
 
-import '/js/sso.js?v=181';
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=181';
-import { supabase } from '/js/config/supabaseClient.js?v=181';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=181';
+import '/js/sso.js?v=182';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=182';
+import { supabase } from '/js/config/supabaseClient.js?v=182';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=182';
 
 const $ = (id) => document.getElementById(id);
 
@@ -492,7 +492,7 @@ $('tm-switch').addEventListener('click', async () => {
         here: 'Team',
         product: 'Team',
         tool: 'team',
-        glyph: '/assets/platform-team-glyph.svg?v=181',
+        glyph: '/assets/platform-team-glyph.svg?v=182',
         person,
         note: session ? '' : (person ? 'Pick the business whose people you keep.' : 'A roster is free, and so is signing in.'),
         trust: [['users', 'One list of who works where, kept by the business itself'],

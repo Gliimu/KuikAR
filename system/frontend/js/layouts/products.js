@@ -9,10 +9,10 @@
 // name was added to, because that is the whole of what they were given. The account hub is offered to
 // every login, since it belongs to the person rather than to the business. The panel offers doors and
 // grants nothing — every product still checks the sign-in on its own side.
-import { state } from '../state.js?v=181';
-import { productOrigin } from '../utils/env.js?v=181';
-import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=181';
-import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=181';
+import { state } from '../state.js?v=182';
+import { productOrigin } from '../utils/env.js?v=182';
+import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=182';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=182';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

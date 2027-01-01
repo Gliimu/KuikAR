@@ -5,8 +5,8 @@
 // a product that operates, on that product's own host: the list stopped carrying tiles that
 // described a tool instead of opening it, and kuikar.com/products/ went with them.
 
-import { editButton, editHint, orderedProducts } from './product-order.js?v=181';
-import { productLabel } from './product-list.js?v=181';
+import { editButton, editHint, orderedProducts } from './product-order.js?v=182';
+import { productLabel } from './product-list.js?v=182';
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);

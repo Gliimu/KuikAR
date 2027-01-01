@@ -1537,12 +1537,6 @@ body.dark-mode .modal-card {
     box-shadow: 8px 12px 28px rgba(0, 0, 0, 0.5), -4px -4px 14px rgba(255, 255, 255, 0.03), inset 1px 1px 2px rgba(255, 255, 255, 0.05);
 }
 
-.topbar {
-    background: rgba(250, 244, 236, 0.9);
-    border-bottom-color: rgba(120, 92, 64, 0.18);
-}
-body.dark-mode .topbar { background: rgba(29, 33, 31, 0.88); }
-
 .user-menu,
 .dropdown-menu {
     border-radius: 16px;
