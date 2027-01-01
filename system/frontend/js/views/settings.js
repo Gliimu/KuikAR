@@ -1,14 +1,14 @@
 // settings.js
-import { state, setOrganization, setAccountIdentity } from '../state.js?v=177';
-import { getSidebar } from '../layouts/sidebar.js?v=177';
-import { getTopbar } from '../layouts/topbar.js?v=177';
-import { supabase } from '../config/supabaseClient.js?v=177';
-import { showModal } from '../utils/modal.js?v=177';
-import { brandingOf, applyBranding } from '../utils/theme.js?v=177';
-import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=177';
-import { pushAccountPrefs } from '../utils/accountPrefs.js?v=177';
-import { saveAccountIdentity } from '../utils/sessionBridge.js?v=177';
-import { getFooter } from '../layouts/footer.js?v=177';
+import { state, setOrganization, setAccountIdentity } from '../state.js?v=178';
+import { getSidebar } from '../layouts/sidebar.js?v=178';
+import { getTopbar } from '../layouts/topbar.js?v=178';
+import { supabase } from '../config/supabaseClient.js?v=178';
+import { showModal } from '../utils/modal.js?v=178';
+import { brandingOf, applyBranding } from '../utils/theme.js?v=178';
+import { squareIconBlob, uploadAppIcon } from '../utils/appicon.js?v=178';
+import { pushAccountPrefs } from '../utils/accountPrefs.js?v=178';
+import { saveAccountIdentity } from '../utils/sessionBridge.js?v=178';
+import { getFooter } from '../layouts/footer.js?v=178';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

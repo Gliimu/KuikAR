@@ -8,9 +8,9 @@
 // who runs the business sees every product; a till-only member sees the till and the boards their own
 // name was added to, because that is the whole of what they were given. The panel offers doors and grants
 // nothing — every product still checks the sign-in on its own side.
-import { state } from '../state.js?v=177';
-import { productOrigin } from '../utils/env.js?v=177';
-import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=177';
+import { state } from '../state.js?v=178';
+import { productOrigin } from '../utils/env.js?v=178';
+import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=178';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -66,7 +66,14 @@ export function productsPanel() {
             + `${productMark(name, 'pos-prod-mark')}<span>${esc(productLabel(name))}</span></a>`;
     };
     return `<div class="pos-prods" id="pos-products" role="group" aria-label="KuikAR products" hidden>
-            <p class="pos-prods-title">Products</p>
+            <div class="pos-prods-head">
+                <p class="pos-prods-title">Products</p>
+                <button type="button" class="pos-prods-close" data-pos-products-close
+                        aria-label="Close products menu">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
             <div class="pos-prod-grid">${openableRows().map(tile).join('')}</div>
         </div>`;
 }

@@ -2,12 +2,12 @@
 // sso.js must evaluate first:
 // a sign-in handed over from account.kuikar.com is exchanged for a session
 // before the router reads one.
-import './sso.js?v=177';
-import './router.js?v=177';
-import { clearUser } from './state.js?v=177';
-import { applyBranding } from './utils/theme.js?v=177';
-import { promptInstall } from './utils/install.js?v=177';
-import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=177';
+import './sso.js?v=178';
+import './router.js?v=178';
+import { clearUser } from './state.js?v=178';
+import { applyBranding } from './utils/theme.js?v=178';
+import { promptInstall } from './utils/install.js?v=178';
+import { sessionReady, signOutEverywhere, watchSession } from './utils/sessionBridge.js?v=178';
 
 // One personal sign-in follows the person here from any other KuIKAR product.
 // Settled before the first paint so the router reads the session, not a gap.
@@ -21,6 +21,12 @@ applyBranding(null);
 if (window.KuikarLights?.get() === 'dark') {
     document.body.classList.add('dark-mode');
 }
+
+// The menu's fold belongs to the device and the moment: a till two people stand at should keep whatever
+// shape the person standing there wants, so it is stored locally and read before the first screen paints.
+try {
+    if (localStorage.getItem('kuikar:navFolded') === '1') document.body.classList.add('nav-collapsed');
+} catch (e) { /* private mode: the menu simply opens wide */ }
 
 // Top-right user menu: avatar + name opens a dropdown with Profile and
 // Sign out. Delegated so every view gets it from the shared markup.
@@ -63,6 +69,24 @@ document.addEventListener('click', async (e) => {
         closeProducts();
         menu.hidden = !open;
         btn.setAttribute('aria-expanded', String(open));
+        return;
+    }
+
+    if (e.target.closest('[data-pos-products-close]')) {
+        closeProducts();
+        return;
+    }
+
+    // Folding the menu is a preference, so it is kept for the next screen and the next visit; the button
+    // is re-labelled because the words "collapse" and "expand" describe opposite moves from one glyph.
+    if (e.target.closest('[data-nav-toggle]')) {
+        const btn = e.target.closest('[data-nav-toggle]');
+        const folded = document.body.classList.toggle('nav-collapsed');
+        try { localStorage.setItem('kuikar:navFolded', folded ? '1' : '0'); } catch (err) { /* private mode */ }
+        const word = folded ? 'Expand' : 'Collapse';
+        btn.setAttribute('aria-label', `${word} the menu`);
+        btn.setAttribute('aria-expanded', String(!folded));
+        btn.title = `${word} the menu`;
         return;
     }
 

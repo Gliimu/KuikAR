@@ -3,14 +3,14 @@
 // The plate and the sale section are exported, because the vendor's own desk at /dashboard is the same shop
 // with its own controls bolted on rather than a second page that has to be kept in step by hand.
 
-import { getShop } from '../api.js?v=177';
+import { getShop } from '../api.js?v=178';
 import { listingGrid, shopPill, isSample, sampleNote, reportButton, errorBox, readError,
-    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=177';
-import { esc, initials } from '../format.js?v=177';
-import { icon } from '../icons.js?v=177';
-import { applyShopBrand, installDoor, setShopPlain, wireInstallDoors } from '../brand.js?v=177';
-import { shareDoor, shareUrl, wireShare } from '../share.js?v=177';
-import { planNow } from '../plan.js?v=177';
+    emptyBox, safetyStrip, chatDoor, wireChatDoors, shopContact } from './parts.js?v=178';
+import { esc, initials } from '../format.js?v=178';
+import { icon } from '../icons.js?v=178';
+import { applyShopBrand, installDoor, setShopPlain, wireInstallDoors } from '../brand.js?v=178';
+import { shareDoor, shareUrl, wireShare } from '../share.js?v=178';
+import { planNow } from '../plan.js?v=178';
 
 // "Since Mar 2026" rather than a date: a shop's age is the fact, the day it was written is nobody's business.
 function since(iso) {

@@ -5,8 +5,8 @@
 // list of the places a link actually travels, with the address itself under them for anywhere the list
 // does not name.
 
-import { esc } from './format.js?v=177';
-import { icon } from './icons.js?v=177';
+import { esc } from './format.js?v=178';
+import { icon } from './icons.js?v=178';
 
 const encode = (value) => encodeURIComponent(String(value ?? ''));
 

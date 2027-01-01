@@ -3,13 +3,13 @@
 // ordered list on the row: the seller picks files in any order, each file's
 // kind is read from the file itself, and the gallery keeps that order.
 
-import { getOwnListing, saveListing } from '../api.js?v=177';
-import { getPlan } from '../plan.js?v=177';
-import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=177';
-import { go } from '../nav.js?v=177';
-import { esc, NIGERIAN_STATES } from '../format.js?v=177';
-import { icon } from '../icons.js?v=177';
-import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=177';
+import { getOwnListing, saveListing } from '../api.js?v=178';
+import { getPlan } from '../plan.js?v=178';
+import { uploadShopImage, uploadListingVideo, mediaKind, discardListingVideo, PHOTO_MAX_MB } from '../upload.js?v=178';
+import { go } from '../nav.js?v=178';
+import { esc, NIGERIAN_STATES } from '../format.js?v=178';
+import { icon } from '../icons.js?v=178';
+import { videoPlayerMarkup, initVideoPlayers, videoSrc, isVideoUrl } from '../player.js?v=178';
 
 /* Posting is five questions asked one at a time rather than one long form: the rail says which
    question is being answered, a step holds only its own fields, and nothing is refused until the

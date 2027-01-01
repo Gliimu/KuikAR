@@ -20,8 +20,8 @@
 // The cookie names a personal account only. A business or staff login keeps
 // its own product exactly as before.
 
-import { supabase } from '../config/supabaseClient.js?v=177';
-import { BACKEND_URL } from '../config/backend.js?v=177';
+import { supabase } from '../config/supabaseClient.js?v=178';
+import { BACKEND_URL } from '../config/backend.js?v=178';
 
 // A personal handle is one bare word before the @. A business handle is
 // <business>.<username>@kuikar.com and belongs to a product, not to the person.

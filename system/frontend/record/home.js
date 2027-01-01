@@ -8,14 +8,14 @@
 
    Nothing on this page holds a file. The fingerprint is made in this tab from bytes the tab then forgets. */
 
-import '/js/sso.js?v=177';
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=177';
-import { supabase } from '/js/config/supabaseClient.js?v=177';
-import { rememberSession } from '/js/utils/sessionBridge.js?v=177';
+import '/js/sso.js?v=178';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=178';
+import { supabase } from '/js/config/supabaseClient.js?v=178';
+import { rememberSession } from '/js/utils/sessionBridge.js?v=178';
 import {
     VERTICALS, shapeOf, sizeOf, dayOf, shortDigest, ledgerMissing,
     readLedger, fingerprintOf, recordProof, endProof, kindsByVertical
-} from '/js/utils/proofs.js?v=177';
+} from '/js/utils/proofs.js?v=178';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-Z0-9-]{6,24}$/;
@@ -498,7 +498,7 @@ $('rec-switch').addEventListener('click', async () => {
         here: 'Records',
         product: 'Records',
         tool: 'record',
-        glyph: '/assets/platform-record-glyph.svg?v=177',
+        glyph: '/assets/platform-record-glyph.svg?v=178',
         person,
         note: session ? '' : (person ? 'Pick the business that is attesting.' : 'A proof is free, and so is signing in.'),
         trust: [['shield-check', 'The document never leaves this device — only its fingerprint is kept'],

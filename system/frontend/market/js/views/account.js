@@ -3,10 +3,10 @@
 // forgotten password is a nuisance or the end of the list. Nothing here is a profile other people
 // read — the board shows a shop, never a buyer.
 
-import { updateAccount } from '../account.js?v=177';
-import { esc } from '../format.js?v=177';
-import { icon } from '../icons.js?v=177';
-import { isAccountList, shortlistCount } from '../shortlist.js?v=177';
+import { updateAccount } from '../account.js?v=178';
+import { esc } from '../format.js?v=178';
+import { icon } from '../icons.js?v=178';
+import { isAccountList, shortlistCount } from '../shortlist.js?v=178';
 
 function day(value) {
     const date = new Date(value);

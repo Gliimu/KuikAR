@@ -105,7 +105,10 @@ signup leaves the manager on their own till. Add-ons are listed with a short
 explanation and a switch on `pay.kuikar.com`, which is also where the workspace is shown as
 included and the current add-ons counted — the terminal no longer holds a page about money.
 CSV export ships with Analytics and barcode scanning with Point of Sale, so neither is
-a separate feature. The sidebar groups tabs as Workspace / Add-ons / Settings, while the
+a separate feature. The sidebar lists the work only — Analytics, the till, Inventory, Records, then any add-on — and
+folds to a rail of marks with the button in its head (`nav-collapsed` on `<body>`, remembered per device as
+`kuikar:navFolded`); Settings sits in the account menu the avatar opens, and Messages is not a till page at all since
+support became one page for the platform. The
 Products panel in the top bar lists every KuikAR product this person may enter. The list is the
 backend's answer, not the page's guess (`GET /api/pos/products` → `runs` plus `places`, from
 `kuikar_member_places_for`), so a business's owner sees all of them and a member sees only the

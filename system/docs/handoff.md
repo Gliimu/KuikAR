@@ -5256,3 +5256,29 @@ checked on the surfaces that render without one — the legal pages (support/con
 no horizontal overflow at 1280), the shop stepper and the merged shop page (worst 6.34, all AA), and the success card
 (17.97 / 11.20 dark after the fix). Jobs' example companies and vacancies were deleted from production earlier in this
 batch; no listing has been posted, no waybill booked, no bill paid since.
+
+## 2027-01-01: the till's own chrome made to match the other products
+
+Three asks against `pos.kuikar.com`, all answered in `js/layouts/` and `css/layout.css`.
+
+**The launcher is the boards' launcher.** `.pos-prods` keeps the shell's own colours but takes the boards' measures:
+354px wide, `12px 14px 14px` padding, a head row with the uppercase title and a cross (`data-pos-products-close`,
+wired in `app.js` beside the existing toggle handler), four columns of mark-over-word tiles at 11px, and the current
+seat drawn rather than filled. The nine dots themselves went 16px → 19px to match `.prods-glyph`. Measured at 1280:
+panel 354×4 columns, tiles 78×62, contrast 8.23 (title) and 13.75/13.94 (tile, day/night).
+
+**No name in the bar.** `.user-menu-name` and the chevron are gone from `.user-menu-btn`, which is now the round disc
+alone with `aria-label="Your account"`; the CSS for the removed span and the two dead mobile rules went with it. The
+person is still named — at the head of the menu the button opens (`.user-menu-who`), which is where the other products
+put them.
+
+**The menu is the work, and it folds.** Messages left the sidebar (support is one page for the platform, printed in
+every footer) and Settings left into the account menu as the first row (`#settings`, `EVERYONE` in `access.js`), so the
+Platform section is now conditional and only the console owner sees it. The brand row gained a `data-nav-toggle`
+button: clicking it puts `nav-collapsed` on `<body>`, which takes `--sidebar-width` to 74px, hides the words, turns the
+section captions into hairlines and rotates the glyph; the choice is stored in `localStorage` as `kuikar:navFolded`
+because two people standing at one till should not move each other's furniture. Every `nav-item` carries its label as
+`title` so a folded rail still names its marks. Under 900px the button is hidden — that width already shows the
+scrolling strip. Measured: 260px ↔ 74px, logo 34px inside 56px of free space, item 55×42, labels
+`block`↔`none`, no horizontal overflow at 1280; at 820 and 390 the toggle reads `display: none` and the panel still
+fits.

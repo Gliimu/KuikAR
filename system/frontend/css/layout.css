@@ -121,6 +121,51 @@ body.dark-mode .sidebar {
 .layout-compact .sidebar { padding: 0.9rem 0.7rem 1.2rem; }
 .layout-compact .nav-item { padding: 9px 10px; font-size: 13.5px; }
 
+/* -----------------------------------------
+   Folded menu
+   -----------------------------------------
+   The person at the till usually works one screen at a time, so the menu can be pushed back to a rail of
+   marks and pulled open again with the button in its head. The fold is this device's own: a till shared
+   by two people should not move its furniture because of the other one's last click. */
+.nav-collapse {
+    margin-left: auto;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: rgba(185, 203, 198, 0.75);
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+.nav-collapse:hover { background: rgba(255, 255, 255, 0.07); color: #f1f8f6; }
+.nav-collapse:focus-visible { outline: 2px solid var(--teal-300); outline-offset: 1px; }
+.nav-collapse svg { width: 18px; height: 18px; transition: transform 0.18s ease; }
+
+body.nav-collapsed { --sidebar-width: 74px; }
+body.nav-collapsed .sidebar { padding-left: 0.55rem; padding-right: 0.55rem; }
+body.nav-collapsed .sidebar-brand { flex-direction: column; gap: 6px; margin-bottom: 1.1rem; padding-bottom: 0.8rem; }
+body.nav-collapsed .nav-collapse { margin: 0 auto; }
+body.nav-collapsed .nav-collapse svg { transform: rotate(180deg); }
+
+/* A section heading has no word to spare at 74px, so it becomes the rule it is really there to be. */
+body.nav-collapsed .nav-section {
+    height: 1px;
+    margin: 14px 8px 10px;
+    font-size: 0;
+    background: rgba(124, 196, 184, 0.2);
+    border-radius: 1px;
+}
+
+body.nav-collapsed .nav-item { justify-content: center; gap: 0; padding: 11px 6px; }
+body.nav-collapsed .nav-item span { display: none; }
+
 /* =========================================
    Topbar — frosted white
    ========================================= */
@@ -198,13 +243,6 @@ body.dark-mode .topbar {
     height: 100%;
     object-fit: cover;
     display: block;
-}
-
-.user-menu-name {
-    max-width: 160px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .user-menu {
@@ -317,44 +355,72 @@ body.dark-mode .topbar {
 
 .pos-prods-btn:hover { background: var(--bg); border-color: var(--border); color: var(--text); }
 .pos-prods-btn[aria-expanded="true"] { background: var(--bg); border-color: var(--border); color: var(--text); }
+.pos-prods-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-/* Sized in CSS rather than left to the svg's own width attribute: a button is a flex
-   container here, and an attribute-sized svg inside one collapses to its content width. */
+/* 19px, the width the boards give the same nine dots, so the switch is one size wherever it stands. */
 .pos-prods-btn svg {
-    width: 16px;
-    height: 16px;
+    width: 19px;
+    height: 19px;
     flex: none;
 }
 
+/* The panel is the boards' launcher in the till's own colours: the same measure, the same four columns
+   of mark-over-word, the same title-and-cross head. A member who has used any other product should open
+   this one and find the room already familiar. */
 .pos-prods {
     position: absolute;
     right: 0;
     top: calc(100% + 8px);
-    width: min(348px, calc(100vw - 28px));
+    width: min(354px, calc(100vw - 28px));
     max-height: calc(100vh - 92px);
     overflow-y: auto;
-    padding: 10px;
+    padding: 12px 14px 14px;
     background: var(--card-bg);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 14px;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
     z-index: 200;
 }
 
 .pos-prods[hidden] { display: none; }
 
+.pos-prods-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
 .pos-prods-title {
-    margin: 0 2px 8px;
+    margin: 0;
     color: var(--text-muted);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
 }
 
+.pos-prods-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.pos-prods-close:hover { color: var(--text); }
+.pos-prods-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
 .pos-prod-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
 }
 
@@ -366,9 +432,9 @@ body.dark-mode .topbar {
     gap: 5px;
     padding: 9px 4px 8px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 11px;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.25;
     text-align: center;
@@ -376,8 +442,16 @@ body.dark-mode .topbar {
     overflow-wrap: anywhere;
 }
 
-.pos-prod:hover { background: var(--bg); color: var(--text); }
-.pos-prod[aria-current="page"] { background: var(--bg); border-color: var(--border); color: var(--text); }
+.pos-prod:hover { background: var(--bg); border-color: var(--border); color: var(--text); }
+.pos-prod:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Where you are standing is drawn rather than filled, as on the boards: a grid of filled chips would
+   read as a choice to make instead of a place already chosen. */
+.pos-prod[aria-current="page"] {
+    background: var(--bg);
+    border-color: var(--primary);
+    color: var(--text);
+}
 
 /* The catalogue's marks are drawn without a size, so the panel gives them one. */
 .pos-prod-mark {
@@ -478,6 +552,10 @@ body.dark-mode .topbar {
     .sidebar .nav-console-label,
     .sidebar .nav-user { display: none; }
 
+    /* On a phone the menu is a strip you scroll sideways, which is already the compact form; there is
+       nothing here worth folding away, and no room beside the brand to put the button. */
+    .nav-collapse { display: none; }
+
     .sidebar-footer {
         margin: 0;
         padding: 0;
@@ -507,9 +585,7 @@ body.dark-mode .topbar {
         padding: 16px 14px 28px;
     }
 
-    .user-menu-name { display: none; }
-    .user-menu-btn { gap: 0; padding: 4px; }
-    .user-menu-btn > svg { display: none; }
+    .user-menu-btn { padding: 4px; }
     /* A finger, matching the account hub's own dropdown at the same width. */
     .user-menu-item { min-height: 44px; }
     .pos-prods-btn { width: 40px; height: 40px; }
