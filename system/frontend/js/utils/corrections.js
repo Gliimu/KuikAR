@@ -5,11 +5,11 @@
 // whether stock goes back on the shelf, what gets sealed — lives in migration 066's
 // `kuikar_sale_correct`, which checks them again whatever a browser sends. This file only asks a
 // person for the two things the database cannot know on its own: what they want to do, and why.
-import { state } from '../state.js?v=178';
-import { supabase } from '../config/supabaseClient.js?v=178';
-import { correctSale } from '../api.js?v=178';
-import { showConfirm } from './modal.js?v=178';
-import { printCorrectionSlip } from './print.js?v=178';
+import { state } from '../state.js?v=179';
+import { supabase } from '../config/supabaseClient.js?v=179';
+import { correctSale } from '../api.js?v=179';
+import { showConfirm } from './modal.js?v=179';
+import { printCorrectionSlip } from './print.js?v=179';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

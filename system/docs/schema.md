@@ -106,10 +106,12 @@ explanation and a switch on `pay.kuikar.com`, which is also where the workspace 
 included and the current add-ons counted — the terminal no longer holds a page about money.
 CSV export ships with Analytics and barcode scanning with Point of Sale, so neither is
 a separate feature. The sidebar lists the work only — Analytics, the till, Inventory, Records, then any add-on — and
-folds to a rail of marks with the button in its head (`nav-collapsed` on `<body>`, remembered per device as
-`kuikar:navFolded`); Settings sits in the account menu the avatar opens, and Messages is not a till page at all since
-support became one page for the platform. The
-Products panel in the top bar lists every KuikAR product this person may enter. The list is the
+folds to a rail of marks with the button at its foot (`nav-collapsed` on `<body>`, remembered per device as
+`kuikar:navFolded`); the avatar opens two rows — Settings and Sign out — because the account is one of the
+products rather than a shelf of links, and Messages is not a till page at all since support became one page
+for the platform. The
+Products panel in the top bar lists the account hub alongside every other KuikAR product this person may enter.
+The list is the
 backend's answer, not the page's guess (`GET /api/pos/products` → `runs` plus `places`, from
 `kuikar_member_places_for`), so a business's owner sees all of them and a member sees only the
 businesses and products their own membership was added to. The sidebar lists

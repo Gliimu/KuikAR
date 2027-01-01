@@ -5268,17 +5268,58 @@ seat drawn rather than filled. The nine dots themselves went 16px → 19px to ma
 panel 354×4 columns, tiles 78×62, contrast 8.23 (title) and 13.75/13.94 (tile, day/night).
 
 **No name in the bar.** `.user-menu-name` and the chevron are gone from `.user-menu-btn`, which is now the round disc
-alone with `aria-label="Your account"`; the CSS for the removed span and the two dead mobile rules went with it. The
-person is still named — at the head of the menu the button opens (`.user-menu-who`), which is where the other products
-put them.
+alone with `aria-label="Your account"`; the CSS for the removed span and the two dead mobile rules went with it.
+(The head it left behind — `.user-menu-who` — was removed the same day, see the section below.)
 
 **The menu is the work, and it folds.** Messages left the sidebar (support is one page for the platform, printed in
 every footer) and Settings left into the account menu as the first row (`#settings`, `EVERYONE` in `access.js`), so the
-Platform section is now conditional and only the console owner sees it. The brand row gained a `data-nav-toggle`
-button: clicking it puts `nav-collapsed` on `<body>`, which takes `--sidebar-width` to 74px, hides the words, turns the
+Platform section is now conditional and only the console owner sees it. A `data-nav-toggle` button was added (first in
+the brand row, moved to the foot of the rail the same day — see below): clicking it puts `nav-collapsed` on `<body>`,
+which takes `--sidebar-width` to 74px, hides the words, turns the
 section captions into hairlines and rotates the glyph; the choice is stored in `localStorage` as `kuikar:navFolded`
 because two people standing at one till should not move each other's furniture. Every `nav-item` carries its label as
 `title` so a folded rail still names its marks. Under 900px the button is hidden — that width already shows the
-scrolling strip. Measured: 260px ↔ 74px, logo 34px inside 56px of free space, item 55×42, labels
+scrolling strip. Measured then: 260px ↔ 74px (the rail is 216px now), logo 34px inside 56px of free space, item 55×42, labels
 `block`↔`none`, no horizontal overflow at 1280; at 820 and 390 the toggle reads `display: none` and the panel still
 fits.
+
+## 2027-01-01 (later): a narrower rail, the fold button at its foot, and the account as a product
+
+Three more asks against the same chrome.
+
+**The rail is 216px, and the fold button lives at its foot.** `--sidebar-width` went 260px → 216px in `css/global.css`
+(compact 188px, folded still 74px). The button left the brand row for a trailing `<div class="sidebar-fold">`
+that takes the slack with `margin-top: auto`, so it sits above a hairline at the bottom of the menu; when the
+console's Platform row is present it keeps the slack and the button simply follows it
+(`.sidebar-footer + .sidebar-fold { margin-top: 6px }`).
+
+**The trap that had already bitten: `button[type="button"]:not(…)`.** `css/global.css` and `css/components.css`
+each style every `button[type="button"]` that is not in a short exclusion list, and that selector
+(0 attributes + 4 `:not()` classes) outranks a plain `.nav-collapse` class. So the fold glyph was being painted
+`color: var(--text)` — 1.23:1 against the near-black rail, i.e. invisible in Day — and both shell buttons were
+being inflated into clay pills. Three more `:not()`s (`nav-collapse`, `pos-prods-btn`, `pos-prods-close`) were
+added to all nine of those selectors, the same way `.user-menu-btn` and `.user-menu-item` were already excused.
+**Any new chrome button in the till's shell has to join that exclusion list or it gets a pill.**
+
+**The avatar menu is two rows.** `js/layouts/topbar.js` no longer imports `accountDoors`, the four hub doors and
+their separator are gone from it, and so is the name-and-handle head (`.user-menu-who`), since the owner had
+already asked once for the name not to display. The panel is Settings and Sign out. The CSS for the removed head
+and rule went with it; `accountDoors` itself stays, since the hub, the boards and the money tool still draw it.
+
+**Account is one of the products.** `openableRows()` in `js/layouts/products.js` lists Account beside the Terminal
+for every login instead of only when `/api/pos/products` reports `personal` — the hub belongs to the person, not the
+business, so a till-only member is offered the door and finds the hub's own sign-in on the other side. The panel
+offers doors and grants nothing, as before.
+
+Measured in the real modules with the real stylesheets (a stubbed `state`, so no member session): rail 216px open
+and 74px folded; fold button 30×30 with its bottom edge 26px above the rail's bottom, the rail's last child, its
+label flipping Collapse↔Expand and its glyph at 10.95:1 in Day, 9.65:1 in Night; the dots 36×36 (40×40 under 900px)
+and the panel's cross 28×28, both flat and transparent again; the panel 354px, four columns of 78×62 tiles, marks
+24×24, twelve tiles in the order Terminal, Account, Shop/Market, Job board, Shorten, Advertising, Payments, Delivery,
+Team, Earn, Nav, Record; the avatar panel 232px wide holding exactly two rows and nothing above them; the whole bar
+carrying no name in either theme. Under 900px the rail is the scrolling strip and the fold button reports a zero
+box, as intended.
+
+**Not seen happen:** no signed-in till was opened. Every figure above is the modules rendered against stubbed state
+and the real CSS, so what `/api/pos/products` answers for an actual staff login — in particular which tiles a
+till-only member is offered now that Account is unconditional — remains unverified.

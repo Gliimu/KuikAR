@@ -6,11 +6,12 @@
 // What a member is offered is not a guess made here. Two reads decide it: /api/pos/links says what the
 // business runs on the other boards, and /api/pos/products says what this login itself is on. A person
 // who runs the business sees every product; a till-only member sees the till and the boards their own
-// name was added to, because that is the whole of what they were given. The panel offers doors and grants
-// nothing — every product still checks the sign-in on its own side.
-import { state } from '../state.js?v=178';
-import { productOrigin } from '../utils/env.js?v=178';
-import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=178';
+// name was added to, because that is the whole of what they were given. The account hub is offered to
+// every login, since it belongs to the person rather than to the business. The panel offers doors and
+// grants nothing — every product still checks the sign-in on its own side.
+import { state } from '../state.js?v=179';
+import { productOrigin } from '../utils/env.js?v=179';
+import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=179';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -29,14 +30,15 @@ function hostOf(name) {
 
 /* One row per product this login may open, in the order the catalogue prints them. A path is filled
    when the business really has a place on that board, so the door lands on the shop or the company
-   instead of on somebody else's page. */
+   instead of on somebody else's page. The account is a product like the rest, so it is listed here
+   rather than kept as a separate shelf in the avatar menu — a till member with no account of their own
+   simply finds the hub's own sign-in on the other side. */
 function openableRows() {
     const access = state.products || {};
     const runs = access.runs === true;
     const places = access.places || [];
-    const rows = [['Terminal', '', true]];
+    const rows = [['Terminal', '', true], ['Account']];
 
-    if (access.personal) rows.push(['Account']);
     if (runs || places.includes('market')) {
         rows.push(['Market', state.marketShop ? `/shop/${state.marketShop}` : '']);
     }

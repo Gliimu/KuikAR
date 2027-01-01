@@ -2,16 +2,16 @@
 // Resolves an organization row into the branding the UI uses, with KuikAR
 // defaults when the tenant has not customized anything yet.
 
-import { isAdminHost } from './env.js?v=178';
+import { isAdminHost } from './env.js?v=179';
 
 // Workspace features are part of every business; add-ons are optional extras
 // that managers switch on at pay.kuikar.com.
 export const WORKSPACE_FEATURES = ['analytics', 'pos', 'inventory'];
 export const ADDON_FEATURES = ['management', 'forum', 'port'];
 export const ALL_FEATURES = [...WORKSPACE_FEATURES, ...ADDON_FEATURES];
-export const DEFAULT_LOGO = isAdminHost() ? '/assets/logo.png?v=178' : '/assets/platform-pos-glyph.svg?v=178';
-const DEFAULT_FAVICON = isAdminHost() ? '/assets/favicon.png?v=178' : '/assets/platform-pos-favicon.png?v=178';
-const DEFAULT_TOUCH_ICON = isAdminHost() ? '/assets/logo.png?v=178' : '/assets/platform-pos-touch.png?v=178';
+export const DEFAULT_LOGO = isAdminHost() ? '/assets/logo.png?v=179' : '/assets/platform-pos-glyph.svg?v=179';
+const DEFAULT_FAVICON = isAdminHost() ? '/assets/favicon.png?v=179' : '/assets/platform-pos-favicon.png?v=179';
+const DEFAULT_TOUCH_ICON = isAdminHost() ? '/assets/logo.png?v=179' : '/assets/platform-pos-touch.png?v=179';
 
 // The footer before a business has chosen any: the company's own pages, which footer.js points at
 // kuikar.com. Support is not listed here because it is printed on every app page already.
@@ -60,13 +60,13 @@ function setLink(rel, href) {
 }
 
 const STOCK_ICONS = isAdminHost() ? [
-    { src: '/assets/icon-192.png?v=178', sizes: '192x192', type: 'image/png' },
-    { src: '/assets/icon-512.png?v=178', sizes: '512x512', type: 'image/png' },
-    { src: '/assets/icon-512.png?v=178', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    { src: '/assets/icon-192.png?v=179', sizes: '192x192', type: 'image/png' },
+    { src: '/assets/icon-512.png?v=179', sizes: '512x512', type: 'image/png' },
+    { src: '/assets/icon-512.png?v=179', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
 ] : [
-    { src: '/assets/platform-pos-192.png?v=178', sizes: '192x192', type: 'image/png' },
-    { src: '/assets/platform-pos-512.png?v=178', sizes: '512x512', type: 'image/png' },
-    { src: '/assets/platform-pos-maskable.png?v=178', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    { src: '/assets/platform-pos-192.png?v=179', sizes: '192x192', type: 'image/png' },
+    { src: '/assets/platform-pos-512.png?v=179', sizes: '512x512', type: 'image/png' },
+    { src: '/assets/platform-pos-maskable.png?v=179', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
 ];
 
 // The name and picture a browser shows for "Install <app>" come from here, so a

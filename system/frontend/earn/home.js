@@ -6,7 +6,7 @@
 // an invented figure. The partnership form writes one row through the public queries door that a person reads
 // in the console, which is how an arrangement gets agreed before any number exists.
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=178';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=179';
 
 const stateLine = document.getElementById('en-state');
 const applyLine = document.getElementById('ap-status');
@@ -199,7 +199,7 @@ async function loadRates() {
         here: 'Earn',
         product: 'Earn',
         tool: 'earn',
-        glyph: '/assets/platform-earn-glyph.svg?v=178',
+        glyph: '/assets/platform-earn-glyph.svg?v=179',
         person,
         doors: [['https://shorten.kuikar.com', 'Shorten a link', 'scissors', true]],
         note: person ? '' : 'A link is free, and so is the sign-in that keeps it.',

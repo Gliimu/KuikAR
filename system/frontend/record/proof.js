@@ -9,8 +9,8 @@
    The lines themselves come from /js/utils/proofs.js, the same list the ledger rows and the till's printed slip
    read, so a reference cannot mean one thing on a slip and another here. */
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=178';
-import { VERTICALS, sizeOf, proofLines } from '/js/utils/proofs.js?v=178';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=179';
+import { VERTICALS, sizeOf, proofLines } from '/js/utils/proofs.js?v=179';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-Z0-9-]{6,24}$/;
@@ -176,7 +176,7 @@ $('pf-print').addEventListener('click', () => window.print());
         here: 'Records',
         product: 'Records',
         tool: 'record',
-        glyph: '/assets/platform-record-glyph.svg?v=178',
+        glyph: '/assets/platform-record-glyph.svg?v=179',
         person,
         doors: [['/', 'Records home', 'file-text']],
         note: 'You are reading one proof, not an account.',

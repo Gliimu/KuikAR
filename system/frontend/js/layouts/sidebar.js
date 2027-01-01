@@ -1,7 +1,7 @@
 // sidebar.js
-import { state } from '../state.js?v=178';
-import { brandingOf } from '../utils/theme.js?v=178';
-import { canOpen } from '../utils/access.js?v=178';
+import { state } from '../state.js?v=179';
+import { brandingOf } from '../utils/theme.js?v=179';
+import { canOpen } from '../utils/access.js?v=179';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -25,7 +25,7 @@ const ICONS = {
 export function getConsoleSidebar(activeKey, sections) {
     return `
         <div class="sidebar-brand">
-            <img class="brand-logo" src="/assets/logo.png?v=178" alt="KuikAR">
+            <img class="brand-logo" src="/assets/logo.png?v=179" alt="KuikAR">
             <span class="brand-name">KuikAR</span>
         </div>
         <div class="nav-console-label">Platform console</div>
@@ -90,10 +90,6 @@ export function getSidebar(activePage, userRole) {
         <div class="sidebar-brand">
             <img class="brand-logo" src="${esc(brand.logoUrl)}" alt="${esc(brand.appName)}">
             <span class="brand-name">${esc(brand.appName)}</span>
-            <button type="button" class="nav-collapse" data-nav-toggle aria-expanded="${folded ? 'false' : 'true'}"
-                    aria-label="${foldWord} the menu" title="${foldWord} the menu">
-                ${svg('<polyline points="15 18 9 12 15 6"></polyline>')}
-            </button>
         </div>
 
         ${basicItems ? section('Workspace') + basicItems : ''}
@@ -104,5 +100,12 @@ export function getSidebar(activePage, userRole) {
             ${section('Platform')}
             ${item('admin', '#admin', svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>'), 'Platform Admin')}
         </div>` : ''}
+
+        <div class="sidebar-fold">
+            <button type="button" class="nav-collapse" data-nav-toggle aria-expanded="${folded ? 'false' : 'true'}"
+                    aria-label="${foldWord} the menu" title="${foldWord} the menu">
+                ${svg('<polyline points="15 18 9 12 15 6"></polyline>')}
+            </button>
+        </div>
     `;
 }

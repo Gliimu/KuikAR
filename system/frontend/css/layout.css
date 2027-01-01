@@ -117,7 +117,7 @@ body.dark-mode .sidebar {
 }
 
 /* Compact layout option from Settings */
-.layout-compact { --sidebar-width: 220px; }
+.layout-compact { --sidebar-width: 188px; }
 .layout-compact .sidebar { padding: 0.9rem 0.7rem 1.2rem; }
 .layout-compact .nav-item { padding: 9px 10px; font-size: 13.5px; }
 
@@ -127,8 +127,21 @@ body.dark-mode .sidebar {
    The person at the till usually works one screen at a time, so the menu can be pushed back to a rail of
    marks and pulled open again with the button in its head. The fold is this device's own: a till shared
    by two people should not move its furniture because of the other one's last click. */
+/* The fold sits at the foot of the menu, under a hairline: the button that hides the list has no business
+   standing in the place the business's own name occupies. */
+.sidebar-fold {
+    margin-top: auto;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 2px;
+    border-top: 1px solid rgba(124, 196, 184, 0.14);
+}
+
+/* The console row already claims the slack when a member is the platform admin, so the button just sits
+   beneath it rather than competing for the same space. */
+.sidebar-footer + .sidebar-fold { margin-top: 6px; }
+
 .nav-collapse {
-    margin-left: auto;
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -150,8 +163,7 @@ body.dark-mode .sidebar {
 
 body.nav-collapsed { --sidebar-width: 74px; }
 body.nav-collapsed .sidebar { padding-left: 0.55rem; padding-right: 0.55rem; }
-body.nav-collapsed .sidebar-brand { flex-direction: column; gap: 6px; margin-bottom: 1.1rem; padding-bottom: 0.8rem; }
-body.nav-collapsed .nav-collapse { margin: 0 auto; }
+body.nav-collapsed .sidebar-brand { margin-bottom: 1.1rem; padding-bottom: 0.8rem; }
 body.nav-collapsed .nav-collapse svg { transform: rotate(180deg); }
 
 /* A section heading has no word to spare at 74px, so it becomes the rule it is really there to be. */
@@ -250,9 +262,8 @@ body.dark-mode .topbar {
     right: 0;
     top: calc(100% + 8px);
     min-width: 232px;
-    /* The panel now holds the account's doors as well as this business's, which on a
-       laptop screen is taller than the space under the bar: it scrolls instead of
-       running off the bottom of the window. */
+    /* Two rows today, but the panel is anchored under a bar that can sit low on a short window, so it is
+       capped and scrollable rather than allowed to run off the bottom edge. */
     max-height: calc(100vh - 92px);
     overflow-y: auto;
     padding: 6px;
@@ -291,35 +302,6 @@ body.dark-mode .topbar {
 
 .user-menu-item:hover { background: var(--bg); }
 .user-menu-item.danger { color: var(--danger); }
-
-/* Who the till is standing behind, and the account that person owns: the same
-   head the account hub's own dropdown wears, so the name at the top of the list is
-   not a second copy of the button underneath it. */
-.user-menu-who {
-    flex: none;
-    margin: 2px 12px 0;
-    padding-bottom: 9px;
-    border-bottom: 1px solid var(--border);
-    color: var(--text);
-    font-size: 13.5px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
-.user-menu-who span {
-    display: block;
-    margin-top: 2px;
-    color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.user-menu-sep {
-    height: 1px;
-    flex: none;
-    margin: 6px 8px;
-    background: var(--border);
-}
 
 .user-menu-foot {
     flex: none;
