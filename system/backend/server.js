@@ -10582,6 +10582,21 @@ app.get('/api/ads/embed/frame', async (req, res) => {
     res.type('html').send(adEmbedFrame(slot, token));
 });
 
+/* The send-on is a document, not a 302. The Worker that carries /api/* follows a redirect with its
+   own subrequest, so a 302 to ads.kuikar.com would be fetched by Cloudflare instead of by the
+   visitor, loop back into the same Worker and answer 522. A page is handed over untouched and the
+   browser does the navigating; the meta refresh is there for the visitor with scripting off. */
+function adEmbedGo(url) {
+    const href = adEmbedEsc(url);
+    const jump = JSON.stringify(url).replace(/</g, '\\u003c');
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>KuikAR</title>`
+        + `<meta http-equiv="refresh" content="0;url=${href}">`
+        + `<script>location.replace(${jump});</script></head>`
+        + `<body style="margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">`
+        + `<p style="padding:24px;color:#5d5d68">Opening the ad. <a href="${href}">Continue</a>.</p>`
+        + `</body></html>`;
+}
+
 // A click is recorded, never priced — 051's rule for a number anyone with a script can cause.
 // The visitor is sent on either way, because a person mid-click must never land on an error.
 async function adEmbedClick(req, res) {
@@ -10594,7 +10609,7 @@ async function adEmbedClick(req, res) {
         }
     }
     res.set('cache-control', 'no-store');
-    res.redirect(302, target || `${EARN_AD_DOOR}/`);
+    res.type('html').send(adEmbedGo(target || `${EARN_AD_DOOR}/`));
 }
 app.get('/api/ads/embed/click', adEmbedClick);
 app.post('/api/ads/embed/click', adEmbedClick);
