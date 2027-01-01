@@ -5453,3 +5453,13 @@ person somewhere answers a document, or is served outside `/api/`.** The same fo
 observation: `/api/market/video/…` answers its signed R2 redirect by having the Worker fetch the clip, so listing
 videos travel through Cloudflare rather than going browser-to-storage as that door's comment claims. Playback is
 correct today; it is a Worker-bandwidth fact, not a bug, and is written here so nobody re-discovers it by surprise.
+
+**The till's menu rail is the header's colour now** (`?v=182`). Five tokens — `--bar-fill`, `--bar-edge`,
+`--bar-quiet`, `--bar-raise`, `--bar-active` — are defined once in `global.css` for Day and again under
+`body.dark-mode`, and both `.topbar` and `.sidebar` read them; the deep-teal rail gradient and the duplicated
+`.topbar` literals in `components.css` were removed rather than left to drift. **A new bar, or anything else that
+wears the shell's chrome, joins those tokens instead of choosing a colour.** Note that the till themes off the
+`body.dark-mode` class — `:root[data-theme="dark"]` belongs to the boards, the hub, the landing and the legal pages,
+and a POS rule written against it does nothing. Measured in a browser, not inferred from the file: the rail's fill
+equals the header's in both themes, and the dimmest ink in the rail (the section label and the fold glyph) reads
+4.56:1 in Day, 6.68:1 in Night.
