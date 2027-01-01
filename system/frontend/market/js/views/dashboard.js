@@ -3,17 +3,17 @@
 // buttons that change it. It is the shop page with the owner's controls added rather than a second
 // page describing the same shop, so `?as=visitor` reads the same plate back without them.
 
-import { loadVendorListings, chatSummary, setListingStatus, removeListing } from '../api.js?v=180';
-import { getPlan, planNow } from '../plan.js?v=180';
-import { go } from '../nav.js?v=180';
-import { esc, priceLabel, place, timeAgo } from '../format.js?v=180';
-import { tabs } from './tabs.js?v=180';
-import { emptyBox, errorBox, readError, safetyStrip, isSample, wireChatDoors } from './parts.js?v=180';
-import { onSaleSection, shopPlate } from './shop.js?v=180';
-import { wireShare } from '../share.js?v=180';
-import { icon } from '../icons.js?v=180';
-import { discardListingVideo } from '../upload.js?v=180';
-import { isVideoUrl } from '../player.js?v=180';
+import { loadVendorListings, chatSummary, setListingStatus, removeListing } from '../api.js?v=181';
+import { getPlan, planNow } from '../plan.js?v=181';
+import { go } from '../nav.js?v=181';
+import { esc, priceLabel, place, timeAgo } from '../format.js?v=181';
+import { tabs } from './tabs.js?v=181';
+import { emptyBox, errorBox, readError, safetyStrip, isSample, wireChatDoors } from './parts.js?v=181';
+import { onSaleSection, shopPlate } from './shop.js?v=181';
+import { wireShare } from '../share.js?v=181';
+import { icon } from '../icons.js?v=181';
+import { discardListingVideo } from '../upload.js?v=181';
+import { isVideoUrl } from '../player.js?v=181';
 
 // A row says how much a listing carries, because "3 photos + video" is what
 // tells a shop at a glance whether the media it meant to attach is there.

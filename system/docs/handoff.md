@@ -5368,3 +5368,76 @@ the arrangement restored `cursor: pointer` with the sentence hidden. No console 
 controller stops a tile click in the capture phase while arranging, so `app.js` never sees it and the panel
 stays open; the pen sits inside `.pos-prods`, so the outside-click guard does not close the panel either. Both
 readings should be confirmed with a member session.
+
+## 2027-01-01 (later): Earn counts on its own, and says what a site earned
+
+**Asked:** "i want it done automatically and with earnings chart in their earnings page so they know how much they
+made and from what… similar to google ads with a touch of bitly earnings view"; money is owed "when the report is
+agreed"; it is paid "as credit against their kuikar bill and via bank transfer and paystack transfers"; and
+"No floor — pay what is owed." An earlier pass on this thread had left the page saying it could not print an
+earning because there was no ledger to print from — which had become a lie the moment migration 077 landed.
+
+**Migration 077 (`077_ads_partner_earnings.sql`), applied to production.** Four tables and five functions, all
+service-role only with row-level security on everything: `ads_partners` (one offered site per row, its 16-hex
+`token`, `state` pending → approved → paused/refused, and the payout rail it will be paid by), `ads_partner_usage`
+(one row per partner × campaign × day: `views`, `clicks`, `gross_naira`, `share_naira`), `ads_partner_statements`
+(open → agreed → paid/void, one open report per partner) and `ads_partner_statement_items`. The share is rounded
+**once over the cumulative gross** (`floor(now × pct) − floor(was × pct)`), never per view, so a partner is neither
+shorted nor overpaid by the arithmetic of rounding. `getBill()` was not touched: every naira on this page is a sum
+of columns `ads_partner_slot()` wrote when a painted frame billed an advertiser, which is the difference between
+reporting a ledger and inventing one.
+
+**The embed is an iframe, not a hosted script.** `GET /api/ads/embed/frame?t=<token>` answers a complete 320×132
+HTML document, and the partner pastes one `<iframe>` line. That choice buys four things at once: no CORS surface,
+no script of ours running on somebody else's site, no CSP to negotiate (nothing in KuikAR sets a frame policy), and
+a view that is simply an iframe load — the same door the Worker already proxies as `/api/*` on every host. The
+document inherits the host page's palette through `prefers-color-scheme`, so a dark blog gets a dark ad. A frame
+that cannot answer — no key, busy, closed, no live campaign — returns a real zero-height document with a comment
+saying why and `no-store`, never an error page a partner would have to explain.
+
+**The click door cannot be aimed anywhere else.** `GET|POST /api/ads/embed/click?t=…&to=…` counts the click only
+when the token validates *and* `to` matches `^https://ads\.kuikar\.com/c/<valid slug>$`; anything else redirects to
+the ad door's root. Proven with curl against a local instance: `https://evil.example.com/` and `..%2F..%2Fevil`
+both came back `302 → https://ads.kuikar.com/`. The creative is third-party words rendered into a third-party page,
+so every string in the frame document goes through `adEmbedEsc()`.
+
+**The page.** `earn/home.js` reads once (`GET /api/ads/partner`) and paints figures, chart, sources, sites and
+reports from that single read, so no two parts of the page can disagree about the moment they were taken from. The
+chart is inline SVG columns with the switches sitting on the card's own head line — Naira/Views and 7/30/90 days —
+because a chart without its controls is a picture of a past moment. Three gridlines, each one a number; the top of
+the scale rounds to a step of its own magnitude (a peak of ₦1,045 tops at ₦1,200, not at ₦2,000 with half the plot
+empty); date labels are dropped when they would sit closer than 48px. **Gaps are zero-filled**, so a quiet week
+draws as a quiet week instead of disappearing. The sentence above the chart is both the readout and the accessible
+label: hovering a column rewrites it, the host is a single tab stop and the arrow keys walk the same readout —
+ninety tab stops is not a keyboard path. A day says both figures whatever is drawn: "18 Nov 2026 — ₦1,045 from 940
+paid views and 38 clicks."
+
+**The console shelf sits inside the Ads tab**, not on a new tab: a new tab needs a new permission, and this is the
+same act seen from the other side. Approve, pause, refuse, close a period, and record a payment by rail with its
+reference. **Recording a payment is not moving money** — the note on the button says so, and the door refuses a
+report the partner has not agreed.
+
+**Seen happen.** The frame document was rendered by executing the real `adEmbedFrame()` out of `server.js` inside a
+fake partner page and screenshotted at 320×132 in Day and Night — label, headline, one body line, the CTA pill and
+"… · Ads by KuikAR" all inside the frame. The earnings page was served from the real `earn/home.html` against a
+stubbed `/api/*` and screenshotted at 1440 in Day and Night and inside a same-origin 390px frame: 90 columns drawn,
+the switches proven to redraw (Views + 7 days → 7 bars, axis 0/50/100, per-day labels), an ArrowLeft moving the
+readout and highlighting exactly one column, the credit rail hiding its bank fields, and no console errors. The
+console shelf was lifted out of `admin.js` — markup and `loadPartners()` both — and run against stub data wearing
+`css/global.css` and `css/components.css`: badges, naira, the rail select and reference field, and the click log
+showing `POST /api/admin/ads/partner/<id>/state {"state":"approved"}` and
+`POST /api/admin/ads/partner/statement/<id>/pay {"rail":"bank","reference":""}`.
+
+**Three things the probe caught, all fixed:** `el()` writes `textContent`, so a button passed to it printed as
+"[object HTMLButtonElement]" — three call sites now build the row with `btnRow(...)`; `.field { display: flex }`
+out-specifies the browser's `[hidden]`, so a credit rail's bank fields stayed on the page (`.en-payout [hidden]`);
+and `.en-r-meta` was styled as a grid child it is not, so the campaign's "70% of ₦4,680 billed" ran into its own
+name instead of sitting under it.
+
+**Deliberately not done, and known as deferred:** an agreed credit does not yet *reduce* `getBill()`'s
+`amount_due`, and Paystack Transfers are not automated. Both touch invoices, Paystack's amount match and the 037
+till hold, so a payment is recorded here by the person who moved the money until those doors are built.
+
+**Not seen happen:** no partner row, campaign, counted view or payment was created — production has no partner yet,
+so every figure above came from a stub in a scratch harness, not from the ledger. The first real number on this page
+will be the first real partner.

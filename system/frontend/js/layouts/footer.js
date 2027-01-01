@@ -1,6 +1,6 @@
 // footer.js
-import { state } from '../state.js?v=180';
-import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=180';
+import { state } from '../state.js?v=181';
+import { DEFAULT_FOOTER_LINKS } from '../utils/theme.js?v=181';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

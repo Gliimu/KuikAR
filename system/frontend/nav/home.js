@@ -17,9 +17,9 @@
    through the API would only add a hop, so Leaflet pulls them from tile.openstreetmap.org and the attribution
    in the corner is the credit those tiles require. */
 
-import '/js/sso.js?v=180';
-import { icon } from '/market/js/icons.js?v=180';
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=180';
+import '/js/sso.js?v=181';
+import { icon } from '/market/js/icons.js?v=181';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=181';
 
 const $ = (id) => document.getElementById(id);
 
@@ -762,7 +762,7 @@ mountShell({
     here: 'Nav',
     product: 'Nav',
     tool: 'nav',
-    glyph: '/assets/platform-nav-glyph.svg?v=180',
+    glyph: '/assets/platform-nav-glyph.svg?v=181',
     person,
     note: 'A pin is a shop’s own claim about where its door is.',
     trust: [['map-pin', 'Streets and searches come from OpenStreetMap, under ODbL'],

@@ -1,16 +1,16 @@
 // admin.js
 // Platform console: companies, per-company team management, support queries,
 // pricing and the footer/page editor.
-import { state } from '../state.js?v=180';
-import { getConsoleSidebar } from '../layouts/sidebar.js?v=180';
-import { getTopbar } from '../layouts/topbar.js?v=180';
-import { supabase } from '../config/supabaseClient.js?v=180';
-import { showModal, showConfirm } from '../utils/modal.js?v=180';
-import { getFooter } from '../layouts/footer.js?v=180';
-import { invalidate } from '../utils/cache.js?v=180';
-import { avatarDisc } from '../utils/avatar.js?v=180';
+import { state } from '../state.js?v=181';
+import { getConsoleSidebar } from '../layouts/sidebar.js?v=181';
+import { getTopbar } from '../layouts/topbar.js?v=181';
+import { supabase } from '../config/supabaseClient.js?v=181';
+import { showModal, showConfirm } from '../utils/modal.js?v=181';
+import { getFooter } from '../layouts/footer.js?v=181';
+import { invalidate } from '../utils/cache.js?v=181';
+import { avatarDisc } from '../utils/avatar.js?v=181';
 
-import { BACKEND_URL } from '../config/backend.js?v=180';
+import { BACKEND_URL } from '../config/backend.js?v=181';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -860,6 +860,49 @@ export async function renderAdmin(container) {
                             cannot restore it. Reports come from the ad door's "Report this link" button.
                         </p>
                     </div>
+                    <div class="card" id="ads-partners-card">
+                        <div class="card-head">
+                            <h3>Site partnerships</h3>
+                            <button class="btn ghost sm" id="refresh-partners">Refresh</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Site</th>
+                                        <th>Owner</th>
+                                        <th>Paid views</th>
+                                        <th>Their share</th>
+                                        <th>State</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ads-partners-table"></tbody>
+                            </table>
+                        </div>
+                        <p class="muted" style="font-size: 12px; margin-top: 12px;">
+                            A partner carries KuikAR ads on a page of their own and earns a share of the naira those
+                            views billed an advertiser. Approving an address is a decision about a real page, so
+                            nothing runs from it until a person has looked. Closing a period writes the report; the
+                            partner agreeing to it is what makes the money owed, and the payment is recorded here by
+                            whoever actually moved it.
+                        </p>
+                        <div class="table-wrap" style="margin-top: 18px;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Report</th>
+                                        <th>Partner</th>
+                                        <th>Views</th>
+                                        <th>Owed</th>
+                                        <th>State</th>
+                                        <th style="text-align: right;">Payment</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ads-reports-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- Migration 074's own layer. A shop pins its own door from Market → Shop details; this shelf is
@@ -984,7 +1027,7 @@ export async function renderAdmin(container) {
         }
         if (btn.dataset.tab === 'market') loadMarket();
         if (btn.dataset.tab === 'jobs') loadJobs();
-        if (btn.dataset.tab === 'ads') loadAds();
+        if (btn.dataset.tab === 'ads') { loadAds(); loadPartners(); }
         if (btn.dataset.tab === 'places') loadPlaces();
         if (btn.dataset.tab === 'blog') loadBlog();
         if (btn.dataset.tab === 'identity') openIdentity();
@@ -2742,6 +2785,121 @@ export async function renderAdmin(container) {
     document.getElementById('refresh-jobs-log').addEventListener('click', loadJobLog);
     document.getElementById('refresh-jobs-categories').addEventListener('click', loadJobCategories);
 
+    // The other side of earn.kuikar.com. Nothing here works money out: ads_partner_statement_close does the
+    // arithmetic, the partner's own agree button is what makes a report owed, and this shelf is the decision to
+    // let a real page carry the ads plus the record of a payment somebody actually moved.
+    async function loadPartners() {
+        const sitesBody = document.getElementById('ads-partners-table');
+        const reportsBody = document.getElementById('ads-reports-table');
+        if (!sitesBody || !reportsBody) return;
+        sitesBody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
+        reportsBody.innerHTML = '';
+        const money = n => '&#8358;' + Math.round(Number(n) || 0).toLocaleString('en-NG');
+
+        let read;
+        try {
+            read = await api('/api/admin/ads/partners');
+        } catch (error) {
+            sitesBody.innerHTML = `<tr><td colspan="6" class="muted" style="padding: 20px;">${esc(error.message)}</td></tr>`;
+            return;
+        }
+
+        const sites = read.sites || [];
+        const names = new Map(sites.map(s => [s.id, s.label]));
+        sitesBody.innerHTML = sites.length ? sites.map(s => {
+            const earned = s.earned || {};
+            return `
+                <tr>
+                    <td>
+                        <div>${esc(s.label)}</div>
+                        <div class="muted small" style="word-break: break-all;">${esc(s.site)}</div>
+                        ${s.audience ? `<div class="muted small">${esc(s.audience)}</div>` : ''}
+                    </td>
+                    <td class="small">${esc(s.owner || 'An account')}</td>
+                    <td>${(Number(earned.views) || 0).toLocaleString('en-NG')}</td>
+                    <td>${money(earned.share_naira)}</td>
+                    <td>
+                        <span class="badge${s.state === 'approved' ? ' ok' : (s.state === 'refused' ? ' off' : '')}">${esc(s.state)}</span>
+                        ${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ''}
+                    </td>
+                    <td>
+                        <div class="row-actions" style="justify-content: flex-end;">
+                            ${s.state === 'approved'
+                                ? `<button class="btn ghost sm partner-pause" data-id="${esc(s.id)}" data-site="${esc(s.label)}">Pause</button>`
+                                : `<button class="btn ghost sm partner-approve" data-id="${esc(s.id)}" data-site="${esc(s.site)}">Approve</button>`}
+                            ${s.state === 'refused' ? '' : `<button class="btn danger sm partner-refuse" data-id="${esc(s.id)}" data-site="${esc(s.label)}">Refuse</button>`}
+                            <button class="btn ghost sm partner-close" data-id="${esc(s.id)}" data-site="${esc(s.label)}">Close a period</button>
+                        </div>
+                    </td>
+                </tr>`;
+        }).join('') : '<tr><td colspan="6" class="muted" style="padding: 20px;">Nobody has offered a site yet.</td></tr>';
+
+        const reports = read.statements || [];
+        reportsBody.innerHTML = reports.length ? reports.map(r => `
+            <tr>
+                <td class="small">${esc(String(r.starts_on || '').slice(0, 10))} to ${esc(String(r.ends_on || '').slice(0, 10))}</td>
+                <td class="small">${esc(names.get(r.partner_id) || 'A site')}</td>
+                <td>${(Number(r.views) || 0).toLocaleString('en-NG')}</td>
+                <td>${money(r.share_naira)}</td>
+                <td>
+                    <span class="badge${r.state === 'paid' ? ' ok' : (r.state === 'void' ? ' off' : '')}">${esc(r.state)}</span>
+                    ${r.reference ? `<div class="muted small">${esc(r.reference)}</div>` : ''}
+                </td>
+                <td>
+                    ${r.state === 'agreed' ? `
+                        <div class="row-actions" style="justify-content: flex-end;">
+                            <select class="input pay-rail" data-id="${esc(r.id)}" style="width: auto;">
+                                <option value="credit">Credit against their bill</option>
+                                <option value="bank"${r.rail === 'bank' ? ' selected' : ''}>Bank transfer</option>
+                                <option value="paystack"${r.rail === 'paystack' ? ' selected' : ''}>Paystack transfer</option>
+                            </select>
+                            <input class="input pay-ref" data-id="${esc(r.id)}" placeholder="Reference" style="width: 130px;"
+                                aria-label="Payment reference for this report">
+                            <button class="btn ghost sm partner-pay" data-id="${esc(r.id)}" data-sum="${money(r.share_naira)}">Record it</button>
+                        </div>`
+                        : '<span class="muted small">' + (r.state === 'paid' ? 'Settled' : 'Not owed yet') + '</span>'}
+                </td>
+            </tr>`).join('')
+            : '<tr><td colspan="6" class="muted" style="padding: 20px;">No report has been closed yet.</td></tr>';
+
+        const send = async (button, path, body, question) => {
+            if (question && !(await showConfirm(question, 'Partnership'))) return;
+            button.disabled = true;
+            try {
+                await api(path, { method: 'POST', body: JSON.stringify(body || {}) });
+                await loadPartners();
+            } catch (error) {
+                button.disabled = false;
+                await showModal(error.message);
+            }
+        };
+
+        sitesBody.querySelectorAll('.partner-approve').forEach(b => b.addEventListener('click', e => send(
+            e.currentTarget, `/api/admin/ads/partner/${e.currentTarget.dataset.id}/state`, { state: 'approved' },
+            `Let ${e.currentTarget.dataset.site} carry KuikAR ads? A sponsorship shown on that page reads as KuikAR vouching for it.`
+        )));
+        sitesBody.querySelectorAll('.partner-pause').forEach(b => b.addEventListener('click', e => send(
+            e.currentTarget, `/api/admin/ads/partner/${e.currentTarget.dataset.id}/state`, { state: 'paused' },
+            `Stop the ads on ${e.currentTarget.dataset.site}? Their page keeps the line but it stops counting and nothing bills.`
+        )));
+        sitesBody.querySelectorAll('.partner-refuse').forEach(b => b.addEventListener('click', e => send(
+            e.currentTarget, `/api/admin/ads/partner/${e.currentTarget.dataset.id}/state`, { state: 'refused' },
+            `Turn down ${e.currentTarget.dataset.site}? They cannot offer it again on their own, so say why in the note if there is a reason worth keeping.`
+        )));
+        sitesBody.querySelectorAll('.partner-close').forEach(b => b.addEventListener('click', e => send(
+            e.currentTarget, `/api/admin/ads/partner/${e.currentTarget.dataset.id}/close`, {},
+            `Close ${e.currentTarget.dataset.site} up to today? Everything counted since the last report becomes a report they are asked to agree.`
+        )));
+        reportsBody.querySelectorAll('.partner-pay').forEach(b => b.addEventListener('click', e => {
+            const id = e.currentTarget.dataset.id;
+            const rail = reportsBody.querySelector(`.pay-rail[data-id="${id}"]`)?.value || 'credit';
+            const reference = (reportsBody.querySelector(`.pay-ref[data-id="${id}"]`)?.value || '').trim();
+            send(e.currentTarget, `/api/admin/ads/partner/statement/${id}/pay`, { rail, reference },
+                `Mark this report of ${e.currentTarget.dataset.sum} as paid by ${rail}? This only records it -- the money has to have been moved already.`
+            );
+        }));
+    }
+
     async function loadAds() {
         const tbody = document.getElementById('ads-links-table');
         tbody.innerHTML = '<tr><td colspan="6" class="muted" style="padding: 20px;">Loading...</td></tr>';
@@ -2826,6 +2984,7 @@ export async function renderAdmin(container) {
     }
 
     document.getElementById('refresh-ads-links').addEventListener('click', loadAds);
+    document.getElementById('refresh-partners').addEventListener('click', loadPartners);
 
     document.getElementById('jobs-category-form').addEventListener('submit', async (e) => {
         e.preventDefault();

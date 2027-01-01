@@ -579,6 +579,37 @@ the two places, the receiver's **first name only**, the rider's name and vehicle
 kind/place/time capped at 40. Nobody's phone number is in it. Anyone holding a code may read it, which is exactly why
 it hands back so little.
 
+
+## Advertising partners (`earn.kuikar.com`)
+
+Migration `077_ads_partner_earnings.sql`, **applied 2027-01-01**. A partner is a person who shows KuikAR ads on a page
+they already own and is paid a share of the naira those views billed an advertiser. Four tables, every one under row-level
+security and reachable only through the service role; the doors that write are SQL functions, so no board token can put a
+figure in the ledger.
+
+`ads_partners` is the offer: `user_id` (the sign-in that owns it), `label`, `site`, `audience`, `state`
+(`pending` → `approved` → `paused` / `refused`), a `note` from KuikAR saying why, a unique 16-hex `token` (the only thing
+a partner's page has to know), and `payout_rail` (`credit` / `bank` / `paystack`) with `payout_bank` / `payout_account` /
+`payout_name` and `applied_naira`. **An address is approved by a person looking at it** — an ad served from that page
+reads as KuikAR vouching for it — and a refused site cannot re-offer itself.
+
+`ads_partner_usage` is the count: primary key (`partner_id`, `campaign_id`, `day`), holding `views`, `clicks`,
+`gross_naira` and `share_naira`. Written only by `ads_partner_slot(p_token, p_visitor)`, which is called when a frame is
+painted, and `ads_partner_click(p_token)`. The share is rounded **once over the cumulative gross**
+(`floor(now × pct) − floor(was × pct)`), never per view. Nothing on the Earn page does arithmetic of its own: it sums
+these columns.
+
+`ads_partner_statements` is the report: `starts_on`, `ends_on`, the same four sums, and `state`
+`open` → `agreed` → `paid` / `void`, with `rail` and `reference` recorded when a payment is marked. One open report per
+partner. `ads_partner_statement_items` freezes which campaign each line came from, with the percentage in force then.
+**A report becomes owed when the partner agrees it**, and `ads_partner_statement_close()` returns nothing — rather than
+filing an empty report — when no naira has been counted since the last one.
+
+The embed is one `<iframe>` line, not a script: `GET /api/ads/embed/frame?t=…` answers a whole 320×132 document and
+`GET|POST /api/ads/embed/click?t=…&to=…` counts the click and redirects. `to` is accepted only as
+`https://ads.kuikar.com/c/<slug>`, so the door cannot be used as an open redirect. `system/backend/server.js` stays the
+only place a bill is worked out: an agreed credit is *recorded* here, and reducing `amount_due` by it is a later door.
+
 ## Tenant isolation
 
 Every business table above carries `organization_id`. Row Level Security policies restrict all
