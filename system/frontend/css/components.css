@@ -1420,7 +1420,7 @@ button[type="submit"]:hover,
 
 body.dark-mode button[type="submit"]:hover { background-color: #0f5a50; }
 
-button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close) {
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close):not(.menu-edit) {
     border-radius: 999px;
     border-color: rgba(120, 92, 64, 0.22);
     background-color: #fffcf8;
@@ -1431,18 +1431,18 @@ button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item)
         inset 1px 1px 2px rgba(255, 255, 255, 0.8);
 }
 
-button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close):hover {
+button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close):not(.menu-edit):hover {
     background-color: #f4e8da;
     background-image: linear-gradient(145deg, #fffcf8 0%, #f1e3d2 100%);
 }
 
-body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close) {
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close):not(.menu-edit) {
     border-color: rgba(255, 255, 255, 0.1);
     background-color: #232825;
     background-image: linear-gradient(145deg, #2b302d 0%, #202522 100%);
     box-shadow: 2px 3px 9px rgba(0, 0, 0, 0.36), inset 1px 1px 2px rgba(255, 255, 255, 0.05);
 }
-body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close):hover { background-image: linear-gradient(145deg, #333935 0%, #262b28 100%); }
+body.dark-mode button[type="button"]:not(.user-menu-btn):not(.user-menu-item):not(.choose-item):not(.choose-change):not(.nav-collapse):not(.pos-prods-btn):not(.pos-prods-close):not(.menu-edit):hover { background-image: linear-gradient(145deg, #333935 0%, #262b28 100%); }
 
 .icon-btn { border-radius: 999px; }
 

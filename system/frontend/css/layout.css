@@ -400,6 +400,75 @@ body.dark-mode .topbar {
 .pos-prods-close:hover { color: var(--text); }
 .pos-prods-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
+/* -----------------------------------------
+   Arranging the panel
+   -----------------------------------------
+   The pen and the sentence it reveals are drawn by landing/product-order.js, which also does the
+   dragging and keeps the result; only the painting is the till's own. The pressed pen is drawn rather
+   than filled, as the current tile is — the till's accent is a light teal at night, so white on it
+   would be unreadable, and a filled control would look like a switch that was left on. */
+.pos-prods-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.menu-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+.menu-edit svg { display: block; width: 15px; height: 15px; }
+.menu-edit:hover { color: var(--text); }
+.menu-edit:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* One glyph at a time: the pen means "arrange these", the tick means "that is how I want them". */
+.menu-edit-pen { display: inline-flex; }
+.menu-edit-done { display: none; }
+
+.menu-edit[aria-pressed="true"] {
+    background: var(--bg);
+    border-color: var(--primary);
+    color: var(--text);
+}
+
+.menu-edit[aria-pressed="true"] .menu-edit-pen { display: none; }
+.menu-edit[aria-pressed="true"] .menu-edit-done { display: inline-flex; }
+
+.menu-hint {
+    margin: -2px 0 9px;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.menu-hint[hidden] { display: none; }
+
+/* While arranging, a tile answers to the pointer instead of the page: touch-action has to go or a drag on a
+   phone scrolls the panel, and the tile's own navigation is stopped in the shared controller. */
+.pos-prods.is-editing .pos-prod {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.pos-prods.is-editing .pos-prod.is-dragging {
+    cursor: grabbing;
+    background: var(--bg);
+    border-color: var(--primary);
+    color: var(--text);
+}
+
 .pos-prod-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -571,6 +640,8 @@ body.dark-mode .topbar {
     /* A finger, matching the account hub's own dropdown at the same width. */
     .user-menu-item { min-height: 44px; }
     .pos-prods-btn { width: 40px; height: 40px; }
+    .pos-prods-close { width: 34px; height: 34px; }
+    .menu-edit { width: 34px; height: 34px; }
     .pos-prod { min-height: 44px; justify-content: center; }
 }
 

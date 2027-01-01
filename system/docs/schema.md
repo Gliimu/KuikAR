@@ -111,6 +111,9 @@ folds to a rail of marks with the button at its foot (`nav-collapsed` on `<body>
 products rather than a shelf of links, and Messages is not a till page at all since support became one page
 for the platform. The
 Products panel in the top bar lists the account hub alongside every other KuikAR product this person may enter.
+The pen in its corner arranges the tiles, and it is the same pen every other product wears: the order lives in
+one cookie (`kuikar_product_order` on `.kuikar.com`, `landing/product-order.js`), so a menu tidied on the shop
+board opens at the till in that order too, and so do the names the catalogue gives each product.
 The list is the
 backend's answer, not the page's guess (`GET /api/pos/products` → `runs` plus `places`, from
 `kuikar_member_places_for`), so a business's owner sees all of them and a member sees only the
@@ -503,11 +506,11 @@ terminal itself also keep `business_id` null and their existing namespaces.
 
 ## The KuikAR blog (`blog.kuikar.com`)
 
-The blog stopped being a product on 2026-12-30, when the owner took the publishing feature away  "Blog is only going to be
+The blog stopped being a product on 2026-12-30, when the owner took the publishing feature away — "Blog is only going to be
 for the kuikar admin to upload updates and it's news and what's new." Migration `076_kuikar_blog.sql` **drops** what 052
 built: `blog_posts`, `blog_seen`, `blog_post_view()`, `blog_posts_sweep()`, `platform_settings.blog_live_max`, and the
-`platform_pages` row whose slug was `blog`. Those existed to hold strangers' words accountable  a moderation queue, a
-takedown state, a per-business cap, a reader counter  and once only KuikAR writes, there is no stranger to hold. Dropping
+`platform_pages` row whose slug was `blog`. Those existed to hold strangers' words accountable — a moderation queue, a
+takedown state, a per-business cap, a reader counter — and once only KuikAR writes, there is no stranger to hold. Dropping
 them is the honest end of a feature; leaving them dark would leave a schema nobody reads. **Applied on 2026-12-31**, and
 read back: `blog_posts` and `blog_seen` held zero rows when they went, the `platform_pages` row that went with them was
 still the sentence 006 seeded it with, and `kuikar_blog` is empty — so the doors answer an empty list rather than a 503,
@@ -516,16 +519,16 @@ migrated, not a blog with nothing published yet.
 
 One table, `kuikar_blog`: `slug` (lowercase words, `^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$`, unique, and it never changes once
 written, because a link somebody shared *is* that address and not the words around it), `kind` (`update` or `news`),
-`title` 4140, `standfirst` d240, `body` d40000 of plain paragraphs, `published`, `published_at`, `author_name` 260 
-words the entry carries, never an email address, since a public page prints no identity a stranger could use  and the two
+`title` 4–140, `standfirst` d240, `body` d40000 of plain paragraphs, `published`, `published_at`, `author_name` 2–60 —
+words the entry carries, never an email address, since a public page prints no identity a stranger could use — and the two
 timestamps. Two constraints do the product's promising: a published entry is dated, and a published entry has something to
 read (e40 characters of body). One index, `(published, published_at desc)`, is the list.
 
 **There is no browser door.** Both roles are revoked everything and RLS is on with a service-role-only policy, so what a
 stranger may read is exactly what the doors hand back as a field list: `GET /api/blog` (published, newest 30, 240 reads per
-10 min per IP) and `GET /api/blog/:word` (one published entry, 480 per 10 min). Writing belongs to the console 
+10 min per IP) and `GET /api/blog/:word` (one published entry, 480 per 10 min). Writing belongs to the console —
 `/api/admin/blog/{posts,save,publish,delete}` behind the admin gate and the `blog` scope `adminScopeForPath` already gave
-that path  with the **Blog** tab in `js/views/admin.js` as the only writer. A draft is a state, not a review: an entry
+that path — with the **Blog** tab in `js/views/admin.js` as the only writer. A draft is a state, not a review: an entry
 half-written at midnight should not go out because somebody closed the tab.
 
 The page answers on `blog.kuikar.com`: `worker.js` sends the host's root to `system/frontend/blog/home.html` and a

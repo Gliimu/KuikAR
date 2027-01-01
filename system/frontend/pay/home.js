@@ -6,7 +6,7 @@
 //
 // Every server string is written with textContent: a business name is typed by somebody, somewhere else.
 
-import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=179';
+import { API, currentPerson, mountShell, setPanelNote } from '/tool/tool.js?v=180';
 
 const $ = (id) => document.getElementById(id);
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
@@ -473,7 +473,7 @@ paintRules();
         here: 'Payments',
         product: 'Payments',
         tool: 'pay',
-        glyph: '/assets/platform-pay-glyph.svg?v=179',
+        glyph: '/assets/platform-pay-glyph.svg?v=180',
         person,
         note: person ? '' : 'Sign in to see what you owe.',
         trust: [['shield-check', 'The same bill your till shows — one answer, two doors'],

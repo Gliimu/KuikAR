@@ -9,9 +9,10 @@
 // name was added to, because that is the whole of what they were given. The account hub is offered to
 // every login, since it belongs to the person rather than to the business. The panel offers doors and
 // grants nothing — every product still checks the sign-in on its own side.
-import { state } from '../state.js?v=179';
-import { productOrigin } from '../utils/env.js?v=179';
-import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=179';
+import { state } from '../state.js?v=180';
+import { productOrigin } from '../utils/env.js?v=180';
+import { PRODUCTS, productLabel, productMark } from '/landing/product-list.js?v=180';
+import { editButton, editHint, orderedProducts } from '/landing/product-order.js?v=180';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -53,6 +54,16 @@ function openableRows() {
     return rows;
 }
 
+/* The order belongs to the person, not to this page: landing/product-order.js keeps it in a cookie every
+   KuikAR host reads, so a menu arranged on the shop board opens the till's the same way. A product this
+   login is not offered is simply absent, and one the catalogue gained after the arrangement was made falls
+   to the end rather than disappearing. */
+function arranged(rows) {
+    const rank = new Map(orderedProducts().map((row, at) => [row.name, at]));
+    const at = (name) => (rank.has(name) ? rank.get(name) : rank.size);
+    return rows.slice().sort((a, b) => at(a[0]) - at(b[0]));
+}
+
 export function productsToggle() {
     return `<button type="button" class="pos-prods-btn" data-pos-products
             aria-expanded="false" aria-controls="pos-products"
@@ -60,22 +71,29 @@ export function productsToggle() {
 }
 
 // The panel is drawn on every header render from whatever the two reads returned; a member who opens it
-// before they have arrived gets the list the moment the next screen paints.
+// before they have arrived gets the list the moment the next screen paints. Order, naming, the pen and the
+// way a tile is dragged all come from the one catalogue the other products read
+// (landing/product-order.js), so a menu somebody arranged on any KuikAR host opens this one the same way.
 export function productsPanel() {
     const tile = ([name, path = '', current = false]) => {
         const href = current ? '#/pos' : `${productOrigin(hostOf(name))}${path}`;
-        return `<a class="pos-prod" href="${esc(href)}"${current ? ' aria-current="page"' : ' target="_blank" rel="noopener"'}>`
+        return `<a class="pos-prod" href="${esc(href)}" data-product="${esc(name)}"`
+            + (current ? ' aria-current="page"' : ' target="_blank" rel="noopener"') + '>'
             + `${productMark(name, 'pos-prod-mark')}<span>${esc(productLabel(name))}</span></a>`;
     };
     return `<div class="pos-prods" id="pos-products" role="group" aria-label="KuikAR products" hidden>
             <div class="pos-prods-head">
                 <p class="pos-prods-title">Products</p>
-                <button type="button" class="pos-prods-close" data-pos-products-close
-                        aria-label="Close products menu">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                         stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
+                <span class="pos-prods-acts">
+                    ${editButton()}
+                    <button type="button" class="pos-prods-close" data-pos-products-close
+                            aria-label="Close products menu">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </span>
             </div>
-            <div class="pos-prod-grid">${openableRows().map(tile).join('')}</div>
+            ${editHint()}
+            <div class="pos-prod-grid">${arranged(openableRows()).map(tile).join('')}</div>
         </div>`;
 }

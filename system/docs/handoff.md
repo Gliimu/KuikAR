@@ -1500,7 +1500,7 @@ chose deletion.
   surviving one, and `GET /api/stats` still reports the same client count because the hero
   badge counts personal accounts rather than tenants.
 
-## ?v=137  the POS business picker is redesigned and has no sign-out door (2026-12-15)
+## ?v=137 — the POS business picker is redesigned and has no sign-out door (2026-12-15)
 
 `pos.kuikar.com/#choose` is where a personal account lands when it reaches the till
 without naming a business. It used to be three stacked slabs with a Sign out link, and
@@ -1508,8 +1508,8 @@ it said nothing about who was signed in or what a code is for.
 
 - **The page reads in one order now:** the KuikAR lockup with a `POINT OF SALE` label
   so the product identifies itself, the person's own face and name (`Tosin Gbadehan` /
-  `@owner  your KuikAR account`), the question in an `<h1>`  "Which business are you
-  opening?"  a line explaining that no second password is asked and that counter staff
+  `@owner — your KuikAR account`), the question in an `<h1>` — "Which business are you
+  opening?" — a line explaining that no second password is asked and that counter staff
   type the business code, then the list.
 - **No sign-out anywhere.** `signOutEverywhere` is no longer imported here. Signing out
   of the whole platform belongs to kuikar.com/account, which is where the account lives;
@@ -1517,8 +1517,8 @@ it said nothing about who was signed in or what a code is for.
   start a till. Two forward doors remain: *Add or manage businesses* (the hub) and
   *Browse the shops on KuikAR* (`#stores`, which needs no tenant).
 - **Each business is one raised clay card** carrying this product's own receipt glyph (the
-  same drawing the landing pages use), the name, `Code 3736` and  only when it is not
-  `active`  the status inline. `Open` is a pill at the right edge, so the whole row is
+  same drawing the landing pages use), the name, `Code 3736` and — only when it is not
+  `active` — the status inline. `Open` is a pill at the right edge, so the whole row is
   pressable but the action still has a shape.
 - **A business with no till is not a dead button.** It renders as an inert `<div>` row
   reading "This business has no till yet" with *Set it up* linking to the hub. Before, a
@@ -1532,10 +1532,10 @@ it said nothing about who was signed in or what a code is for.
   in both `global.css` and `components.css` is specific enough to re-skin any plain button
   as a 999px clay pill (9px/16px padding, 40px floor); `.choose-item` is now a third
   `:not()` exemption in all five of those selectors and re-declares its own radius, padding
-  and height  the codebase's existing idiom for opting a control out. White ink on
+  and height — the codebase's existing idiom for opting a control out. White ink on
   `--primary` is only 1.9:1 in dark mode (the token turns light, `#5fc0af`), so every fill
   on this page uses `--button-bg` (`#0e5d52` day, `#15796a` dark) instead.
-- `.choose-face` was two rules  a dead 64px centred disc plus a 44px override  and is now
+- `.choose-face` was two rules — a dead 64px centred disc plus a 44px override — and is now
   one inline disc that hides itself when the account has neither a picture nor a letter.
 
 **Verified locally** against `tools/serve.mjs` with the account and overview endpoints
@@ -1622,7 +1622,7 @@ first matters the first time an item is published through the inventory toggle.
   and the edit modal can still silently unpublish — both wait on the owner's larger
   Market-pass decision.
 
-## Migration 047 + ?v=139  a buyer gives nothing: no email, no phone, just chat (2026-12-16)
+## Migration 047 + ?v=139 — a buyer gives nothing: no email, no phone, just chat (2026-12-16)
 
 The owner's rule, said three times: **"a buyer from the marketplace should not need to enter
 their email or phone anywhere. They see an item they'd like to buy and just start chatting with
@@ -1630,11 +1630,11 @@ the shop owner."** The agreed shape, from the owner's own answers: the SHOP leav
 email to be contacted by anyone; only authenticated members use chat; the enquiry form is removed
 ("chat is the only door"); chat is free for every shop, with no phone field.
 
-### The database (047_market_contact.sql  applied live, proved with SQL probes)
+### The database (047_market_contact.sql — applied live, proved with SQL probes)
 - `market_chat_open()` lost its Pro check, so any shop can be messaged. Threads written while a
   shop was Pro keep working; the 12-messages-a-minute trigger stays as spam control.
 - New `market_chat_open_order(uuid)`: the SHOP starts the shop-wide thread about one of its own
-  orders. Load-bearing, not a perk  with no buyer phone on an order, chat is the only way to say
+  orders. Load-bearing, not a perk — with no buyer phone on an order, chat is the only way to say
   "your item is ready". Keyed to an order the caller's shop actually holds, so a shop cannot
   message arbitrary accounts.
 - `market_orders.buyer_phone`: `drop not null` + `set default ''`. Old numbers stay (a shop may
@@ -1647,7 +1647,7 @@ email to be contacted by anyone; only authenticated members use chat; the enquir
 - Placing an order accepts an empty phone and only validates the shape when one is sent; the name
   falls back to the account's display name/username.
 - Console market stats: `new_enquiries` � `open_chats` (threads on the board) and per-vendor
-  `open_enquiries` � `waiting_chats` (threads holding a message newer than the shop's read marker 
+  `open_enquiries` � `waiting_chats` (threads holding a message newer than the shop's read marker —
   the message count rides in as `marketplace_chat_messages(count)`, which PostgREST accepts; an
   empty thread is not "waiting"). `js/views/admin.js` prints "Buyer chats" and "N chats waiting".
 
@@ -1655,12 +1655,12 @@ email to be contacted by anyone; only authenticated members use chat; the enquir
 - `chatDoor()` + `wireChatDoors()`: the single ask door. A member opens a thread; a stranger is sent
   to `/join?next=<the page they were on>` and lands back on the same item. Guards on a 36-char uuid,
   so a sample shop draws no door at all.
-- `shopContact()`: the shop's own published line  Call (tel), WhatsApp (wa.me), Email (mailto) 
+- `shopContact()`: the shop's own published line — Call (tel), WhatsApp (wa.me), Email (mailto) —
   under the listing and under the shop page, and now inside a chat thread on the buyer's side.
   Prints nothing for an example shop: its numbers are invented, and art must not dial a real line.
 - `orderChatDoor()` + `wireOrderChats()`: "Message the buyer" on each vendor order row, delegated on
   the container so an in-place refresh keeps working.
-- `nav.js` gained `returnTo(query, fallback)`  only a path beginning with a single `/` is honoured,
+- `nav.js` gained `returnTo(query, fallback)` — only a path beginning with a single `/` is honoured,
   so a shared `?next=` can never become an open redirect. Used by join and both sign-in doors.
 - `/join` lost its recovery email/phone field entirely (username + password + optional display
   name); sign-in and join now `go(next)` softly instead of a page reload, which keeps the freshly
@@ -1687,19 +1687,19 @@ email to be contacted by anyone; only authenticated members use chat; the enquir
   IP per 5/hour was not spent) and any seller-dashboard screen (the owner's shop password is unknown).
 
 ### Traps paid for on the way
-- `orderChatDoor` was used in `vendor-orders.js` before it was imported  a runtime ReferenceError no
+- `orderChatDoor` was used in `vendor-orders.js` before it was imported — a runtime ReferenceError no
   syntax check would catch. Grep every new symbol against the exporter's `^export function` list.
 - `market.css` has `--rule`/`--rule-2`, no `--line`.
 - `.chat-row.is-unread` never matched anything: chats.js renders `class="row is-unread"`. Fixed.
 - `refresh()` in enquiries.js overwrote `.page-head p`, which silently deleted the head copy.
 
-### Correction, same day  the deleted door was still standing
+### Correction, same day — the deleted door was still standing
 - The section above claimed `POST /api/market/enquiry` was deleted. It was not: `8a7f35e` removed
   the `marketEnquiryAttempts` map but left the 50-line handler that reads it, so the route became the
-  worst kind of dead door  a `ReferenceError` inside an async handler, swallowed by the global
+  worst kind of dead door — a `ReferenceError` inside an async handler, swallowed by the global
   rejection guard, answering nothing at all. Live probe: `POST /api/market/enquiry` with `{}` hung
   past 30 s while `POST /api/paystack/collect` next to it answered 401 in 0.95 s. That gap is also
-  the proof that Render auto-deployed `8a7f35e`  the old build would have answered 400 fast.
+  the proof that Render auto-deployed `8a7f35e` — the old build would have answered 400 fast.
 - The handler is now gone for real, and no frontend file posts to it (`grep -rn "market/enquiry"
   system/frontend` is empty; `api.js` only reads/marks `marketplace_enquiries` vendor-side for the
   archive page). `node --check` passes and `marketEnquiryAttempts` has zero remaining references.
@@ -1707,7 +1707,7 @@ email to be contacted by anyone; only authenticated members use chat; the enquir
   across `system/frontend system/backend worker.js tools` and require zero hits, or the names of the
   places that still call it.
 
-## 2026-12-16  Market wears lit surfaces instead of clay; a shop's number is only a call (?v=140, `314ce1d`)
+## 2026-12-16 — Market wears lit surfaces instead of clay; a shop's number is only a call (?v=140, `314ce1d`)
 
 **Asked for, in the owner's words:** remove WhatsApp because a shop's own number is already
 printed; make the whole interface more modern and intuitive *while keeping the current
@@ -1717,7 +1717,7 @@ reading; very responsive and mobile friendly.
 **Scope, decided and stated before touching anything:** the Market app at shop.kuikar.com.
 jobs.kuikar.com inherits the whole pass for free because `jobs.css` loads `market.css` first
 and adds no colour token of its own. POS, the landing, the hub, /successful and the legal pages
-still wear the clay layer built for them  making the family match again is an open decision,
+still wear the clay layer built for them — making the family match again is an open decision,
 not an oversight. Nothing about the structure moved: same bar, same flipped glass, same order of
 elements, same routes.
 
@@ -1728,7 +1728,7 @@ contact block now offers Call (`tel:`) and Email (`mailto:`) only; `enquiries.js
 `contactActions()` to one button that is either a mail draft or a call; `vendor-orders.js` renamed
 `waLine()` to `buyerPhoneLine()` and prints the buyer's number as a `tel:` link. The word survives
 only where it describes sharing a link (jobs/landing meta comments, `tools/build-share.mjs`) and in
-`products/blog.html` copy  those are correct and were left alone. Verified live: zero `wa.me` in
+`products/blog.html` copy — those are correct and were left alone. Verified live: zero `wa.me` in
 the served `parts.js`, `enquiries.js`, `vendor-orders.js`.
 
 ### The token retune (both themes)
@@ -1745,18 +1745,18 @@ Ratios, computed and not eyeballed: ink on face 16.66, ink on the darkest tint 1
 5.58 on the darkest tint (night 6.33), accent word 6.48 on paper and 7.12 on a face (night
 8.32), label on a filled button
 8.02 and 6.09 on its deeper hover step, `--warn` 7.32 (night 7.01). The board is AA everywhere and
-AAA on the faces  the previous tokens sat at 4.3 and 4.4, which is why this could be called a
+AAA on the faces — the previous tokens sat at 4.3 and 4.4, which is why this could be called a
 contrast fix and not a taste change.
 
 ### The surface layer replaces the clay tail
 
 `market.css` ends in one section called "Surface layer (v=140)" instead of the trailing
-"Claymorphism layer (v=122, softened at v=123)"  the gradient cream faces and double clay shadows
+"Claymorphism layer (v=122, softened at v=123)" — the gradient cream faces and double clay shadows
 are gone, and every rule reads a token. Three rules carry it:
 
 1. Anything actable is painted on `--face`, so it is visibly brighter than the page it rests on.
 2. One filled amber control per decision; secondary controls are a white face with a firm edge, and
-   a `.btn-accent` is an amber outline on an amber tint  so "this one is chosen", never "this is
+   a `.btn-accent` is an amber outline on an amber tint — so "this one is chosen", never "this is
    the action".
 3. Ink carries hierarchy, amber carries meaning. Headings and prices went to weight 800 with a
    negative track; `--ink-3` is when/where, never a call to action.
@@ -1774,15 +1774,15 @@ never leave behind. d760 keeps the flipped bottom nav and tightens the grid; d56
 seller card's primary door and row actions to the full width, because a half-width amber button
 reads as an option and a full-width one reads as what you do next; d430 forces two tiles across on
 the narrowest phones (135px each at 310px) and steps headings down instead of losing a column.
-Grain fell from 0.025 to 0.016  it was tuned against pale ink, and the ink got darker.
+Grain fell from 0.025 to 0.016 — it was tuned against pale ink, and the ink got darker.
 
 ### How it was proved
 
-`node tools/check-order.mjs` caught three real self-inflicted wounds before they shipped  see the
-traps below  and ends clean at 7,666 declarations; `check-links` and `check-tokens` (905 `var()`
+`node tools/check-order.mjs` caught three real self-inflicted wounds before they shipped — see the
+traps below — and ends clean at 7,666 declarations; `check-links` and `check-tokens` (905 `var()`
 uses, 63 tokens) pass. Local `node tools/serve.mjs --shop 4391`, then a 320/390/1280 sweep through
 an injected iframe (the only way to exercise media queries here, since the in-app browser cannot be
-resized and `take_screenshot` never returns a frame): zero page overflow at every width  310 � one
+resized and `take_screenshot` never returns a frame): zero page overflow at every width — 310 � one
 column, forced two at d430; 380 � 2 � 169px; 1270 � 4 � 242px, sticky bar at `rgba(14,17,16,.82)`
 with `blur(18px)`. Live: `market.css` + the three scripts sha256-match `HEAD` after 8 polls (~84 s),
 shell answers `v=140` on shop. and jobs., and a real production read of shop.kuikar.com gives white
@@ -5323,3 +5323,48 @@ box, as intended.
 **Not seen happen:** no signed-in till was opened. Every figure above is the modules rendered against stubbed state
 and the real CSS, so what `/api/pos/products` answers for an actual staff login — in particular which tiles a
 till-only member is offered now that Account is unconditional — remains unverified.
+
+## 2027-01-01 (later): the till's Products panel gets the pen, and the order everyone shares
+
+**Asked:** the pen that rearranges the products was missing from the till's launcher, and the menu should
+behave like the other products' so positions, names and the drawing always match.
+
+**The pen is not copied — it is shared.** `landing/product-order.js` already draws the pen, the sentence,
+the drag, the arrow-key moves and the saving, and delegates its controller from `document` so a host page
+never wires it. The only thing keeping the till out was the module's own vocabulary, so `PANEL` and `TILE`
+now also name `.pos-prods` / `.pos-prod` next to `.prods` / `.prod-tile` and `.nav-menu` / `.nav-tile`. The
+till imports `editButton()`, `editHint()` and `orderedProducts()` from that module and gives every tile a
+`data-product` attribute, which is what the saved list is read back from. **A launcher is arrangeable because
+it is named in that module, not because a page wired it** — a fifth shell joins by adding its classes there.
+
+**Order belongs to the catalogue now.** `openableRows()` still decides *which* products a login may open;
+`arranged()` then sorts them by `orderedProducts()`. That is a visible change: the till used to lead with the
+Terminal because the row was written first, and it now leads with whatever the person's arrangement (or the
+bare catalogue, where Account is first) puts there — exactly what the shop board does. Products the login is
+not offered are simply absent, and a product added to the catalogue after somebody arranged their menu falls
+to the end instead of vanishing.
+
+**The generic button rule again.** `<button class="menu-edit" type="button">` is precisely what
+`button[type="button"]:not(…)` in `css/global.css` and `css/components.css` turns into a clay pill, so
+`.menu-edit` joined the exclusion list beside `nav-collapse`, `pos-prods-btn` and `pos-prods-close`
+(nine selectors, both files). **Every new shell chrome button has to be added there.**
+
+**Painting the pressed pen is drawn, not filled.** The till's night accent is `--primary: #5fc0af`; white on
+it is about 1.9:1, so the pressed pen takes `background: var(--bg)` with an accent border and `var(--text)` —
+the same treatment the current tile gets, and legible in both themes.
+
+Measured in the real modules and real stylesheets against a stubbed `state`: pen 28x28 at rest, glyph
+8.23:1 (Day) and 7.56:1 (Night); pressing it puts `is-editing` on the panel, swaps the pencil for the tick,
+relabels it "Finish rearranging", reveals the 11px sentence ("Drag a tile to move it, or press the arrow keys
+on a focused tile. Your order is kept on this browser.") at 8.23/7.56 against the panel, and makes the tiles
+`cursor: grab` with `tabindex="0"`; pressed paint measured 13.75:1 (Day) and 13.94:1 (Night). A synthetic
+pointer drag moved the first tile onto the fourth, wrote `kuikar-product-order` (the cookie needs a
+`*.kuikar.com` host, so a local preview keeps the localStorage copy), and the next `productsPanel()` render
+came back in the new order. An ArrowRight on a focused tile moved it and left the hash untouched, and leaving
+the arrangement restored `cursor: pointer` with the sentence hidden. No console errors in either theme.
+
+**Not seen happen:** still no signed-in till. And the way the panel's own life is managed on the till —
+`js/app.js` closes it when a tile is used or a click lands outside — was read rather than executed: the shared
+controller stops a tile click in the capture phase while arranging, so `app.js` never sees it and the panel
+stays open; the pen sits inside `.pos-prods`, so the outside-click guard does not close the panel either. Both
+readings should be confirmed with a member session.

@@ -9,7 +9,7 @@
    happened, and a stage it never tapped stays empty even when a later one is full. KuikAR does not watch roads, so an
    arrival hour or a moving pin would be invented rather than reported. */
 
-import { API, currentPerson, mountShell } from '/tool/tool.js?v=179';
+import { API, currentPerson, mountShell } from '/tool/tool.js?v=180';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^SD-[0-9A-F]{8}$/;
@@ -195,7 +195,7 @@ $('tr-print').addEventListener('click', () => window.print());
         here: 'Delivery',
         product: 'Delivery',
         tool: 'ship',
-        glyph: '/assets/platform-ship-glyph.svg?v=179',
+        glyph: '/assets/platform-ship-glyph.svg?v=180',
         person,
         doors: [['/', 'Track a parcel', 'search']],
         note: 'You are reading one parcel, not an account.',

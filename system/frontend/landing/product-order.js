@@ -10,20 +10,21 @@
 // is in it — a list of product names, in the order somebody prefers.
 //
 // Nothing here is wired per page: the controller is delegated from this module, so any menu
-// built by market/js/views/parts.js or landing/nav-menu.js can be arranged without the host
-// knowing about it. Tiles are anchors, so while arranging, a press must not leave the page —
-// that is suppressed here rather than in each renderer.
+// built by market/js/views/parts.js, landing/nav-menu.js or js/layouts/products.js can be
+// arranged without the host knowing about it. Tiles are anchors, so while arranging, a press must
+// not leave the page — that is suppressed here rather than in each renderer.
 
-import { PRODUCTS } from './product-list.js?v=179';
+import { PRODUCTS } from './product-list.js?v=180';
 
 const COOKIE = 'kuikar_product_order';
 const FALLBACK_KEY = 'kuikar-product-order';
 const KEEP_DAYS = 365;
 
-// Both menus, so one controller serves the market bar, the job board, the tool shells and the
-// clay headers without any of them importing the others.
-const PANEL = '.prods, .nav-menu';
-const TILE = '.prod-tile, .nav-tile';
+// Every launcher's own vocabulary, so one controller serves the market bar, the job board, the tool shells,
+// the clay headers and the till without any of them importing the others. A panel is arrangeable because it
+// is named here, not because a page wired it up.
+const PANEL = '.prods, .nav-menu, .pos-prods';
+const TILE = '.prod-tile, .nav-tile, .pos-prod';
 const EDITOR = '[data-products-edit]';
 const EDITOR_ATTR = 'data-products-edit';
 
